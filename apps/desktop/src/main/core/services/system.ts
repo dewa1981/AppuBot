@@ -49,14 +49,17 @@ export class SystemService {
     const c = this.ctx.deps.cloud;
     if (!c || !this.cloud) return undefined;
     const logins = this.cloud.logins;
+    const members = this.ctx.s.devices.members();
     const credit = this.ctx.s.credit?.status();
     const setup = this.ctx.s.agentSetup?.status();
     return {
       state: this.cloud.state, ...(this.cloud.resetsAt !== undefined ? { resetsAt: this.cloud.resetsAt } : {}), ...(publicDoor(this.ctx.deps) && c.publicUrl ? { publicUrl: c.publicUrl } : {}),
       // a person's own server says so, and has no public address
       ...(relayReached(this.ctx.deps) ? { host: 'self' } : {}),
-      // a team's computer (the backend said which logins it is on): the setting and the people whose devices are paired
-      ...(logins ? { logins, members: this.ctx.s.devices.members() } : {}),
+      // a team's computer (the backend said which logins it is on): the setting; and the people whose devices are paired
+      // (on any computer someone else joined: the windows offer Personal and Shared there)
+      ...(logins ? { logins } : {}),
+      ...(members.length || logins ? { members } : {}),
       // the included Claude credit (§6.13), while the plan has it
       ...(credit ? { credit } : {}),
       // Claude Code being set up at the first start (agentSetup.ts), until it's there

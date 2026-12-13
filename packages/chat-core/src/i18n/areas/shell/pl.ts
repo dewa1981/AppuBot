@@ -342,8 +342,6 @@ export default {
   'bots.panel.allow': 'Zezwól',
   'bots.panel.chief': 'Szef',
   'bots.panel.chief.aria': 'Szef: może pisać do każdego bota i prowadzi jego grupy',
-  'bots.panel.shared': 'Udostępnij zespołowi',
-  'bots.panel.shared.aria': 'Udostępnij zespołowi: każdy w zespole może rozmawiać z tym botem',
   'bots.threads.on': 'Wątki poboczne',
   'bots.threads.agents': 'Agenci',
   'bots.threads.any': 'Dowolny',

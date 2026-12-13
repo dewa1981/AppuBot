@@ -121,6 +121,20 @@ function DeviceMark({ where, size, className }: { where?: Where; size: number; c
   return where.out ? mark : <Tooltip label={tip}>{mark}</Tooltip>;
 }
 
+/** A bot shared with the team on a team's computer: the people icon at the name's size, in the muted colour. */
+function SharedMark({ bot, size, className }: { bot: Bot; size: number; className?: string }) {
+  const t = useT();
+  if (!bot.shared) return null;
+  const label = t('shared.bots.visibility.shared');
+  return (
+    <Tooltip label={label} always>
+      <span role="img" aria-label={label} className={cn('flex shrink-0 text-muted', className)}>
+        <Icon icon={Users} size={size} />
+      </span>
+    </Tooltip>
+  );
+}
+
 /** A dimmed row's tooltip: its computer, and why it can't answer. */
 function OutTip({ where, children }: { where?: Where; children: ReactElement<{ onMouseEnter?: (e: MouseEvent) => void }> }) {
   if (!where?.out) return children;
@@ -351,6 +365,7 @@ function BotRow({ bot, latest, main, selected, unread, presence, expanded, onTog
             <span className="flex min-w-0 items-center gap-px">
               <span dir="auto" className={ROW_NAME}>{bot.name}</span>
               <DeviceMark where={where} size={ROW_MARK} className="ms-1.5" />
+              <SharedMark bot={bot} size={ROW_MARK} className="ms-1.5" />
               {need && !expanded ? null : <TitleTag title={bot.title} className="ms-1.5" />}
               {expanded === undefined ? null : <span aria-hidden className="h-[18px] w-7 shrink-0 [anchor-name:--bot-chevron]" />}
             </span>
@@ -470,6 +485,7 @@ function BotTile({ bot, main, selected, unread, presence, where, threadsOf }: { 
           <span className="flex max-w-full min-w-0 items-center gap-1">
             <span className={TILE_NAME}>{bot.name}</span>
             <DeviceMark where={where} size={TILE_MARK} />
+            <SharedMark bot={bot} size={TILE_MARK} />
           </span>
           <TitleTag title={bot.title} className="max-w-full" />
         </span>

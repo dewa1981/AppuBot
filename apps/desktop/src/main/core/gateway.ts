@@ -44,7 +44,7 @@ import type { AgentContext, Role } from './auth';
 import { ACTIVITY_METHODS } from './services/updateRestart';
 import { buildHandlers, buildSnapshot, checkHiddenTurn, checkRole, checkWorking, type CallCtx, type Handlers } from './handlers';
 import { gateEvent, gateThreads } from './sideThreadsGate';
-import { checkAgentCall, checkMemberCall, filterResult, filterSnapshot, seesEvent, seesThread, type Caller } from './memberAccess';
+import { checkAgentCall, checkMemberCall, checked, filterResult, filterSnapshot, hasTeam, personFor, seesEvent, seesThread, type Caller } from './memberAccess';
 import type { BusEvent } from './events';
 import { errMsg, RpcError } from './util';
 import { getLocale, isRtl } from '@appubot/chat-core';
@@ -71,6 +71,8 @@ interface Conn {
   isPairedDevice: boolean;
   /** a team's cloud computer: the team member this paired device belongs to (§6.11) */
   member?: string;
+  /** a paired device: the bots its window holds (its hello's, then each `bot.updated` it got), so one it stops reaching goes */
+  bots?: Set<string>;
   agent?: AgentContext;
   /** an agent's tools bridge: the token it signed in with (`Auth.bridgeLinked`) */
   agentToken?: string;
@@ -919,10 +921,15 @@ export class Gateway {
     this.ctx.bus.flush();
     let snapshot;
     try {
-      snapshot = filterSnapshot(this.ctx, buildSnapshot(this.ctx, conn.role, conn.features), { role: conn.role, ...(conn.member ? { member: conn.member } : {}) });
+      const caller = this.callerOfConn(conn);
+      snapshot = filterSnapshot(this.ctx, buildSnapshot(this.ctx, conn.role, conn.features), caller);
+      // a team's computer: who this device is there, so its window knows which bots are its own
+      const person = personFor(caller);
+      if (person !== undefined) snapshot = { ...snapshot, person };
       if (this.ctx.deps.validate) snapshot = SnapshotSchema.parse(snapshot);
       // a paired device gets threads without their slash commands (`threads.commands` when it needs them)
       if (a.kind === 'device') snapshot = { ...snapshot, threads: snapshot.threads.map(leanThread) };
+      if (conn.isPairedDevice) conn.bots = new Set(snapshot.bots.map((b) => b.id));
     } catch (e) {
       this.ctx.log.error('snapshot failed', errMsg(e));
       return this.helloError(conn, 'bad_connect', `Server error building snapshot: ${errMsg(e)}`);
@@ -941,7 +948,7 @@ export class Gateway {
       // missed screenshots are stale: only the newest goes out, at this link's tier
       const lastFrame = missed.filter((e) => e.event === 'computer.frame').at(-1);
       for (const e of missed) {
-        if (!this.shows(conn, e)) continue;
+        if (!this.shows(conn, e)) { this.lostBot(conn, e); continue; }
         if (e.event !== 'computer.frame') this.deliver(conn, JSON.stringify({ type: 'event', event: e.event, payload: this.forConn(conn, e.event, e.payload), seq: e.seq }), e);
         else if (e === lastFrame) this.broadcastFrame(e, conn);
       }
@@ -968,6 +975,7 @@ export class Gateway {
     const cx: CallCtx = {
       role: conn.role, deviceId: conn.deviceId, agent: conn.agent, host: conn.host, conn: conn.watcher,
       ...(conn.member ? { member: conn.member } : {}),
+      ...(this.accountOnTeam(conn) ? { account: true } : {}),
       ...(conn.isPairedDevice ? { presence: (foreground: boolean, desk?: boolean) => { conn.foreground = foreground; conn.desk = !!desk; conn.presenceAt = Date.now(); } } : {}),
     };
     try {
@@ -1097,7 +1105,8 @@ export class Gateway {
     let raw: string | null = null;
     let lean: string | null = null;
     for (const c of this.conns) {
-      if (!c.authed || c.role === 'agent' || !this.shows(c, e)) continue;
+      if (!c.authed || c.role === 'agent') continue;
+      if (!this.shows(c, e)) { this.lostBot(c, e); continue; }
       if (c.isPairedDevice && e.event === 'thread.updated') {
         lean ??= JSON.stringify({ type: 'event', event: e.event, payload: leanThread(e.payload as Thread), seq: e.seq });
         this.deliver(c, lean, e);
@@ -1111,13 +1120,44 @@ export class Gateway {
   /** Whether `conn` gets an event: anything about a side thread only when it named `threads` (sideThreadsGate.ts). */
   private shows(conn: Conn, e: Pick<BusEvent, 'event' | 'payload'>): boolean {
     if (conn.watch && !WATCH_EVENTS.includes(e.event)) return false;
-    if (conn.member && !seesEvent(this.ctx, e.event, e.payload, { role: conn.role, member: conn.member })) return false;
-    return gateEvent(e.event, e.payload, conn.features, (id) => this.ctx.s.tasks.isSideThread(id)) !== undefined;
+    if (conn.isPairedDevice) {
+      const caller = this.callerOfConn(conn);
+      if (checked(caller) && !seesEvent(this.ctx, e.event, e.payload, caller)) return false;
+    }
+    const shown = gateEvent(e.event, e.payload, conn.features, (id) => this.ctx.s.tasks.isSideThread(id)) !== undefined;
+    if (shown && e.event === 'bot.updated') conn.bots?.add((e.payload as { id: string }).id);
+    return shown;
+  }
+
+  /**
+   * A bot this device's window holds that it no longer reaches (its owner stopped sharing it, or an admin handed it to
+   * someone else): it goes from the window as if deleted, with the rooms it was in that the device no longer sees.
+   */
+  private lostBot(conn: Conn, e: Pick<BusEvent, 'event' | 'payload' | 'seq'>): void {
+    if (e.event !== 'bot.updated' || conn.watch || !conn.bots) return;
+    const id = (e.payload as { id: string }).id;
+    if (!conn.bots.delete(id)) return;
+    const caller = this.callerOfConn(conn);
+    for (const g of this.ctx.s.groups.list()) {
+      if (g.botIds.includes(id) && !seesEvent(this.ctx, 'group.updated', g, caller)) this.deliver(conn, JSON.stringify({ type: 'event', event: 'group.removed', payload: { id: g.id }, seq: e.seq }));
+    }
+    this.deliver(conn, JSON.stringify({ type: 'event', event: 'bot.deleted', payload: { id }, seq: e.seq }), { event: 'bot.deleted', payload: { id }, seq: e.seq });
+  }
+
+  /** a device of the computer's own account (no member) on a computer that has a team: checked as one more person */
+  private accountOnTeam(conn: { isPairedDevice: boolean; member?: string }): boolean {
+    return conn.isPairedDevice && !conn.member && this.publicDoor && hasTeam(this.ctx);
+  }
+
+  /** who a connection's device is, for what it reaches (memberAccess.ts): only on a team's computer */
+  private callerOfConn(conn: Conn): Caller {
+    return { role: conn.role, ...(conn.member ? { member: conn.member } : this.accountOnTeam(conn) ? { account: true } : {}) };
   }
 
   /** who a paired device is, for what a team member reaches (memberAccess.ts): only on a team's computer */
   private callerOf(a: { role: string; device: { memberId?: string } }): Caller {
-    return { role: a.role, ...(a.device.memberId && this.publicDoor ? { member: a.device.memberId } : {}) };
+    if (a.device.memberId && this.publicDoor) return { role: a.role, member: a.device.memberId };
+    return { role: a.role, ...(this.publicDoor && hasTeam(this.ctx) ? { account: true } : {}) };
   }
 
   /** An event's payload as `conn` gets it: a paired device's threads come without their slash commands. */

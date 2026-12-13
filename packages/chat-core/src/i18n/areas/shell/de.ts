@@ -336,8 +336,6 @@ export default {
   'bots.panel.allow': 'Erlauben',
   'bots.panel.chief': 'Chef',
   'bots.panel.chief.aria': 'Chef: kann jedem Bot schreiben und leitet seine Gruppen',
-  'bots.panel.shared': 'Mit Team teilen',
-  'bots.panel.shared.aria': 'Mit Team teilen: alle im Team können mit diesem Bot chatten',
   'bots.threads.on': 'Neben-Threads',
   'bots.threads.agents': 'Agenten',
   'bots.threads.any': 'Alle',

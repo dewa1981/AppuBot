@@ -24,6 +24,8 @@ export interface CallCtx {
   presence?: (foreground: boolean, desk?: boolean) => void;
   /** a team's cloud computer: the team member this device belongs to (§6.11); absent elsewhere */
   member?: string;
+  /** a team's cloud computer: a device of the computer's own account (no member), checked as one more person (memberAccess.ts) */
+  account?: boolean;
 }
 
 /**
@@ -237,7 +239,8 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     },
     'bots.update': (p) => s.bots.update(p.id, p.patch),
     'bots.delete': (p) => s.bots.delete(p.id, p.deleteWorkspace),
-    'bots.duplicate': (p, cx) => s.bots.duplicate(p.id, cx.member),
+    // the computer's own account on a team's computer: its copy is the account's ('' no member)
+    'bots.duplicate': (p, cx) => s.bots.duplicate(p.id, cx.member ?? (cx.account ? '' : undefined)),
     'bots.export': (p, cx) => s.botBundle.export(p.id, cx.member, { include: p.include, sharedSkills: p.sharedSkills }),
     'bots.exportable': (_p, cx) => s.botBundle.exportable(cx.member),
     'bots.import': (p, cx) => s.botBundle.import({ fileId: p.fileId, name: p.name, routines: p.routines, ...(cx.member ? { member: cx.member } : {}) }),

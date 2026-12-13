@@ -203,7 +203,8 @@ export interface StoredPush extends PushRegistration { at: number }
 /** `identity`: the id the device pairs with (`DeviceIdentity.id`, the phone's own), so pairing again takes its old place */
 export interface StoredDevice extends Device { tokenHash: string; push?: StoredPush; memberId?: string; memberEmail?: string; identity?: string }
 /** `removedMembers`: team members removed from this computer (their devices revoked; a new pairing for them clears it) */
-export interface DevicesFile { devices: StoredDevice[]; revoked: string[]; removedMembers?: string[] }
+/** `sharingSettled`: a team's computer settled its bots from before personal and shared (`BotsService.settleSharing`) */
+export interface DevicesFile { devices: StoredDevice[]; revoked: string[]; removedMembers?: string[]; sharingSettled?: boolean }
 /**
  * What was last pushed to the Telegram bot's own profile (`tgId`: which Telegram bot; a new token starts over):
  * its name, its description and a key of the avatar its photo was drawn from.

@@ -159,6 +159,11 @@ export const SnapshotSchema = z.object({
   limits: z.array(ProviderLimitsSchema).optional(),
   /** groups of bots (`groups.*`; absent from servers that predate them: no Groups there) */
   groups: z.array(GroupSchema).optional(),
+  /**
+   * A team's cloud computer: who this device is there, as `Bot.memberId` names them (`''`: the computer's own account,
+   * whose bots have no `memberId`), so the window knows which bots are its person's own. Absent elsewhere.
+   */
+  person: z.string().optional(),
 });
 export type Snapshot = z.infer<typeof SnapshotSchema>;
 
@@ -334,7 +339,7 @@ export const Methods = {
    * `greet`: the new bot speaks first: it says hello and asks what you'd like it to do and how (a turn with no user
    * message). Only the bot editors send it; a create without it starts nothing. `fast` unsent is `settings.defaultFast`.
    */
-  'bots.create': { params: BotSchema.pick({ name: true, title: true, emoji: true, color: true, shape: true, characterId: true, job: true, instructions: true, providerId: true, modelId: true, modeId: true, effort: true, computerUse: true, autoApprove: true, appsOff: true, chief: true, marketplace: true }).partial({ marketplace: true, title: true, emoji: true, color: true, shape: true, characterId: true, job: true, instructions: true, modelId: true, modeId: true, effort: true, computerUse: true, autoApprove: true, appsOff: true, chief: true }).extend({ greet: z.boolean().optional(), /** unsent: Settings' `defaultFast` (no default here, so that can apply) */ fast: z.boolean().optional() }), result: BotSchema },
+  'bots.create': { params: BotSchema.pick({ name: true, title: true, emoji: true, color: true, shape: true, characterId: true, job: true, instructions: true, providerId: true, modelId: true, modeId: true, effort: true, computerUse: true, autoApprove: true, appsOff: true, chief: true, marketplace: true, shared: true }).partial({ marketplace: true, title: true, emoji: true, color: true, shape: true, characterId: true, job: true, instructions: true, modelId: true, modeId: true, effort: true, computerUse: true, autoApprove: true, appsOff: true, chief: true, shared: true }).extend({ greet: z.boolean().optional(), /** unsent: Settings' `defaultFast` (no default here, so that can apply) */ fast: z.boolean().optional() }), result: BotSchema },
   /** `patch.appsOff` replaces the bot's whole list of apps turned off (see `appsOn`) */
   'bots.update': { params: z.object({ id: Id, patch: patchOf(BotSchema.omit({ id: true, createdAt: true })) }), result: BotSchema },
   'bots.delete': { params: z.object({ id: Id, deleteWorkspace: z.boolean().default(false) }), result: z.object({ ok: z.literal(true) }) },

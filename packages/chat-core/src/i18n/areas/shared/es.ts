@@ -1283,4 +1283,8 @@ export default {
   'shared.workflow.field.conflict': 'Dos pasos anteriores dan {name} con tipos distintos',
   'shared.workflow.field.path': 'Algunos caminos no dan {name}. Dalo en todos o hazlo opcional ({name}?)',
   'shared.workflow.field.repeated': 'Dos pasos anteriores pueden dar {name} en la misma ejecución. Renombra uno',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Visibilidad',
+  'shared.bots.visibility.personal': 'Personal',
+  'shared.bots.visibility.shared': 'Compartido',
 } satisfies Translation<typeof en>;

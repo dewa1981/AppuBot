@@ -1212,4 +1212,8 @@ export default {
   'shared.workflow.field.conflict': 'สองขั้นตอนก่อนหน้าให้ {name} ต่างประเภทกัน',
   'shared.workflow.field.path': 'บางเส้นทางไม่ให้ {name} ให้ในทุกเส้นทางหรือทำให้ไม่บังคับ ({name}?)',
   'shared.workflow.field.repeated': 'สองขั้นตอนก่อนหน้าอาจให้ {name} ในการรันเดียวกัน เปลี่ยนชื่อสักอัน',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'การมองเห็น',
+  'shared.bots.visibility.personal': 'ส่วนตัว',
+  'shared.bots.visibility.shared': 'แชร์แล้ว',
 } satisfies Translation<typeof en>;

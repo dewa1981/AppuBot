@@ -1504,4 +1504,8 @@ export const en = {
   'shared.workflow.field.conflict': 'Two steps before this one give {name} as different types',
   'shared.workflow.field.path': 'Some paths here don’t give {name}. Give it on every path, or make it optional ({name}?)',
   'shared.workflow.field.repeated': 'Two steps before this one can give {name} in the same run. Rename one',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Visibility',
+  'shared.bots.visibility.personal': 'Personal',
+  'shared.bots.visibility.shared': 'Shared',
 } as const;

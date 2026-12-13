@@ -1283,4 +1283,8 @@ export default {
   'shared.workflow.field.conflict': 'আগের দুটি ধাপ {name} ভিন্ন ধরনে দেয়',
   'shared.workflow.field.path': 'কিছু পথ {name} দেয় না। প্রতিটি পথে দিন বা ঐচ্ছিক করুন ({name}?)',
   'shared.workflow.field.repeated': 'আগের দুটি ধাপ একই রানে {name} দিতে পারে। একটির নাম বদলান',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'দৃশ্যমানতা',
+  'shared.bots.visibility.personal': 'ব্যক্তিগত',
+  'shared.bots.visibility.shared': 'শেয়ার করা',
 } satisfies Translation<typeof en>;

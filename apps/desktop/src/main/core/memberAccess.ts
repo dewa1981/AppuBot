@@ -9,32 +9,51 @@
  * Bots follow the same rule between themselves: a bot reaches bots of the same person (on a Mac and on a personal
  * computer that is every bot) and shared ones.
  *
- * Devices with no member (a Mac's own window and phones, a personal cloud computer) are never checked here.
+ * The account's own devices (paired with no member) count as one more person on a team's computer: the bots no member
+ * owns belong to them, and they see another person's bots only once shared. Devices of a computer with no team (a Mac's own
+ * window and phones, a personal cloud computer no one else joined) are never checked here.
  */
 import type { Bot, MethodName, Workflow } from '@appubot/protocol';
 import type { CoreCtx } from './context';
 import { RpcError } from './util';
 
-/** the person a device's call comes from: its team member, and whether they are one of the team's admins */
-export interface Caller { member?: string; role: string }
+/**
+ * the person a device's call comes from: its team member, and whether they are one of the team's admins; `account`,
+ * a device of the computer's own account (no member) on a computer that has a team
+ */
+export interface Caller { member?: string; role: string; account?: boolean }
 
 type BotLike = Pick<Bot, 'memberId' | 'shared'>;
 
-/** whether `caller` is checked at all: a team member's device */
-export const checked = (caller: Caller): caller is Caller & { member: string } => !!caller.member;
+/** whether `caller` is checked at all: a team member's device, or the account's own on a team's computer */
+export const checked = (caller: Caller): boolean => !!caller.member || caller.account === true;
 const isAdmin = (caller: Caller) => caller.role === 'owner';
+/** whose a bot is: its member's, or (none) the computer's own account's */
+const ownerOf = (bot: BotLike) => bot.memberId ?? '';
+const personOf = (caller: Caller) => caller.member ?? '';
 
-/** whether a team member's device may chat with `bot` and read its chats */
+/** whether a device may chat with `bot` and read its chats: its owner's, or any once it is shared */
 export function mayUse(bot: BotLike, caller: Caller): boolean {
-  if (!checked(caller)) return true;
-  if (bot.memberId) return bot.memberId === caller.member || bot.shared === true;
-  return isAdmin(caller) || bot.shared === true;
+  return mayChange(bot, caller) || bot.shared === true;
 }
 
-/** whether a team member's device may change `bot` (its settings, memory, skills, routines, channels) */
+/** whether a device may change `bot` (its settings, sharing, memory, skills, routines, channels) */
 export function mayChange(bot: BotLike, caller: Caller): boolean {
   if (!checked(caller)) return true;
-  return bot.memberId ? bot.memberId === caller.member : isAdmin(caller);
+  return ownerOf(bot) === personOf(caller) || (!bot.memberId && isAdmin(caller));
+}
+
+/**
+ * Whether the computer has a team: a member's device paired, a bot of one (a removed member's too), or the backend
+ * named its logins setting. Only then are the account's own devices checked.
+ */
+export function hasTeam(ctx: CoreCtx): boolean {
+  return !!ctx.s.system.cloudLogins() || ctx.s.devices.members().length > 0 || ctx.s.bots.list().some((b) => !!b.memberId);
+}
+
+/** The person a device is on a team's computer, as `Bot.memberId` names them (`''`: the computer's own account); undefined where nothing is checked. */
+export function personFor(caller: Caller): string | undefined {
+  return checked(caller) ? personOf(caller) : undefined;
 }
 
 /** whether a bot may reach another bot (message it, read its chats, change it): the same person's, or a shared one */
@@ -217,6 +236,10 @@ export function filterResult(ctx: CoreCtx, method: MethodName, result: unknown, 
     return { ...r, ...(Array.isArray(r.items) ? { items: items(r.items) } : {}), ...(Array.isArray(r.folders) ? { folders: (r.folders as unknown[]).map((f) => (rec(f) && Array.isArray((f as Rec).peek) ? { ...(f as Rec), peek: items((f as Rec).peek) } : f)) } : {}) };
   }
   if (method === 'teach.status' && rec(result)) return seesItem(ctx, 'item', result, caller) ? result : null;
+  // what a transfer could carry: only bots the device may export (its person's own)
+  if (method === 'bots.exportable' && rec(result) && Array.isArray((result as Rec).bots)) {
+    return { ...(result as Rec), bots: ((result as Rec).bots as { bot: BotLike }[]).filter((x) => mayChange(x.bot, caller)) };
+  }
   return result;
 }
 

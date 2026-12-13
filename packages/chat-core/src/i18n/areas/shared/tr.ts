@@ -1283,4 +1283,8 @@ export default {
   'shared.workflow.field.conflict': 'Önceki iki adım {name} değerini farklı türlerde veriyor',
   'shared.workflow.field.path': 'Bazı yollar {name} vermiyor. Her yolda verin ya da isteğe bağlı yapın ({name}?)',
   'shared.workflow.field.repeated': 'Önceki iki adım aynı çalıştırmada {name} verebilir. Birini yeniden adlandırın',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Görünürlük',
+  'shared.bots.visibility.personal': 'Kişisel',
+  'shared.bots.visibility.shared': 'Paylaşılan',
 } satisfies Translation<typeof en>;

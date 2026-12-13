@@ -183,6 +183,8 @@ export interface AppState {
   limits: ProviderLimits[];
   /** the computer reads plan limits (one that predates them sends none in the snapshot) */
   limitsSupported: boolean;
+  /** a team's cloud computer: who this window's person is there (`Snapshot.person`; '' its own account); null elsewhere */
+  person: string | null;
   /** the computer has side threads (its hello names `threads`): their rows, cards and settings show only then */
   sideThreads: boolean;
   /** each agent's models with their effort levels, by agent (`providers.catalog`; features/providers/useChoices.ts) */
@@ -374,7 +376,7 @@ export function macSystemOf(s: Pick<AppState, 'system' | 'macSystem'>): SystemIn
 const initial: AppState = {
   conn: 'idle', hydrated: false,
   bots: [], threads: [], providers: [], devices: [], settings: null, computer: null, notificationAccess: null, macSettings: null, macSystem: null, skills: [], routines: [], groups: [], groupsSupported: true, groupMessages: {}, groupLoaded: {}, groupMore: {}, channels: [], messengers: [],
-  system: null, pendingPermissions: [], pairing: null, teach: null, files: [], filesBot: null, apps: null, voice: null, characters: [], charactersSupported: false, limits: [], limitsSupported: false, sideThreads: false, catalogs: {}, remembered: loadMacRemembered(),
+  system: null, pendingPermissions: [], pairing: null, teach: null, files: [], filesBot: null, apps: null, voice: null, characters: [], charactersSupported: false, limits: [], limitsSupported: false, person: null, sideThreads: false, catalogs: {}, remembered: loadMacRemembered(),
   frame: null, actionFrames: [], actions: [], lastAction: null,
   convo: {}, convoLru: [],
   selectedBotId: null, selectedGroupId: null, mainPage: null, searchQuery: '', selectedThreadId: null, threadPick: {}, unread: loadUnread(),
@@ -452,6 +454,7 @@ export function hydrate(snap: Snapshot): void {
       voice: snap.voice ?? null,
       characters: snap.characters ?? [], charactersSupported: snap.characters !== undefined,
       limits: snap.limits ?? [], limitsSupported: snap.limits !== undefined,
+      person: snap.person ?? null,
       sideThreads: serverHas(THREADS_FEATURE),
       selectedBotId, selectedThreadId,
     };

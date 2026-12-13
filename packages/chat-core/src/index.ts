@@ -59,6 +59,7 @@ export * from './credits';
 export * from './images';
 export * from './appMark';
 export * from './cloud';
+export * from './botSharing';
 export * from './cloudRepair';
 export * from './cloudCache';
 export * from './cloudPhase';
