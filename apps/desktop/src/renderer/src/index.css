@@ -39,6 +39,14 @@
 /* The chat's column (2026-11-27): messages and the composer share both edges, at least 80px in from
    the chat's sides and at most 960px wide, never narrower than the old 46rem column where there is room for it. */
 .chat-column { width: 100%; max-width: min(960px, max(46rem, 100% - 160px)); margin-inline: auto; }
+/* A transcript under 30rem wide (a small window with the side panel open): a bubble keeps its width and the hover
+   actions beside it give way (they overflow into the gutter), so a reply never folds to a word a line. */
+.chat-transcript { container: transcript / inline-size; }
+@container transcript (width < 30rem) {
+  :is(.chat-bubble-reply, .chat-bubble-sent, .chat-bubble, .chat-routine-pill) { flex-shrink: 0; }
+  .chat-bubble-reply { max-width: 88%; }
+  :is(.chat-hover-actions, .chat-routine-twin) { flex-shrink: 1; min-width: 0; }
+}
 /* Chat text is set in the system's own face (SF Pro on a Mac) rather than the app's Geist, as messaging apps set it;
    code keeps its mono face */
 .chat-markdown { font-family: var(--font-chat); }

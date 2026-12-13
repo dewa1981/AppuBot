@@ -793,7 +793,10 @@ function Donut({ data, width, height, title }: BodyProps) {
   const pct = (v: number) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '0%');
   let a = -Math.PI / 2 - (total > 0 ? values[0]! / total : 0) * Math.PI;
   const slices = values.map((v) => { const a0 = a; a += total > 0 ? (v / total) * Math.PI * 2 : 0; return [a0, a] as const; });
-  const centre = hot ? { value: fmt(values[hot.i]!), name: data.labels[hot.i]! } : { value: fmt(total), name: t('dashboard.chart.total') };
+  const centreSize = Math.max(12, Math.min(32, r0 * 0.34));
+  // the figure in the hole: written out where it fits, shortened (994K) where it would be cut
+  const inHole = (v: number) => { const full = fmt(v); return full.length * centreSize * 0.6 <= r0 * 1.7 ? full : fmt(v, true); };
+  const centre = hot ? { value: inHole(values[hot.i]!), name: data.labels[hot.i]! } : { value: inHole(total), name: t('dashboard.chart.total') };
   const box = useRef<HTMLDivElement>(null);
   const ring = useRef<SVGSVGElement>(null);
   const drawn = values.flatMap((v, i) => (v > 0 ? [i] : []));
@@ -822,7 +825,7 @@ function Donut({ data, width, height, title }: BodyProps) {
         </svg>
         {r0 * 2 >= 40 ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="truncate leading-tight font-semibold tabular-nums text-fg" style={{ fontSize: Math.max(12, Math.min(32, r0 * 0.34)), maxWidth: r0 * 1.7 }}>{centre.value}</span>
+            <span className="truncate leading-tight font-semibold tabular-nums text-fg" style={{ fontSize: centreSize, maxWidth: r0 * 1.7 }}>{centre.value}</span>
             <span dir="auto" className="truncate text-[12px] text-muted" style={{ maxWidth: r0 * 1.4 }}>{centre.name}</span>
           </div>
         ) : null}

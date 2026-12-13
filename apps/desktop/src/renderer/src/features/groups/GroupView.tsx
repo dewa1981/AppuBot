@@ -479,7 +479,7 @@ export function GroupView() {
           // the transcript's own frame: a 20px gutter, the scrollbar's track outside the chat's column, its resting gap at the end
           <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none] [scrollbar-gutter:stable]">
-            <div ref={transcript} className="chat-column flex flex-col pt-4">
+            <div ref={transcript} className="chat-column chat-transcript flex flex-col pt-4">
               {failed === chatId && !loaded ? (
                 <div className="flex items-center justify-center gap-3 pb-3.5">
                   <span className="text-ui text-muted">{tr('groups.error.read')}</span>

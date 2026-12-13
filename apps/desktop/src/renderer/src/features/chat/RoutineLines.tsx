@@ -29,13 +29,13 @@ export function RoutinePromptLine({ msg, botName }: { msg: Message; botName?: st
       <div className="group/msg flex max-w-full min-w-0 items-center gap-1">
         {/* the (i) on the line's left and an empty twin on its right, so the line stays centred */}
         <MessageActions text={prompt} sent={msg} at={msg.createdAt} side="left" />
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={LINE} aria-label={t(open ? 'chat.routine.hidePrompt' : 'chat.routine.showPrompt', { name, time })}>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={cn(LINE, 'chat-routine-pill')} aria-label={t(open ? 'chat.routine.hidePrompt' : 'chat.routine.showPrompt', { name, time })}>
           <Icon icon={Repeat} size={13} className="shrink-0" />
           <span className="truncate font-medium text-fg-2">{name}</span>
           <span className="shrink-0 tabular-nums">· {time}</span>
           <Chevron open={open} />
         </button>
-        <span aria-hidden className="w-[52px] shrink-0" />
+        <span aria-hidden className="chat-routine-twin w-[52px] shrink-0" />
       </div>
       {open ? (
         <div className="squircle mt-1 max-w-[80%] min-w-0 rounded-card bg-surface-2 px-3.5 py-2.5 text-copy leading-[1.6] text-fg-2">

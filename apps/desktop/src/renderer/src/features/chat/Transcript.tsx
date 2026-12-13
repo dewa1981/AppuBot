@@ -689,7 +689,7 @@ export function Transcript({ threadId, botName, cwd, footer }: {
         className="h-full overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none] [scrollbar-gutter:stable]"
         style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
       >
-        <div ref={content} className="chat-column flex flex-col pt-4">
+        <div ref={content} className="chat-column chat-transcript flex flex-col pt-4">
           {loading ? <div className="flex justify-center py-10"><StatusOrb loading state="working" size={24} /></div> : null}
           {failed ? (
             <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
