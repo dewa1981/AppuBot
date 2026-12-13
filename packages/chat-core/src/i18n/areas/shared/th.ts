@@ -1221,4 +1221,8 @@ export default {
   'shared.bots.visibility': 'การมองเห็น',
   'shared.bots.visibility.personal': 'ส่วนตัว',
   'shared.bots.visibility.shared': 'แชร์แล้ว',
+  "onboarding.heard.title": "คุณรู้จัก AppuBot จากที่ไหน",
+  "onboarding.heard.friend": "เพื่อน",
+  "onboarding.heard.search": "การค้นหา",
+  "onboarding.heard.other": "อื่นๆ",
 } satisfies Translation<typeof en>;

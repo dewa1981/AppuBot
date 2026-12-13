@@ -1292,4 +1292,8 @@ export default {
   'shared.bots.visibility': 'Visibilité',
   'shared.bots.visibility.personal': 'Personnel',
   'shared.bots.visibility.shared': 'Partagé',
+  "onboarding.heard.title": "Où avez-vous entendu parler d’AppuBot ?",
+  "onboarding.heard.friend": "Un ami",
+  "onboarding.heard.search": "Recherche",
+  "onboarding.heard.other": "Autre",
 } satisfies Translation<typeof en>;

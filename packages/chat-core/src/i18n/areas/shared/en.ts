@@ -1513,4 +1513,9 @@ export const en = {
   'shared.bots.visibility': 'Visibility',
   'shared.bots.visibility.personal': 'Personal',
   'shared.bots.visibility.shared': 'Shared',
+  // first-run setup: where the person heard of AppuBot (X, YouTube and GitHub are shown as their names)
+  "onboarding.heard.title": "Where did you hear about AppuBot?",
+  "onboarding.heard.friend": "A friend",
+  "onboarding.heard.search": "Search",
+  "onboarding.heard.other": "Other",
 } as const;

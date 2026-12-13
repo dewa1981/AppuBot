@@ -1221,4 +1221,8 @@ export default {
   'shared.bots.visibility': '公開範囲',
   'shared.bots.visibility.personal': '個人用',
   'shared.bots.visibility.shared': '共有',
+  "onboarding.heard.title": "AppuBot をどこで知りましたか？",
+  "onboarding.heard.friend": "友人",
+  "onboarding.heard.search": "検索",
+  "onboarding.heard.other": "その他",
 } satisfies Translation<typeof en>;

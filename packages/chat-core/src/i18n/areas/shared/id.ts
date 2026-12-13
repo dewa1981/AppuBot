@@ -1221,4 +1221,8 @@ export default {
   'shared.bots.visibility': 'Visibilitas',
   'shared.bots.visibility.personal': 'Pribadi',
   'shared.bots.visibility.shared': 'Dibagikan',
+  "onboarding.heard.title": "Dari mana Anda tahu AppuBot?",
+  "onboarding.heard.friend": "Teman",
+  "onboarding.heard.search": "Pencarian",
+  "onboarding.heard.other": "Lainnya",
 } satisfies Translation<typeof en>;

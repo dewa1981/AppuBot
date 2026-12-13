@@ -1221,4 +1221,8 @@ export default {
   'shared.bots.visibility': '공개 범위',
   'shared.bots.visibility.personal': '개인',
   'shared.bots.visibility.shared': '공유됨',
+  "onboarding.heard.title": "AppuBot을 어디서 알게 되셨나요?",
+  "onboarding.heard.friend": "친구",
+  "onboarding.heard.search": "검색",
+  "onboarding.heard.other": "기타",
 } satisfies Translation<typeof en>;

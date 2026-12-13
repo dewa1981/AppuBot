@@ -1221,4 +1221,8 @@ export default {
   'shared.bots.visibility': 'Chế độ hiển thị',
   'shared.bots.visibility.personal': 'Cá nhân',
   'shared.bots.visibility.shared': 'Đã chia sẻ',
+  "onboarding.heard.title": "Bạn biết đến AppuBot từ đâu?",
+  "onboarding.heard.friend": "Bạn bè",
+  "onboarding.heard.search": "Tìm kiếm",
+  "onboarding.heard.other": "Khác",
 } satisfies Translation<typeof en>;

@@ -1292,4 +1292,8 @@ export default {
   'shared.bots.visibility': 'दृश्यता',
   'shared.bots.visibility.personal': 'निजी',
   'shared.bots.visibility.shared': 'शेयर किया',
+  "onboarding.heard.title": "आपने AppuBot के बारे में कहाँ सुना?",
+  "onboarding.heard.friend": "किसी दोस्त से",
+  "onboarding.heard.search": "सर्च",
+  "onboarding.heard.other": "अन्य",
 } satisfies Translation<typeof en>;

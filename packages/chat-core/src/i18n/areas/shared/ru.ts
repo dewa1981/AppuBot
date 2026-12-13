@@ -1434,4 +1434,8 @@ export default {
   'shared.bots.visibility': 'Видимость',
   'shared.bots.visibility.personal': 'Личный',
   'shared.bots.visibility.shared': 'Общий',
+  "onboarding.heard.title": "Откуда вы узнали об AppuBot?",
+  "onboarding.heard.friend": "От друга",
+  "onboarding.heard.search": "Поиск",
+  "onboarding.heard.other": "Другое",
 } satisfies Translation<typeof en>;

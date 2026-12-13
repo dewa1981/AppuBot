@@ -1221,4 +1221,8 @@ export default {
   'shared.bots.visibility': '可见范围',
   'shared.bots.visibility.personal': '个人',
   'shared.bots.visibility.shared': '共享',
+  "onboarding.heard.title": "你是从哪里知道 AppuBot 的？",
+  "onboarding.heard.friend": "朋友",
+  "onboarding.heard.search": "搜索",
+  "onboarding.heard.other": "其他",
 } satisfies Translation<typeof en>;
