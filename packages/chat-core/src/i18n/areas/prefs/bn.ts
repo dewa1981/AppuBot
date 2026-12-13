@@ -449,8 +449,6 @@ export default {
   "prefs.usage.noPrice": "দাম নেই",
   "prefs.usage.off": "বন্ধ",
   "prefs.usage.range": "সময়সীমা",
-  "prefs.usage.readAgain": "আবার পড়ুন",
-  "prefs.usage.exportCsv": "CSV রপ্তানি করুন",
   "prefs.vault.login.many": "লগইন",
   "prefs.vault.login.one": "লগইন",
   "prefs.vault.login.none": "এখনো কোনো লগইন সংরক্ষিত নেই।",

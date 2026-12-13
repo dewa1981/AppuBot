@@ -449,8 +449,6 @@ export default {
   "prefs.usage.noPrice": "Kein Preis",
   "prefs.usage.off": "Aus",
   "prefs.usage.range": "Zeitraum",
-  "prefs.usage.readAgain": "Neu lesen",
-  "prefs.usage.exportCsv": "Als CSV exportieren",
   "prefs.vault.login.many": "Anmeldedaten",
   "prefs.vault.login.one": "Anmeldedaten",
   "prefs.vault.login.none": "Noch keine Anmeldedaten gespeichert.",

@@ -493,8 +493,6 @@ export const en = {
   // {others}: the agents without limits and why, as “Codex: signed out”
   // {computer}: the computer's name; {found}: the agents whose history was found there
   'prefs.usage.range': 'Time range',
-  'prefs.usage.readAgain': 'Read again',
-  'prefs.usage.exportCsv': 'Export CSV',
   // {rate}: a share, as 64%
   // {phrase}: the time range, as “in the last 7 days”
 

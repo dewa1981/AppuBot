@@ -4,15 +4,12 @@
 
 /* the header's controls: 28px, radius 8, a light fill under the pointer and the darker one pressed or open */
 .usage-top-btn { display: inline-flex; min-width: 0; align-items: center; gap: 6px; height: var(--page-h-sm); padding: 0 8px; border-radius: 8px; font-size: var(--page-text-md); color: var(--page-fg); white-space: nowrap; outline: none; }
-.usage-top-icon { display: grid; flex: none; place-items: center; width: 28px; height: var(--page-h-sm); border-radius: 8px; color: var(--page-fg); outline: none; }
-:is(.usage-top-btn, .usage-top-icon):hover { background: var(--page-hover); }
-:is(.usage-top-btn, .usage-top-icon):is(:active, [aria-expanded='true']) { background: var(--page-pressed); }
-:is(.usage-top-btn, .usage-top-icon):focus-visible { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--page-fg) 45%, transparent); }
-.usage-top-icon:disabled { pointer-events: none; }
+.usage-top-btn:hover { background: var(--page-hover); }
+.usage-top-btn:is(:active, [aria-expanded='true']) { background: var(--page-pressed); }
+.usage-top-btn:focus-visible { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--page-fg) 45%, transparent); }
 .usage-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--page-h-md); padding: 0 12px; border-radius: 8px; background: var(--page-cta); color: var(--page-cta-fg); font-size: var(--page-text-md); font-weight: 500; white-space: nowrap; outline: none; }
 .usage-cta:hover { background: var(--page-cta-hover); }
 .usage-cta:focus-visible { box-shadow: 0 0 0 2px var(--page-canvas), 0 0 0 3.5px var(--page-fg); }
-.usage-top-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--page-line); }
 
 /* a narrow top bar: the machine meter gives up its percentages first, then its icons, then hides, before a picker is cut short */
 @container page-actions (max-width: 527px) { .usage-meter-pct { display: none; } }

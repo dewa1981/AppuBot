@@ -442,8 +442,6 @@ export default {
   "prefs.usage.noPrice": "価格なし",
   "prefs.usage.off": "オフ",
   "prefs.usage.range": "期間",
-  "prefs.usage.readAgain": "再読み込み",
-  "prefs.usage.exportCsv": "CSV を書き出す",
   "prefs.vault.login.many": "ログイン",
   "prefs.vault.login.one": "ログイン",
   "prefs.vault.login.none": "保存されたログインはまだありません。",

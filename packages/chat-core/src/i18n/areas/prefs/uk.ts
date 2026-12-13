@@ -463,8 +463,6 @@ export default {
   "prefs.usage.noPrice": "Без ціни",
   "prefs.usage.off": "Вимк.",
   "prefs.usage.range": "Період",
-  "prefs.usage.readAgain": "Прочитати знову",
-  "prefs.usage.exportCsv": "Експорт у CSV",
   "prefs.vault.login.many": "Дані для входу",
   "prefs.vault.login.one": "Дані для входу",
   "prefs.vault.login.none": "Поки немає збережених даних для входу.",

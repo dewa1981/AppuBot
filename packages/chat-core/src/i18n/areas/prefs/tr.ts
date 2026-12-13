@@ -449,8 +449,6 @@ export default {
   "prefs.usage.noPrice": "Fiyat yok",
   "prefs.usage.off": "Kapalı",
   "prefs.usage.range": "Zaman aralığı",
-  "prefs.usage.readAgain": "Yeniden oku",
-  "prefs.usage.exportCsv": "CSV olarak dışa aktar",
   "prefs.vault.login.many": "Oturum bilgileri",
   "prefs.vault.login.one": "Oturum bilgisi",
   "prefs.vault.login.none": "Henüz kayıtlı oturum bilgisi yok.",

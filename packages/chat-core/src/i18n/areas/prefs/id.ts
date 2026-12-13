@@ -442,8 +442,6 @@ export default {
   "prefs.usage.noPrice": "Tanpa harga",
   "prefs.usage.off": "Mati",
   "prefs.usage.range": "Rentang waktu",
-  "prefs.usage.readAgain": "Baca lagi",
-  "prefs.usage.exportCsv": "Ekspor CSV",
   "prefs.vault.login.many": "Login",
   "prefs.vault.login.one": "Login",
   "prefs.vault.login.none": "Belum ada login yang disimpan.",
