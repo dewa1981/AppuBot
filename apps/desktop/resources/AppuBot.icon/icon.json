@@ -22,8 +22,8 @@
       "appearance": "dark",
       "value": {
         "linear-gradient": [
-          "srgb:0.12157,0.12157,0.12157,1.00000",
-          "srgb:0.05490,0.05490,0.05490,1.00000"
+          "srgb:0.96078,0.54118,0.16471,1.00000",
+          "srgb:0.80000,0.34118,0.03137,1.00000"
         ],
         "orientation": {
           "start": {
@@ -45,15 +45,7 @@
         {
           "name": "eyes",
           "image-name": "eyes.svg",
-          "glass": true,
-          "fill-specializations": [
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:1.00000,0.63529,0.27059,1.00000"
-              }
-            }
-          ]
+          "glass": true
         }
       ],
       "shadow": {
@@ -72,15 +64,7 @@
         {
           "name": "visor",
           "image-name": "visor.svg",
-          "glass": true,
-          "fill-specializations": [
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.20392,0.20784,0.23137,1.00000"
-              }
-            }
-          ]
+          "glass": true
         }
       ],
       "shadow": {
