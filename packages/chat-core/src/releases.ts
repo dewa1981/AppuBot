@@ -97,7 +97,7 @@ export const RELEASES: readonly ReleaseNotes[] = [
         icon: 'settings',
         title: 'Your keys, size, sounds and icon',
         summary: 'Change keyboard shortcuts, the interface size, sounds, notification kinds and the app icon in Settings.',
-        description: 'Settings › Keyboard lets you change shortcuts (⌘/ opens it). Appearance has an Interface size from 67% to 200%, optional sounds and a choice of app icon: Default, Dark, Christmas or New Year. Notifications lets you choose which kinds of bot news reach the desktop.',
+        description: 'Settings › Keyboard lets you change shortcuts (⌘/ opens it). Appearance has an Interface size from 67% to 200%, optional sounds and a choice of app icon: Default, Dark, Christmas or New Year. Notifications lets you choose which kinds of bot news reach the desktop, and Storage warns when the processor, memory or disk stays nearly full.',
       },
       {
         id: 'never-lost',
@@ -112,6 +112,13 @@ export const RELEASES: readonly ReleaseNotes[] = [
         title: 'The notch and notices',
         summary: 'The notch shows group questions and Always allow, and notices in the top right match the app.',
         description: 'The notch shows questions and approvals from group rooms, what each working bot is doing in plain words, Review or Answer on a waiting bot, and Always allow on approvals. Notices in the top right now use the app\'s own colours, buttons and icons in light and dark.',
+      },
+      {
+        id: 'computer-runs-bots',
+        icon: 'computer',
+        title: 'Your computer always runs its bots',
+        summary: 'Settings › Account no longer has Where your bots work. Your computer runs its own bots beside the cloud.',
+        description: 'Settings › Account no longer has "Where your bots work". Your computer always runs its own bots, routines and Telegram bots next to your cloud computer, and one that was set to "Only in the cloud" runs them again.',
       },
       {
         id: 'privacy-switch',
