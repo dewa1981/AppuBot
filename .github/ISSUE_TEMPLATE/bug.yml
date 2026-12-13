@@ -40,6 +40,10 @@ body:
         - Android app
         - AppuBot Cloud
         - Telegram
+        - WhatsApp
+        - Slack
+        - Discord
+        - iMessage
     validations:
       required: true
   - type: input

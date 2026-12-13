@@ -12,7 +12,7 @@
 <p>
 A free, open source alternative to Grok Bot, OpenAI dots, Meta Muse and Cue by Manus for Mac, Windows and Linux.<br>
 It runs on the Claude, ChatGPT, Cursor, Grok or Copilot account you already have,<br>
-works on your own computer or around the clock in AppuBot Cloud, and answers you on Telegram.
+works on your own computer or around the clock in AppuBot Cloud, and answers you on Telegram, WhatsApp, Slack, Discord or iMessage.
 </p>
 
 <p>
@@ -115,8 +115,8 @@ And the rest:
 
 <table>
 <tr><td width="30%"><b>🔑 Your own AI account</b></td><td>Each bot runs on Claude Code, Codex (ChatGPT), GitHub Copilot, Cursor, Grok or OpenCode, with the account you're already signed in to. No new subscription and no API keys.</td></tr>
-<tr><td><b>💬 Message them on Telegram</b></td><td>Each bot can be a Telegram bot of its own. Text, photos, voice notes and files reach your computer; replies, questions and files come back in the chat.</td></tr>
-<tr><td><b>🎙️ Talk by voice</b></td><td>Voice mode, menu bar calls, dictation and Telegram voice notes, with speech handled on your own computer.</td></tr>
+<tr><td><b>💬 Message them from your chat apps</b></td><td>Each bot can be a Telegram bot of its own, and answer on WhatsApp, Slack, Discord and iMessage too. Text, photos, voice notes and files reach your computer; replies, questions and files come back in the chat.</td></tr>
+<tr><td><b>🎙️ Talk by voice</b></td><td>Voice mode, menu bar calls, dictation and Telegram voice notes, with speech handled on your own computer, or live calls through your ChatGPT plan.</td></tr>
 <tr><td><b>📎 Files in, files out</b></td><td>PDFs, spreadsheets, photos and recordings in; invoices, exports and charts out, in the app or on Telegram.</td></tr>
 <tr><td><b>💻 A terminal of its own</b></td><td>Bots can run commands, scripts and tools on your computer, with risky ones waiting for your OK.</td></tr>
 <tr><td><b>📱 Phone apps</b></td><td>Message your bots and watch them work from your iPhone or Android phone.</td></tr>
@@ -246,7 +246,7 @@ AppuBot updates itself. It looks for new versions in the background, downloads t
 
 1. **You ask** in the app, from your phone, by voice or on Telegram.
 2. **Your bot** adds what it knows: its job, its memory about you and the skills you taught it.
-3. **Your AI does the thinking.** AppuBot runs the agent you chose (it speaks the open Agent Client Protocol) with the account you're already signed in to. AppuBot never routes your chats through servers of its own.
+3. **Your AI does the thinking.** AppuBot runs the agent you chose (it speaks the open Agent Client Protocol) with the account you're already signed in to, so your chats go to that AI's maker, not through servers of ours.
 4. **Tools do the work:** clicking and typing in an app's window, a terminal, files on your computer, and the apps you connected.
 5. **You stay in charge.** Important steps wait for your OK, you can watch every click live, and you can stop a bot at any time.
 
@@ -261,7 +261,7 @@ Each bot can use a different AI. Use the plans you already pay for, and switch a
 | **GitHub Copilot** | Your GitHub Copilot account |
 | **Cursor** | Your Cursor account |
 | **Grok** | Your Grok account (xAI) |
-| **OpenCode** | The models you set up in OpenCode |
+| **OpenCode** | Free models with no account, or the model providers you sign in to |
 | **AppuBot AI** | On AppuBot Cloud plans: Claude included every month, with nothing to sign in to |
 
 You can add more than one account of the same AI, say a work and a personal Claude, and choose which bot uses which.
@@ -271,17 +271,19 @@ You can add more than one account of the same AI, say a work and a personal Clau
 <img src="assets/readme/logos/telegram.svg" alt="Telegram" width="72" align="right">
 
 1. On Telegram, make a bot with [@BotFather](https://t.me/BotFather) and copy its token.
-2. In AppuBot, open **Settings › Channels**, paste the token and choose which of your bots it is.
-3. Message it. Approve your Telegram account with the code shown on your computer, once.
+2. In AppuBot, open **Settings › Channels**, press **Add channel** beside the bot, choose Telegram and paste the token.
+3. Message it, and send it the `/pair` code shown in Settings, once.
 
 Now text, photos, voice notes and files reach that bot on your computer, and its replies, questions and files come back in the same chat. Only the Telegram accounts you approve can talk to it. Give each bot its own Telegram handle if you like.
+
+WhatsApp, Slack, Discord and iMessage are under **Add channel** too, and each answers only you and the people you approve.
 
 ## Safety and privacy
 
 - **Approvals.** Anything important, like sending, paying, using a saved login or running a risky command, waits for your OK, however long you take.
 - **Watch and take over.** A bot's cursor moves on your screen in the window it's working in. Stop it any time.
 - **Your data stays with you.** Your bots, their files and everything they see stay on your computer. What leaves is what a bot sends to its AI provider, as when you use that AI yourself.
-- **No AppuBot account, no servers in the middle.** The app's gateway listens only on your own computer (127.0.0.1).
+- **No AppuBot account, no one in the middle.** The app's gateway answers your own computer and the phones you pair. A phone away from home reaches it through a relay that passes only end-to-end encrypted data it can't read.
 - **Anonymous usage counts only:** which features get used and app errors, never your messages, files, names or paths. Turn it off in Settings › General › Privacy. Builds you make from this code send none.
 - **Saved logins are locked away** in the app's vault, and a bot asks before it uses one.
 - **Code you can read.** Everything the app does is in this repository.
@@ -294,15 +296,14 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 The app is free on your own computer, and stays that way. AppuBot Cloud is the optional extra: a cloud computer of their own for your bots, with a live desktop you can watch or take over, so they keep working while your laptop is off. It works from the desktop app or from just your phone.
 
-| Plan | Price | Computer |
-| --- | --- | --- |
-| **Free** | $0 | Your own Mac, Windows or Linux computer |
-| **Starter** | $19 a month | 2 vCPU, 4 GB memory, 12 GB storage |
-| **Pro** | $49 a month | 4 vCPU, 8 GB memory, 20 GB storage |
-| **Max** | $79 a month | 4 vCPU, 16 GB memory, 40 GB storage |
-| **Ultra** | $109 a month | 4 vCPU, 32 GB memory, 80 GB storage |
+| Plan | Price | People | Computer |
+| --- | --- | --- | --- |
+| **Free** | $0 | You | Your own Mac, Windows or Linux computer |
+| **Starter** | $19 a month | 1 | 2 vCPU, 4 GB memory, 12 GB storage |
+| **Pro** | $49 a month | Up to 2 | 4 vCPU, 8 GB memory, 20 GB storage |
+| **Ultra** | $109 a month | Up to 5 | 4 vCPU, 32 GB memory, 80 GB storage |
 
-**Work plans** give a team one shared cloud computer, with shared bots, routines and apps: Team, Business and Scale, from $69 a month. Every plan has unlimited bots and no hour limits, starts with a 3-day trial for $1, and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
+On Pro and Ultra you can invite people to use your cloud computer and its bots with you. Every plan has unlimited bots and no hour limits, your first plan starts with a 3-day trial for $1, and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
 
 ## AppuBot vs Grok Bot, OpenAI dots and Meta Muse
 
@@ -311,32 +312,32 @@ Grok Bot (xAI), dots (OpenAI) and Muse (Meta) work on a computer in the cloud. A
 | | AppuBot | Grok Bot | OpenAI dots | Meta Muse |
 | --- | --- | --- | --- | --- |
 | Price | Free on your computer; Cloud from $19 a month | $30 to $200 a month, plus extra usage | ChatGPT Pro, $100 to $500 a month, or Business Premium | Free up to a limit, then $20 or $100 a month |
-| Uses the apps on your computer | Yes, any app, in its own window | No, it works on its own cloud computer | Partly: a connected computer gives it your files and browser | No, it works in a cloud browser |
-| AI model | Your choice: Claude Code, Codex, Copilot, Cursor, Grok or OpenCode | Grok only | GPT-6 Astra only | Muse Spark only |
-| How many agents | As many bots as you like | Many bots, sharing one cloud computer | One dot to start | One Muse per person |
-| Where you talk to it | The desktop app and Telegram | Desktop app and iOS | ChatGPT, Slack, Teams and calls | Muse app, muse.ai and WhatsApp |
+| Uses the apps on your computer | Yes, any app, in its own window | No, it works on its own cloud computer, and can run commands on yours if you allow it | Partly: a connected computer gives it your files and browser | No, it works in a cloud browser |
+| AI model | Your choice: Claude Code, Codex, Copilot, Cursor, Grok or OpenCode | Picked for you, with no model picker | OpenAI's GPT-6 models only | Muse Spark only |
+| How many agents | As many bots as you like | Many bots, sharing one cloud computer | One dot | One Muse per person |
+| Where you talk to it | The desktop and phone apps, Telegram, WhatsApp, Slack, Discord and iMessage | iPhone and Android apps, Slack and X | ChatGPT, Slack, Teams and calls | Muse app, muse.ai and WhatsApp |
 
-<sub>From the makers' own pages, as of 17 October 2026. Sources and the full comparison: <a href="https://appu.bot/compare">appu.bot/compare</a>.</sub>
+<sub>From the makers' own pages, as of 29 October 2026. Sources and the full comparison: <a href="https://appu.bot/compare">appu.bot/compare</a>.</sub>
 
 **Looking at MausBot, OpenBot, OpenClaw, Hermes Agent, Manus or Claude Cowork?** AppuBot is one app you install and use straight away:
 
 - Nothing to host or set up: no server, no Docker, no API keys.
 - Its bots use any app on your Mac or PC, clicking and typing in its own window, while you watch their cursor.
 - It runs the AI you already pay for, a different one per bot if you like.
-- Each bot can answer you on Telegram, from anywhere.
+- Each bot can answer you on Telegram, WhatsApp, Slack, Discord or iMessage, from anywhere.
 
 ## Questions
 
 <details>
 <summary><b>Is AppuBot free?</b></summary>
 <br>
-Yes. The app is free on your own computer, with no account and no card, and it stays that way. If you want your bots to keep working while your computer is off, AppuBot Cloud is an optional add-on from $19 a month, with Work plans for teams from $69 a month, and every plan starts with a 3-day trial for $1. Either way, you keep paying only your own AI plan, like Claude or ChatGPT.
+Yes. The app is free on your own computer, with no account and no card, and it stays that way. If you want your bots to keep working while your computer is off, AppuBot Cloud is an optional add-on from $19 a month, with up to 5 people on one plan, and your first plan starts with a 3-day trial for $1. Either way, you keep paying only your own AI plan, like Claude or ChatGPT.
 </details>
 
 <details>
 <summary><b>Is AppuBot a Grok Bot alternative?</b></summary>
 <br>
-Yes. Like Grok Bot, it gives you a team of named AI bots you message like colleagues. Unlike it, they run on your own computer, use the apps on it, and can use Claude, ChatGPT (Codex), Copilot, Cursor, OpenCode or Grok.
+Yes. Both give you a team of named AI bots you message like colleagues. AppuBot's run on your own computer, use the apps on it, and can use Claude, ChatGPT (Codex), Copilot, Cursor, OpenCode or Grok.
 </details>
 
 <details>
@@ -360,7 +361,7 @@ Yes. Its code is public here under the Apache License 2.0: you may read it, buil
 <details>
 <summary><b>Do I need an API key or a new AI subscription?</b></summary>
 <br>
-No. Your bots use the Claude, ChatGPT (Codex), Cursor, Grok, GitHub Copilot or OpenCode account you're already signed in to. AppuBot never asks for an API key.
+No. Your bots use the Claude, ChatGPT (Codex), Cursor, Grok, GitHub Copilot or OpenCode account you're already signed in to. You never need an API key.
 </details>
 
 <details>
@@ -372,7 +373,7 @@ Your bot uses the apps on your computer the way you do: it looks at a window, th
 <details>
 <summary><b>Is it safe to give a bot access to my computer?</b></summary>
 <br>
-Your bot asks before it does anything important and waits for your answer however long you take. You can watch it work live and stop it at any time, and only the Telegram accounts you approve can message it. See <a href="#safety-and-privacy">Safety and privacy</a>.
+Your bot asks before it does anything important and waits for your answer however long you take. You can watch it work live and stop it at any time, and on Telegram and the other chat apps it answers only you and the people you approve. See <a href="#safety-and-privacy">Safety and privacy</a>.
 </details>
 
 <details>
@@ -390,7 +391,7 @@ Yes, with AppuBot Cloud: buy a plan on the website, sign in on the phone app, an
 <details>
 <summary><b>Can I cancel AppuBot Cloud?</b></summary>
 <br>
-Any time, on appu.bot/app/account. Your plan runs to the end of the period you paid for. Cancel during the trial and you pay only its $1, and you can ask for a full refund within 14 days of your first payment.
+Any time, on appu.bot/app/account. Your plan runs to the end of the period you paid for. Cancel during the trial and you pay only its $1. Refunds are looked at case by case: see <a href="https://appu.bot/refunds">appu.bot/refunds</a>.
 </details>
 
 <details>
@@ -431,7 +432,7 @@ More answers in the <a href="https://appu.bot/faq">FAQ</a>.
 | pnpm 11 (`corepack enable`) | ✅ | ✅ | ✅ |
 | Xcode Command Line Tools and Swift (`xcode-select --install`) | ✅ | | |
 | Bash (Git Bash or WSL) for the scripts | | ✅ | |
-| `ruby`, `build-essential` and `fpm` to package a `.deb` on Arm | | | ✅ |
+| `ruby`, `build-essential` and `fpm` (with `USE_SYSTEM_FPM=true`) to package a `.deb` on Arm | | | ✅ |
 
 ### 2. Get the code and its dependencies
 
@@ -449,7 +450,7 @@ pnpm -C packages/mcp-bridge build                   # the tools bridge the bots 
 # Mac only: the Swift helper for screenshots, input and notifications
 cd native/appubot-helper
 swift build -c release
-codesign --force --sign - .build/release/appubot-helper .build/release/appubot-notify
+codesign --force --sign - .build/release/appubot-helper .build/release/appubot-notify .build/release/appubot-spawn
 cd ../..
 ```
 
@@ -491,7 +492,9 @@ A build of your own signs in, pairs phones and connects apps through AppuBot's s
 | `packages/agent-runtime` | Runs the AI agents (Claude Code, Codex, Copilot, Cursor, Grok, OpenCode) over the Agent Client Protocol |
 | `packages/mcp-bridge` | The tools a bot uses: computer use, files, questions |
 | `packages/theme` | Colours, type and shapes |
+| `packages/whatsapp` | The WhatsApp client behind the WhatsApp channel |
 | `native/appubot-helper` | The Mac's Swift helper: screenshots, input, notifications |
+| `native/cua-driver` | Builds the Cua computer-use driver from source for releases |
 | `scripts` | Dev, test, release and benchmark scripts |
 
 </details>

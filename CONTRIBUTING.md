@@ -25,7 +25,7 @@ You don't have to run the whole suite while you work. For one package, run `pnpm
 
 ## Things to keep in mind
 
-- **The shared protocol.** `packages/protocol` is also used by our phone apps, which aren't public. We check a change there against them before merging, so those pull requests can take a little longer.
+- **The shared packages.** `packages/protocol`, `packages/chat-core`, `packages/client`, `packages/theme` and `packages/agent-runtime` are also used by our phone apps, website and AppuBot Cloud, which aren't public. We check a change there against them before merging, so those pull requests can take a little longer.
 - **Code from elsewhere.** Only bring in code whose licence allows it, and add it to [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) with its source and licence. Never copy code from other bot apps.
 - **Rare UI.** `apps/desktop/src/renderer/src/components/rare` is Rare UI by Swami Malode, under its own licence. Keep its `LICENSE` file and the credit in Settings › About.
 - **Secrets.** Never commit keys, tokens or passwords, not even test ones that look real.
