@@ -1,13 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   ready: false,
   sent: [] as { channel: string; payload: unknown }[],
   cloudLinks: [] as string[],
   shown: 0,
+  packaged: true,
+  handlers: new Set<string>(),
+  taken: [] as string[],
+  given: [] as string[],
+  listeners: new Map<string, (...args: unknown[]) => void>(),
 }));
 
-vi.mock('electron', () => ({ app: { isReady: () => h.ready, on: () => undefined, whenReady: () => new Promise(() => undefined), setAsDefaultProtocolClient: () => true } }));
+vi.mock('electron', () => ({
+  app: {
+    isReady: () => h.ready,
+    get isPackaged() { return h.packaged; },
+    on: (event: string, fn: (...args: unknown[]) => void) => { h.listeners.set(event, fn); },
+    whenReady: () => new Promise(() => undefined),
+    isDefaultProtocolClient: (scheme: string) => h.handlers.has(scheme),
+    setAsDefaultProtocolClient: (scheme: string) => { h.taken.push(scheme); h.handlers.add(scheme); return true; },
+    removeAsDefaultProtocolClient: (scheme: string) => { h.given.push(scheme); h.handlers.delete(scheme); return true; },
+  },
+}));
 vi.mock('./window', () => ({
   mainWindow: () => (h.ready ? { webContents: { isLoading: () => false, send: (channel: string, payload: unknown) => { h.sent.push({ channel, payload }); } } } : null),
   showMainWindow: () => { h.shown++; },
@@ -176,5 +191,83 @@ describe('handling a link', async () => {
     handle('appubot://cloud/checkout-done', () => undefined);
     expect(h.cloudLinks).toEqual(['appubot://cloud/checkout-done']);
     expect(h.sent).toEqual([{ channel: 'appubot:navigate', payload: { to: 'settings', id: 'cloud' } }]);
+  });
+});
+
+describe('which scheme a build answers', async () => {
+  const { schemePlan, asAppLink } = await import('./deeplinks');
+  it('the installed app takes appubot on every OS', () => {
+    for (const os of ['darwin', 'win32', 'linux'] as const) expect(schemePlan(true, os)).toEqual({ scheme: 'appubot', claim: true });
+  });
+  it('a dev build never takes appubot: it answers appubot-dev and gives appubot back', () => {
+    expect(schemePlan(false, 'darwin')).toEqual({ scheme: 'appubot-dev', claim: true, release: 'appubot' });
+    expect(schemePlan(false, 'win32')).toEqual({ scheme: 'appubot-dev', claim: true, release: 'appubot' });
+    // Linux's handler is the installed app's .desktop entry, never the dev build
+    expect(schemePlan(false, 'linux')).toEqual({ scheme: 'appubot-dev', claim: false });
+  });
+  it('reads a link in its own scheme as the appubot link it stands for, and no other', () => {
+    expect(asAppLink('appubot://apps/open?app=gmail', 'appubot')).toBe('appubot://apps/open?app=gmail');
+    expect(asAppLink('appubot-dev://apps/open?app=gmail', 'appubot-dev')).toBe('appubot://apps/open?app=gmail');
+    expect(asAppLink('AppuBot-Dev://marketplace/add?bot=news-brief', 'appubot-dev')).toBe('appubot://marketplace/add?bot=news-brief');
+    expect(asAppLink('appubot-dev://apps/open?app=gmail', 'appubot')).toBeNull();
+    expect(asAppLink('appubot://apps/open?app=gmail', 'appubot-dev')).toBeNull();
+    expect(asAppLink('https://appu.bot/apps/gmail', 'appubot')).toBeNull();
+  });
+});
+
+describe('registering the scheme', async () => {
+  const { registerDeepLinks } = await import('./deeplinks');
+  const platform = process.platform;
+  const setPlatform = (os: NodeJS.Platform) => Object.defineProperty(process, 'platform', { value: os, configurable: true });
+  beforeEach(() => {
+    h.ready = true; h.sent.length = 0; h.shown = 0; h.taken.length = 0; h.given.length = 0; h.handlers.clear(); h.listeners.clear();
+  });
+  afterEach(() => { setPlatform(platform); h.packaged = true; });
+
+  it('the installed app takes appubot when it isn\u2019t the handler, and leaves it when it is', () => {
+    setPlatform('darwin');
+    registerDeepLinks(() => undefined);
+    expect(h.taken).toEqual(['appubot']);
+    registerDeepLinks(() => undefined);
+    expect(h.taken).toEqual(['appubot']);
+    expect(h.given).toEqual([]);
+  });
+
+  for (const os of ['darwin', 'win32', 'linux'] as const) {
+    it(`a dev build on ${os} never takes appubot`, () => {
+      setPlatform(os);
+      h.packaged = false;
+      registerDeepLinks(() => undefined);
+      expect(h.taken).not.toContain('appubot');
+      expect(h.taken).toEqual(os === 'linux' ? [] : ['appubot-dev']);
+    });
+  }
+
+  it('a dev build gives back the appubot an older dev build took', () => {
+    setPlatform('darwin');
+    h.packaged = false;
+    h.handlers.add('appubot');
+    registerDeepLinks(() => undefined);
+    expect(h.given).toEqual(['appubot']);
+    expect(h.handlers.has('appubot')).toBe(false);
+  });
+
+  it('a dev build opens appubot-dev links and drops the installed app\u2019s', () => {
+    setPlatform('darwin');
+    h.packaged = false;
+    registerDeepLinks(() => undefined);
+    const openUrl = h.listeners.get('open-url')!;
+    openUrl({ preventDefault: () => undefined }, 'appubot://apps/open?app=gmail');
+    expect(h.sent).toEqual([]);
+    openUrl({ preventDefault: () => undefined }, 'appubot-dev://apps/open?app=gmail');
+    expect(h.sent).toEqual([{ channel: 'appubot:navigate', payload: { to: 'apps', id: 'gmail' } }]);
+  });
+
+  it('the installed app opens a link a second instance was started with (Windows, Linux)', () => {
+    setPlatform('win32');
+    registerDeepLinks(() => undefined);
+    h.listeners.get('second-instance')!({}, ['AppuBot.exe', '--flag', 'appubot://marketplace/add?skill=pdf']);
+    h.listeners.get('second-instance')!({}, ['AppuBot.exe', 'appubot-dev://marketplace/add?skill=pdf']);
+    expect(h.sent).toEqual([{ channel: 'appubot:navigate', payload: { to: 'marketplace', id: 'skill:pdf' } }]);
   });
 });
