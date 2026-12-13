@@ -127,7 +127,7 @@ function SharedMark({ bot, size, className }: { bot: Bot; size: number; classNam
   if (!bot.shared) return null;
   const label = t('shared.bots.visibility.shared');
   return (
-    <Tooltip label={label} always>
+    <Tooltip label={label}>
       <span role="img" aria-label={label} className={cn('flex shrink-0 text-muted', className)}>
         <Icon icon={Users} size={size} />
       </span>
