@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { starPromptOpensNow, type StarMoment } from './starPrompt';
+import { starPromptOpensNow, type StarMoment } from './starMoment';
 
 const free: StarMoment = { available: true, onboarded: true, loaded: true, inFront: true, settled: true, busy: false };
 

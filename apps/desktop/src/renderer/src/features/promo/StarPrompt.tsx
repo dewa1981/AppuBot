@@ -15,7 +15,7 @@ import { native } from '../../lib/native';
 import { macSystemOf, useStore } from '../../lib/store';
 import { useApprovalsOnScreen } from '../chat/approvalsOnScreen';
 import { useInFront } from '../whatsNew/WhatsNew';
-import { STAR_OPEN_DELAY_MS, STAR_SETTLE_MS, STAR_THANKS_MS, starPromptOpensNow } from './starPrompt';
+import { STAR_OPEN_DELAY_MS, STAR_SETTLE_MS, STAR_THANKS_MS, starPromptOpensNow } from './starMoment';
 
 const STAR_PAGE = 'https://github.com/sarthakguptadev/AppuBot';
 /** the mocks' page shows it at once: `?star=ask|thanks|opened` */
