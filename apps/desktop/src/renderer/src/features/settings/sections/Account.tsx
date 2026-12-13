@@ -3,7 +3,7 @@ import { computerDisplayName, computerSlot, ownServers, repairActive, fixOffer, 
 import type { CloudAccountView, CloudComputer, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { ChevronDown, ChevronRight, LogOut } from '../../../components/ui/icons';
 import {
-  Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, Spinner, cn, type BadgeTone,
+  Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, Spinner, cn, type BadgeTone,
 } from '../../../components/ui';
 import { useNow } from '../../../lib/hooks';
 import { machineParams, t, tn, useT } from '../../../lib/i18n';
@@ -207,7 +207,7 @@ function YouGroup({ view }: { view: CloudAccountView }) {
   const name = view.account?.name;
   return (
     <section id={settingAnchorId(ACCOUNT_YOU_TITLE)} className="scroll-mt-24">
-      <div className="overflow-hidden rounded-card border border-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] bg-[color-mix(in_srgb,var(--ab-fg)_1.5%,transparent)]">
+      <SettingsCard>
         {view.signedIn ? (
           <div className={cn(SETTINGS_ROW, 'flex items-center gap-3 py-4')}>
             {email ? <PersonAvatar email={email} name={name} size={40} photoUrl={view.account?.photoUrl} /> : null}
@@ -219,7 +219,7 @@ function YouGroup({ view }: { view: CloudAccountView }) {
             <Button size="sm" variant="outline" icon={LogOut} loading={busy} onClick={async () => { if (await signOutOfCloud()) forgetCloud(); }}>{t('cloud.account.signOut')}</Button>
           </div>
         ) : <CloudSignIn />}
-      </div>
+      </SettingsCard>
     </section>
   );
 }

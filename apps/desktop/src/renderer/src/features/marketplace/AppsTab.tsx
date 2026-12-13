@@ -5,7 +5,7 @@
 // connected leads to them (ConnectedApps.tsx): the bots that may use each, and each one's accounts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isDirectApp, type AppConnection, type AppToolkit } from '@appubot/protocol';
-import { AlertCircle, Plus, Search } from '../../components/ui/icons';
+import { AlertCircle, Plus, RefreshCw, Search } from '../../components/ui/icons';
 import { Button, EmptyState, Spinner } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
@@ -35,10 +35,10 @@ export function AppCardAction({ toolkit: t, size = 'xs' }: { toolkit: AppToolkit
   const forThis = useAppsUi((s) => s.afterSignIn?.slug === t.slug);
   const signingIn = useStore((s) => !!s.apps?.signingIn) && forThis;
   const starting = useAppsUi((s) => !!s.starting[t.slug]);
-  if (conns.length || pending || signingIn || starting || (t.authKind === 'none' && !isDirectApp(t.slug))) return <AppAction toolkit={t} conns={conns} />;
-  const label = t.authKind === 'oauth' || isDirectApp(t.slug) ? tr('apps.row.add') : tr('apps.row.connect');
+  if (conns.some((c) => c.status === 'ACTIVE') || pending || signingIn || starting || (t.authKind === 'none' && !isDirectApp(t.slug))) return <AppAction toolkit={t} conns={conns} />;
+  const label = conns.length ? tr('apps.row.reconnect') : t.authKind === 'oauth' || isDirectApp(t.slug) ? tr('apps.row.add') : tr('apps.row.connect');
   return (
-    <Button size={size} variant={size === 'xs' ? 'secondary' : 'primary'} icon={size === 'xs' ? Plus : undefined} onClick={() => void startConnect(t)} aria-label={`${label} ${t.name}`}>
+    <Button size={size} variant={size === 'xs' ? 'secondary' : 'primary'} icon={size === 'xs' ? (conns.length ? RefreshCw : Plus) : undefined} onClick={() => void startConnect(t)} aria-label={`${label} ${t.name}`}>
       {label}
     </Button>
   );

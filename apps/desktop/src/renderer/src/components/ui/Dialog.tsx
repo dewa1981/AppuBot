@@ -4,6 +4,7 @@ import { X } from './icons';
 import { cn } from './cn';
 import { Button } from './Button';
 import { t } from '../../lib/i18n';
+import { fadeStyle, useScrollEdges } from './scrollEdges';
 
 const stack: string[] = [];
 /** True when any dialog is open (lets global shortcuts like Esc-to-reject stand down). */
@@ -64,6 +65,7 @@ export interface DialogProps {
 function Panel({ onClose, title, description, children, footer, size = 'md', className, bodyClassName, hideClose, headerAction, label }: Omit<DialogProps, 'open'>) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const [scroller, edges] = useScrollEdges();
 
   useEffect(() => {
     stack.push(id);
@@ -123,7 +125,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
             {!hideClose ? <Button variant="ghost" size="icon-sm" icon={X} aria-label={t('common.close')} onClick={onClose} className="-mt-1 -me-2.5" /> : null}
           </div>
         ) : null}
-        <div className={cn('min-h-0 flex-1 overflow-y-auto px-6 py-4', bodyClassName)}>{children}</div>
+        <div ref={scroller} style={fadeStyle(edges)} className={cn('min-h-0 flex-1 overflow-y-auto px-6 py-4', bodyClassName)}>{children}</div>
         {footer ? <div className="flex items-center justify-end gap-2 px-6 pt-1 pb-5">{footer}</div> : null}
       </div>
     </div>
