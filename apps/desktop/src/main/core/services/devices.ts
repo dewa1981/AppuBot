@@ -306,7 +306,8 @@ export class DevicesService {
   snapshot(): ControlDevicesSnapshot {
     if (!publicDoor(this.ctx.deps)) throw new RpcError('forbidden', 'Only an AppuBot Cloud computer hands out its device list.');
     const f = this.ctx.store.devices.get();
-    return { devices: f.devices.map((d) => ({ ...d }) as unknown as Record<string, unknown>), revoked: [...f.revoked], removedMembers: [...(f.removedMembers ?? [])], at: Date.now() };
+    const online = f.devices.filter((d) => (this.online.get(d.id) ?? 0) > 0).map((d) => d.id);
+    return { devices: f.devices.map((d) => ({ ...d }) as unknown as Record<string, unknown>), revoked: [...f.revoked], removedMembers: [...(f.removedMembers ?? [])], online, at: Date.now() };
   }
 
   /**

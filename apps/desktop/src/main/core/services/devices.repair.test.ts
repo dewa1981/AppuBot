@@ -72,6 +72,17 @@ describe('a repair keeps the devices paired (cloud computer)', () => {
     expect(devices.memberRemoved('acc_bo')).toBe(true);
   });
 
+  it('says which devices are connected, so making room for a new one never removes one in use', () => {
+    const core = makeCore();
+    const devices = core.services.devices;
+    core.ctx.store.devices.set({ devices: [dev('mac', 'h_mac', { role: 'owner', platform: 'desktop' }), dev('phone', 'h_phone'), dev('browser', 'h_browser', { platform: 'web' })], revoked: [] });
+    expect(devices.snapshot().online).toEqual([]);
+    devices.setOnline('mac', true);
+    expect(devices.snapshot().online).toEqual(['mac']);
+    devices.setOnline('mac', false);
+    expect(devices.snapshot().online).toEqual([]);
+  });
+
   it('drops malformed rows instead of trusting them', () => {
     const core = makeCore();
     core.ctx.store.devices.set({ devices: [], revoked: [] });

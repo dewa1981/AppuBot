@@ -235,7 +235,7 @@ function stateOf(d: CachedComputer): Partial<AppState> {
 export function keepInMemory(s: AppState): Partial<AppState> {
   const lists = Object.fromEntries(COMPUTER_LISTS.map((k) => [k, s[k]])) as ComputerLists;
   const convo = Object.fromEntries(Object.entries(s.convo).map(([id, c]) => [id, { ...c, loaded: false, loading: false }]));
-  return { ...lists, computer: quietComputer(s.computer), convo, convoLru: s.convoLru, hydrated: true };
+  return { ...lists, catalogs: s.catalogs, messengers: s.messengers, person: s.person, computer: quietComputer(s.computer), convo, convoLru: s.convoLru, hydrated: true };
 }
 
 /**

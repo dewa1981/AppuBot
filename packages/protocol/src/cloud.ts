@@ -1012,6 +1012,8 @@ export const ControlDevicesSnapshotSchema = z.object({
   devices: z.array(z.record(z.string(), z.unknown())).max(500),
   revoked: z.array(z.string()).max(1000),
   removedMembers: z.array(z.string()).max(1000).optional(),
+  /** the devices connected as it was read (their ids): making room for a new one never removes one in use */
+  online: z.array(z.string()).max(500).optional(),
   at: Ms,
 });
 export type ControlDevicesSnapshot = z.infer<typeof ControlDevicesSnapshotSchema>;

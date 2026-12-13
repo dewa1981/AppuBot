@@ -5,7 +5,7 @@
  *
  * The person may have several cloud computers: their own and one per team they're on (Work plans). One is connected at
  * a time: `switchComputer('cloud', team)` picks which (`team` absent: their own), and a switch to another one drops the
- * previous client first.
+ * previous client once the next one can be made (a bot carried to another one meanwhile gets a client of its own).
  *
  * The computer switcher swaps what the window shows: `switchComputer('cloud')` makes this client the one `gateway()` /
  * `rpc()` talk to and refills the store from its hello; going back reconnects the Mac's own client for a fresh hello
@@ -101,6 +101,9 @@ const EMPTY_COMPUTER: Partial<AppState> = {
   pendingPermissions: [], pairing: null, teach: null, files: [], filesBot: null, apps: null, voice: null, characters: [], charactersSupported: false, sideThreads: false,
   frame: null, actionFrames: [], actions: [], lastAction: null, convo: {}, convoLru: [], remembered: {},
   selectedThreadId: null, voiceMode: null,
+  // its agents' models, its Slack and Discord accounts, its plan limits and who this person is there: another
+  // computer's showed until this one's hello (a model picked from them failed there)
+  catalogs: {}, messengers: [], limits: [], limitsSupported: false, person: null,
   // a computer's groups are its own: left in the store they showed on the next computer, with none of their bots
   // groups are assumed until the computer's hello says it has none (an older one), so the + offers New group at once
   groups: [], groupsSupported: true, groupMessages: {}, groupLoaded: {}, groupMore: {}, selectedGroupId: null,
@@ -149,6 +152,8 @@ export function setCloudClientFactory(fn: ((info: ClientInfo) => GatewayLike) | 
 
 /** each real cloud client's fetch through its channel (the dev mock has none) */
 const fetches = new WeakMap<GatewayLike, typeof fetch>();
+/** what each client was made for (its token for files read through its channel) */
+const infos = new WeakMap<GatewayLike, ClientInfo>();
 
 /** a Blob's bytes for `uploadStream`, a megabyte at a time */
 const BLOB_PIECE = 1024 * 1024;
@@ -225,25 +230,42 @@ function pairedWith(team?: string): boolean {
   return team ? !!v?.teams?.find((t) => t.team.id === team)?.paired : !!v?.paired;
 }
 
-/** Drops the made client (another cloud computer is wanted, or none). */
-function dropClient(): void {
+/**
+ * Drops the made client (another cloud computer is wanted, or none). `replaced`: another client takes its place in the
+ * same moment (`takeClient`), so the window never reads as this Mac's meanwhile.
+ */
+function dropClient(replaced = false): void {
   if (!made) return;
   stopPresence();
+  // off screen, its list in the sidebar no longer follows it (its own handlers that would say so go with it)
+  const key = placeKey('cloud', made.info.team);
+  if (screenComputerKey() !== key) stopFollowing(key);
   made.offs.forEach((f) => f());
   made.client.close();
   made = null;
   dropBlobs();
   forgetCommands();
-  setCloudGateway(null);
+  if (!replaced) setCloudGateway(null);
 }
 
 /** The client for one cloud computer, made (pairing this Mac first when it isn't yet) on first use. */
 /** a failure the person has already been told about another way (a dialog is open): no toast on top of it */
 class SaidAlready extends Error {}
 
+/** the made client is that cloud computer's */
+const madeFor = (team?: string): boolean => !!made && (made.info.team ?? undefined) === team;
+
 async function ensureClient(team?: string): Promise<GatewayLike> {
-  if (made && (made.info.team ?? undefined) === team) return made.client;
-  if (made) dropClient();
+  if (made && madeFor(team)) return made.client;
+  const info = await connectionFor(team);
+  return made && madeFor(team) ? made.client : takeClient(team, info);
+}
+
+/**
+ * How the window reaches one cloud computer, pairing this Mac first when it isn't yet. Nothing changes meanwhile: the
+ * client made before (on screen or not) stays until `takeClient`, and stays for good when this fails.
+ */
+async function connectionFor(team?: string): Promise<ClientInfo> {
   let info = await cloudConnection(team).catch(() => null);
   if (!info && !pairedWith(team)) {
     const paired = await pairCloud(team);
@@ -252,7 +274,18 @@ async function ensureClient(team?: string): Promise<GatewayLike> {
     info = await cloudConnection(team).catch(() => null);
   }
   if (!info) throw new Error(t('cloud.view.notReady'));
+  return { ...info, ...(team ? { team } : {}) };
+}
+
+/**
+ * Makes `team`'s client the window's own (`made`, the one `gateway()` talks to while a cloud computer is on screen) in
+ * place of the one before, all at once: the computer the store shows and the client the window talks to only change
+ * together (a switch puts its copy on screen in the same moment).
+ */
+function takeClient(team: string | undefined, info: ClientInfo): GatewayLike {
+  dropClient(true);
   const client = factory ? factory(info) : makeClient(info);
+  infos.set(client, info);
   const key = placeKey('cloud', team);
   const offs = [
     client.onAny((event, payload) => {
@@ -274,7 +307,7 @@ async function ensureClient(team?: string): Promise<GatewayLike> {
       if (state !== 'connected' && activeComputer() !== 'cloud') stopFollowing(key);
       if (activeComputer() === 'cloud') setState({ conn: state, connError: err });
       // a computer that refuses this Mac (or speaks another version) takes nothing: what waits shows "Not sent"
-      if (state === 'unauthorized' || state === 'incompatible') failWaiting(err ?? t('cloud.view.refusedMessage'));
+      if (state === 'unauthorized' || state === 'incompatible') failWaiting(err ?? t('cloud.view.refusedMessage'), cloudCacheKey(team));
       // a computer coming up reads as waking in Settings and the switcher meanwhile: once it answers, its state is read
       // again (a few seconds' old view will do); a drop asks only for a view over a minute old, so a socket retrying
       // doesn't read the backend on every try
@@ -284,7 +317,7 @@ async function ensureClient(team?: string): Promise<GatewayLike> {
       if (state === 'closed') selfClosed = false;
     }),
   ];
-  made = { info: { ...info, ...(team ? { team } : {}) }, client, offs, fetch: fetches.get(client) ?? null };
+  made = { info, client, offs, fetch: fetches.get(client) ?? null };
   setCloudGateway(client);
   return client;
 }
@@ -347,6 +380,7 @@ export function forgetCloud(): void {
   copies.clear();
   dropSendsFor(null);
   dropRosters((k) => k !== MAC);
+  closeSide();
   if (!made) return;
   dropClient();
   useCloudLink.setState({ conn: 'idle', ready: false, error: undefined, team: undefined });
@@ -358,6 +392,7 @@ export function forgetTeamCloud(team: string): void {
   copies.delete(key);
   dropSendsFor(key);
   dropRosters((k) => k === placeKey('cloud', team));
+  if (side?.team === team) closeSide();
   if (made?.info.team !== team) return;
   forgetCloud();
   // the web build has no bots of its own: on to another cloud computer that can work
@@ -572,15 +607,19 @@ export async function switchComputer(to: ComputerId, team?: string): Promise<voi
     let client: GatewayLike;
     let copy: RestoredComputer | null;
     try {
-      // the saved copy is read on this Mac alone (never the backend or the computer) beside making the client (a
-      // local read too once paired), so both are here in a few milliseconds
-      [client, copy] = await Promise.all([ensureClient(team), readCopy(team)]);
+      // the saved copy is read on this Mac alone (never the backend or the computer) beside reading how to reach it (a
+      // local read too once paired), so both are here in a few milliseconds. The computer on screen stays the one the
+      // window talks to until then, and for good when this fails.
+      let info: ClientInfo | null;
+      [info, copy] = await Promise.all([madeFor(team) ? null : connectionFor(team), readCopy(team)]);
+      client = made && madeFor(team) ? made.client : info ? takeClient(team, info) : await ensureClient(team);
     } catch (e) {
       useCloudLink.setState({ switching: false });
       if (e instanceof SaidAlready) return;
       pushToast({ title: teamOfSlot(team) ? t('cloud.view.openFailedTeam') : t('cloud.view.openFailed'), body: errorMessage(e), level: 'error' });
       return;
     }
+    closeSide();
     swapPlace(fromKey, placeKey('cloud', team), copy);
     setActiveComputer('cloud');
     rememberComputer(placeKey('cloud', team));
@@ -804,16 +843,47 @@ async function openLaunchComputer(): Promise<void> {
  * window like any look at the cloud.
  */
 export async function cloudClientReady(team?: string): Promise<GatewayLike> {
+  // another cloud computer is on screen: its client stays the window's, this one gets its own
+  if (activeComputer() === 'cloud' && made && !madeFor(team)) return sideClient(team);
   const client = await ensureClient(team);
   lookedNow();
   await connected(client);
   return client;
 }
 
+/** a cloud computer a bot is carried to while another cloud computer is on screen: its own client, closed after SIDE_IDLE_MS unused */
+let side: { team?: string; client: GatewayLike; timer: ReturnType<typeof setTimeout> | null } | null = null;
+/** longer than a move's longest step (MoveBotDialog's LONG_MS) */
+const SIDE_IDLE_MS = 15 * 60_000;
+
+async function sideClient(team?: string): Promise<GatewayLike> {
+  if (side?.team !== team) {
+    const info = await connectionFor(team);
+    if (side?.team !== team) {
+      closeSide();
+      const client = factory ? factory(info) : makeClient(info);
+      infos.set(client, info);
+      side = { ...(team ? { team } : {}), client, timer: null };
+    }
+  }
+  const s = side!;
+  if (s.timer) clearTimeout(s.timer);
+  s.timer = setTimeout(() => { if (side === s) closeSide(); }, SIDE_IDLE_MS);
+  await connected(s.client);
+  return s.client;
+}
+
+function closeSide(): void {
+  if (!side) return;
+  if (side.timer) clearTimeout(side.timer);
+  side.client.close();
+  side = null;
+}
+
 /** One of the cloud computer's files, as bytes through its channel (the dev mock has no channel: a stand-in). */
 export async function cloudFileBlob(client: GatewayLike, file: { id: string; name: string }): Promise<Blob> {
   const viaChannel = fetches.get(client) ?? made?.fetch;
-  const info = made?.info;
+  const info = infos.get(client) ?? made?.info;
   if (!viaChannel || !info) return new Blob([`AppuBot bundle (preview): ${file.name}`], { type: 'application/zip' });
   const r = await viaChannel(`/files/${encodeURIComponent(file.id)}?download=1`, { headers: { authorization: `Bearer ${info.token}` } });
   if (!r.ok) throw new Error(t('cloud.files.downloadFailed', { status: r.status }));

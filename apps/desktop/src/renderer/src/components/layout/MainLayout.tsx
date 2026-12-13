@@ -29,7 +29,7 @@ import { CloudPane } from '../../features/cloud/CloudPane';
 import { DesktopView } from '../../features/cloud/DesktopView';
 import { BrowserViewer } from '../../features/browser/BrowserViewer';
 import { MoveBotDialog } from '../../features/bots/MoveBotDialog';
-import { useCloudLink, watchCloudCopies, watchCloudVisibility } from '../../features/cloud/cloudClient';
+import { placeKey, useCloudLink, watchCloudCopies, watchCloudVisibility } from '../../features/cloud/cloudClient';
 import { CloudSyncStrip } from '../../features/cloud/CloudSyncStrip';
 import { markOnce } from '../../lib/perfMarks';
 import { appearanceNow } from '../../lib/appearance';
@@ -195,6 +195,8 @@ export function MainLayout() {
   // the chats opening a bot would show, fetched ahead once connected (and on each computer's hello), so they open at once
   const hydrated = useStore((s) => s.hydrated);
   const computer = useCloudLink((s) => s.computer);
+  // the pages that keep a computer's answers in their own state start afresh on another computer
+  const screen = useCloudLink((s) => placeKey(s.computer, s.team));
   useEffect(() => {
     if (conn !== 'connected' || !hydrated) return;
     const t = setTimeout(() => void prefetchChats(), PREFETCH_DELAY_MS);
@@ -215,7 +217,7 @@ export function MainLayout() {
             <CloudPane />
           ) : mainPage ? (
             <div className="flex min-h-0 flex-1">
-              {mainPage === 'dashboard' ? <DashboardView /> : mainPage === 'library' ? <LibraryView /> : mainPage === 'planning' ? <PlanningView /> : mainPage === 'workflows' ? <WorkflowsView /> : mainPage === 'marketplace' ? <MarketplaceView /> : mainPage === 'usage' ? <UsagePage /> : <SearchView />}
+              {mainPage === 'dashboard' ? <DashboardView /> : mainPage === 'library' ? <LibraryView key={screen} /> : mainPage === 'planning' ? <PlanningView key={screen} /> : mainPage === 'workflows' ? <WorkflowsView /> : mainPage === 'marketplace' ? <MarketplaceView /> : mainPage === 'usage' ? <UsagePage /> : <SearchView />}
             </div>
           ) : groupOpen ? (
             <div className="flex min-h-0 flex-1">
