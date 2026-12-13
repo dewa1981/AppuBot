@@ -133,6 +133,17 @@ describe('a personal cloud computer someone else joined', () => {
     expect((await bo.call('chat.send', { botId: shared.id, text: 'hello', attachments: [], images: [] })).ok).toBe(true);
     // only its maker changes it
     expect((await bo.call('bots.update', { id: shared.id, patch: { shared: false } })).error?.code).toBe('forbidden');
+    // a copy is its copier's own and Personal: the account's copy of a member's shared bot too
+    const boCopy = (await bo.call('bots.duplicate', { id: shared.id })).result as Bot;
+    expect(boCopy.memberId).toBe('acc_bo');
+    expect(boCopy.shared).toBeUndefined();
+    expect((await bo.call('bots.update', { id: boBot.id, patch: { shared: true } })).ok).toBe(true);
+    const adaCopy = (await ada.call('bots.duplicate', { id: boBot.id })).result as Bot;
+    expect(adaCopy.memberId).toBeUndefined();
+    expect(ids(await bo.call('bots.list'))).not.toContain(adaCopy.id);
+    expect((await bo.call('bots.update', { id: boBot.id, patch: { shared: false } })).ok).toBe(true);
+    await ada.call('system.ping');
+    ada.events.length = 0;
   });
 
   it('Personal again takes it out of the others’ open windows', async () => {

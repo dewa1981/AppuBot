@@ -456,8 +456,8 @@ export class BotsService {
   /**
    * A copy of a bot (`bots.duplicate`), named "<name> copy" and placed right after it: its setup, instructions and
    * skills, and its routines switched off (two of each would run at once). Its chats, memory and other files stay
-   * with the original. `memberId`: on a team's computer, the person whose device asks; the copy is theirs and not
-   * shared, and a vault of the original's owner comes along only to that same person.
+   * with the original. `memberId`: on a team's computer, the person whose device asks (`''` the computer's own
+   * account); the copy belongs to them and is not shared, and a vault of the original's owner comes along only to that same person.
    */
   duplicate(id: string, memberId?: string): Bot {
     const src = this.require(id);
