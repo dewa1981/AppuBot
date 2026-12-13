@@ -23,8 +23,7 @@ import type { Part } from '@appubot/protocol';
 import { basename, joinList, truncate } from './format';
 import { t as tr, tn } from './i18n';
 import { layoutTurn, type Indexed } from './turn';
-import { filesReadBy } from './shellCommand';
-import { bridgeTool, isMemoryTool, rawCommand, rawPath, toolPaths, toolSentence, type Sentence, type ToolCallPart } from './toolText';
+import { bridgeTool, commandReadTargets, isMemoryTool, rawCommand, rawPath, toolPaths, toolSentence, type Sentence, type ToolCallPart } from './toolText';
 
 type P<T extends Part['type']> = Extract<Part, { type: T }>;
 
@@ -222,7 +221,7 @@ export function workCategory(t: ToolCallPart): WorkKind {
     case 'computer': return 'computer';
     case 'execute': {
       const cmd = rawCommand(t.rawInput) ?? t.title;
-      return filesReadBy(cmd) || /^\s*(?:grep|rg|find|fd|ag)\s/.test(cmd) ? 'research' : 'run';
+      return commandReadTargets(cmd) || /^\s*(?:grep|rg|find|fd|ag)\s/.test(cmd) ? 'research' : 'run';
     }
     // Claude Code reports a delegated run (its Task tool) as a `think` call named by the task, with the brief as input
     case 'think': return isDelegation(t) ? 'agent' : 'other';
@@ -292,14 +291,14 @@ function tallySteps(steps: TrailStep[]): Tally {
     const target = () => {
       const paths = toolPaths(t);
       if (paths.length) return paths;
-      const reads = filesReadBy(rawCommand(t.rawInput) ?? '');
+      const reads = commandReadTargets(rawCommand(t.rawInput) ?? '');
       // a call that names no file yet (its input still streaming) counts as one of its own, never by its id
       return reads ?? [`${UNNAMED}${t.toolCallId}`];
     };
     switch (kind) {
       case 'edit': target().forEach((p) => tally.edits.add(p)); break;
       case 'research': {
-        const search = t.kind === 'search' || bridge === 'mac_files_find' || bridge === 'mac_files_list' || (t.kind === 'execute' && !filesReadBy(rawCommand(t.rawInput) ?? t.title));
+        const search = t.kind === 'search' || bridge === 'mac_files_find' || bridge === 'mac_files_list' || (t.kind === 'execute' && !commandReadTargets(rawCommand(t.rawInput) ?? t.title));
         if (search) tally.searches += 1;
         else target().forEach((p) => tally.reads.add(p));
         break;

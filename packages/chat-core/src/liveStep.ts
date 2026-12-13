@@ -4,8 +4,7 @@
 import type { Part } from '@appubot/protocol';
 import { basename, truncate } from './format';
 import { t as tr } from './i18n';
-import { filesReadBy } from './shellCommand';
-import { bridgeTool, isMemoryTool, rawCommand, sentenceText, toolPaths, type ToolCallPart } from './toolText';
+import { bridgeTool, commandReadTargets, isMemoryTool, rawCommand, sentenceText, toolPaths, type ToolCallPart } from './toolText';
 import { trailSentence, workCategory } from './workTrail';
 
 /** The longest a step's label runs before it is cut ("Reading quarterly-travel-spend-by-person…"). */
@@ -37,7 +36,7 @@ export function stepLabel(t: ToolCallPart): string | undefined {
     case 'move': return named('shared.step.moving', files);
     case 'search': return tr('shared.step.searchingFiles');
     case 'execute': {
-      const reads = filesReadBy(rawCommand(t.rawInput) ?? t.title);
+      const reads = commandReadTargets(rawCommand(t.rawInput) ?? t.title);
       return reads ? named('shared.step.reading', reads.map(basename)) : tr('shared.step.runningCommand');
     }
     case 'fetch': {
