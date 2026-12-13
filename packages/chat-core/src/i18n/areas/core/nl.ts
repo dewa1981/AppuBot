@@ -288,7 +288,6 @@ export default {
   'settings.page.global': 'Globaal',
   'settings.page.global.desc': 'Wat elke bot gebruikt, tenzij hij iets eigens heeft.',
   'global.bots': 'Elke bot',
-  'global.reset': 'Globaal gebruiken',
   'global.instructions.placeholder': 'Hoe elke bot moet werken',
   'ctx.copy': 'Kopiëren',
   'ctx.open': 'Openen',

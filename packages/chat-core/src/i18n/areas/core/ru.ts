@@ -290,7 +290,6 @@ export default {
   'settings.page.global': 'Глобальные',
   'settings.page.global.desc': 'Что использует каждый бот, если у него нет своего.',
   'global.bots': 'Каждый бот',
-  'global.reset': 'Использовать глобальные',
   'global.instructions.placeholder': 'Как должен работать каждый бот',
   'ctx.copy': 'Копировать',
   'ctx.open': 'Открыть',

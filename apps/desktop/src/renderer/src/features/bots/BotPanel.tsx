@@ -7,11 +7,11 @@
  * itself), its backup models (the same, onto their list: BackupModels.tsx) and how full the chat's context is. A model or mode picked here is the chat's at once and becomes the bot's
  * own, so its next threads start on it.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { CLOUD_VOICE_NAMES, DEFAULT_VOICE_TTS_MODEL, LEVEL_MODE_ID, findVoiceModel, offersFastMode, withModelOption, type BackupModel, type Bot, type BotFollow, type CloudReader, type ReadWith } from '@appubot/protocol';
 import { asksFirst, botLoginsText } from '@appubot/chat-core';
-import { AlertCircle, Check, ChevronDown, ChevronLeft, ChevronRight, RotateCcw } from '../../components/ui/icons';
-import { Button, EmptyState, Icon, MarkdownEditor, Menu, Select, SettingsCard, Switch, cn, type MenuItem } from '../../components/ui';
+import { AlertCircle, Check, ChevronDown, ChevronLeft, ChevronRight } from '../../components/ui/icons';
+import { EmptyState, Icon, MarkdownEditor, Menu, Select, SettingsCard, Switch, cn, type MenuItem } from '../../components/ui';
 import { updateBot } from '../../lib/actions';
 import { useAutoSave } from '../../lib/hooks';
 import { COMPUTER_USE } from '../../lib/platform';
@@ -50,25 +50,21 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-/** Before a value the bot has of its own instead of Settings › Global's: a circle that puts Global's back. */
-function ResetToGlobal({ onReset }: { onReset: () => void }) {
-  const t = useT();
-  return <Button size="icon-xs" variant="ghost" icon={RotateCcw} aria-label={t('global.reset')} title={t('global.reset')} className="shrink-0 rounded-full text-muted" onClick={onReset} />;
-}
-
 /**
- * What the bot on screen has of its own where Settings › Global has a value too (`Bot.follows`; on a computer from
- * before Global, nothing), and a way to follow Global's again. A hook, so it runs before the panel's early return.
+ * The Model and Permissions pickers' last item, "Default": Settings › Global's model and level, checked while the bot
+ * follows them (`Bot.follows`), and picking it makes the bot follow Global's again. None on a computer from before
+ * Global. A hook, so it runs before the panel's early return.
  */
-function useOwnValues(bot: Bot | undefined): { model: boolean; mode: boolean; follow: (key: BotFollow) => void } | undefined {
+function useDefaults(bot: Bot | undefined) {
   const global = useStore((s) => !!s.system?.globalDefaults);
+  const settings = useStore((s) => s.settings);
   const t = useT();
-  if (!bot) return undefined;
-  const follows = global ? bot.follows : undefined;
+  if (!bot || !global || !bot.follows || !settings) return undefined;
+  const follows = bot.follows;
+  const follow = (key: BotFollow) => void updateBot(bot, { follows: [...follows, key] }, { errorTitle: t('bots.saveFailed') });
   return {
-    model: !!follows && !follows.includes('model'),
-    mode: !!follows && !follows.includes('mode'),
-    follow: (key) => void updateBot(bot, { follows: [...(follows ?? []), key] }, { errorTitle: t('bots.saveFailed') }),
+    model: { on: follows.includes('model'), providerId: settings.defaultProviderId, modelId: settings.defaultModelId, effort: settings.defaultEffort, onPick: () => follow('model') },
+    mode: { on: follows.includes('mode'), modeId: settings.defaultModeId, onPick: () => follow('mode') },
   };
 }
 
@@ -111,7 +107,6 @@ function BotVoiceRow({ bot, onSave }: { bot: Bot; onSave: (patch: Parameters<typ
   ];
   return (
     <Row label={label}>
-      {own ? <ResetToGlobal onReset={() => pick('')} /> : null}
       <Menu
         align="end"
         anchorClassName={ROW_PICKER}
@@ -133,7 +128,7 @@ function BotVoiceRow({ bot, onSave }: { bot: Bot; onSave: (patch: Parameters<typ
  * Another agent has other models: the one picked there, else its own default (the default agent's default model), and
  * the same permission choice, which the bot keeps as that agent's own.
  */
-function BotModel({ bot }: { bot: Bot }) {
+function BotModel({ bot, toDefault }: { bot: Bot; toDefault?: ComponentProps<typeof ModelPicker>['toDefault'] }) {
   const t = useT();
   const defaultProviderId = useStore((s) => s.settings?.defaultProviderId ?? 'claude-code');
   const defaultModelId = useStore((s) => s.settings?.defaultModelId ?? '');
@@ -166,6 +161,7 @@ function BotModel({ bot }: { bot: Bot }) {
       fastAvailable={offersFastMode(bot.providerId)}
       modelOptions={bot.modelOptions ?? []}
       onChange={pick}
+      toDefault={toDefault}
     />
   );
 }
@@ -315,7 +311,7 @@ export function BotPanel() {
   const defaultList = useStore((s) => s.settings?.defaultBackups ?? NO_BACKUPS);
   const defaultBackups = defaultList.length;
   const holds = useStore((s) => !!s.system?.heldMessages);
-  const own = useOwnValues(bot);
+  const defaults = useDefaults(bot);
   if (!bot) return <EmptyState title={t('bots.panel.none')} body={t('bots.panel.none.body')} />;
   // the chat on screen, when it is this bot's
   const chat = thread?.botId === bot.id ? thread : undefined;
@@ -333,23 +329,20 @@ export function BotPanel() {
           shrink-0 on every card: a card clips its content, so in a short window it would shrink instead of the tab scrolling */}
       <SettingsCard className="@container shrink-0">
         <Row label={t('bots.panel.model')}>
-          {own?.model ? <ResetToGlobal onReset={() => own.follow('model')} /> : null}
           {chat
             // the chat's at once, and the bot's own from then on
-            ? <ThreadModelPicker thread={chat} side="bottom" align="end" className={ROW_PICKER} onModel={(modelId) => save({ modelId })} />
-            : <BotModel bot={bot} />}
+            ? <ThreadModelPicker thread={chat} side="bottom" align="end" className={ROW_PICKER} onModel={(modelId) => save({ modelId })} toDefault={defaults?.model} />
+            : <BotModel bot={bot} toDefault={defaults?.model} />}
         </Row>
         {chat ? (
           chat.modes.length > 1 ? (
             <Row label={t('bots.panel.permissions')}>
-              {own?.mode ? <ResetToGlobal onReset={() => own.follow('mode')} /> : null}
-              <ModePicker thread={chat} side="bottom" align="end" className={ROW_PICKER} onMode={(modeId) => save({ modeId })} />
+              <ModePicker thread={chat} side="bottom" align="end" className={ROW_PICKER} onMode={(modeId) => save({ modeId })} toDefault={defaults?.mode} />
             </Row>
           ) : null
         ) : (
           <Row label={t('bots.panel.permissions')}>
-            {own?.mode ? <ResetToGlobal onReset={() => own.follow('mode')} /> : null}
-            <PermissionPicker variant="chrome" side="bottom" align="end" className={ROW_PICKER} providerId={bot.providerId} value={bot.modeId ?? ''} onChange={(modeId) => save({ modeId })} />
+            <PermissionPicker variant="chrome" side="bottom" align="end" className={ROW_PICKER} providerId={bot.providerId} value={bot.modeId ?? ''} onChange={(modeId) => save({ modeId })} toDefault={defaults?.mode} />
           </Row>
         )}
         {COMPUTER_USE ? (

@@ -1,7 +1,7 @@
 // A chat's own pickers: the permission mode (Approve for me / Full access), and the agent, model and reasoning effort
 // in one model picker. They sat in a row under the composer (28px chrome buttons) until 2026-11-17 and are fields of the
 // side panel's Details tab now (features/bots/BotPanel.tsx), each the value at the end of its row.
-import { memo } from 'react';
+import { memo, type ComponentProps } from 'react';
 import { APPUBOT_AI_PROVIDER_ID, offeredModels, type Thread } from '@appubot/protocol';
 import { effortsFor } from '@appubot/chat-core';
 import { confirm } from '../../lib/actions';
@@ -12,10 +12,12 @@ import { PermissionPicker } from '../providers/PermissionPicker';
 import { t, useT } from '../../lib/i18n';
 
 /** The chat's permission mode, at the left of the footer. */
-export const ModePicker = memo(function ModePicker({ thread: reported, variant = 'chrome', side = 'top', align, className, onMode }: {
+export const ModePicker = memo(function ModePicker({ thread: reported, variant = 'chrome', side = 'top', align, className, onMode, toDefault }: {
   thread?: Thread; variant?: 'chrome' | 'field'; side?: 'top' | 'bottom'; align?: 'start' | 'end'; className?: string;
   /** told a pick after it went to the chat (the side panel saves it as the bot's own too) */
   onMode?: (modeId: string) => void;
+  /** the side panel's way back to Settings › Global's level (`PermissionPicker`) */
+  toDefault?: ComponentProps<typeof PermissionPicker>['toDefault'];
 }) {
   // what was picked shows at once and stays while the computer catches up (lib/choices.ts)
   useT();
@@ -34,6 +36,7 @@ export const ModePicker = memo(function ModePicker({ thread: reported, variant =
       modes={modes}
       value={thread.modeId ?? ''}
       onChange={(id) => { void setThreadMode(thread, id); onMode?.(id); }}
+      toDefault={toDefault}
     />
   );
 });
@@ -61,10 +64,12 @@ function switchAgent(thread: Thread, providerId: string, modelId: string, kept: 
 }
 
 /** The chat's agent, model and reasoning effort, right of the footer beside send; an effort also becomes the bot's own (`threads.setEffort`). */
-export const ThreadModelPicker = memo(function ThreadModelPicker({ thread: reported, variant, side, align, className, onModel }: {
+export const ThreadModelPicker = memo(function ThreadModelPicker({ thread: reported, variant, side, align, className, onModel, toDefault }: {
   thread?: Thread; variant?: 'chrome' | 'field'; side?: 'top' | 'bottom'; align?: 'start' | 'end'; className?: string;
   /** told a model picked on the same agent after it went to the chat (the side panel saves it as the bot's own too) */
   onModel?: (modelId: string) => void;
+  /** the side panel's way back to Settings › Global's model (`ModelPicker`) */
+  toDefault?: ComponentProps<typeof ModelPicker>['toDefault'];
 }) {
   // what was picked shows at once and stays while the computer catches up (lib/choices.ts)
   const thread = useThreadChoices(reported);
@@ -99,6 +104,7 @@ export const ThreadModelPicker = memo(function ThreadModelPicker({ thread: repor
       modelOptions={thread.modelOptions ?? []}
       contextSize={thread.context?.size}
       onChange={onChange}
+      toDefault={toDefault}
     />
   );
 });

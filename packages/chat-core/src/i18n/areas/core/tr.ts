@@ -288,7 +288,6 @@ export default {
   'settings.page.global': 'Küresel',
   'settings.page.global.desc': 'Kendi ayarı olmayan her botun kullandığı.',
   'global.bots': 'Her bot',
-  'global.reset': 'Küreseli kullan',
   'global.instructions.placeholder': 'Her bot nasıl çalışmalı',
   'ctx.copy': 'Kopyala',
   'ctx.open': 'Aç',

@@ -1,5 +1,5 @@
 // Settings › Global: what every bot takes unless it has its own. The model and permissions are followed by every bot
-// that hasn't picked its own (`Bot.follows`; its Details show a reset for one it has), the language they write in,
+// that hasn't picked its own (`Bot.follows`; its Details' pickers end with "Default" for one it has), the language they write in,
 // their backup models (a bot's own list replaces them), About you (ABOUT-YOU.md, at the start of each new chat) and
 // the instructions every bot gets before its own.
 import { useState } from 'react';

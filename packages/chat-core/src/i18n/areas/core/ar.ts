@@ -292,7 +292,6 @@ export default {
   'settings.page.global': 'شامل',
   'settings.page.global.desc': 'ما يستخدمه كل روبوت ما لم يكن له إعداده الخاص.',
   'global.bots': 'كل روبوت',
-  'global.reset': 'استخدم الإعداد الشامل',
   'global.instructions.placeholder': 'كيف يجب أن يعمل كل روبوت',
   'ctx.copy': 'نسخ',
   'ctx.open': 'فتح',

@@ -287,7 +287,6 @@ export default {
   'settings.page.global': 'ส่วนกลาง',
   'settings.page.global.desc': 'สิ่งที่บอททุกตัวใช้ หากไม่ได้ตั้งค่าเอง',
   'global.bots': 'บอททุกตัว',
-  'global.reset': 'ใช้ส่วนกลาง',
   'global.instructions.placeholder': 'วิธีที่บอททุกตัวควรทำงาน',
   'ctx.copy': 'คัดลอก',
   'ctx.open': 'เปิด',

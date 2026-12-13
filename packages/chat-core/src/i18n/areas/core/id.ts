@@ -287,7 +287,6 @@ export default {
   'settings.page.global': 'Global',
   'settings.page.global.desc': 'Yang dipakai setiap bot kecuali punya sendiri.',
   'global.bots': 'Setiap bot',
-  'global.reset': 'Pakai Global',
   'global.instructions.placeholder': 'Cara setiap bot bekerja',
   'ctx.copy': 'Salin',
   'ctx.open': 'Buka',

@@ -28,12 +28,12 @@ import { createPortal } from 'react-dom';
 import type { AgentCatalog, CatalogModel, Provider, ProviderOptionDescriptor, ProviderOptionSelection, ServerProviderModel } from '@appubot/protocol';
 import { AGENT_DEFAULT_EFFORT, DEFAULT_VARIANT_CHOICE_ID, FAST_MODE_OPTION_IDS, ProviderInstanceId, catalogCapabilities, catalogProviderModels, claudeCatalogHasModel, fastModeSwitch, findProviderModel, modelDisplayName, offeredModels, optionRowId, pickSelections, providerBase, reasoningSelect, rowSelections, startRowId, withModelOption } from '@appubot/protocol';
 import {
-  DEFAULT_MODEL_PICKER_SETTINGS, adjacentModelPickerProvider, agentInstanceEntries, buildModelPickerList, columnControls, describeComposerEffort, describeModelPickerSidebarItem,
+  DEFAULT_MODEL_PICKER_SETTINGS, adjacentModelPickerProvider, agentDisplayName, agentInstanceEntries, buildModelPickerList, columnControls, describeComposerEffort, describeModelPickerSidebarItem,
   effortText, getAppModelOptionsForInstance, getDisplayModelName, getTraitsSelection, getTriggerDisplayModelName, giftModelName, resolveModelPickerInitialState,
   selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, modelRowLimits, planLine, resetText, limitsForModel, modelLimitText, modelMarkId, providerInitials, providerLogin, providerMark, formatTokens,
   type MessageResolver, type ModelLimits, type ModelPickerInput, type ModelPickerRow, type ModelPickerTab, type ModelPickerViewState, type TraitsSelectionInput,
 } from '@appubot/chat-core';
-import { Check, ChevronDown, ChevronRight, RefreshCw, Search, Star, Workflow, Zap } from '../../components/ui/icons';
+import { Check, ChevronDown, ChevronRight, RefreshCw, RotateCcw, Search, Star, Workflow, Zap } from '../../components/ui/icons';
 import { FIELD_CLASS, Icon, Popover, ROW_ON, ROW_PRESS, Skeleton, Spinner, cn } from '../../components/ui';
 import { SEGMENT, SEGMENT_SIZE, SEGMENT_TRACK, SegmentChip } from '../../components/ui/Tabs';
 import { shortcut } from '../../lib/platform';
@@ -328,15 +328,45 @@ function ChoiceGroupRow({ descriptor, value, tabStop, onPick }: { descriptor: Se
 }
 
 /**
+ * What Settings › Global has the bot on (`ToDefault`), the column's last row: picking it lets the bot follow Global again.
+ * Checked while it already does, and then a pick changes nothing.
+ */
+function DefaultRow({ toDefault, tabStop }: { toDefault: ToDefault; tabStop: boolean }) {
+  const tr = useT();
+  return (
+    <button
+      type="button"
+      aria-pressed={toDefault.on}
+      data-effort-row
+      data-effort-default
+      tabIndex={tabStop ? 0 : -1}
+      onClick={() => { if (!toDefault.on) toDefault.onPick(); }}
+      title={toDefault.text}
+      className={cn(COLUMN_ROW, 'h-auto items-start gap-1.5 py-1')}
+    >
+      <Icon icon={RotateCcw} size={14} className="mt-[3px] shrink-0 text-muted" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cn('truncate', toDefault.on && 'font-medium')}>{tr('agents.model.default')}</span>
+        <span className="line-clamp-2 text-note break-words text-muted">{toDefault.text}</span>
+      </span>
+      {toDefault.on ? <Icon icon={Check} size={14} className="mt-[3px] shrink-0 text-accent" /> : null}
+    </button>
+  );
+}
+
+/** A way back to what Settings › Global has (a bot's Details): `text` names it, `on` while it is followed already. */
+export interface ToDefault { on: boolean; text: string; onPick: () => void }
+
+/**
  * The chosen model's options. Its effort first, under the heading that names it: one row per level in the model's own
  * order, the one picked checked and the model's default marked. Where a model can't say what it runs at until a level
  * is picked for it (OpenCode's), none is checked until then. A model whose only say over its reasoning is Thinking
  * gets On and Off there. Then its other options, one row each. A model with nothing to choose says so in one line,
  * and one whose options are still being read says that instead. What a pick writes is worked out by
  * `getTraitsSelection`; `onSelect` and `onToggle` get the picks that apply. Its speed and Ultracode are the
- * footer's (`OptionsFooter`).
+ * footer's (`OptionsFooter`). Last, under a hairline, the way back to Settings › Global's model where there is one.
  */
-export function OptionsColumn({ traits, onSelect, onToggle, modelName, onLeave, reading }: {
+export function OptionsColumn({ traits, onSelect, onToggle, modelName, onLeave, reading, toDefault }: {
   /** the chosen model's options and what is picked of them; null: no model is chosen (a group's "no pick"), and the column stays empty */
   traits: TraitsSelectionInput | null;
   onSelect: (descriptor: SelectDescriptor, value: string) => void;
@@ -347,6 +377,8 @@ export function OptionsColumn({ traits, onSelect, onToggle, modelName, onLeave, 
   onLeave?: () => void;
   /** the model's options are being read from its agent, and nothing is known of them yet */
   reading?: boolean;
+  /** the bot's way back to Global's model */
+  toDefault?: ToDefault | undefined;
 }) {
   const tr = useT();
   const resolve = useMessages();
@@ -435,6 +467,11 @@ export function OptionsColumn({ traits, onSelect, onToggle, modelName, onLeave, 
             ) : null}
           </>
         )}
+        {toDefault ? (
+          <div className={cn('flex shrink-0 flex-col', selection && 'mt-1 border-t border-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] pt-1')}>
+            <DefaultRow toDefault={toDefault} tabStop={takeStop()} />
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -632,6 +669,17 @@ function shownCapabilities(capabilities: ServerProviderModel['capabilities']): S
 }
 
 /**
+ * A model and its level in a few words ("Opus 4.5 High"): its short name as its agent's catalog has it (a Claude id
+ * read as a name where the catalog doesn't list it), and the level's name where one is picked. No model picked: `agent`.
+ */
+export function modelInWords(models: readonly ServerProviderModel[], pick: { modelId: string; effort: string }, driver: Parameters<typeof getTriggerDisplayModelName>[1], agent: string): string {
+  const model = pick.modelId ? findProviderModel(models, pick.modelId) : undefined;
+  const name = model ? getTriggerDisplayModelName(model, driver) : pick.modelId ? modelDisplayName(pick.modelId) : agent;
+  const level = pick.effort ? reasoningSelect(model?.capabilities?.optionDescriptors)?.options.find((o) => o.id === pick.effort)?.label ?? effortText({ id: pick.effort, name: pick.effort }).name : '';
+  return [name, level].filter(Boolean).join(' ');
+}
+
+/**
  * An agent's models as the picker's logic reads them: its catalog's (AppuBot AI's narrowed to what its credit pays
  * for). A chat's own lists stand in while its agent's catalog has nothing, and give the model it runs its levels
  * where the catalog has none for it yet.
@@ -703,13 +751,18 @@ export const FIELD_TRIGGER = cn(FIELD_CLASS, 'field-trigger ab-pill flex h-9 w-f
 export function ModelPicker({
   context, providerId, modelId, effort, onChange, models: ownModels, efforts: ownEfforts, fast, fastAvailable = false, modelOptions, contextSize,
   allowAgentSwitch = true, variant = context === 'thread' ? 'chrome' : 'field', side = context === 'thread' ? 'top' : 'bottom',
-  align = context === 'thread' ? 'end' : 'start', label = t('agents.model.label'), className, unset,
+  align = context === 'thread' ? 'end' : 'start', label = t('agents.model.label'), className, unset, toDefault,
 }: {
   /**
    * A choice of "no pick here" above every agent's models (a group's "Each bot's own"): `on` while nothing is picked,
    * when the trigger reads `label`; choosing it calls `onReset`.
    */
   unset?: { label: string; on: boolean; onReset: () => void };
+  /**
+   * A bot's way back to Settings › Global's model (agent, model and level), the options column's last row "Default":
+   * `on` while the bot follows it already; choosing it otherwise calls `onPick`.
+   */
+  toDefault?: { on: boolean; providerId: string; modelId: string; effort: string; onPick: () => void };
   /** the running thread (composer), a bot's defaults (editor) or new bots' (Settings): only the latter two offer "Default" (no model picked) */
   context: 'thread' | 'bot' | 'defaults';
   providerId: string;
@@ -1007,6 +1060,16 @@ export function ModelPicker({
   /** what is picked for the chosen model is the model's own from then on */
   const keepForChosen = (pick: KeptPick) => { if (chosen) rememberPick(providerId, chosen.slug, pick); };
   const display = traits ? describeComposerEffort(traits, 'label', resolve) : null;
+  /** Global's model in a few words, for the "Default" row: its short name and level, or its agent's name where it picks none */
+  const defaultText = (): string => {
+    if (!toDefault) return '';
+    const pid = toDefault.providerId;
+    const a = agents.find((x) => x.id === pid);
+    const p = providers.find((x) => x.id === pid);
+    const models = pid === providerId ? activeModels : agentServerModels(pid, catalogs[pid]);
+    const driverOf = pid === providerId ? driver : a ? agentInstanceEntries([{ builtin: false, enabled: true, installed: true, authStatus: 'unknown' as const, ...a }], () => [])[0]?.driverKind : undefined;
+    return modelInWords(models, toDefault, driverOf, a ? agentName(a, providers) : p ? agentDisplayName(p, providers) : pid);
+  };
   /** A pick among the chosen model's options: its level, a row of its agent's session (a context window), else one of its other options. */
   const pickOption = (descriptor: SelectDescriptor, value: string) => {
     const row = optionRowId(chosenListed, descriptor.id, value);
@@ -1416,6 +1479,7 @@ export function ModelPicker({
 
           <OptionsColumn
             traits={traits}
+            toDefault={toDefault ? { on: toDefault.on, text: defaultText(), onPick: () => { setOpen(false); toDefault.onPick(); } } : undefined}
             modelName={unset?.on ? '' : modelName}
             reading={!!chosen && chosen.capabilities == null && !!activeCatalog?.refreshing}
             onSelect={pickOption}

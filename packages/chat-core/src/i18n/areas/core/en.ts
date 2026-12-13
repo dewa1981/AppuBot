@@ -65,7 +65,6 @@ export const en = {
   'settings.page.global.desc': 'What every bot uses unless it has its own.',
   // Settings › Global
   'global.bots': 'Every bot',
-  'global.reset': 'Use Global',
   'global.instructions.placeholder': 'How every bot should work',
   'settings.page.instructions': 'Instructions',
   'settings.page.instructions.desc': 'What every bot should know and how it should work, on top of its own instructions.',

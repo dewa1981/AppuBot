@@ -2,13 +2,14 @@
  * The approval level as a menu: the shared two-line menu row per level (its icon, title and a short line), the
  * current one with a ✓. AppuBot offers four (Ask, Edits, Auto, Full access); their names and lines are the agent runtime's
  * (`PROVIDER_MODES`, through the modes a session or `providers.choices` reports), only the icons are chosen here.
- * Used by the composer (the running thread, changeable mid-turn), the bot editor and Settings' default.
+ * Used by the composer (the running thread, changeable mid-turn), the bot editor and Settings' default. A bot's Details
+ * end the menu with "Default": the level Settings › Global has, which the bot follows again once it is picked.
  */
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { ApprovalLevel, SessionMode } from '@appubot/protocol';
 import { genericModeId, modeText, permissionModeKind, shownMode } from '@appubot/chat-core';
-import { Check, ChevronDown, Pencil, ShieldQuestion, Sparkles, Zap, type IconComponent } from '../../components/ui/icons';
-import { Icon, MENU_ICON_SIZE, MENU_ICON_STROKE, MENU_ITEM_IDLE, MENU_ITEM_TALL, Popover, cn } from '../../components/ui';
+import { Check, ChevronDown, Pencil, RotateCcw, ShieldQuestion, Sparkles, Zap, type IconComponent } from '../../components/ui/icons';
+import { Icon, MENU_ICON_SIZE, MENU_ICON_STROKE, MENU_ITEM_IDLE, MENU_ITEM_TALL, MENU_SEPARATOR, Popover, cn } from '../../components/ui';
 import { CHROME_TRIGGER, FIELD_TRIGGER } from './ModelPicker';
 import { useChoices } from './useChoices';
 import { confirm } from '../../lib/actions';
@@ -25,7 +26,14 @@ export function genericMode(id: string): string {
   return permissionModeKind(id) ? genericModeId(id) : '';
 }
 
-export function PermissionPicker({ providerId, value, onChange, modes: own, generic, variant = 'field', side = 'bottom', align = 'start', label = t('bots.panel.permissions'), className }: {
+/** A mode's name among the agent's `modes` (`modeText`'d): a level it doesn't list yet by its own name, else the id as it is. */
+export function modeName(modes: readonly { id: string; name: string }[], id: string): string {
+  const shown = shownMode(modes, id);
+  const kind = permissionModeKind(shown);
+  return modes.find((m) => m.id === shown)?.name ?? (kind ? t(LEVEL_FALLBACK[kind]) : id);
+}
+
+export function PermissionPicker({ providerId, value, onChange, modes: own, generic, variant = 'field', side = 'bottom', align = 'start', label = t('bots.panel.permissions'), className, toDefault }: {
   providerId: string;
   value: string;
   onChange: (modeId: string) => void;
@@ -38,6 +46,8 @@ export function PermissionPicker({ providerId, value, onChange, modes: own, gene
   align?: 'start' | 'end';
   label?: string;
   className?: string;
+  /** a bot's way back to Settings › Global's level (`modeId`), the menu's last item: `on` while the bot follows it already */
+  toDefault?: { on: boolean; modeId: string; onPick: () => void };
 }) {
   const tr = useT();
   const read = useChoices(providerId, !own);
@@ -51,7 +61,7 @@ export function PermissionPicker({ providerId, value, onChange, modes: own, gene
   const kind = permissionModeKind(shown);
   // while the agent's own list is read, a known level already has its name: the label doesn't change under the pointer
   const name = current?.name ?? (kind ? tr(LEVEL_FALLBACK[kind]) : read.loading && !own ? tr('groups.loading') : value || tr('agents.mode.default'));
-  const pickable = modes.length > 1 || (modes.length === 1 && !current);
+  const pickable = modes.length > 1 || (modes.length === 1 && !current) || (!!toDefault && !toDefault.on);
 
   const content = (
     <>
@@ -119,6 +129,26 @@ export function PermissionPicker({ providerId, value, onChange, modes: own, gene
               </button>
             );
           })}
+          {toDefault ? (
+            <>
+              <div role="separator" className={MENU_SEPARATOR} />
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={toDefault.on}
+                data-mode-default
+                onClick={() => { setOpen(false); if (!toDefault.on) toDefault.onPick(); }}
+                className={cn(MENU_ITEM_TALL, MENU_ITEM_IDLE)}
+              >
+                <Icon icon={RotateCcw} size={MENU_ICON_SIZE} strokeWidth={MENU_ICON_STROKE} className="mt-0.5 text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-copy">{tr('agents.model.default')}</span>
+                  <span className="block truncate text-note text-muted">{modeName(modes, toDefault.modeId)}</span>
+                </span>
+                {toDefault.on ? <Icon icon={Check} size={14} className="mt-[3px] -me-0.5 text-fg" /> : null}
+              </button>
+            </>
+          ) : null}
         </div>
       </Popover>
     </>

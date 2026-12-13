@@ -168,6 +168,54 @@ describe('options column', async () => {
     expect(html).not.toContain('No effort levels');
     expect(html).not.toContain('role="radio"');
   });
+
+  describe('the way back to the default', () => {
+    const withDefault = (t: TraitsSelectionInput | null, on: boolean) => renderToStaticMarkup(createElement(OptionsColumn, { traits: t, onSelect: () => undefined, onToggle: () => undefined, modelName: 'Sonnet 5.5', toDefault: { on, text: 'Opus 5.5 High', onPick: () => undefined } }));
+    const rows = (html: string) => [...html.matchAll(/data-effort-(level|default)(?:="([^"]+)")?/g)].map((m) => (m[1] === 'default' ? 'DEFAULT' : m[2]));
+    const defaultRow = (html: string) => /<button[^>]*data-effort-default[^>]*>((?:(?!<\/button>).)*)<\/button>/.exec(html);
+
+    it('is the last row, under the levels and a hairline, with what the default is', () => {
+      const html = withDefault(traits(model('claude-sonnet-5-5'), { effort: 'max' }), false);
+      expect(rows(html)).toEqual(['Low', 'Medium', 'High', 'Extra High', 'Max', 'DEFAULT']);
+      const row = defaultRow(html)!;
+      expect(row[0]).toContain('aria-pressed="false"');
+      expect(row[0]).toContain('tabindex="-1"');
+      expect(row[1]).toContain('>Default<');
+      expect(row[1]).toContain('Opus 5.5 High');
+      expect(row[1]!.match(/<svg/g)).toHaveLength(1);
+      expect(html).toMatch(/border-t[^"]*"[^>]*><button[^>]*data-effort-default/);
+      expect(render(traits(model('claude-sonnet-5-5'), { effort: 'max' }))).not.toContain('data-effort-default');
+    });
+
+    it('is checked while the bot follows the default already', () => {
+      const row = defaultRow(withDefault(traits(model('claude-sonnet-5-5'), { effort: 'max' }), true))!;
+      expect(row[0]).toContain('aria-pressed="true"');
+      expect(row[1]!.match(/<svg/g)).toHaveLength(2);
+    });
+
+    it('stays where no model is chosen, and holds the column\'s tab stop then', () => {
+      const html = withDefault(null, false);
+      expect(rows(html)).toEqual(['DEFAULT']);
+      expect(defaultRow(html)![0]).toContain('tabindex="0"');
+      expect(html).not.toMatch(/border-t[^"]*"[^>]*><button[^>]*data-effort-default/);
+    });
+  });
+});
+
+describe('a model in words', async () => {
+  beforeAll(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {} }; });
+  const { modelInWords } = await import('./ModelPicker');
+  const driver = ProviderDriverKind.make('claudeAgent');
+
+  it('says the model by its short name, then its level', () => {
+    expect(modelInWords(CLAUDE, { modelId: 'claude-sonnet-5-5', effort: 'high' }, driver, 'Claude Code')).toBe('Sonnet 5.5 High');
+    expect(modelInWords(CLAUDE, { modelId: 'claude-sonnet-5-5', effort: '' }, driver, 'Claude Code')).toBe('Sonnet 5.5');
+  });
+
+  it("reads a Claude id its catalog doesn't list as a name, and says the agent where no model is picked", () => {
+    expect(modelInWords(CLAUDE, { modelId: 'claude-haiku-9-1', effort: 'low' }, driver, 'Claude Code')).toBe('Haiku 9.1 Low');
+    expect(modelInWords(CLAUDE, { modelId: '', effort: '' }, driver, 'Claude Code')).toBe('Claude Code');
+  });
 });
 
 describe("a fast switch beside a model's own options", async () => {

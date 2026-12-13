@@ -288,7 +288,6 @@ export default {
   'settings.page.global': 'সার্বিক',
   'settings.page.global.desc': 'প্রতিটি বট যা ব্যবহার করে, যদি না তার নিজের থাকে।',
   'global.bots': 'প্রতিটি বট',
-  'global.reset': 'সার্বিক ব্যবহার করুন',
   'global.instructions.placeholder': 'প্রতিটি বট কীভাবে কাজ করবে',
   'ctx.copy': 'কপি করুন',
   'ctx.open': 'খুলুন',

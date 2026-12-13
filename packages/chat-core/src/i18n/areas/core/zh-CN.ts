@@ -287,7 +287,6 @@ export default {
   'settings.page.global': '全局',
   'settings.page.global.desc': '每个机器人默认使用的设置，除非它有自己的。',
   'global.bots': '每个机器人',
-  'global.reset': '使用全局',
   'global.instructions.placeholder': '每个机器人该如何工作',
   'ctx.copy': '复制',
   'ctx.open': '打开',

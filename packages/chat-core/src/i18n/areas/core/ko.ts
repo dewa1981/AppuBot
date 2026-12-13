@@ -287,7 +287,6 @@ export default {
   'settings.page.global': '전역',
   'settings.page.global.desc': '자체 설정이 없는 모든 봇이 쓰는 설정.',
   'global.bots': '모든 봇',
-  'global.reset': '전역 사용',
   'global.instructions.placeholder': '모든 봇이 일하는 방식',
   'ctx.copy': '복사',
   'ctx.open': '열기',

@@ -287,7 +287,6 @@ export default {
   'settings.page.global': 'Toàn cục',
   'settings.page.global.desc': 'Thứ mọi bot dùng, trừ khi có thiết lập riêng.',
   'global.bots': 'Mọi bot',
-  'global.reset': 'Dùng toàn cục',
   'global.instructions.placeholder': 'Cách mọi bot nên làm việc',
   'ctx.copy': 'Sao chép',
   'ctx.open': 'Mở',

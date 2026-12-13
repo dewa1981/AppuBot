@@ -288,7 +288,6 @@ export default {
   'settings.page.global': 'ग्लोबल',
   'settings.page.global.desc': 'हर बॉट यही इस्तेमाल करता है, जब तक उसका अपना न हो।',
   'global.bots': 'हर बॉट',
-  'global.reset': 'ग्लोबल इस्तेमाल करें',
   'global.instructions.placeholder': 'हर बॉट कैसे काम करे',
   'ctx.copy': 'कॉपी करें',
   'ctx.open': 'खोलें',
