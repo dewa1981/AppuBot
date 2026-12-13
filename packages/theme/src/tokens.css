@@ -132,7 +132,7 @@
   --ab-hairline: color-mix(in srgb, #1c1c1c 12%, transparent);
 
   --ab-bg: var(--ab-tone-page); --ab-surface: var(--ab-tone-raised); --ab-surface-2:rgba(28,28,28,.05); --ab-surface-3:rgba(28,28,28,.09);
-  --ab-fg:#1c1c1c; --ab-fg-2:rgba(28,28,28,.76); --ab-muted:rgba(28,28,28,.6); --ab-inverse:#fdfdfd;
+  --ab-fg:#1c1c1c; --ab-fg-2:rgba(28,28,28,.76); --ab-muted:rgba(28,28,28,.64); --ab-inverse:#fdfdfd;
   --ab-border:rgba(28,28,28,.1); --ab-border-subtle:rgba(28,28,28,.06);
   --ab-primary:#1c1c1c; --ab-primary-fg:#ffffff;
   --ab-accent:#ee7944; --ab-accent-strong:#c74614; --ab-accent-soft:rgba(238,121,68,.13);

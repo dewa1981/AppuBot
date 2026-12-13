@@ -41,7 +41,7 @@ export interface SemanticColors {
  */
 export const light: SemanticColors = {
   bg: '#fdfdfd', surface: '#ffffff', surface2: 'rgba(28,28,28,0.05)', surface3: 'rgba(28,28,28,0.09)',
-  fg: '#1c1c1c', fg2: 'rgba(28,28,28,0.76)', muted: 'rgba(28,28,28,0.6)', inverse: '#fdfdfd',
+  fg: '#1c1c1c', fg2: 'rgba(28,28,28,0.76)', muted: 'rgba(28,28,28,0.64)', inverse: '#fdfdfd',
   border: 'rgba(28,28,28,0.1)', borderSubtle: 'rgba(28,28,28,0.06)', hairline: 'rgba(28,28,28,0.12)',
   primary: '#1c1c1c', primaryFg: '#ffffff',
   accent: '#ee7944', accentStrong: '#c74614', accentSoft: 'rgba(238,121,68,0.13)',

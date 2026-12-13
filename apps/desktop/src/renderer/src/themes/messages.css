@@ -18,7 +18,7 @@ html[data-theme="messages"] {
   --ab-hairline: color-mix(in srgb, #1b1a17 12%, transparent);
 
   --ab-bg:#f7f5f0; --ab-surface:#ffffff; --ab-surface-2:rgba(38,30,16,.05); --ab-surface-3:rgba(38,30,16,.088);
-  --ab-fg:#1b1a17; --ab-fg-2:rgba(27,26,23,.76); --ab-muted:rgba(27,26,23,.54); --ab-inverse:#fbfaf7;
+  --ab-fg:#1b1a17; --ab-fg-2:rgba(27,26,23,.76); --ab-muted:rgba(27,26,23,.64); --ab-inverse:#fbfaf7;
   --ab-border:rgba(27,26,23,.1); --ab-border-subtle:rgba(27,26,23,.06);
   --ab-primary:#1b1a17; --ab-primary-fg:#ffffff;
   --ab-code-bg:rgba(38,30,16,.045);

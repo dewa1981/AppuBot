@@ -4,7 +4,7 @@
  * dialogs that use them too. Hovers change in the frame they arrive (#55's instant surfaces).
  */
 .settings-sheet {
-  --ab-content: #ffffff; --ab-fg: #171717; --ab-fg-2: rgb(23 23 23 / .78); --ab-muted: #737373; --ab-hairline: #dedede;
+  --ab-content: #ffffff; --ab-fg: #171717; --ab-fg-2: rgb(23 23 23 / .78); --ab-muted: #6b6b6b; --ab-hairline: #dedede;
   --st-card: #f5f5f5; --st-card-edge: #e6e6e6; --st-card-hover: #ededed;
   --st-selected: #ebebeb; --st-hover: #f4f4f4; --st-divider: #ebebeb; --st-field-edge: #e3e3e3;
   --st-button: #ececec; --st-button-hover: #e4e4e4; --st-button-edge: #dedede;
