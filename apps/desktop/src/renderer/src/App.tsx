@@ -5,7 +5,6 @@ import { UpdateRequired } from './components/layout/UpdateRequired';
 import { MainLayout } from './components/layout/MainLayout';
 import { ModalHost } from './components/layout/ModalHost';
 import { Toaster } from './features/notifications/Toaster';
-import { TooltipHost } from './components/ui/Tooltip';
 import { ContextMenuHost } from './components/ui/ContextMenu';
 import { useGatewayBoot } from './lib/boot';
 import { useThemeSync } from './lib/theme';
@@ -101,7 +100,6 @@ export default function App() {
       {/* a stopped version: over everything but the connection screen */}
       {hydrated ? <UpdateRequired /> : null}
       <Toaster />
-      <TooltipHost />
       <ContextMenuHost />
       <ConnectionOverlay />
     </MotionConfig>

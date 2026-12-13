@@ -118,13 +118,13 @@ function DeviceMark({ where, size, className }: { where?: Where; size: number; c
       <ComputerIcon c={{ ...where.c, pending: false }} size={size} quiet />
     </span>
   );
-  return where.out ? mark : <Tooltip label={tip} always>{mark}</Tooltip>;
+  return where.out ? mark : <Tooltip label={tip}>{mark}</Tooltip>;
 }
 
 /** A dimmed row's tooltip: its computer, and why it can't answer. */
 function OutTip({ where, children }: { where?: Where; children: ReactElement<{ onMouseEnter?: (e: MouseEvent) => void }> }) {
   if (!where?.out) return children;
-  return <Tooltip label={`${where.c.name} · ${where.out}`} side="right" always>{children}</Tooltip>;
+  return <Tooltip label={`${where.c.name} · ${where.out}`} side="right">{children}</Tooltip>;
 }
 
 /** Opens a bot on another computer: that one goes on screen first (a sleeping cloud computer wakes), then its chat. */
@@ -649,7 +649,7 @@ const STRIP_RULE = 'my-1 h-px w-6 shrink-0 bg-[color-mix(in_srgb,var(--ab-fg)_10
 function StripBot({ r, selected, where }: { r: BotListing; selected: boolean; where?: Where }) {
   const work = useRowMood(where, r.presence === 'working' ? r.bot.id : undefined);
   return (
-    <Tooltip label={where?.out ? `${r.bot.name} · ${where.out}` : r.bot.name} side="right" always>
+    <Tooltip label={where?.out ? `${r.bot.name} · ${where.out}` : r.bot.name} side="right">
       <button
         type="button"
         aria-label={r.bot.name}
@@ -672,7 +672,7 @@ function StripBot({ r, selected, where }: { r: BotListing; selected: boolean; wh
 /** A group in the folded strip: its members' tile, its name in the tooltip. */
 function StripGroup({ g, selected, where }: { g: GroupListing; selected: boolean; where?: Where }) {
   return (
-    <Tooltip label={g.group.name} side="right" always>
+    <Tooltip label={g.group.name} side="right">
       <button
         type="button"
         aria-label={g.group.name}
