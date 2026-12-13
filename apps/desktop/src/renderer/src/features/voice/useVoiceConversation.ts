@@ -41,6 +41,8 @@ import { VadFeed, VoiceActivity } from './vad';
 import { voiceLog } from './voiceLog';
 import { LiveSession, LiveUnavailable } from './liveCall';
 import { t } from '../../lib/i18n';
+import { track } from '../../lib/analytics';
+import { trackMessage } from '../../lib/actions';
 
 /** how often the speech models' lease is renewed while voice mode is open (it runs out after `VOICE_WARM_MS`) */
 const WARM_EVERY_MS = 20_000;
@@ -639,6 +641,7 @@ class Session {
     let res: Awaited<ReturnType<typeof rpc<'chat.send'>>>;
     try {
       res = await rpc('chat.send', { botId: this.botId, threadId: threadId ?? undefined, text, ...(voice ? { voice } : {}), ...(shown ? { clientId: shown.localId } : {}) });
+      trackMessage({ in_group: false, voice: true });
     } catch (e) {
       if (shown) unsentShown(shown);
       throw e;
@@ -820,6 +823,7 @@ export function startVoice(botId: string, threadId: string | null): void {
   session?.end();
   useVoiceState.setState(IDLE);
   setState({ voiceMode: { botId, threadId } });
+  track('voice_used', { mode: isVoiceBarView() ? 'push_to_talk' : 'voice' });
   watch();
   if (callMode() !== 'device') {
     const live = new LiveSession(botId, threadId);

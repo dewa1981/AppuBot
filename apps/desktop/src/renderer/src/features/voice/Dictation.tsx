@@ -16,6 +16,7 @@ import { closeStream, createMeter, createRecorder, openMic, recordingToPcm16, to
 import { clock, percent, readiness } from './models';
 import { followMacDownload, useMacVoice, useVoiceRoute } from './macVoice';
 import { askedForVoice } from './DownloadNotice';
+import { track } from '../../lib/analytics';
 
 type DictationState = 'idle' | 'opening' | 'recording' | 'transcribing';
 
@@ -120,7 +121,7 @@ export function DictateButton({ onText, disabled, round, className, style, onAct
     flight.current = f;
     const heard = await f.heard;
     if (flight.current === f) flight.current = null;
-    if (heard && !f.taken) text.current(heard);
+    if (heard && !f.taken) { text.current(heard); track('voice_used', { mode: 'dictation' }); }
   };
   if (handle) {
     handle.current = {

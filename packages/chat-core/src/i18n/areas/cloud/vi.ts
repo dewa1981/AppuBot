@@ -848,4 +848,8 @@ export default {
   'whatsNew.allReleases': 'Tất cả bản phát hành',
   'support.chatAria': 'Trò chuyện với Sarthak',
   'support.failed': 'Không tải được cuộc trò chuyện',
+  "onboarding.heard.title": "Bạn biết đến AppuBot từ đâu?",
+  "onboarding.heard.friend": "Bạn bè",
+  "onboarding.heard.search": "Tìm kiếm",
+  "onboarding.heard.other": "Khác",
 } satisfies Translation<typeof en>;

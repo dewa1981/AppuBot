@@ -890,4 +890,5 @@ export default {
   "prefs.keys.fixed": "तय",
   "prefs.keys.change": "{name} की कुंजियाँ बदलें",
   "prefs.keys.system": "सिस्टम",
+  "prefs.kw.shareUsage": "गोपनीयता एनालिटिक्स टेलीमेट्री उपयोग डेटा ट्रैकिंग privacy analytics",
 } satisfies Translation<typeof en>;

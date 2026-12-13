@@ -936,4 +936,5 @@ export default {
   "prefs.keys.fixed": "Stałe",
   "prefs.keys.change": "Zmień klawisze: {name}",
   "prefs.keys.system": "system",
+  "prefs.kw.shareUsage": "prywatność analityka telemetria użycie dane śledzenie privacy analytics",
 } satisfies Translation<typeof en>;

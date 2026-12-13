@@ -312,4 +312,10 @@ export default {
   "sidebar.hold.limit": "Limite",
   "sidebar.hold.line": "Esperando o limite · {time}",
   "sidebar.hold.lineLater": "Esperando o limite",
+  "general.privacy": "Privacidade",
+  "general.shareUsage": "Compartilhar uso anônimo",
+  "general.shareUsage.desc": "Nunca suas mensagens ou arquivos",
+  "usage.notice.title": "O AppuBot compartilha uso anônimo",
+  "usage.notice.body": "Nunca suas mensagens ou arquivos. Desative em Ajustes.",
+  "usage.notice.ok": "Entendi",
 } satisfies Translation<typeof en>;

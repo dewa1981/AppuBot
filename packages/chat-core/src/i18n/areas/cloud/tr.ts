@@ -873,4 +873,8 @@ export default {
   'whatsNew.allReleases': 'Tüm sürümler',
   'support.chatAria': 'Sarthak ile sohbet et',
   'support.failed': 'Sohbet yüklenemedi',
+  "onboarding.heard.title": "AppuBot’u nereden duydun?",
+  "onboarding.heard.friend": "Bir arkadaş",
+  "onboarding.heard.search": "Arama",
+  "onboarding.heard.other": "Diğer",
 } satisfies Translation<typeof en>;

@@ -311,4 +311,10 @@ export default {
   "sidebar.hold.limit": "한도",
   "sidebar.hold.line": "한도 대기 중 · {time}",
   "sidebar.hold.lineLater": "한도 대기 중",
+  "general.privacy": "개인정보",
+  "general.shareUsage": "익명 사용 정보 공유",
+  "general.shareUsage.desc": "메시지나 파일은 절대 보내지 않아요",
+  "usage.notice.title": "AppuBot은 익명 사용 정보를 공유해요",
+  "usage.notice.body": "메시지나 파일은 절대 보내지 않아요. 설정에서 끌 수 있어요.",
+  "usage.notice.ok": "확인",
 } satisfies Translation<typeof en>;

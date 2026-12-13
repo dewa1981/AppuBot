@@ -15,6 +15,9 @@ import { forgetBot, leaveBot } from './botRemoval';
 import { t as tr } from './i18n';
 import { drafts } from '../features/chat/attachments';
 import { moveDraft } from '../features/chat/drafts';
+import { analyticsAgent, type EventProps } from '@appubot/chat-core/analytics';
+import { track as trackEvent } from './analytics';
+import { IS_WEB } from './platform';
 
 /** Messages in the newest page of a thread (older ones page in as you scroll up). */
 export const FIRST_PAGE = 100;
@@ -343,6 +346,7 @@ export async function sendMessage(
   // computer refuses resolves false, so the composer gets the words back
   const waiting = threadId && !opts.asMessage && !images.length && !opts.blobs?.length && !opts.attachments?.length && text.trim() ? openQuestionIn(threadId) : undefined;
   if (waiting) return answerQuestion(waiting, text.trim());
+  trackMessage({ in_group: false, attachments: images.length + (opts.blobs?.length ?? 0) + (opts.attachments?.length ?? 0) });
   // the bot's first message (no thread yet: the computer picks or makes its chat, the one a new bot greets in), or a
   // bot still being made: it goes once the computer has the bot, and shows when it answers
   if (opts.direct || !threadId || isLocalId(botId)) {
@@ -380,7 +384,17 @@ async function sendNow(botId: string, threadId: string | null, text: string, ima
  * Make a bot: it shows in the roster, on screen, at once (it greets you once the computer has made it); the computer's
  * bot takes its place when it answers, and it goes again (with an error) if it refuses.
  */
-export async function createBot(params: MethodParams<'bots.create'>): Promise<Bot | undefined> {
+/** one message the person sent from this window (`message_sent`, once however many bots get it) */
+export function trackMessage(o: { in_group: boolean; attachments?: number; voice?: boolean }): void {
+  trackEvent('message_sent', { source: o.voice ? 'voice' : IS_WEB ? 'web' : 'app', in_group: o.in_group, attachments: o.attachments ?? 0 });
+}
+
+/** a bot made here, and how */
+export function trackBotMade(bot: Pick<Bot, 'providerId' | 'computerUse'>, source: NonNullable<EventProps<'bot_created'>['source']>): void {
+  trackEvent('bot_created', { source, agent: analyticsAgent(bot.providerId), computer_use: !!bot.computerUse });
+}
+
+export async function createBot(params: MethodParams<'bots.create'>, source: NonNullable<EventProps<'bot_created'>['source']> = 'new'): Promise<Bot | undefined> {
   const now = Date.now();
   const localId = newLocalId(now);
   const shown = BotSchema.safeParse({ ...params, id: localId, slug: '', workspace: '', createdAt: now, updatedAt: now });
@@ -407,6 +421,7 @@ export async function createBot(params: MethodParams<'bots.create'>): Promise<Bo
   ui.syncSelection();
   moveDraft(`bot:${localId}`, `bot:${created.id}`);
   resolve(created.id);
+  trackBotMade(created, source);
   return created;
 }
 
@@ -421,6 +436,7 @@ export async function duplicateBot(bot: { id: string; name: string }): Promise<B
   }
   setState((st) => ({ bots: upsertBy(st.bots, made, byId) }));
   openBot(made.id);
+  trackBotMade(made, 'duplicate');
   return made;
 }
 

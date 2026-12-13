@@ -848,4 +848,8 @@ export default {
   'whatsNew.allReleases': 'ทุกรุ่น',
   'support.chatAria': 'แชทกับ Sarthak',
   'support.failed': 'โหลดแชตไม่ได้',
+  "onboarding.heard.title": "คุณรู้จัก AppuBot จากที่ไหน",
+  "onboarding.heard.friend": "เพื่อน",
+  "onboarding.heard.search": "การค้นหา",
+  "onboarding.heard.other": "อื่นๆ",
 } satisfies Translation<typeof en>;

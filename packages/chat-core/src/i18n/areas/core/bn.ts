@@ -312,4 +312,10 @@ export default {
   "sidebar.hold.limit": "সীমা",
   "sidebar.hold.line": "সীমার অপেক্ষা · {time}",
   "sidebar.hold.lineLater": "সীমার অপেক্ষা",
+  "general.privacy": "গোপনীয়তা",
+  "general.shareUsage": "বেনামি ব্যবহার শেয়ার করুন",
+  "general.shareUsage.desc": "কখনও আপনার মেসেজ বা ফাইল নয়",
+  "usage.notice.title": "AppuBot বেনামি ব্যবহার শেয়ার করে",
+  "usage.notice.body": "কখনও আপনার মেসেজ বা ফাইল নয়। সেটিংসে বন্ধ করুন।",
+  "usage.notice.ok": "বুঝেছি",
 } satisfies Translation<typeof en>;

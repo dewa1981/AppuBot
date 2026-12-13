@@ -890,4 +890,5 @@ export default {
   "prefs.keys.fixed": "স্থির",
   "prefs.keys.change": "{name}-এর কী বদলান",
   "prefs.keys.system": "সিস্টেম",
+  "prefs.kw.shareUsage": "গোপনীয়তা বিশ্লেষণ টেলিমেট্রি ব্যবহার ডেটা ট্র্যাকিং privacy analytics",
 } satisfies Translation<typeof en>;

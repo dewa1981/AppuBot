@@ -4,7 +4,6 @@ import { ACP_REGISTRY, VOICE_PCM_RATE, computerUseSupported, providerBase, strip
 import { treeOf } from '@appubot/chat-core';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
-import { agentKind } from './services/analytics';
 import { RpcError } from './util';
 import { t } from './i18n';
 import { controlKey, type Watcher } from './services/liveView';
@@ -232,7 +231,6 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       const { greet, ...fields } = p;
       // on a team's cloud computer the bot belongs to the person whose device made it (its logins, §6.11)
       const bot = s.bots.create(fields, { ...(cx.member ? { memberId: cx.member } : {}) });
-      s.analytics.capture('bot_created', { agent: agentKind(bot.providerId), computer_use: bot.computerUse });
       // the new bot says hello and asks what you'd like (only the bot editors ask for this)
       if (greet) s.chat.greet(bot.id);
       return bot;
@@ -517,11 +515,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
 
     'routines.list': () => s.routines.list(),
     'routines.runs': (p) => s.routines.runs(p.from, p.to),
-    'routines.create': (p) => {
-      const routine = s.routines.create(p);
-      s.analytics.capture('routine_created', { deliver_to: routine.deliverTo });
-      return routine;
-    },
+    'routines.create': (p) => s.routines.create(p),
     'routines.update': (p) => s.routines.update(p.id, p.patch),
     'routines.delete': (p) => s.routines.delete(p.id),
     'routines.runNow': (p) => s.routines.run(p.id),
@@ -541,20 +535,12 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
 
     'channels.list': () => s.channels.list(),
     'channels.configure': (p) => s.channels.configure(p),
-    'channels.add': (p) => {
-      const channel = s.channels.add(p);
-      s.analytics.capture('telegram_added');
-      return channel;
-    },
+    'channels.add': (p) => s.channels.add(p),
     'channels.remove': (p) => s.channels.remove(p.id),
     'channels.answer': (p) => s.channels.answer(p),
 
     'messengers.list': () => s.messengers.list(),
-    'messengers.add': (p) => {
-      const m = s.messengers.add(p);
-      s.analytics.capture('messenger_added', { kind: p.kind });
-      return m;
-    },
+    'messengers.add': (p) => s.messengers.add(p),
     'messengers.configure': (p) => s.messengers.configure(p),
     'messengers.remove': (p) => s.messengers.remove(p.id),
     'messengers.answer': (p) => s.messengers.answer(p),

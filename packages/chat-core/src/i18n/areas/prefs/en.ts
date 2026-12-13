@@ -970,4 +970,5 @@ export const en = {
   'prefs.keys.fixed': 'Fixed',
   'prefs.keys.change': 'Change keys for {name}',
   'prefs.keys.system': 'the system',
+  "prefs.kw.shareUsage": "privacy analytics telemetry usage data tracking",
 } as const;

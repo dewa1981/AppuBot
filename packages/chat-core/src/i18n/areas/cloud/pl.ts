@@ -923,4 +923,8 @@ export default {
   'whatsNew.allReleases': 'Wszystkie wydania',
   'support.chatAria': 'Czat z Sarthakiem',
   'support.failed': 'Nie udało się wczytać czatu',
+  "onboarding.heard.title": "Skąd wiesz o AppuBot?",
+  "onboarding.heard.friend": "Od znajomego",
+  "onboarding.heard.search": "Wyszukiwarka",
+  "onboarding.heard.other": "Inne",
 } satisfies Translation<typeof en>;

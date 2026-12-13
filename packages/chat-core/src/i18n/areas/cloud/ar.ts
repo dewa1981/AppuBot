@@ -973,4 +973,8 @@ export default {
   'whatsNew.allReleases': 'كل الإصدارات',
   'support.chatAria': 'تحدّث مع Sarthak',
   'support.failed': 'تعذّر تحميل المحادثة',
+  "onboarding.heard.title": "من أين سمعت عن AppuBot؟",
+  "onboarding.heard.friend": "صديق",
+  "onboarding.heard.search": "بحث",
+  "onboarding.heard.other": "غير ذلك",
 } satisfies Translation<typeof en>;

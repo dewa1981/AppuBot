@@ -848,4 +848,8 @@ export default {
   'whatsNew.allReleases': '모든 릴리스',
   'support.chatAria': 'Sarthak과 채팅',
   'support.failed': '채팅을 불러오지 못했어요',
+  "onboarding.heard.title": "AppuBot을 어디서 알게 되셨나요?",
+  "onboarding.heard.friend": "친구",
+  "onboarding.heard.search": "검색",
+  "onboarding.heard.other": "기타",
 } satisfies Translation<typeof en>;

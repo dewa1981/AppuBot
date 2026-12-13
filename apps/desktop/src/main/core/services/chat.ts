@@ -27,7 +27,6 @@ import type { FileRecord } from '../store';
 import { writeFileAtomic } from '../store';
 import { errMsg, RpcError, notFound, type Logger } from '../util';
 import { t, tn } from '../i18n';
-import { agentKind } from './analytics';
 import { readsInstructionFile, renderAgentInstructions, renderInstructionsPreface, renderCleanupPrompt, renderIntroPrompt, renderMemorySavePrompt, renderThreadOpenPrompt } from './bots';
 import { buildBridgeServer, defaultBridgeLauncher, floorHookCommand } from './bridgeEnv';
 import { actsInAccounts, isOwnTool, isSetupTool, pickAllowOnce, pickReject } from './policy';
@@ -471,7 +470,6 @@ export class ChatService {
       userMsg, agentMessageId: newId('msg'), text, images, attachments, via, ...(via !== 'routine' && via !== 'bot' && !opts.waits ? { fresh: true } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(spoken ? { spoken } : {}),
       ...(opts.preface ? { preface: opts.preface } : {}), ...(opts.hop !== undefined ? { hop: opts.hop } : {}),
     };
-    this.ctx.s.analytics?.capture('message_sent', { via, agent: agentKind(bot.providerId), attachments: attachments.length, images: p.images?.length ?? 0 });
     this.start(thread.id, job);
     const result = { userMessage: structuredClone(userMsg), agentMessageId: job.agentMessageId };
     if (sentKey) this.sentIds.note(sentKey, { at: now, threadId: thread.id, userMessageId: userMsg.id, agentMessageId: job.agentMessageId, userMessage: lightMessage(userMsg) });
@@ -1458,6 +1456,7 @@ export class ChatService {
     this.ctx.log.info(`starting the agent of thread ${threadId} failed`, errMsg(e));
     if (!thread) return;
     this.ctx.s.threads.update(threadId, { startError: { message: errMsg(e) || 'The agent did not start', providerId: thread.providerId, at: Date.now() } }, false);
+    this.ctx.s.analytics?.startFailed(thread.providerId, errMsg(e));
   }
 
   /**

@@ -848,4 +848,8 @@ export default {
   'whatsNew.allReleases': 'すべてのリリース',
   'support.chatAria': 'Sarthakとチャット',
   'support.failed': 'チャットを読み込めませんでした',
+  "onboarding.heard.title": "AppuBot をどこで知りましたか？",
+  "onboarding.heard.friend": "友人",
+  "onboarding.heard.search": "検索",
+  "onboarding.heard.other": "その他",
 } satisfies Translation<typeof en>;

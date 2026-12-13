@@ -936,4 +936,5 @@ export default {
   "prefs.keys.fixed": "Постійні",
   "prefs.keys.change": "Змінити клавіші: {name}",
   "prefs.keys.system": "система",
+  "prefs.kw.shareUsage": "конфіденційність аналітика телеметрія використання дані відстеження privacy analytics",
 } satisfies Translation<typeof en>;

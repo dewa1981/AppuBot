@@ -5,6 +5,7 @@
  * no-op, and the pages that offer it say so (`IS_WEB` in lib/platform.ts).
  */
 import type { AppuBotDesktopApi } from '../../../preload/api';
+import { webAnalytics } from './webAnalytics';
 
 type Os = AppuBotDesktopApi['platform'];
 
@@ -91,7 +92,9 @@ let mic: 'granted' | 'denied' | 'not-asked' | 'unknown' = 'unknown';
 
 export function createWebNative(version: string): AppuBotDesktopApi {
   const os = browserOs();
+  const analytics = webAnalytics(version);
   return {
+    analytics,
     getGateway: () => Promise.reject(new Error('No local gateway in a browser')),
     platform: os,
     version,
@@ -170,7 +173,7 @@ export function createWebNative(version: string): AppuBotDesktopApi {
     },
     computerName: async () => `${browserName()} on ${OS_NAME[os]}`,
     atComputer: async () => document.visibilityState === 'visible' && document.hasFocus(),
-    usedApp: noop,
+    usedApp: () => analytics.activity(),
     relaunch: () => window.location.reload(),
     onQuitRequest: off,
     onQuitCancel: off,

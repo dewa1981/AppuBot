@@ -867,4 +867,5 @@ export default {
   "prefs.keys.fixed": "固定",
   "prefs.keys.change": "{name} のキーを変更",
   "prefs.keys.system": "システム",
+  "prefs.kw.shareUsage": "プライバシー 分析 テレメトリ 利用状況 データ トラッキング privacy analytics",
 } satisfies Translation<typeof en>;

@@ -867,4 +867,5 @@ export default {
   "prefs.keys.fixed": "Cố định",
   "prefs.keys.change": "Đổi phím cho {name}",
   "prefs.keys.system": "hệ thống",
+  "prefs.kw.shareUsage": "quyền riêng tư phân tích đo lường sử dụng dữ liệu theo dõi privacy analytics",
 } satisfies Translation<typeof en>;

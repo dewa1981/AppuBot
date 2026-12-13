@@ -923,4 +923,8 @@ export default {
   'whatsNew.allReleases': 'Все выпуски',
   'support.chatAria': 'Чат с Сартаком',
   'support.failed': 'Не удалось загрузить чат',
+  "onboarding.heard.title": "Откуда вы узнали об AppuBot?",
+  "onboarding.heard.friend": "От друга",
+  "onboarding.heard.search": "Поиск",
+  "onboarding.heard.other": "Другое",
 } satisfies Translation<typeof en>;

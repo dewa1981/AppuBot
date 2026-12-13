@@ -314,4 +314,10 @@ export default {
   "sidebar.hold.limit": "Лимит",
   "sidebar.hold.line": "Ждёт лимита · {time}",
   "sidebar.hold.lineLater": "Ждёт лимита",
+  "general.privacy": "Конфиденциальность",
+  "general.shareUsage": "Делиться анонимной статистикой",
+  "general.shareUsage.desc": "Никогда ваши сообщения или файлы",
+  "usage.notice.title": "AppuBot делится анонимной статистикой",
+  "usage.notice.body": "Никогда ваши сообщения или файлы. Отключите в Настройках.",
+  "usage.notice.ok": "Понятно",
 } satisfies Translation<typeof en>;

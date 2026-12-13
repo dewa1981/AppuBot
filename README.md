@@ -282,7 +282,7 @@ Now text, photos, voice notes and files reach that bot on your computer, and its
 - **Watch and take over.** A bot's cursor moves on your screen in the window it's working in. Stop it any time.
 - **Your data stays with you.** Your bots, their files and everything they see stay on your computer. What leaves is what a bot sends to its AI provider, as when you use that AI yourself.
 - **No AppuBot account, no servers in the middle.** The app's gateway listens only on your own computer (127.0.0.1).
-- **Anonymous usage counts only:** which features get used, never your messages, files or names. Builds you make from this code send none.
+- **Anonymous usage counts only:** which features get used and app errors, never your messages, files, names or paths. Turn it off in Settings › General › Privacy. Builds you make from this code send none.
 - **Saved logins are locked away** in the app's vault, and a bot asks before it uses one.
 - **Code you can read.** Everything the app does is in this repository.
 

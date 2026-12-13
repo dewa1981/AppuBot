@@ -16,13 +16,13 @@ const withTeams = (state: State): CloudAccountView => mockCloudView(state);
 describe('first-run setup', () => {
   it('shows what AppuBot does first, asks where the bots work, then goes one of two ways', () => {
     const o = { offer: true, permissions: true };
-    expect(stepsFor(null, o)).toEqual(['welcome', 'tour', 'demo', 'computer', 'agents', 'permissions', 'pair', 'follow', 'done']);
-    expect(stepsFor('local', o)).toEqual(['welcome', 'tour', 'demo', 'computer', 'agents', 'permissions', 'pair', 'follow', 'done']);
+    expect(stepsFor(null, o)).toEqual(['welcome', 'tour', 'demo', 'heard', 'computer', 'agents', 'permissions', 'pair', 'follow', 'done']);
+    expect(stepsFor('local', o)).toEqual(['welcome', 'tour', 'demo', 'heard', 'computer', 'agents', 'permissions', 'pair', 'follow', 'done']);
     // the cloud computer needs none of this computer's setup
-    expect(stepsFor('cloud', o)).toEqual(['welcome', 'tour', 'demo', 'computer', 'plans', 'cloud']);
+    expect(stepsFor('cloud', o)).toEqual(['welcome', 'tour', 'demo', 'heard', 'computer', 'plans', 'cloud']);
     expect(stepsFor('local', { offer: true, permissions: false })).not.toContain('permissions');
     // nothing to choose where the cloud computer can't be had; the welcome, slides and demo stay
-    expect(stepsFor(null, { offer: false, permissions: true })).toEqual(['welcome', 'tour', 'demo', 'agents', 'permissions', 'pair', 'follow', 'done']);
+    expect(stepsFor(null, { offer: false, permissions: true })).toEqual(['welcome', 'tour', 'demo', 'heard', 'agents', 'permissions', 'pair', 'follow', 'done']);
   });
 
   it('lights one stage dot per step, in order along either path', () => {

@@ -251,6 +251,7 @@ export class RoutinesService {
     // (named on the message, so the chat shows it as one line under its name and folds its runs with nothing to say)
     const sent = this.ctx.s.chat.send({ threadId: thread.id, text: r.prompt, attachments: [], images: [] }, 'routine', { quiet: r.deliverTo === 'thread', routine: { id: r.id, name: r.name } });
     this.keepRun({ routineId: r.id, botId: r.botId, at: Date.now(), threadId: thread.id, messageId: sent.agentMessageId, ...(o.due ? {} : { manual: true }) });
+    this.ctx.s.analytics?.noteRoutineReply(sent.agentMessageId);
     this.finish(r, { lastRunAt: Date.now(), lastThreadId: thread.id }, o.due);
     return this.ctx.s.threads.require(thread.id);
   }

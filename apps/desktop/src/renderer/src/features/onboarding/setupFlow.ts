@@ -1,7 +1,8 @@
 /**
  * First-run setup's shape (pure): which steps there are, in which order, on which path, which stage dot each lights,
  * and where the person stands with the cloud computer. Setup shows what AppuBot does before it asks anything: the
- * welcome (what is free and what is paid), three slides and a demo bot. Then it asks one thing, where the bots work: a
+ * welcome (what is free and what is paid), three slides, a demo bot and one optional question (where they heard of
+ * AppuBot). Then it asks one thing, where the bots work: a
  * cloud computer (the plans, the browser's sign-in and checkout, then the computer itself) or this one, free (the AI
  * its bots run on, permissions, a phone, and done).
  */
@@ -9,12 +10,12 @@ import type { CloudAccountView } from '@appubot/protocol';
 import { computerDisplayName, computerSlot } from '@appubot/chat-core';
 import { canWork, cloudPhase, computerAsView, extraComputers, hasComputer, ownComputerName, phaseWords, teamAsView } from '../cloud/cloudView';
 
-export type OnboardingStep = 'welcome' | 'tour' | 'demo' | 'computer' | 'plans' | 'cloud' | 'agents' | 'permissions' | 'pair' | 'follow' | 'done';
+export type OnboardingStep = 'welcome' | 'tour' | 'demo' | 'heard' | 'computer' | 'plans' | 'cloud' | 'agents' | 'permissions' | 'pair' | 'follow' | 'done';
 /** the two ways through setup after the choice */
 export type SetupPath = 'cloud' | 'local';
 
 /** what AppuBot does, before anything is asked */
-const INTRO_STEPS: readonly OnboardingStep[] = ['welcome', 'tour', 'demo'];
+const INTRO_STEPS: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', 'heard'];
 const CLOUD_STEPS: readonly OnboardingStep[] = ['plans', 'cloud'];
 
 /** The path a step belongs to (none: the steps before the choice). */
@@ -40,7 +41,7 @@ export type Phase = (typeof PHASES)[number];
 /** The dot a step lights (the cloud path ends on its setup: the app opens on the cloud computer from there). */
 export function phaseOf(step: OnboardingStep): Phase {
   switch (step) {
-    case 'welcome': case 'tour': case 'demo': return 'intro';
+    case 'welcome': case 'tour': case 'demo': case 'heard': return 'intro';
     case 'computer': return 'computer';
     case 'plans': case 'cloud': case 'agents': case 'permissions': return 'setup';
     case 'pair': return 'phone';

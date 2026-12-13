@@ -1029,4 +1029,8 @@ export const en = {
   // the support chat panel; Sarthak is the person who answers
   'support.chatAria': 'Chat with Sarthak',
   'support.failed': 'Couldn’t load the chat',
+  "onboarding.heard.title": "Where did you hear about AppuBot?",
+  "onboarding.heard.friend": "A friend",
+  "onboarding.heard.search": "Search",
+  "onboarding.heard.other": "Other",
 } as const;

@@ -8,6 +8,7 @@ import { setState, useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
 import { listenForAppsSignIn, onCloud, startCloudConnect, startCloudSignIn } from './cloudApps';
 import { t as tr } from '../../lib/i18n';
+import { track } from '../../lib/analytics';
 
 /* Data for the Apps directory: a catalog cache (the gateway has the whole directory, shipped with the app; a query
    asked before shows at once when sections remount, and is asked again behind it after a few minutes), the Composio sign-in, the user's connections, the
@@ -145,7 +146,14 @@ export async function loadAppsStatus(): Promise<void> {
 
 export async function loadConnections(): Promise<void> {
   try {
-    useAppsUi.setState({ connections: await rpc('apps.connections'), connectionsError: undefined });
+    const before = useAppsUi.getState().connections;
+    const connections = await rpc('apps.connections');
+    // an app newly connected since the last read (not the first read: those were there before)
+    if (Array.isArray(before)) {
+      const had = new Set(before.map((c) => c.slug));
+      for (const slug of new Set(connections.map((c) => c.slug))) if (!had.has(slug)) track('app_connected', { slug });
+    }
+    useAppsUi.setState({ connections, connectionsError: undefined });
   } catch (e) {
     useAppsUi.setState({ connectionsError: errorMessage(e) });
   }

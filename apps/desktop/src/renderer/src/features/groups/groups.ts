@@ -3,7 +3,8 @@
 // (`Group.working`) and what the bots say (`group.message`).
 import { currentGroupChat, groupChats, type Group, type GroupMessage, type MethodParams } from '@appubot/protocol';
 import { rpc } from '../../lib/gateway';
-import { toastCallError } from '../../lib/actions';
+import { toastCallError, trackMessage } from '../../lib/actions';
+import { track } from '../../lib/analytics';
 import { byId, getState, setState, ui, upsertBy, useStore } from '../../lib/store';
 import { t } from '../../lib/i18n';
 
@@ -68,6 +69,7 @@ export async function sendGroupMessage(groupId: string, chatId: string, text: st
   setState((s) => ({ groupMessages: { ...s.groupMessages, [chatId]: [...(s.groupMessages[chatId] ?? []), copy] } }));
   try {
     const m = await rpc('groups.send', { id: groupId, ...at, text: body, clientId });
+    trackMessage({ in_group: true });
     setState((s) => ({ groupMessages: { ...s.groupMessages, [chatId]: (s.groupMessages[chatId] ?? []).map((x) => (x.id === clientId ? m : x)).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i) } }));
     return true;
   } catch (e) {
@@ -127,6 +129,7 @@ export async function stopGroup(id: string): Promise<void> {
 export async function createGroup(p: { name: string; botIds: string[]; leadId?: string }): Promise<Group | undefined> {
   try {
     const g = await rpc('groups.create', p);
+    track('group_created', { members: p.botIds.length });
     setState((s) => ({ groups: upsertBy(s.groups, g, byId) }));
     ui.selectGroup(g.id);
     return g;

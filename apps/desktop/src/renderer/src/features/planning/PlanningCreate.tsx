@@ -11,6 +11,7 @@ import { useT } from '../../lib/i18n';
 import { SchedulePicker } from '../routines/SchedulePicker';
 import { DEFAULT_SENTENCE, dateValue, scheduleFields, type Sentence } from '../routines/scheduleSentence';
 import { droppedSettings, localZone, startTime } from './plan';
+import { trackRoutineMade } from '../../lib/analytics';
 
 /** where the card opens: the point (window coordinates) and the day, with the hour when one was picked */
 export interface CreateAt { x: number; y: number; day: number; hour?: number }
@@ -208,6 +209,7 @@ export function CreateCard({ at, bots, now, onClose }: { at: CreateAt; bots: Bot
       return;
     }
     setSaving(false);
+    trackRoutineMade(res.deliverTo);
     pushToast({ title: t('routines.created'), level: 'success' });
     if (droppedSettings(sent, res)) pushToast({ title: t('planning.create.older'), level: 'warning' });
     setState((s) => ({ routines: upsertBy(s.routines, res, byId) }));

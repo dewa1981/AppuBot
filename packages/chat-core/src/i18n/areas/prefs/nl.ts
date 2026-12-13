@@ -890,4 +890,5 @@ export default {
   "prefs.keys.fixed": "Vast",
   "prefs.keys.change": "Toetsen voor {name} wijzigen",
   "prefs.keys.system": "het systeem",
+  "prefs.kw.shareUsage": "privacy analyse telemetrie gebruik gegevens tracking analytics",
 } satisfies Translation<typeof en>;

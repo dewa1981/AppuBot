@@ -25,6 +25,8 @@ import { endVoice } from './features/voice/useVoiceConversation';
 import { openWorkflow } from './features/workflows/madeToast';
 import { openMarketApps, openMarketItem } from './features/marketplace/marketplaceStore';
 import { followHeld, followWhenReady } from './lib/heldLink';
+import { watchAnalytics } from './lib/analyticsWatch';
+import { watchUsageNotice } from './features/privacy/usageNotice';
 
 // first-run setup only: its code loads when it is shown (the splash stays up meanwhile)
 const Onboarding = lazy(() => import('./features/onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
@@ -73,6 +75,8 @@ export default function App() {
   }, [cloudReady, onboarded, cloudKey]);
   // this Mac's own settings and system info (the app's update, colour scheme, notifications), whichever computer is on screen
   useEffect(() => (hydrated ? watchThisMac() : undefined), [hydrated]);
+  useEffect(() => (isSideView() ? undefined : watchAnalytics()), []);
+  useEffect(() => (hydrated && !isSideView() ? watchUsageNotice() : undefined), [hydrated]);
   useEffect(() => (isSideView() ? undefined : watchWindowChrome()), []);
   // a computer off screen with a bot waiting for the person: the rail marks it (from this Mac's first hello on)
   useEffect(() => (hydrated && !isSideView() ? watchAttention() : undefined), [hydrated]);

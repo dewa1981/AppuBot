@@ -890,4 +890,5 @@ export default {
   "prefs.keys.fixed": "Sabit",
   "prefs.keys.change": "{name} tuşlarını değiştir",
   "prefs.keys.system": "sistem",
+  "prefs.kw.shareUsage": "gizlilik analiz telemetri kullanım veri izleme privacy analytics",
 } satisfies Translation<typeof en>;

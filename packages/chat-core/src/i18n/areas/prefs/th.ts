@@ -867,4 +867,5 @@ export default {
   "prefs.keys.fixed": "คงที่",
   "prefs.keys.change": "เปลี่ยนปุ่มของ {name}",
   "prefs.keys.system": "ระบบ",
+  "prefs.kw.shareUsage": "ความเป็นส่วนตัว วิเคราะห์ เทเลเมทรี การใช้งาน ข้อมูล ติดตาม privacy analytics",
 } satisfies Translation<typeof en>;

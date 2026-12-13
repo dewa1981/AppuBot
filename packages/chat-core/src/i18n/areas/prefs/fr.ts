@@ -890,4 +890,5 @@ export default {
   "prefs.keys.fixed": "Fixes",
   "prefs.keys.change": "Changer les touches de {name}",
   "prefs.keys.system": "le système",
+  "prefs.kw.shareUsage": "confidentialité analyse télémétrie utilisation données suivi privacy analytics",
 } satisfies Translation<typeof en>;

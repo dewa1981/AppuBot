@@ -60,6 +60,11 @@ const api: AppuBotDesktopApi = {
   computerName: () => ipcRenderer.invoke('appubot:computerName'),
   atComputer: () => ipcRenderer.invoke('appubot:atComputer'),
   usedApp: () => { ipcRenderer.send('appubot:usedApp'); },
+  analytics: {
+    track: (event, props) => ipcRenderer.send('appubot:analytics', { op: 'track', event, props }),
+    person: (props) => ipcRenderer.send('appubot:analytics', { op: 'person', props }),
+    error: (e) => ipcRenderer.send('appubot:analytics', { op: 'error', error: { name: e.name, message: e.message, stack: e.stack } }),
+  },
   relaunch: () => ipcRenderer.send('appubot:relaunch'),
   onQuitRequest: (cb) => {
     const h = (_e: unknown, req: { id: number; working: number }) => cb(req);

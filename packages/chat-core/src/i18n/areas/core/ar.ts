@@ -316,4 +316,10 @@ export default {
   "sidebar.hold.limit": "الحد",
   "sidebar.hold.line": "بانتظار الحد · {time}",
   "sidebar.hold.lineLater": "بانتظار الحد",
+  "general.privacy": "الخصوصية",
+  "general.shareUsage": "مشاركة الاستخدام المجهول",
+  "general.shareUsage.desc": "لا رسائلك ولا ملفاتك أبدًا",
+  "usage.notice.title": "يشارك AppuBot بيانات استخدام مجهولة",
+  "usage.notice.body": "لا رسائلك ولا ملفاتك أبدًا. أوقفه من الإعدادات.",
+  "usage.notice.ok": "فهمت",
 } satisfies Translation<typeof en>;

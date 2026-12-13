@@ -15,6 +15,7 @@ import { settingAnchorId } from '../nav';
 import { t, useT } from '../../../lib/i18n';
 import { Trans } from '../../../lib/Trans';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, SettingsEmptyState, SettingsGroup } from './shared';
+import { track } from '../../../lib/analytics';
 
 /*
  * Settings › Channels: every bot's own accounts on the chat services (Telegram, Slack, Discord, WhatsApp, iMessage). Each bot is a group
@@ -634,11 +635,11 @@ function BotChannels({ bot, telegram, messengers, first, open, toggle }: {
   const add = async (kind: Kind) => {
     if (kind === 'telegram') {
       const made = await call('channels.add', { botId: bot.id }, { errorTitle: t('prefs.channels.connectFailed') });
-      if (made) { setState((s) => ({ channels: upsertBy(s.channels, made, byId) })); if (!open.has(made.id)) toggle(made.id); }
+      if (made) { setState((s) => ({ channels: upsertBy(s.channels, made, byId) })); if (!open.has(made.id)) toggle(made.id); track('channel_added', { channel: 'telegram' }); }
       return;
     }
     const made = await call('messengers.add', { kind, botId: bot.id }, { errorTitle: t('prefs.channels.connectFailed') });
-    if (made) { setState((s) => ({ messengers: upsertBy(s.messengers, made, byId) })); if (!open.has(made.id)) toggle(made.id); }
+    if (made) { setState((s) => ({ messengers: upsertBy(s.messengers, made, byId) })); if (!open.has(made.id)) toggle(made.id); track('channel_added', { channel: kind }); }
     // iMessage: choosing it is the click that opens Photon's sign-in
     if (made && kind === 'imessage') void startImessageSignIn(made.id);
   };

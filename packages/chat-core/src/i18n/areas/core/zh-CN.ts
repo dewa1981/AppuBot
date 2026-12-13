@@ -311,4 +311,10 @@ export default {
   "sidebar.hold.limit": "上限",
   "sidebar.hold.line": "等待上限 · {time}",
   "sidebar.hold.lineLater": "等待上限",
+  "general.privacy": "隐私",
+  "general.shareUsage": "分享匿名使用情况",
+  "general.shareUsage.desc": "绝不包括你的消息或文件",
+  "usage.notice.title": "AppuBot 会分享匿名使用情况",
+  "usage.notice.body": "绝不包括你的消息或文件。可在设置中关闭。",
+  "usage.notice.ok": "知道了",
 } satisfies Translation<typeof en>;

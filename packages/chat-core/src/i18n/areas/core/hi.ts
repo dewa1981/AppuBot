@@ -312,4 +312,10 @@ export default {
   "sidebar.hold.limit": "सीमा",
   "sidebar.hold.line": "सीमा की प्रतीक्षा · {time}",
   "sidebar.hold.lineLater": "सीमा की प्रतीक्षा",
+  "general.privacy": "गोपनीयता",
+  "general.shareUsage": "अनाम उपयोग साझा करें",
+  "general.shareUsage.desc": "आपके संदेश या फ़ाइलें कभी नहीं",
+  "usage.notice.title": "AppuBot अनाम उपयोग साझा करता है",
+  "usage.notice.body": "आपके संदेश या फ़ाइलें कभी नहीं। सेटिंग्स में बंद करें।",
+  "usage.notice.ok": "समझ गया",
 } satisfies Translation<typeof en>;

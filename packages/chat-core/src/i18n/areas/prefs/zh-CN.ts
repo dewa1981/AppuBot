@@ -867,4 +867,5 @@ export default {
   "prefs.keys.fixed": "固定",
   "prefs.keys.change": "更改 {name} 的按键",
   "prefs.keys.system": "系统",
+  "prefs.kw.shareUsage": "隐私 分析 遥测 使用情况 数据 跟踪 privacy analytics",
 } satisfies Translation<typeof en>;

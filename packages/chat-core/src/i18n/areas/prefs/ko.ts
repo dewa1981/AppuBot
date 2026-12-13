@@ -867,4 +867,5 @@ export default {
   "prefs.keys.fixed": "고정",
   "prefs.keys.change": "{name} 키 바꾸기",
   "prefs.keys.system": "시스템",
+  "prefs.kw.shareUsage": "개인정보 분석 원격측정 사용 데이터 추적 privacy analytics",
 } satisfies Translation<typeof en>;

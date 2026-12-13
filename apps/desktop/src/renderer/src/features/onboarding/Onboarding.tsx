@@ -16,6 +16,8 @@ import { ComputerStep } from './ComputerStep';
 import { DemoStep } from './DemoStep';
 import { DoneStep } from './DoneStep';
 import { FollowStep } from './FollowStep';
+import { HeardStep } from './HeardStep';
+import { track } from '../../lib/analytics';
 import { PairStep } from './PairStep';
 import { PermissionsStep } from './PermissionsStep';
 import { PlansStep, type PlanPick } from './PlansStep';
@@ -29,7 +31,7 @@ import { EASE_OUT } from '../../lib/motion';
 export type { OnboardingStep };
 
 /** every step in one order, for which way a move slides */
-const ORDER: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', 'computer', 'plans', 'cloud', 'agents', 'permissions', 'pair', 'follow', 'done'];
+const ORDER: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', 'heard', 'computer', 'plans', 'cloud', 'agents', 'permissions', 'pair', 'follow', 'done'];
 
 /**
  * Where setup was: granting Screen Recording makes macOS offer to reopen AppuBot, and a checkout in the browser may
@@ -80,7 +82,9 @@ export function Onboarding() {
   useEffect(() => { try { localStorage.setItem(STEP_KEY, step); } catch { /* no storage */ } }, [step]);
 
   const goTo = (to: OnboardingStep) => {
-    setDir(ORDER.indexOf(to) >= ORDER.indexOf(step) ? 1 : -1);
+    const forward = ORDER.indexOf(to) >= ORDER.indexOf(step);
+    if (forward && to !== step && step !== 'heard') track('onboarding_step', { step, action: 'done' });
+    setDir(forward ? 1 : -1);
     setStep(to);
   };
   const i = steps.indexOf(step);
@@ -98,6 +102,7 @@ export function Onboarding() {
     if (!s) return false;
     try { localStorage.removeItem(STEP_KEY); } catch { /* no storage */ }
     setState({ settings: s });
+    track('onboarding_step', { step: 'done', action: 'done' });
     return true;
   };
 
@@ -110,6 +115,7 @@ export function Onboarding() {
     markCloudWelcomed(cloudCacheKey(team));
     await switchComputer('cloud', team);
     if (activeComputer() === 'cloud') {
+      track('onboarding_step', { step: 'cloud', action: 'done' });
       try { localStorage.removeItem(STEP_KEY); } catch { /* no storage */ }
       void localGateway().call('settings.update', { onboarded: true }).catch(() => undefined);
     }
@@ -134,6 +140,7 @@ export function Onboarding() {
           {step === 'welcome' ? <Welcome offer={promiseLine(machineParams().machine, cheapest, offer)} onNext={next} onSignIn={signIn} /> : null}
           {step === 'tour' ? <TourStep onNext={next} onBack={back} /> : null}
           {step === 'demo' ? <DemoStep onNext={next} onBack={back} /> : null}
+          {step === 'heard' ? <HeardStep onNext={next} onBack={back} /> : null}
           {step === 'computer' ? (
             <ComputerStep
               stage={stage} price={cloudPriceLine(cheapest, trialDays, trialPrice)} offered={offer}

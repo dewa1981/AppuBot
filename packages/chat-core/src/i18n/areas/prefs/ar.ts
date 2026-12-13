@@ -982,4 +982,5 @@ export default {
   "prefs.keys.fixed": "ثابتة",
   "prefs.keys.change": "تغيير مفاتيح {name}",
   "prefs.keys.system": "النظام",
+  "prefs.kw.shareUsage": "خصوصية تحليلات قياس استخدام بيانات تتبع privacy analytics",
 } satisfies Translation<typeof en>;

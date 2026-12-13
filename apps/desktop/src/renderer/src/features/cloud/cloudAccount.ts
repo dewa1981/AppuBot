@@ -15,6 +15,8 @@ import { t } from '../../lib/i18n';
 import { teamComputerLong, yourComputerCap } from './names';
 import { PAIRED_DEVICES_MAX, type CloudPairedDevice } from '@appubot/protocol';
 import { computerOfSlot, heldComputers, serverOfSlot, slotTarget, teamOfSlot } from '@appubot/chat-core';
+import { track } from '../../lib/analytics';
+import { IS_WEB } from '../../lib/platform';
 
 export type CloudMethod = keyof typeof CloudGatewayMethods;
 
@@ -136,7 +138,10 @@ export async function buyCloud(plan: CloudPlanId, interval: CloudInterval, membe
     return;
   }
   const r = await act('checkout', t('cloud.account.err.checkout'), () => cloudCall('cloudAccount.checkout', { plan, interval, ...(members ? { members } : {}), ...(discount ? { code: discount } : {}) }));
-  if (r) await native().openExternal(r.checkoutUrl);
+  if (r) {
+    track('checkout_started', { plan, interval: interval === 'yearly' ? 'year' : 'month', ...(members ? { seats: members } : {}), place: IS_WEB ? 'web' : 'app' });
+    await native().openExternal(r.checkoutUrl);
+  }
 }
 
 /** a plan picked while signed out waits this long for the browser sign-in to come back */

@@ -9,6 +9,17 @@ export interface RemoteFileRef { computer: string; id: string; name: string; siz
  */
 export interface GlanceShape { notchWidth: number; notchHeight: number; band: number; virtual: boolean }
 
+/** The window's side of usage analytics (`AppuBotDesktopApi.analytics`). */
+export interface AnalyticsBridge {
+  track(event: string, props?: Record<string, unknown>): void;
+  /** a person property (`heard_from`) */
+  person(props: Record<string, unknown>): void;
+  /** an error the window caught */
+  error(e: { name?: string; message?: string; stack?: string }): void;
+  consent?(on: boolean): void;
+  account?(a: { id: string; plan?: string; team?: string } | null): void;
+}
+
 /** Shape of `window.appubot` exposed by the preload script. Renderer talks to the gateway over WebSocket like any other client. */
 export interface AppuBotDesktopApi {
   /** Local gateway endpoint for this desktop (loopback) + the owner token. */
@@ -106,6 +117,13 @@ export interface AppuBotDesktopApi {
    * says the app is in use.
    */
   usedApp?(): void;
+  /**
+   * Anonymous usage analytics (chat-core `analytics`): main's `AnalyticsService` sends them for the window, so they
+   * are this app's whichever computer is on screen; the web build has a client of its own. Only catalog events leave.
+   * `consent` and `account`: the web build's (main reads this Mac's settings and account itself). Absent from a main
+   * process older than the window.
+   */
+  analytics?: AnalyticsBridge;
   relaunch(): void;
   /** Main asks before quitting (`working`: bots mid-turn). Ack at once if the dialog can show, then answer. */
   onQuitRequest(cb: (req: { id: number; working: number }) => void): () => void;

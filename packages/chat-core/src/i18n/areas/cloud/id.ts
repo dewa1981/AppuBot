@@ -848,4 +848,8 @@ export default {
   'whatsNew.allReleases': 'Semua rilis',
   'support.chatAria': 'Mengobrol dengan Sarthak',
   'support.failed': 'Chat tidak dapat dimuat',
+  "onboarding.heard.title": "Dari mana Anda tahu AppuBot?",
+  "onboarding.heard.friend": "Teman",
+  "onboarding.heard.search": "Pencarian",
+  "onboarding.heard.other": "Lainnya",
 } satisfies Translation<typeof en>;

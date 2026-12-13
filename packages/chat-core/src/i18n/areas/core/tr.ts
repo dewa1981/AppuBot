@@ -312,4 +312,10 @@ export default {
   "sidebar.hold.limit": "Sınır",
   "sidebar.hold.line": "Sınır bekleniyor · {time}",
   "sidebar.hold.lineLater": "Sınır bekleniyor",
+  "general.privacy": "Gizlilik",
+  "general.shareUsage": "Anonim kullanımı paylaş",
+  "general.shareUsage.desc": "Mesajların ya da dosyaların asla",
+  "usage.notice.title": "AppuBot anonim kullanım paylaşır",
+  "usage.notice.body": "Mesajların ya da dosyaların asla. Ayarlar’dan kapat.",
+  "usage.notice.ok": "Anladım",
 } satisfies Translation<typeof en>;

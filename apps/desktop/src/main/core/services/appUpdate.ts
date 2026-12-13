@@ -277,7 +277,7 @@ export class AppUpdateService {
   /** Stopped: running turns end, the user hears why, and the update is looked for at once. */
   private async onStopped(message: string): Promise<void> {
     this.ctx.s.notifications.notify({ title: t('notify.appUpdate.requiredTitle'), body: message === STOPPED_MESSAGE ? stoppedMessage() : message, level: 'warning' });
-    this.ctx.s.analytics?.capture('version_stopped');
+    this.ctx.s.analytics?.track('version_stopped');
     await this.ctx.s.chat.cancelAll().catch((e) => this.ctx.log.warn('stopping running turns failed', errMsg(e)));
     if (this.host) void this.check().catch(() => undefined);
   }

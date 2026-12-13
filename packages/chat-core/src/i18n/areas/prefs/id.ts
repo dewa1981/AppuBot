@@ -867,4 +867,5 @@ export default {
   "prefs.keys.fixed": "Tetap",
   "prefs.keys.change": "Ubah tombol untuk {name}",
   "prefs.keys.system": "sistem",
+  "prefs.kw.shareUsage": "privasi analitik telemetri penggunaan data pelacakan privacy analytics",
 } satisfies Translation<typeof en>;

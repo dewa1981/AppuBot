@@ -873,4 +873,8 @@ export default {
   'whatsNew.allReleases': 'Alle Versionen',
   'support.chatAria': 'Mit Sarthak chatten',
   'support.failed': 'Der Chat konnte nicht geladen werden',
+  "onboarding.heard.title": "Wo hast du von AppuBot gehört?",
+  "onboarding.heard.friend": "Ein Freund",
+  "onboarding.heard.search": "Suche",
+  "onboarding.heard.other": "Anderes",
 } satisfies Translation<typeof en>;

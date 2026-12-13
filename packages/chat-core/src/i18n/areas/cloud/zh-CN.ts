@@ -848,4 +848,8 @@ export default {
   'whatsNew.allReleases': '所有版本',
   'support.chatAria': '与 Sarthak 聊天',
   'support.failed': '无法加载聊天',
+  "onboarding.heard.title": "你是从哪里知道 AppuBot 的？",
+  "onboarding.heard.friend": "朋友",
+  "onboarding.heard.search": "搜索",
+  "onboarding.heard.other": "其他",
 } satisfies Translation<typeof en>;

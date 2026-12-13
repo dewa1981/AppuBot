@@ -76,7 +76,7 @@ export const ANALYTICS_EVENTS = {
   feature_opened: { feature: ANALYTICS_FEATURES },
   workflow_created: { trigger: ['manual', 'schedule', 'message', 'telegram', 'slack', 'discord', 'other'], steps: 'count' },
   workflow_run: { trigger: ['manual', 'schedule', 'message', 'telegram', 'slack', 'discord', 'other'], ok: 'bool', seconds: 'seconds' },
-  routine_created: { deliver_to: ['chat', 'telegram', 'slack', 'discord', 'whatsapp', 'imessage', 'phone', 'other'] },
+  routine_created: { deliver_to: ['chat', 'notify', 'other'] },
   routine_run: { ok: 'bool' },
   marketplace_added: { kind: ['bot', 'skill', 'app'], slug: 'slug' },
   app_connected: { slug: 'slug' },
