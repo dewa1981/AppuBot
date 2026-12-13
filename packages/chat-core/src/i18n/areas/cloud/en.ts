@@ -1029,4 +1029,14 @@ export const en = {
   // the support chat panel; Sarthak is the person who answers
   'support.chatAria': 'Chat with Sarthak',
   'support.failed': 'Couldn’t load the chat',
+  // asking once for a star on GitHub (shown only where AppuBot can star it itself)
+  'star.title': 'Enjoying AppuBot?',
+  'star.body': 'A star on GitHub helps others find it.',
+  'star.star': 'Star on GitHub',
+  'star.notNow': 'Not now',
+  'star.never': 'Don’t ask again',
+  'star.thanks': 'Thanks for the star',
+  'star.failed': 'Couldn’t star from here',
+  'star.opened': 'GitHub is open in your browser.',
+  'star.open': 'Open GitHub',
 } as const;

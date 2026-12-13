@@ -68,6 +68,15 @@ export interface AppuBotDesktopApi {
   directory?(req: { kind: 'skills' }): Promise<SkillsIndex>;
   directory?(req: { kind: 'bot'; slug: string }): Promise<BotFile>;
   directory?(req: { kind: 'added'; slug: string }): Promise<null>;
+  /**
+   * Asking once for a star on GitHub (main's electron/githubStar.ts): `check` says whether to ask now and how a yes
+   * would star (the GitHub CLI here, or GitHub connected in Apps); `finished` notes a bot's finished reply; `answer`
+   * keeps "Not now" or "Don't ask again"; `star` stars, or opens the repository's page when it can't. Absent from a
+   * main process older than the window.
+   */
+  githubStar?(req: { op: 'check' }): Promise<{ show: boolean; via?: 'gh' | 'apps' }>;
+  githubStar?(req: { op: 'finished' } | { op: 'answer'; answer: 'later' | 'never' }): Promise<null>;
+  githubStar?(req: { op: 'star' }): Promise<{ starred: boolean; via?: 'gh' | 'apps'; opened?: boolean }>;
   /** Where a dropped or pasted file lives on disk ('' for one that has no file, like a copied screenshot). */
   pathForFile(file: File): string;
   /** A picture on disk the window can't decode (HEIC, TIFF…) as a JPEG ≤2048px (macOS `sips`, else nativeImage); null when it can't. */

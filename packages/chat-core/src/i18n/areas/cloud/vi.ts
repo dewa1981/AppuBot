@@ -848,4 +848,13 @@ export default {
   'whatsNew.allReleases': 'Tất cả bản phát hành',
   'support.chatAria': 'Trò chuyện với Sarthak',
   'support.failed': 'Không tải được cuộc trò chuyện',
+  'star.title': 'Bạn thích AppuBot chứ?',
+  'star.body': 'Một ngôi sao trên GitHub giúp người khác tìm thấy nó.',
+  'star.star': 'Gắn sao trên GitHub',
+  'star.notNow': 'Để sau',
+  'star.never': 'Đừng hỏi lại',
+  'star.thanks': 'Cảm ơn bạn đã gắn sao',
+  'star.failed': 'Không gắn sao được từ đây',
+  'star.opened': 'GitHub đang mở trong trình duyệt của bạn.',
+  'star.open': 'Mở GitHub',
 } satisfies Translation<typeof en>;

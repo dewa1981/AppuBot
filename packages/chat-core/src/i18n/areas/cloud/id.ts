@@ -848,4 +848,13 @@ export default {
   'whatsNew.allReleases': 'Semua rilis',
   'support.chatAria': 'Mengobrol dengan Sarthak',
   'support.failed': 'Chat tidak dapat dimuat',
+  'star.title': 'Suka AppuBot?',
+  'star.body': 'Bintang di GitHub membantu orang lain menemukannya.',
+  'star.star': 'Beri bintang di GitHub',
+  'star.notNow': 'Jangan sekarang',
+  'star.never': 'Jangan tanya lagi',
+  'star.thanks': 'Terima kasih atas bintangnya',
+  'star.failed': 'Tidak bisa memberi bintang dari sini',
+  'star.opened': 'GitHub terbuka di browser Anda.',
+  'star.open': 'Buka GitHub',
 } satisfies Translation<typeof en>;

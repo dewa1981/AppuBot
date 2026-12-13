@@ -923,4 +923,13 @@ export default {
   'whatsNew.allReleases': 'Wszystkie wydania',
   'support.chatAria': 'Czat z Sarthakiem',
   'support.failed': 'Nie udało się wczytać czatu',
+  'star.title': 'Podoba ci się AppuBot?',
+  'star.body': 'Gwiazdka na GitHubie pomaga innym go znaleźć.',
+  'star.star': 'Daj gwiazdkę na GitHubie',
+  'star.notNow': 'Nie teraz',
+  'star.never': 'Nie pytaj więcej',
+  'star.thanks': 'Dzięki za gwiazdkę',
+  'star.failed': 'Nie udało się dać gwiazdki stąd',
+  'star.opened': 'GitHub jest otwarty w przeglądarce.',
+  'star.open': 'Otwórz GitHub',
 } satisfies Translation<typeof en>;

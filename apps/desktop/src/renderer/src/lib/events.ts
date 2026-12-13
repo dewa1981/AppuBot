@@ -23,9 +23,9 @@ export function onLiveCallEvent(fn: (e: P<'liveCall.event'>) => void): () => voi
   return () => { liveCallListeners.delete(fn); };
 }
 
-const turnListeners = new Set<(threadId: string, botId: string | undefined) => void>();
+const turnListeners = new Set<(threadId: string, botId: string | undefined, status: string) => void>();
 /** A reply finished on this computer (the Usage page reads its numbers again). */
-export function onTurnDone(fn: (threadId: string, botId: string | undefined) => void): () => void {
+export function onTurnDone(fn: (threadId: string, botId: string | undefined, status: string) => void): () => void {
   turnListeners.add(fn);
   return () => { turnListeners.delete(fn); };
 }
@@ -218,7 +218,7 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
       if (known && !isChannelThread(s, d.threadId) && !isGroupThread(s, d.threadId) && d.status !== 'cancelled' && !seen && !nothingNew) ui.markUnread(d.threadId, d.messageId);
       const reply = conv?.byId[d.messageId];
       const botId = reply?.from?.botId ?? botOfThread(d.threadId);
-      for (const fn of turnListeners) fn(d.threadId, botId);
+      for (const fn of turnListeners) fn(d.threadId, botId, d.status);
       if (botId && d.status === 'error') playBotAct(botId, 'sad');
       else if (botId && d.status === 'complete' && reply && Date.now() - reply.createdAt >= LONG_TURN_MS) playBotAct(botId, 'proud');
       if (d.status === 'error' && !seenOnScreen(s, d.threadId) && toastHere(s)) {

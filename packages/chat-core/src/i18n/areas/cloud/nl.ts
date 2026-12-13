@@ -873,4 +873,13 @@ export default {
   'whatsNew.allReleases': 'Alle versies',
   'support.chatAria': 'Chat met Sarthak',
   'support.failed': 'Kan de chat niet laden',
+  'star.title': 'Bevalt AppuBot?',
+  'star.body': 'Een ster op GitHub helpt anderen het te vinden.',
+  'star.star': 'Ster geven op GitHub',
+  'star.notNow': 'Niet nu',
+  'star.never': 'Niet meer vragen',
+  'star.thanks': 'Bedankt voor de ster',
+  'star.failed': 'Ster geven lukte hier niet',
+  'star.opened': 'GitHub is geopend in je browser.',
+  'star.open': 'GitHub openen',
 } satisfies Translation<typeof en>;

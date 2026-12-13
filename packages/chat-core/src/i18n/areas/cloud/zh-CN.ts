@@ -848,4 +848,13 @@ export default {
   'whatsNew.allReleases': '所有版本',
   'support.chatAria': '与 Sarthak 聊天',
   'support.failed': '无法加载聊天',
+  'star.title': '喜欢 AppuBot 吗？',
+  'star.body': '在 GitHub 上点个星，能帮更多人找到它。',
+  'star.star': '在 GitHub 上点星',
+  'star.notNow': '以后再说',
+  'star.never': '不再询问',
+  'star.thanks': '感谢你的星',
+  'star.failed': '无法在这里点星',
+  'star.opened': '已在浏览器中打开 GitHub。',
+  'star.open': '打开 GitHub',
 } satisfies Translation<typeof en>;

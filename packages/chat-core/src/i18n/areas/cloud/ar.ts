@@ -973,4 +973,13 @@ export default {
   'whatsNew.allReleases': 'كل الإصدارات',
   'support.chatAria': 'تحدّث مع Sarthak',
   'support.failed': 'تعذّر تحميل المحادثة',
+  'star.title': 'هل يعجبك AppuBot؟',
+  'star.body': 'نجمة على GitHub تساعد الآخرين في العثور عليه.',
+  'star.star': 'أضف نجمة على GitHub',
+  'star.notNow': 'ليس الآن',
+  'star.never': 'لا تسأل مرة أخرى',
+  'star.thanks': 'شكرًا على النجمة',
+  'star.failed': 'تعذّرت إضافة النجمة من هنا',
+  'star.opened': 'GitHub مفتوح في متصفحك.',
+  'star.open': 'افتح GitHub',
 } satisfies Translation<typeof en>;

@@ -848,4 +848,13 @@ export default {
   'whatsNew.allReleases': 'すべてのリリース',
   'support.chatAria': 'Sarthakとチャット',
   'support.failed': 'チャットを読み込めませんでした',
+  'star.title': 'AppuBot を気に入っていただけましたか？',
+  'star.body': 'GitHub でスターを付けると、ほかの人が見つけやすくなります。',
+  'star.star': 'GitHub でスターを付ける',
+  'star.notNow': '後で',
+  'star.never': '今後は表示しない',
+  'star.thanks': 'スターをありがとうございます',
+  'star.failed': 'ここからスターを付けられませんでした',
+  'star.opened': 'ブラウザで GitHub を開きました。',
+  'star.open': 'GitHub を開く',
 } satisfies Translation<typeof en>;

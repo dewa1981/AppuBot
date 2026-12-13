@@ -873,4 +873,13 @@ export default {
   'whatsNew.allReleases': 'সব রিলিজ',
   'support.chatAria': 'Sarthak-এর সঙ্গে চ্যাট করুন',
   'support.failed': 'চ্যাট লোড করা যায়নি',
+  'star.title': 'AppuBot ভালো লাগছে?',
+  'star.body': 'GitHub-এ একটি স্টার অন্যদের এটি খুঁজে পেতে সাহায্য করে।',
+  'star.star': 'GitHub-এ স্টার দিন',
+  'star.notNow': 'এখন নয়',
+  'star.never': 'আর জিজ্ঞেস করবেন না',
+  'star.thanks': 'স্টারের জন্য ধন্যবাদ',
+  'star.failed': 'এখান থেকে স্টার দেওয়া গেল না',
+  'star.opened': 'GitHub আপনার ব্রাউজারে খোলা আছে।',
+  'star.open': 'GitHub খুলুন',
 } satisfies Translation<typeof en>;
