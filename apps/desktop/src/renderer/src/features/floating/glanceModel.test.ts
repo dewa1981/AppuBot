@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GRID, LONG_TURN_MS, chatsToLoad, cornerRadius, earSize, gridScrolls, islandSize, newsReason, onIsland, openWidth, rankCells, rankWakes, workState } from './glanceModel';
+import type { Message } from '@appubot/protocol';
+import { GRID, LONG_TURN_MS, chatsToLoad, cornerRadius, earSize, gridScrolls, islandSize, needOf, newsReason, onIsland, openWidth, rankCells, rankWakes, waitingQuestion, workState } from './glanceModel';
 
 const notch = { notchWidth: 185, notchHeight: 32, band: 37, virtual: false };
 const drawn = { notchWidth: 179, notchHeight: 32, band: 32, virtual: true };
@@ -91,7 +92,7 @@ describe('chatsToLoad', () => {
 
   it('fetches a waiting chat once, however often the store changes before it is in', () => {
     const asked = new Set<string>();
-    expect(chatsToLoad([waiting, idle, room, step], {}, asked)).toEqual(['a']);
+    expect(chatsToLoad([waiting, idle, room, step], {}, asked)).toEqual(['a', 'c']);
     expect(chatsToLoad([waiting, idle, room], { a: entry() }, asked)).toEqual([]);
     expect(chatsToLoad([waiting, idle, room], { a: entry({ loading: true }) }, asked)).toEqual([]);
   });
@@ -106,10 +107,48 @@ describe('chatsToLoad', () => {
     expect(chatsToLoad([waiting], { a: entry({ loaded: true }) }, asked)).toEqual([]);
     expect(chatsToLoad([waiting], { a: entry() }, asked)).toEqual(['a']);
   });
+  it('fetches a working chat (for the step it is on) and a bot\'s thread in a group\'s room, never a workflow\'s', () => {
+    const asked = new Set<string>();
+    const running = { id: 'r', status: 'running' };
+    const roomRunning = { id: 'g', status: 'running', source: 'group' };
+    const stepRunning = { id: 's', status: 'running', workflow: { id: 'wf', runId: 'run_2' } };
+    expect(chatsToLoad([running, roomRunning, stepRunning, idle], {}, asked)).toEqual(['r', 'g']);
+  });
   it('fetches several waiting chats in one pass, and none of them twice', () => {
     const asked = new Set<string>();
     const two = [waiting, { id: 'd', status: 'waiting' }];
     expect(chatsToLoad(two, {}, asked)).toEqual(['a', 'd']);
     expect(chatsToLoad(two, { a: entry({ loading: true }), d: entry() }, asked)).toEqual([]);
+  });
+});
+
+describe('waitingQuestion', () => {
+  const ask = (part: Record<string, unknown>, status = 'streaming'): Message => ({
+    id: 'm1', threadId: 't1', role: 'agent', status, via: 'desktop', createdAt: 5, updatedAt: 5,
+    parts: [{ type: 'question', questionId: 'q1', question: 'Aisle or window?', options: ['Aisle', 'Window'], ...part }],
+  }) as Message;
+
+  it('finds the question a running reply waits on', () => {
+    expect(waitingQuestion([ask({})], {})?.part.questionId).toBe('q1');
+  });
+  it('lets an answered question go, however it was answered: here, in the app or on another device', () => {
+    expect(waitingQuestion([ask({ answer: 'Window' })], {})).toBeUndefined();
+    expect(waitingQuestion([ask({ values: { seat: 'Window' } })], {})).toBeUndefined();
+    expect(waitingQuestion([ask({ declined: true })], {})).toBeUndefined();
+    expect(waitingQuestion([ask({})], { q1: 'Aisle' })).toBeUndefined();
+  });
+  it('lets the question go once its message is deleted or its turn is over', () => {
+    expect(waitingQuestion([], {})).toBeUndefined();
+    expect(waitingQuestion([ask({}, 'complete')], {})).toBeUndefined();
+  });
+});
+
+describe('needOf', () => {
+  it('names what a waiting bot needs in the bots list\'s words', () => {
+    expect(needOf('approval')).toBe('review');
+    expect(needOf('question')).toBe('answer');
+    expect(needOf('ask')).toBe('answer');
+    expect(needOf('working')).toBeNull();
+    expect(needOf('idle')).toBeNull();
   });
 });

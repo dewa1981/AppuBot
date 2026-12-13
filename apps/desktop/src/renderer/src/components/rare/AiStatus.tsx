@@ -311,7 +311,8 @@ export function AiStatusIcon({ state }: { state: AiStatusState | (string & {}) }
   }
 }
 
-function Shimmer({ reduced, children }: { reduced: boolean; children: ReactNode }) {
+/** The working label's shimmer (a still, muted label under reduced motion); the bots at the top of the screen use it too. */
+export function Shimmer({ reduced, children }: { reduced: boolean; children: ReactNode }) {
   if (reduced) return <span className="text-muted">{children}</span>;
   return (
     // a CSS animation (index.css .ai-status-sweep): motion's own tween of the background's position never moved it

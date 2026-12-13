@@ -6,7 +6,7 @@ import { useHotkey } from '../../lib/hooks';
 import { chordMatches, closeTabKey, commandChord, tabStepKey, type KeyCommand } from '../../lib/keys';
 import { closeChatTab, cycleChatTab, tabsNow, watchChatTabs } from './chatTabState';
 import { toggleBotPanel } from '../../features/chat/ChatHeader';
-import { chatInFront, getState, saveChatInFront, ui, useStore } from '../../lib/store';
+import { getState, readingInFront, saveChatInFront, ui, useStore } from '../../lib/store';
 import { ThreadView } from '../../features/chat/ThreadView';
 import { GroupView } from '../../features/groups/GroupView';
 import { SearchView } from '../../features/search/SearchView';
@@ -118,7 +118,7 @@ function useReadTracking(): void {
 
 /** Tells the bots at the top of the screen which chat the person is reading, so they leave only that one out. */
 function useChatInFront(): void {
-  const onScreen = useStore((s) => chatInFront(s, true));
+  const onScreen = useStore((s) => readingInFront(s, true));
   useEffect(() => {
     const tell = () => saveChatInFront(document.hasFocus() && document.visibilityState === 'visible' ? onScreen : null);
     const clear = () => saveChatInFront(null);

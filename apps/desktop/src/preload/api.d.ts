@@ -130,8 +130,8 @@ export interface AppuBotDesktopApi {
   floatIgnore(ignore: boolean): void;
   /** That window has something to show, or nothing (it hides, taking no clicks). */
   floatShow(show: boolean): void;
-  /** Opens a bot (or the new bot dialog) in the main window, in front of the app in use. */
-  openInApp(to: { botId: string } | { newBot: true }): void;
+  /** Opens a bot, a group's room (`chatId`: which of its threads) or the new bot dialog in the main window, in front of the app in use. */
+  openInApp(to: { botId: string } | { groupId: string; chatId?: string } | { newBot: true }): void;
   /** the main window only: the Dashboard in a window of its own (electron/dashboardWindow.ts), or the open one brought forward */
   openDashboardWindow(): void;
   /** The push-to-talk panel is done (sent, cancelled, or left): it hides until the shortcut comes again. */
@@ -154,9 +154,10 @@ export interface AppuBotDesktopApi {
    * The menu bar menu opens a place in the window: Settings, the support chat or a bot. A clicked notification opens
    * its chat (`chat`: `id` the thread, or `groupId` a group's room) on the computer it is on (`computer`: `local`,
    * `cloud`, `cloud:<team>`), which the window switches to first. An `appubot://apps/open` link opens Connect apps
-   * on one app (`apps`: `id` its slug).
+   * on one app (`apps`: `id` its slug). The bots at the top of the screen open a bot or a group's room (`group`:
+   * `groupId`, and `id` which of its threads) on the computer on screen.
    */
-  onNavigate(cb: (to: { to: 'settings' | 'bot' | 'newBot' | 'chat' | 'apps' | 'workflow' | 'marketplace'; id?: string; computer?: string; groupId?: string; step?: string }) => void): () => void;
+  onNavigate(cb: (to: { to: 'settings' | 'bot' | 'group' | 'newBot' | 'chat' | 'apps' | 'workflow' | 'marketplace'; id?: string; computer?: string; groupId?: string; step?: string }) => void): () => void;
   /**
    * A Composio sign-in the window started for the cloud computer came back to `appubot://apps/signed-in` (main checked
    * the link): hand it to the cloud with `apps.finishSignIn`.
