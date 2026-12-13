@@ -410,6 +410,20 @@ export async function createBot(params: MethodParams<'bots.create'>): Promise<Bo
   return created;
 }
 
+/** A copy of a bot (`bots.duplicate`): it shows right after the original, and opens. */
+export async function duplicateBot(bot: { id: string; name: string }): Promise<Bot | undefined> {
+  let made: Bot;
+  try {
+    made = await onBot(bot.id, (id) => rpc('bots.duplicate', { id }));
+  } catch (e) {
+    toastCallError(e, tr('app.error.duplicateBot', { name: bot.name }));
+    return undefined;
+  }
+  setState((st) => ({ bots: upsertBy(st.bots, made, byId) }));
+  openBot(made.id);
+  return made;
+}
+
 /** Save changes to a bot (its editor): shown at once, put back with an error if the computer refuses. */
 export async function updateBot(bot: { id: string; name: string }, patch: MethodParams<'bots.update'>['patch'], opts: { errorTitle?: string } = {}): Promise<Bot | undefined> {
   const fields = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Record<string, unknown>;

@@ -1,6 +1,6 @@
 // The chats open as tabs in the chat's top bar (chatTabState.ts keeps them): each bot's avatar and name, or a room's tile
 // and name, the one on screen joined to the chat under it. A click shows a tab's chat; its ×, a middle click, Delete or
-// its menu closes it; it's dragged along the row (or moved with ⌥⇧← →) to reorder. The tabs shrink to their narrowest,
+// its menu closes it, except the last one open, which stays (no ×); it's dragged along the row (or moved with ⌥⇧← →) to reorder. The tabs shrink to their narrowest,
 // then the row scrolls sideways (the wheel scrolls it too), fading at an end with more past it.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { Bot, Thread } from '@appubot/protocol';
@@ -167,7 +167,7 @@ export function ChatTabs({ here, bot, thread }: { here: TabId; bot?: Bot; thread
   const closeItems = (id: TabId): MenuItems => {
     const at = ids.indexOf(id);
     return [
-      { label: t('workflows.tabs.close'), icon: X, shortcut: id === on ? chordLabel(CLOSE_TAB_KEYS) : undefined, onSelect: () => close(id) },
+      { label: t('workflows.tabs.close'), icon: X, shortcut: id === on ? chordLabel(CLOSE_TAB_KEYS) : undefined, disabled: ids.length < 2, onSelect: () => close(id) },
       { label: t('workflows.tabs.closeOthers'), icon: XCircle, disabled: ids.length < 2, onSelect: () => closeOtherChatTabs(id) },
       { label: t('workflows.tabs.closeRight'), icon: ArrowRightToLine, disabled: at >= ids.length - 1, onSelect: () => closeChatTabsRight(id) },
     ];
@@ -206,6 +206,7 @@ export function ChatTabs({ here, bot, thread }: { here: TabId; bot?: Bot; thread
 
   const shell = (id: TabId) => ({
     picked: id === on,
+    lone: ids.length < 2,
     menuOpen: menuFor === id,
     onDown: (e: ReactPointerEvent) => onDown(e, id),
     onOpen: () => { if (!swallowClick.current && id !== on) showTab(id); },
@@ -228,13 +229,13 @@ export function ChatTabs({ here, bot, thread }: { here: TabId; bot?: Bot; thread
 }
 
 interface ShellProps {
-  id: TabId; picked: boolean; menuOpen: boolean;
+  id: TabId; picked: boolean; lone: boolean; menuOpen: boolean;
   onDown: (e: ReactPointerEvent) => void; onOpen: () => void; onClose: () => void;
   onMenu: (e: ReactMouseEvent, own: MenuItems) => void; onKey: (e: KeyboardEvent) => void;
 }
 
 /** one tab: what it shows (`face`, `title`, `after` it), its × and `own` rows over its menu's Close ones */
-function TabShell({ id, picked, menuOpen, onDown, onOpen, onClose, onMenu, onKey, label, face, title, after, own }: ShellProps & {
+function TabShell({ id, picked, lone, menuOpen, onDown, onOpen, onClose, onMenu, onKey, label, face, title, after, own }: ShellProps & {
   label: string; face: ReactNode; title: string; after?: ReactNode; own: () => MenuItems;
 }) {
   const t = useT();
@@ -259,17 +260,19 @@ function TabShell({ id, picked, menuOpen, onDown, onOpen, onClose, onMenu, onKey
       {face}
       <span className="page-tab-title chat-tab-title">{title}</span>
       {after}
-      <span
-        data-tab-close
-        aria-hidden
-        title={t('workflows.tabs.close')}
-        className="chat-tab-close"
-        onPointerDown={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={(e) => { e.stopPropagation(); onClose(); }}
-      >
-        <Icon icon={X} size={14} />
-      </span>
+      {lone ? null : (
+        <span
+          data-tab-close
+          aria-hidden
+          title={t('workflows.tabs.close')}
+          className="chat-tab-close"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); onClose(); }}
+        >
+          <Icon icon={X} size={14} />
+        </span>
+      )}
     </div>
   );
 }

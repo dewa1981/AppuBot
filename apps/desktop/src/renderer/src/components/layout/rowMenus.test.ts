@@ -57,6 +57,15 @@ describe('a bot row’s right-click', () => {
     expect(exportFile).toHaveBeenCalledOnce();
   });
 
+  it('offers Duplicate after Bot settings where its computer makes copies', () => {
+    const duplicate = vi.fn();
+    const b = bot({ on: { ...botOn(), duplicate } });
+    expect(labels(botMenuItems(b)).slice(0, 5)).toEqual(['Open', '—', 'Rename', 'Bot settings', 'Duplicate']);
+    find(botMenuItems(b), 'Duplicate')!.onSelect();
+    expect(duplicate).toHaveBeenCalledOnce();
+    expect(labels(botMenuItems(bot()))).not.toContain('Duplicate');
+  });
+
   it('runs each row’s own action', () => {
     const b = bot();
     for (const [label, key] of [['Open', 'open'], ['Rename', 'rename'], ['Pin to top', 'pin'], ['Copy bot ID', 'copyId'], ['Delete bot', 'remove']] as const) {

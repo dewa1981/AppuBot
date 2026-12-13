@@ -4,7 +4,7 @@
  * open it; name and edit it; pin, read state and place; what else it has; delete last, set apart. Callers pass the
  * actions, so the same rows run on the computer on screen or on one under All (features/cloud/awayActions.ts).
  */
-import { Archive, CircleCheck, Copy, Download, Folder, FolderMinus, FolderOpen, FolderPlus, Mail, MessageCircle, MonitorUp, Pencil, Pin, RefreshCw, Settings, Square, Trash2, Unarchive, Users } from '../ui/icons';
+import { Archive, CircleCheck, Copy, CopyPlus, Download, Folder, FolderMinus, FolderOpen, FolderPlus, Mail, MessageCircle, MonitorUp, Pencil, Pin, RefreshCw, Settings, Square, Trash2, Unarchive, Users } from '../ui/icons';
 import type { MenuItem, MenuItems } from '../ui/Menu';
 import { tidy } from '../ui/contextMenuEvents';
 import { t } from '../../lib/i18n';
@@ -55,6 +55,8 @@ export interface BotMenu {
     exportFile?: Act;
     /** moves it to another computer (a bot on the computer on screen, with another computer to go to) */
     move?: Act;
+    /** makes a copy of it (a bot on the computer on screen, which makes copies) */
+    duplicate?: Act;
   };
 }
 
@@ -67,6 +69,7 @@ export function botMenuItems(b: BotMenu): MenuItems {
     sep,
     { label: t('common.rename'), icon: Pencil, onSelect: b.on.rename },
     { label: t('sidebar.botSettings'), icon: Settings, onSelect: b.on.edit },
+    ...(b.on.duplicate ? [{ label: t('sidebar.duplicateBot'), icon: CopyPlus, onSelect: b.on.duplicate }] : []),
     sep,
     { label: b.pinned ? t('sidebar.unpin') : t('sidebar.pin'), icon: Pin, onSelect: b.on.pin },
     ...read,

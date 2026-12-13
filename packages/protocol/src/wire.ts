@@ -108,6 +108,15 @@ export const IMESSAGE_FEATURE = 'imessage';
  * `messageId`); an app offers Edit and Unsend on such a message only there (one from before would stop everything).
  */
 export const UNSEND_FEATURE = 'unsend';
+/**
+ * `duplicate`: a computer that names it makes a copy of a bot (`bots.duplicate`); an app offers Duplicate only there.
+ */
+export const DUPLICATE_FEATURE = 'duplicate';
+/**
+ * `delete-message`: a computer that names it deletes one message from a chat (`threads.deleteMessage`) or a group's
+ * room (`groups.deleteMessage`); an app offers Delete on a message only there.
+ */
+export const DELETE_MESSAGE_FEATURE = 'delete-message';
 /** a batch carries at most this many frames (the server reads no more of a client's) */
 export const BATCH_ITEMS_MAX = 256;
 const Features = z.array(z.string().max(40)).max(32);
@@ -335,6 +344,12 @@ export const Methods = {
   'bots.update': { params: z.object({ id: Id, patch: patchOf(BotSchema.omit({ id: true, createdAt: true })) }), result: BotSchema },
   'bots.delete': { params: z.object({ id: Id, deleteWorkspace: z.boolean().default(false) }), result: z.object({ ok: z.literal(true) }) },
   /**
+   * A new bot set up like this one (a computer that names `DUPLICATE_FEATURE`), named "<name> copy" and placed right
+   * after it: its setup, instructions and skills, and its routines switched off. Its chats, memory and other files
+   * stay with the original. On a team's computer the copy is the caller's own and not shared.
+   */
+  'bots.duplicate': { params: z.object({ id: Id }), result: BotSchema },
+  /**
    * Moving a bot between computers (this Mac and your AppuBot computer, either way): `export` packs one bot into a zip
    * of this computer's files (`/files/<id>?download=1`), which the device carries to the other computer (`POST
    * /api/files`) and `import`s there. Secrets never travel (see `BotBundleManifestSchema`).
@@ -456,6 +471,12 @@ export const Methods = {
   'threads.messages': { params: z.object({ id: Id, before: Timestamp.optional(), limit: z.number().default(200) }), result: z.array(MessageSchema) },
   'threads.rename': { params: z.object({ id: Id, title: z.string() }), result: ThreadSchema },
   'threads.delete': { params: z.object({ id: Id }), result: z.object({ ok: z.literal(true) }) },
+  /**
+   * One message out of a chat, on every device (`message.deleted`): a settled one (not one streaming in, or waiting
+   * for the bot: Unsend takes that back). The bot's next turn starts a fresh session primed with the turns left, so it
+   * no longer reads it; what it already saved to its memory stays there.
+   */
+  'threads.deleteMessage': { params: z.object({ threadId: Id, messageId: Id }), result: z.object({ ok: z.literal(true) }) },
   'threads.setMode': { params: z.object({ id: Id, modeId: z.string() }), result: ThreadSchema },
   'threads.setModel': { params: z.object({ id: Id, modelId: z.string() }), result: ThreadSchema },
   /** Also becomes the bot's own `effort` (its next chats start with it). */
@@ -859,6 +880,11 @@ export const Methods = {
    */
   'groups.update': { params: z.object({ id: Id, patch: patchOf(z.object({ name: z.string().min(1).max(80), botIds: z.array(Id).min(1).max(20), leadId: z.string(), providerId: z.string(), modelId: z.string(), effort: z.string(), pinned: z.boolean(), folder: z.string().max(FOLDER_NAME_MAX) })) }), result: GroupSchema },
   'groups.delete': { params: z.object({ id: Id }), result: z.object({ ok: z.literal(true) }) },
+  /**
+   * One message out of a group's room, on every device (`group.messageDeleted`). Members no longer get it with the
+   * room in their next turns; a member that already answered it keeps what it read in its own thread for the group.
+   */
+  'groups.deleteMessage': { params: z.object({ id: Id, chatId: Id.optional(), messageId: Id }), result: z.object({ ok: z.literal(true) }) },
   /** the room's messages, newest last; `before`: older than this moment */
   'groups.history': { params: z.object({ id: Id, chatId: Id.optional(), before: Timestamp.optional(), limit: z.number().int().min(1).max(500).default(100) }), result: z.object({ messages: z.array(GroupMessageSchema), hasMore: z.boolean() }) },
   /** the user posts to the room: @Name picks who answers (else the lead, or every member) */
@@ -1426,6 +1452,8 @@ export const Events = {
   'message.part': z.object({ threadId: Id, messageId: Id, partIndex: z.number(), part: PartSchema, rev: MessageRev }),
   /** a message's reactions changed (the whole list) */
   'message.reactions': z.object({ threadId: Id, messageId: Id, reactions: z.array(ReactionSchema), rev: MessageRev }),
+  /** a message was deleted from its chat (`threads.deleteMessage`) */
+  'message.deleted': z.object({ threadId: Id, messageId: Id }),
   /**
    * `nothingNew`: a routine's run whose reply had nothing to say (chat-core `isNothingNewRun`: "✓", "No new items"): the
    * chat folds it away, so it neither marks the thread unread nor becomes its preview, and no notice went out for it
@@ -1467,6 +1495,8 @@ export const Events = {
   'group.removed': z.object({ id: Id }),
   /** a message posted to a group's room */
   'group.message': GroupMessageSchema,
+  /** a message was deleted from a group's room (`groups.deleteMessage`); `chatId`: its thread when not the group's first */
+  'group.messageDeleted': z.object({ groupId: Id, chatId: Id.optional(), messageId: Id }),
   'channel.updated': ChannelSchema,
   'channel.removed': z.object({ id: z.string() }),
   'messenger.updated': MessengerSchema,

@@ -442,8 +442,6 @@ export default {
   "prefs.usage.noPrice": "ไม่มีราคา",
   "prefs.usage.off": "ปิด",
   "prefs.usage.range": "ช่วงเวลา",
-  "prefs.usage.readAgain": "อ่านอีกครั้ง",
-  "prefs.usage.exportCsv": "ส่งออก CSV",
   "prefs.vault.login.many": "ข้อมูลเข้าสู่ระบบ",
   "prefs.vault.login.one": "ข้อมูลเข้าสู่ระบบ",
   "prefs.vault.login.none": "ยังไม่มีข้อมูลเข้าสู่ระบบที่บันทึกไว้",

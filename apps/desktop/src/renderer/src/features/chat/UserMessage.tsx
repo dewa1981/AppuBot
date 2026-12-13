@@ -26,6 +26,7 @@ import { VoiceNote, type VoicePart } from '../voice/VoiceNote';
 import { MAC_KEY, discardSend, isLocalId, retrySend, useOutbox, type QueuedSend } from '../../lib/outbox';
 import { editUnsent } from './editSend';
 import { canUnsend, editWaiting, editable, sendAgain, unsendWaiting } from './queued';
+import { canDeleteMessages, deletable, deleteChatMessage } from './deleteMessage';
 
 /** How a message still on its way looks now: sent as far as the eye can tell for its first second, then pending. */
 function useSendLook(q: QueuedSend | undefined): 'quiet' | 'pending' | 'failed' | null {
@@ -168,6 +169,7 @@ export const UserMessage = memo(function UserMessage({ msg, botName, waiting, no
   const dimmed = look === 'pending' || look === 'failed';
   const reacted = msg.reactions?.some((r) => r.by === 'bot');
   const marked = msg.via === 'routine' || (msg.via === 'bot' && !!msg.from);
+  const remove = canDeleteMessages() && deletable(msg, { waiting }) ? () => deleteChatMessage(msg) : undefined;
 
   return (
     // `data-image-gallery`: opening one of its images shows them all (imageGallery.ts)
@@ -182,6 +184,7 @@ export const UserMessage = memo(function UserMessage({ msg, botName, waiting, no
           retry: () => { if (pending) retrySend(pending.localId); },
           edit: () => { if (pending) editUnsent(pending.localId); },
           discard: () => { if (pending) discardSend(pending.localId); },
+          ...(remove ? { remove } : {}),
         },
       }))}
     >
@@ -195,7 +198,7 @@ export const UserMessage = memo(function UserMessage({ msg, botName, waiting, no
         ))}
         {body || paths.length ? (
           <div className="flex max-w-full min-w-0 items-center gap-1.5">
-            <MessageActions text={raw} sent={msg} at={msg.createdAt} side="left" />
+            <MessageActions text={raw} sent={msg} at={msg.createdAt} side="left" onDelete={remove} />
             {themed ? (
               <Bubble side="out" spot={spot} at={msg.createdAt} pending={!!pending} className={`w-max max-w-full transition-opacity ${dimmed ? 'opacity-70' : ''}`}>{inside}</Bubble>
             ) : (
@@ -207,7 +210,7 @@ export const UserMessage = memo(function UserMessage({ msg, botName, waiting, no
               </div>
             )}
           </div>
-        ) : <MessageActions text={raw} sent={msg} at={msg.createdAt} side="left" />}
+        ) : <MessageActions text={raw} sent={msg} at={msg.createdAt} side="left" onDelete={remove} />}
         {/* under the bubble, always shown: the bot's reaction, and "Routine" on a prompt a routine sent (you didn't type
             it, though it sits in your bubble); where any other message came from is in its (i) */}
         {reacted || marked ? (

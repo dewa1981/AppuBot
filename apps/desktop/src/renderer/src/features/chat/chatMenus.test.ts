@@ -23,6 +23,14 @@ describe('a reply’s right-click', () => {
   it('quotes a selection inside it', () => {
     expect(labels(replyMenuItems({ text: true, quote: true, reacted: null, on }))).toContain('Quote');
   });
+  it('deletes it last, set apart, where its computer deletes messages', () => {
+    const remove = vi.fn();
+    const rows = replyMenuItems({ text: true, quote: false, reacted: null, on: { ...on, remove } });
+    expect(labels(rows)).toEqual(['Copy reply', 'Copy as Markdown', '—', 'React', '—', 'Delete']);
+    expect(find(rows, 'Delete')?.danger).toBe(true);
+    find(rows, 'Delete')!.onSelect();
+    expect(remove).toHaveBeenCalledOnce();
+  });
   it('a reply with no words (a picture alone) only reacts', () => {
     expect(labels(replyMenuItems({ text: false, quote: false, reacted: null, on }))).toEqual(['React']);
   });
@@ -41,6 +49,13 @@ describe('your message’s right-click', () => {
   const on = { copy: noop, retry: noop, edit: noop, discard: noop };
   it('copies it', () => {
     expect(labels(sentMenuItems({ text: true, failed: false, on }))).toEqual(['Copy message']);
+  });
+  it('one the computer has: Delete last, where its computer deletes messages', () => {
+    const remove = vi.fn();
+    const rows = sentMenuItems({ text: true, failed: false, on: { ...on, remove } });
+    expect(labels(rows)).toEqual(['Copy message', '—', 'Delete']);
+    find(rows, 'Delete')!.onSelect();
+    expect(remove).toHaveBeenCalledOnce();
   });
   it('one that didn’t go: Try again and Edit first, Delete last', () => {
     const rows = sentMenuItems({ text: true, failed: true, on });

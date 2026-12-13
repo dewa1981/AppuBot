@@ -477,8 +477,6 @@ export default {
   "prefs.usage.noPrice": "بلا سعر",
   "prefs.usage.off": "متوقف",
   "prefs.usage.range": "النطاق الزمني",
-  "prefs.usage.readAgain": "القراءة مجددًا",
-  "prefs.usage.exportCsv": "تصدير CSV",
   "prefs.vault.login.many": "بيانات تسجيل الدخول",
   "prefs.vault.login.one": "بيانات تسجيل الدخول",
   "prefs.vault.login.none": "لا توجد بيانات تسجيل دخول محفوظة بعد.",

@@ -449,8 +449,6 @@ export default {
   "prefs.usage.noPrice": "Sin precio",
   "prefs.usage.off": "Desactivado",
   "prefs.usage.range": "Periodo",
-  "prefs.usage.readAgain": "Volver a leer",
-  "prefs.usage.exportCsv": "Exportar CSV",
   "prefs.vault.login.many": "Inicios de sesión",
   "prefs.vault.login.one": "Inicio de sesión",
   "prefs.vault.login.none": "Aún no hay inicios de sesión guardados.",

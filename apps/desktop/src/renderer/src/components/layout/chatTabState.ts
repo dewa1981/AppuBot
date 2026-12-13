@@ -1,7 +1,7 @@
 // The chats open as tabs in the chat's top bar (ChatTabs.tsx): the bots and group rooms opened, in their order, and
 // the one on screen. Opening a chat from anywhere (the sidebar, Search, a notice, a link, back and forward) adds its tab
-// at the end, or picks it when it's open already; closing the one on screen shows its neighbour, and closing the last
-// leaves no chat open. Kept on this device for each computer; a deleted or moved bot's tab, or a deleted room's, leaves.
+// at the end, or picks it when it's open already; closing the one on screen shows its neighbour, and the last one open
+// can't be closed (it has no ×). Kept on this device for each computer; a deleted or moved bot's tab, or a deleted room's, leaves.
 import { create } from 'zustand';
 import { computerOnScreen, getState, setOpeningPick, setState, ui, useStore, type AppState } from '../../lib/store';
 import { closeTab, closeTabsWhere, cycleTab, dropGone, localCopy, moveTab, openTab, openingTab, readSaved, screenTab, shownTabs, tabExists, tabTarget, writeSaved, type Saved, type TabId } from './chatTabsModel';
@@ -83,7 +83,12 @@ function settle(r: { ids: TabId[]; next?: TabId | null }): void {
   if (r.next !== undefined) showTab(r.next);
 }
 
-export function closeChatTab(id: TabId): void { const t = tabsNow(); settle(closeTab(t.ids, t.on, id)); }
+export function closeChatTab(id: TabId): void {
+  const t = tabsNow();
+  // the last open chat stays
+  if (t.ids.length < 2) return;
+  settle(closeTab(t.ids, t.on, id));
+}
 export function closeOtherChatTabs(id: TabId): void { const t = tabsNow(); settle(closeTabsWhere(t.ids, t.on, (x) => x === id)); }
 export function closeChatTabsRight(id: TabId): void {
   const t = tabsNow();
