@@ -12,6 +12,26 @@ import type { ReleaseNotes } from './whatsNew';
  */
 export const RELEASES: readonly ReleaseNotes[] = [
   {
+    version: '2026.1213.2',
+    headline: 'Library, Workflows and Dashboard on cloud computers',
+    features: [
+      {
+        id: 'cloud-pages',
+        icon: 'cloud',
+        title: 'The new pages on cloud computers',
+        summary: 'Library, Workflows, Dashboard and Usage now open on an AppuBot Cloud computer too.',
+        description: 'AppuBot Cloud computers are updated, so the Library, Workflows, Dashboard and Usage pages open on them just as they do on your own computer, instead of asking you to update it.',
+      },
+      {
+        id: 'usage-notice-once',
+        icon: 'shield',
+        title: 'The usage notice shows only once',
+        summary: 'The anonymous usage notice no longer comes back after you have seen it.',
+        description: 'The notice about anonymous usage data now shows only once. Turn sharing on or off any time in Settings › General › Privacy.',
+      },
+    ],
+  },
+  {
     version: '2026.1213.1',
     headline: 'Workflows, a Dashboard, a Library, the Marketplace and chats as tabs',
     features: [
