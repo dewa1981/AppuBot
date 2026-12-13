@@ -8,11 +8,13 @@ name: iOS
 # Review, out by itself once approved: .github/scripts/appstore.mjs; untick "Send it to the App Store" for TestFlight
 # alone; for a build already up, run the App Store workflow) and given to TestFlight groups (the groups box, else
 # the TESTFLIGHT_GROUPS variable, else the app's only group; .github/scripts/testflight.mjs); for a build already up, run
-# the TestFlight group workflow.
+# the TestFlight group workflow. A run that was meant for the App Store fails when the App Store refuses it, so a green
+# run means the build is with App Review; the upload stands, so run the App Store workflow once the cause is fixed.
 # Secrets: EXPO_TOKEN (an Expo access token), IOS_DIST_CERT_P12_BASE64 + IOS_DIST_CERT_PASSWORD (the App Store
 # distribution certificate), IOS_PROFILE_BASE64 (its App Store provisioning profile), and the App Store Connect API
-# key the Mac builds use (APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER). External TestFlight groups need a key
-# with the App Manager role: ASC_TESTFLIGHT_KEY_P8 + ASC_TESTFLIGHT_KEY_ID (same issuer), used for the groups when set.
+# key the Mac builds use (APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER). The App Store and external TestFlight
+# groups need a key with the App Manager role: ASC_TESTFLIGHT_KEY_P8 + ASC_TESTFLIGHT_KEY_ID (same issuer), checked
+# before the build when the run is for the App Store.
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +36,7 @@ on:
         required: false
         type: string
       app_store:
-        description: Send it to the App Store too (submitted to App Review; goes out by itself once approved)
+        description: Send it to the App Store (submitted to App Review; goes out by itself once approved; untick for TestFlight only)
         type: boolean
         default: true
 
@@ -68,9 +70,16 @@ jobs:
           KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
           KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          MANAGER_KEY_P8: ${{ secrets.ASC_TESTFLIGHT_KEY_P8 }}
+          MANAGER_KEY_ID: ${{ secrets.ASC_TESTFLIGHT_KEY_ID }}
+          APP_STORE: ${{ inputs.upload && inputs.app_store }}
         run: |
           missing=""
           for v in EXPO_TOKEN P12 P12_PASSWORD PROFILE KEY_P8 KEY_ID ISSUER; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ "$APP_STORE" = true ]; then
+            [ -n "$MANAGER_KEY_P8" ] || missing="$missing ASC_TESTFLIGHT_KEY_P8"
+            [ -n "$MANAGER_KEY_ID" ] || missing="$missing ASC_TESTFLIGHT_KEY_ID"
+          fi
           if [ -n "$missing" ]; then echo "::error::Secrets not set:$missing"; exit 1; fi
       - uses: actions/checkout@v7
         with:
@@ -193,14 +202,13 @@ jobs:
           GROUPS: ${{ inputs.groups || vars.TESTFLIGHT_GROUPS }}
           WHATS_NEW: ${{ inputs.whats_new }}
         run: node .public/.github/scripts/testflight.mjs
-      # the App Store (.github/scripts/appstore.mjs): the build on its version, What's New, submitted to App Review.
-      # The upload stands either way: a refusal here is an error on the run, not a failed build
+      # the App Store (.github/scripts/appstore.mjs): the build on its version, What's New, submitted to App Review,
+      # out by itself once approved. A refusal fails the run: the build didn't reach the App Store
       - if: inputs.upload && inputs.app_store
         name: Send it to the App Store
-        continue-on-error: true
         env:
-          KEY_P8: ${{ secrets.ASC_TESTFLIGHT_KEY_P8 || secrets.APPLE_API_KEY_P8 }}
-          KEY_ID: ${{ secrets.ASC_TESTFLIGHT_KEY_ID || secrets.APPLE_API_KEY_ID }}
+          KEY_P8: ${{ secrets.ASC_TESTFLIGHT_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_TESTFLIGHT_KEY_ID }}
           ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APP_ID: ${{ env.ASC_APP_ID }}
           VERSION: ${{ steps.version.outputs.version }}
