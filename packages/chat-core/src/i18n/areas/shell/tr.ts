@@ -445,6 +445,7 @@ export default {
   'groups.view.details': 'Mesaj ayrıntıları',
   'groups.view.you': 'Sen',
   'groups.view.copy': 'Kopyala',
+  'groups.deleteMessage.body': 'Tüm cihazlarda bu odadan kaldırılır.',
   'groups.working.waiting': '{name} seni bekliyor',
   'groups.working.working': '{name} çalışıyor · {time}',
   'groups.aBot': 'Bir bot',

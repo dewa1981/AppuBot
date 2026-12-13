@@ -437,6 +437,7 @@ export default {
   'groups.view.details': 'Detail pesan',
   'groups.view.you': 'Anda',
   'groups.view.copy': 'Salin',
+  'groups.deleteMessage.body': 'Pesan dihapus dari ruang ini di semua perangkat.',
   'groups.working.waiting': '{name} menunggu Anda',
   'groups.working.working': '{name} sedang bekerja · {time}',
   'groups.aBot': 'Sebuah bot',

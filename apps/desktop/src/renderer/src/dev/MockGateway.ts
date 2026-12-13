@@ -25,7 +25,7 @@
 import { APPUBOT_AI_NAME, APPUBOT_AI_PROVIDER_ID } from '@appubot/protocol';
 import { isLiveTask, threadStatusOf, treeOf } from '@appubot/chat-core';
 import {
-  DUPLICATE_FEATURE, IMESSAGE_FEATURE, TASK_STATES, THREADS_FEATURE, WATCH_CALLS_FEATURE, WATCH_FEATURE, applyDelta, leanThread, newId, setPart,
+  DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, IMESSAGE_FEATURE, TASK_STATES, THREADS_FEATURE, WATCH_CALLS_FEATURE, WATCH_FEATURE, applyDelta, leanThread, newId, setPart,
   type ComputerAction, type ComputerFrame, type EventName, type EventPayload, type FileAttachment, type MethodName,
   type MethodParams, type MethodResult, type Message, type Part, type Snapshot, type TaskState, type Thread,
 } from '@appubot/protocol';
@@ -87,7 +87,7 @@ export class MockGateway implements GatewayLike {
     const r = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('role');
     return r === 'full' || r === 'limited' ? r : 'owner';
   }
-  get serverFeatures(): readonly string[] { return [IMESSAGE_FEATURE, DUPLICATE_FEATURE, ...(this.opts.tasks || this.opts.mainThread ? [THREADS_FEATURE] : []), ...(this.cloud && mockLive() ? [WATCH_FEATURE, WATCH_CALLS_FEATURE] : [])]; }
+  get serverFeatures(): readonly string[] { return [IMESSAGE_FEATURE, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, ...(this.opts.tasks || this.opts.mainThread ? [THREADS_FEATURE] : []), ...(this.cloud && mockLive() ? [WATCH_FEATURE, WATCH_CALLS_FEATURE] : [])]; }
 
   constructor(opts: { cloud?: boolean; hostName?: string } = {}) {
     this.cloud = !!opts.cloud;

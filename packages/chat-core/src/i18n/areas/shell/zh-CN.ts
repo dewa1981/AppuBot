@@ -437,6 +437,7 @@ export default {
   'groups.view.details': '消息详情',
   'groups.view.you': '你',
   'groups.view.copy': '复制',
+  'groups.deleteMessage.body': '它会从所有设备上的这个房间中移除。',
   'groups.working.waiting': '{name} 正在等你',
   'groups.working.working': '{name} 正在工作 · {time}',
   'groups.aBot': '一个机器人',

@@ -461,6 +461,7 @@ export default {
   'groups.view.details': 'Szczegóły wiadomości',
   'groups.view.you': 'Ty',
   'groups.view.copy': 'Kopiuj',
+  'groups.deleteMessage.body': 'Zniknie z tego pokoju na wszystkich urządzeniach.',
   'groups.working.waiting': '{name} czeka na ciebie',
   'groups.working.working': '{name} pracuje · {time}',
   'groups.aBot': 'Bot',

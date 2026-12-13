@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot এটি শুরু করতে পারেনি',
   'main.threads.started': 'শুরু হয়েছে: {titles}',
   'main.threads.mainStays': 'মূল থ্রেডটি থাকবে: এর নাম বদলানো বা মোছা যায় না',
+  'main.threads.messageInPlay': 'বটটি এখনও এই বার্তাটি নিয়ে কাজ করছে। শেষ হলে আবার চেষ্টা করুন।',
   'main.threads.agentStopped': 'এজেন্ট থেমে গেছে: {error}',
   'main.threads.outOfTurns': 'কোনো রিপোর্ট ছাড়াই এর {count}টি টার্ন শেষ হয়েছে',
   'main.threads.outOfTime': 'কোনো রিপোর্ট ছাড়াই সময় শেষ হয়েছে',

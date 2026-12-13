@@ -536,6 +536,40 @@ export class ThreadStore {
     return [...refs.flatMap((r) => this.loadChunk(id, r.n)), ...this.getMessages(id)];
   }
 
+  /**
+   * One message out of a thread, wherever it is kept: its recent messages, or an archived chunk (written again
+   * without it; a chunk left empty goes). The message taken out, or undefined when the thread has none of that id.
+   */
+  removeMessage(id: string, messageId: string): Message | undefined {
+    const hot = this.getMessages(id);
+    const at = hot.findIndex((m) => m.id === messageId);
+    if (at >= 0) {
+      const [gone] = hot.splice(at, 1);
+      this.scheduleSave(id);
+      return gone;
+    }
+    const refs = this.refs.get(id) ?? [];
+    for (const r of refs) {
+      const chunk = this.loadChunk(id, r.n);
+      const i = chunk.findIndex((m) => m.id === messageId);
+      if (i < 0) continue;
+      const [gone] = chunk.splice(i, 1);
+      if (chunk.length) {
+        writeFileAtomic(join(this.archiveDir(id), `${r.n}.json`), JSON.stringify({ threadId: id, messages: chunk }));
+        let first = Infinity, last = -Infinity;
+        for (const m of chunk) { first = Math.min(first, m.createdAt); last = Math.max(last, m.createdAt); }
+        this.refs.set(id, refs.map((x) => (x.n === r.n ? { ...x, count: chunk.length, first, last } : x)));
+      } else {
+        this.refs.set(id, refs.filter((x) => x.n !== r.n));
+        this.chunks.delete(`${id}#${r.n}`);
+        rmSync(join(this.archiveDir(id), `${r.n}.json`), { force: true });
+      }
+      this.scheduleSave(id);
+      return gone;
+    }
+    return undefined;
+  }
+
   /** A thread's messages set whole (a bot imported with its chats): all hot, archived as it grows. */
   setMessages(id: string, messages: Message[]): void {
     this.messages.set(id, messages);

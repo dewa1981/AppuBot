@@ -275,6 +275,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot не смог его запустить',
   'main.threads.started': 'Запущены: {titles}',
   'main.threads.mainStays': 'Главный тред остаётся: его нельзя переименовать или удалить',
+  'main.threads.messageInPlay': 'Бот ещё работает с этим сообщением. Попробуйте снова, когда он закончит.',
   'main.threads.agentStopped': 'Агент остановился: {error}',
   'main.threads.outOfTurns': 'Израсходовал свои {count} ходов без отчёта',
   'main.threads.outOfTime': 'Время вышло без отчёта',

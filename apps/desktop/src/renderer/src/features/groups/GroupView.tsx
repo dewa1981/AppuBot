@@ -38,6 +38,7 @@ import { botAccentVars } from '@appubot/theme';
 import { t, useT } from '../../lib/i18n';
 import { shortcut } from '../../lib/platform';
 import { FindBar, openFind } from '../chat/ThreadSearch';
+import { canDeleteMessages, deleteRoomMessage } from '../chat/deleteMessage';
 import { Trans } from '../../lib/Trans';
 
 
@@ -88,7 +89,10 @@ function sameRun(a: GroupMessage | undefined, b: GroupMessage | undefined): bool
   return !!a && !!b && a.from.kind === b.from.kind && a.from.botId === b.from.botId && Math.abs(b.createdAt - a.createdAt) < 5 * 60_000;
 }
 
-/** who wrote it and when, behind a ⋯ that shows on hover, with Copy */
+/** a room message Delete is offered on: one the computer has, on a computer that deletes messages */
+const roomDeletable = (m: GroupMessage): boolean => !m.id.startsWith('local:') && canDeleteMessages();
+
+/** who wrote it and when, behind a ⋯ that shows on hover, with Copy, and Delete */
 function MessageDetails({ m }: { m: GroupMessage }) {
   const tr = useT();
   return (
@@ -100,17 +104,19 @@ function MessageDetails({ m }: { m: GroupMessage }) {
           { label: m.from.kind === 'user' ? tr('groups.view.you') : groupAuthorName(m.from), hint: timeOf(m.createdAt), onSelect: () => {}, disabled: true },
           'separator',
           { label: tr('groups.view.copy'), icon: Copy, onSelect: () => { void navigator.clipboard.writeText(m.text); } },
+          ...(roomDeletable(m) ? ['separator' as const, { label: tr('common.delete'), icon: Trash2, danger: true, onSelect: () => deleteRoomMessage(m) }] : []),
         ]}
       />
     </span>
   );
 }
 
-/** A room message's right-click: its words as text or as Markdown. */
+/** A room message's right-click: its words as text or as Markdown, Delete last. */
 function roomMessageMenu(m: GroupMessage, copy: 'chat.message.copyMessage' | 'chat.message.copyReply'): MenuItems {
   return [
     { label: t(copy), icon: Copy, onSelect: () => void navigator.clipboard.writeText(stripMarkdown(m.text)) },
     { label: t('ctx.copyMarkdown'), icon: Code, onSelect: () => void navigator.clipboard.writeText(m.text) },
+    ...(roomDeletable(m) ? ['separator' as const, { label: t('common.delete'), icon: Trash2, danger: true, onSelect: () => deleteRoomMessage(m) }] : []),
   ];
 }
 

@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot n’a pas pu le démarrer',
   'main.threads.started': 'Lancés : {titles}',
   'main.threads.mainStays': 'Le fil principal reste : il ne peut être ni renommé ni supprimé',
+  'main.threads.messageInPlay': 'Le bot traite encore ce message. Réessayez quand il aura fini.',
   'main.threads.agentStopped': 'L’agent s’est arrêté : {error}',
   'main.threads.outOfTurns': 'A utilisé ses {count} tours sans rapport',
   'main.threads.outOfTime': 'A manqué de temps sans rapport',

@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot इसे शुरू नहीं कर पाया',
   'main.threads.started': 'शुरू किए: {titles}',
   'main.threads.mainStays': 'मुख्य थ्रेड बना रहता है: इसका नाम बदला या इसे हटाया नहीं जा सकता',
+  'main.threads.messageInPlay': 'बॉट अभी भी इस संदेश पर काम कर रहा है। उसके पूरा होने पर फिर से कोशिश करें।',
   'main.threads.agentStopped': 'एजेंट रुक गया: {error}',
   'main.threads.outOfTurns': 'बिना रिपोर्ट के इसके {count} टर्न खत्म हो गए',
   'main.threads.outOfTime': 'बिना रिपोर्ट के समय खत्म हो गया',

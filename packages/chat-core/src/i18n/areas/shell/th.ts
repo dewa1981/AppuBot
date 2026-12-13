@@ -437,6 +437,7 @@ export default {
   'groups.view.details': 'รายละเอียดข้อความ',
   'groups.view.you': 'คุณ',
   'groups.view.copy': 'คัดลอก',
+  'groups.deleteMessage.body': 'ข้อความจะถูกลบออกจากห้องนี้ในทุกอุปกรณ์',
   'groups.working.waiting': '{name} กำลังรอคุณ',
   'groups.working.working': '{name} กำลังทำงาน · {time}',
   'groups.aBot': 'บอทตัวหนึ่ง',

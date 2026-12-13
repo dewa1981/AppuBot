@@ -437,6 +437,7 @@ export default {
   'groups.view.details': '메시지 세부 정보',
   'groups.view.you': '나',
   'groups.view.copy': '복사',
+  'groups.deleteMessage.body': '모든 기기에서 이 방에서 삭제됩니다.',
   'groups.working.waiting': '{name}이(가) 기다리고 있습니다',
   'groups.working.working': '{name} 작업 중 · {time}',
   'groups.aBot': '봇',

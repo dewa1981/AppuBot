@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot konnte ihn nicht starten',
   'main.threads.started': 'Gestartet: {titles}',
   'main.threads.mainStays': 'Der Haupt-Thread bleibt: Er lässt sich nicht umbenennen oder löschen',
+  'main.threads.messageInPlay': 'Der Bot arbeitet noch an dieser Nachricht. Versuche es erneut, wenn er fertig ist.',
   'main.threads.agentStopped': 'Der Agent hat aufgehört: {error}',
   'main.threads.outOfTurns': 'Hat seine {count} Runden ohne Bericht verbraucht',
   'main.threads.outOfTime': 'Die Zeit ist ohne Bericht abgelaufen',

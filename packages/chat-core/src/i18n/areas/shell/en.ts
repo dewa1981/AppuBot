@@ -478,6 +478,7 @@ export const en = {
   'groups.view.details': 'Message details',
   'groups.view.you': 'You',
   'groups.view.copy': 'Copy',
+  'groups.deleteMessage.body': 'It’s removed from this room on every device.',
   'groups.working.waiting': '{name} is waiting for you',
   'groups.working.working': '{name} is working · {time}',
   'groups.aBot': 'A bot',

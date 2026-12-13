@@ -445,6 +445,7 @@ export default {
   'groups.view.details': 'Nachrichtendetails',
   'groups.view.you': 'Du',
   'groups.view.copy': 'Kopieren',
+  'groups.deleteMessage.body': 'Sie wird auf allen Geräten aus diesem Raum entfernt.',
   'groups.working.waiting': '{name} wartet auf dich',
   'groups.working.working': '{name} arbeitet · {time}',
   'groups.aBot': 'Ein Bot',

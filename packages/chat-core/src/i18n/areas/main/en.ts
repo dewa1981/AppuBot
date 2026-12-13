@@ -272,6 +272,7 @@ export const en = {
   'main.threads.couldntStart': 'AppuBot couldn’t start it',
   'main.threads.started': 'Started: {titles}',
   'main.threads.mainStays': 'The main thread stays: it can’t be renamed or deleted',
+  'main.threads.messageInPlay': 'The bot is still on this message. Try again once it’s done.',
   'main.threads.agentStopped': 'The agent stopped: {error}',
   'main.threads.outOfTurns': 'Used its {count} turns without a report',
   'main.threads.outOfTime': 'Ran out of time without a report',

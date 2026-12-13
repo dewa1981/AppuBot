@@ -1,5 +1,5 @@
 import { applyDelta, groupChatOf, groupChats, messagePreview, ownThread, setPart, type EventName, type EventPayload, type Message, type Part, type Snapshot, type TeachSession } from '@appubot/protocol';
-import { FRAME_RING, arriveMessage, byId, chatInFront, dropThreads, getState, groupThreadOf, hydrate, isChannelThread, isGroupThread, pushToast, dismissToast, seenOnScreen, setState, toastHere, ui, updateMessage, upsertBy, upsertThread, type Toast } from './store';
+import { FRAME_RING, arriveMessage, byId, chatInFront, dropMessage, dropThreads, getState, groupThreadOf, hydrate, isChannelThread, isGroupThread, pushToast, dismissToast, seenOnScreen, setState, toastHere, ui, updateMessage, upsertBy, upsertThread, type Toast } from './store';
 import { absorbSent, isLocalId } from './outbox';
 import { forgetBot } from './botRemoval';
 import { layOverStore, noteServerEvent } from './optimistic';
@@ -190,6 +190,11 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
       if (botId && now && now !== before) playBotAct(botId, /❤|♥|😍|🥰|💕|💖|💗|💘|💞|😘/u.test(now) ? 'love' : 'nod');
       return;
     }
+    case 'message.deleted': {
+      const d = payload as P<'message.deleted'>;
+      dropMessage(d.threadId, d.messageId);
+      return;
+    }
     case 'message.completed': {
       const d = payload as P<'message.completed'>;
       updateMessage(d.threadId, d.messageId, (m) => {
@@ -363,6 +368,12 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
         return { groupMessages: { ...s.groupMessages, [key]: [...rest, m].sort((a, b) => a.createdAt - b.createdAt) } };
       });
       // (its toast, when one is due, comes from the computer's own notice: the `notification` event)
+      return;
+    }
+    case 'group.messageDeleted': {
+      const d = payload as P<'group.messageDeleted'>;
+      const key = d.chatId ?? d.groupId;
+      setState((s) => (s.groupMessages[key]?.some((m) => m.id === d.messageId) ? { groupMessages: { ...s.groupMessages, [key]: s.groupMessages[key]!.filter((m) => m.id !== d.messageId) } } : {}));
       return;
     }
     case 'channel.updated': {

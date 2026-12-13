@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot onu başlatamadı',
   'main.threads.started': 'Başlatıldı: {titles}',
   'main.threads.mainStays': 'Ana konuşma kalır: adı değiştirilemez ve silinemez',
+  'main.threads.messageInPlay': 'Bot hâlâ bu mesajla ilgileniyor. Bitince yeniden dene.',
   'main.threads.agentStopped': 'Ajan durdu: {error}',
   'main.threads.outOfTurns': '{count} turunu rapor vermeden kullandı',
   'main.threads.outOfTime': 'Rapor vermeden süresi doldu',

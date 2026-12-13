@@ -445,6 +445,7 @@ export default {
   'groups.view.details': 'संदेश का विवरण',
   'groups.view.you': 'आप',
   'groups.view.copy': 'कॉपी करें',
+  'groups.deleteMessage.body': 'यह हर डिवाइस पर इस रूम से हट जाएगा।',
   'groups.working.waiting': '{name} आपका इंतज़ार कर रहा है',
   'groups.working.working': '{name} काम कर रहा है · {time}',
   'groups.aBot': 'एक बॉट',

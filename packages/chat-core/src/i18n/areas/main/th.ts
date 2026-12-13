@@ -269,6 +269,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot เริ่มไม่ได้',
   'main.threads.started': 'เริ่มแล้ว: {titles}',
   'main.threads.mainStays': 'บทสนทนาหลักจะอยู่ตลอด: เปลี่ยนชื่อหรือลบไม่ได้',
+  'main.threads.messageInPlay': 'บอทยังทำงานกับข้อความนี้อยู่ ลองอีกครั้งเมื่อเสร็จแล้ว',
   'main.threads.agentStopped': 'เอเจนต์หยุดแล้ว: {error}',
   'main.threads.outOfTurns': 'ใช้ครบ {count} รอบโดยไม่มีรายงาน',
   'main.threads.outOfTime': 'หมดเวลาโดยไม่มีรายงาน',

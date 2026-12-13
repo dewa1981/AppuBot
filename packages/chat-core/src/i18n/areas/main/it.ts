@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot non è riuscito ad avviarlo',
   'main.threads.started': 'Avviati: {titles}',
   'main.threads.mainStays': 'Il thread principale resta: non si può rinominare né eliminare',
+  'main.threads.messageInPlay': 'Il bot sta ancora lavorando su questo messaggio. Riprova quando ha finito.',
   'main.threads.agentStopped': 'L’agente si è fermato: {error}',
   'main.threads.outOfTurns': 'Ha usato i suoi {count} turni senza resoconto',
   'main.threads.outOfTime': 'Ha esaurito il tempo senza resoconto',

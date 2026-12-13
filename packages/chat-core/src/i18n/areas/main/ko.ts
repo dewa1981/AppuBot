@@ -269,6 +269,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot이 시작하지 못했어요',
   'main.threads.started': '시작: {titles}',
   'main.threads.mainStays': '메인 스레드는 유지돼요. 이름을 바꾸거나 삭제할 수 없어요',
+  'main.threads.messageInPlay': '봇이 아직 이 메시지를 처리하고 있습니다. 끝난 뒤 다시 시도하세요.',
   'main.threads.agentStopped': '에이전트가 멈췄어요: {error}',
   'main.threads.outOfTurns': '보고 없이 {count}번의 턴을 모두 썼어요',
   'main.threads.outOfTime': '보고 없이 시간이 다 됐어요',

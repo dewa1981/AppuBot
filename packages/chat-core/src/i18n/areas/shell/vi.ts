@@ -437,6 +437,7 @@ export default {
   'groups.view.details': 'Chi tiết tin nhắn',
   'groups.view.you': 'Bạn',
   'groups.view.copy': 'Sao chép',
+  'groups.deleteMessage.body': 'Tin nhắn bị xóa khỏi phòng này trên mọi thiết bị.',
   'groups.working.waiting': '{name} đang chờ bạn',
   'groups.working.working': '{name} đang làm việc · {time}',
   'groups.aBot': 'Một bot',

@@ -4,7 +4,7 @@
  * turns that name no thread; the others are threads it started and chats from before it had one. `history` still
  * reads all of them as one (older phones, `read_bot_history`). Telegram chats are threads of their own.
  */
-import { ThreadSchema, messagePreview, newId, type Message, type MethodParams, type Part, type Thread, type ThreadTask } from '@appubot/protocol';
+import { ThreadSchema, messagePreview, newId, unreadMark, type Message, type MethodParams, type Part, type Thread, type ThreadTask } from '@appubot/protocol';
 import { NEW_THREAD_TITLE, isDefaultThreadTitle, isGoing, isLiveTask } from '@appubot/chat-core';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -279,6 +279,28 @@ export class ThreadsService {
     this.ctx.bus.emit('message.created', structuredClone(msg));
     this.refreshPreview(msg.threadId, msg);
     return msg;
+  }
+
+  /**
+   * One settled message out of a chat (`threads.deleteMessage`), on every device. With a message of yours the bot
+   * never read goes its mark of that. The preview becomes the last message left's, and the bot's next turn starts a
+   * fresh session primed with the turns left (`ChatService.forgetSession`).
+   */
+  deleteMessage(threadId: string, messageId: string): { ok: true } {
+    const thread = this.require(threadId);
+    const msg = this.store.getMessages(threadId).find((m) => m.id === messageId);
+    if (msg?.status === 'streaming' || this.ctx.s.chat.inPlay(threadId, messageId)) throw new RpcError('not_allowed', t('main.threads.messageInPlay'));
+    if (!this.store.removeMessage(threadId, messageId)) throw notFound('Message', messageId);
+    this.ctx.bus.emit('message.deleted', { threadId, messageId });
+    for (const mark of this.store.getMessages(threadId).filter((m) => unreadMark(m) === messageId)) {
+      this.store.removeMessage(threadId, mark.id);
+      this.ctx.bus.emit('message.deleted', { threadId, messageId: mark.id });
+    }
+    const last = [...this.store.getMessages(threadId)].reverse().find((m) => !(m.role === 'user' && m.via === 'routine') && messagePreview(m));
+    const preview = last ? messagePreview(last) : '';
+    if (thread.lastMessagePreview !== preview) this.update(threadId, { lastMessagePreview: preview }, false);
+    this.ctx.s.chat.forgetSession(threadId);
+    return { ok: true };
   }
 
   /** Adds a part to a message already in the thread (a reply's reading, `voice`): persisted, sent as `message.part`. */

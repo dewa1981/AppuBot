@@ -445,6 +445,7 @@ export default {
   'groups.view.details': 'Detalles del mensaje',
   'groups.view.you': 'Tú',
   'groups.view.copy': 'Copiar',
+  'groups.deleteMessage.body': 'Se elimina de esta sala en todos los dispositivos.',
   'groups.working.waiting': '{name} te está esperando',
   'groups.working.working': '{name} está trabajando · {time}',
   'groups.aBot': 'Un bot',

@@ -445,6 +445,7 @@ export default {
   'groups.view.details': 'Berichtdetails',
   'groups.view.you': 'Jij',
   'groups.view.copy': 'Kopiëren',
+  'groups.deleteMessage.body': 'Het wordt op elk apparaat uit deze ruimte verwijderd.',
   'groups.working.waiting': '{name} wacht op jou',
   'groups.working.working': '{name} werkt · {time}',
   'groups.aBot': 'Een bot',

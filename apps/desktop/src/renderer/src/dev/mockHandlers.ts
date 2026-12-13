@@ -329,6 +329,12 @@ export function createHandlers(g: MockGateway): Handlers {
       return structuredClone(list.slice(-(p.limit ?? 200)));
     },
     'threads.rename': (p) => g.patchThread(p.id, { title: p.title }),
+    'threads.deleteMessage': (p) => {
+      g.thread(p.threadId);
+      g.messages[p.threadId] = (g.messages[p.threadId] ?? []).filter((m) => m.id !== p.messageId);
+      g.emit('message.deleted', { threadId: p.threadId, messageId: p.messageId });
+      return OK;
+    },
     'threads.delete': (p) => {
       g.thread(p.id);
       g.runs.drop(p.id);
@@ -785,6 +791,12 @@ export function createHandlers(g: MockGateway): Handlers {
       if (p.patch.modelId !== undefined) { if (p.patch.modelId) next.modelId = p.patch.modelId; else delete next.modelId; }
       if (p.patch.effort !== undefined) { if (p.patch.effort) next.effort = p.patch.effort; else delete next.effort; }
       return putGroup(next);
+    },
+    'groups.deleteMessage': (p) => {
+      const key = p.chatId ?? p.id;
+      groupMessages[key] = (groupMessages[key] ?? []).filter((m) => m.id !== p.messageId);
+      g.emit('group.messageDeleted', { groupId: p.id, ...(p.chatId ? { chatId: p.chatId } : {}), messageId: p.messageId });
+      return OK;
     },
     'groups.delete': (p) => {
       g.db.groups = (g.db.groups ?? []).filter((x) => x.id !== p.id);

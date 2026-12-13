@@ -477,6 +477,7 @@ export default {
   'groups.view.details': 'تفاصيل الرسالة',
   'groups.view.you': 'أنت',
   'groups.view.copy': 'نسخ',
+  'groups.deleteMessage.body': 'ستُحذف من هذه الغرفة على كل الأجهزة.',
   'groups.working.waiting': '{name} ينتظرك',
   'groups.working.working': '{name} يعمل · {time}',
   'groups.aBot': 'روبوت',

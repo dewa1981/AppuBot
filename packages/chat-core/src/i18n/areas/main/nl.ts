@@ -271,6 +271,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot kon hem niet starten',
   'main.threads.started': 'Gestart: {titles}',
   'main.threads.mainStays': 'Het hoofdgesprek blijft: het kan niet worden hernoemd of verwijderd',
+  'main.threads.messageInPlay': 'De bot is nog met dit bericht bezig. Probeer het opnieuw als hij klaar is.',
   'main.threads.agentStopped': 'De agent is gestopt: {error}',
   'main.threads.outOfTurns': 'Heeft zijn {count} beurten zonder verslag gebruikt',
   'main.threads.outOfTime': 'De tijd is om zonder verslag',

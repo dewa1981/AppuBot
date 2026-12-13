@@ -269,6 +269,7 @@ export default {
   'main.threads.couldntStart': 'AppuBot tidak bisa memulainya',
   'main.threads.started': 'Dimulai: {titles}',
   'main.threads.mainStays': 'Percakapan utama tetap ada: tidak bisa diganti nama atau dihapus',
+  'main.threads.messageInPlay': 'Bot masih mengerjakan pesan ini. Coba lagi setelah selesai.',
   'main.threads.agentStopped': 'Agen berhenti: {error}',
   'main.threads.outOfTurns': 'Memakai {count} gilirannya tanpa laporan',
   'main.threads.outOfTime': 'Kehabisan waktu tanpa laporan',
