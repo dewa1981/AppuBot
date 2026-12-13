@@ -247,6 +247,7 @@ export const en = {
   'main.bots.nameRequired': 'Bot name is required',
   'main.bots.noSuchMember': 'That person has no device on this computer',
   'main.bots.characterGone': 'That character isn’t in the library any more',
+  'main.bots.copyName': '{name} copy',
   'main.routines.promptRequired': 'Prompt is required',
   'main.routines.oncePassed': 'That time has already passed.',
   'main.routines.badZone': 'Unknown time zone: {zone}',

@@ -246,6 +246,7 @@ export default {
   'main.bots.nameRequired': 'Bot adı zorunlu',
   'main.bots.noSuchMember': 'Bu kişinin bu bilgisayarda cihazı yok',
   'main.bots.characterGone': 'Bu karakter artık kütüphanede değil',
+  'main.bots.copyName': '{name} kopyası',
   'main.routines.promptRequired': 'Talimat zorunlu',
   'main.routines.oncePassed': 'Bu zaman çoktan geçti.',
   'main.routines.badZone': 'Bilinmeyen saat dilimi: {zone}',

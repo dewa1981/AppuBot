@@ -244,6 +244,7 @@ export default {
   'main.bots.nameRequired': 'Cần có tên bot',
   'main.bots.noSuchMember': 'Người này không có thiết bị nào trên máy tính này',
   'main.bots.characterGone': 'Nhân vật đó không còn trong thư viện',
+  'main.bots.copyName': '{name} (bản sao)',
   'main.routines.promptRequired': 'Cần có chỉ dẫn',
   'main.routines.oncePassed': 'Thời điểm đó đã qua.',
   'main.routines.badZone': 'Múi giờ không xác định: {zone}',

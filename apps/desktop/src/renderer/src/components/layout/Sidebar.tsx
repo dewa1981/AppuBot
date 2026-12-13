@@ -1,15 +1,15 @@
 import { useT } from '../../lib/i18n';
 import { openFind } from '../../features/chat/ThreadSearch';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { type Bot, type Group, type Thread } from '@appubot/protocol';
+import { DUPLICATE_FEATURE, type Bot, type Group, type Thread } from '@appubot/protocol';
 import { GROUP_TILE_MAX, GROUP_TILE_TURN_S, allBots, folderOrder, groupTileLayout, inFolders, moveFolder, rosterPreview, sameFolder, type BotListing, type ComputerLists, type GroupListing } from '@appubot/chat-core';
 import { ChevronDown, ChevronRight, Folder, FolderMinus, Pencil, Plus, Search, SidebarLeft, Users } from '../ui/icons';
 import { BotAvatar, Button, Icon, Menu, Spinner, TitleTag, Tooltip, cn, contextMenu, type BotPresence, type MenuItems } from '../ui';
 import { fadeStyle, useScrollEdges } from '../ui/scrollEdges';
 import { botMenuItems, groupMenuItems, newMenuItems, type FolderMove } from './rowMenus';
 import { exportBot } from '../../features/bots/botFileActions';
-import { call, deleteBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
-import { localGateway } from '../../lib/gateway';
+import { call, deleteBot, duplicateBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
+import { localGateway, serverHas } from '../../lib/gateway';
 import { shortcut } from '../../lib/platform';
 import { commandLabel } from '../../lib/keys';
 import { SIDEBAR_WIDTH, getState, pushToast, setState, threadFor, ui, useStore } from '../../lib/store';
@@ -405,6 +405,7 @@ function useBotMenu({ bot, where, chat, unread, threadsOf }: {
   // another computer it can move to (one being made here has nothing to move yet)
   const here = useCloudLink((s): ComputerKey => (s.computer === 'cloud' ? (s.team ? `cloud:${s.team}` : 'cloud') : 'local'));
   const canMove = useCloud((s) => moveTargets(here, s.view).length > 0) && !isLocalId(bot.id);
+  const canDuplicate = !isLocalId(bot.id) && serverHas(DUPLICATE_FEATURE);
   return botMenuItems({
     ...(folder ? { folder } : {}),
     name: bot.name,
@@ -431,7 +432,7 @@ function useBotMenu({ bot, where, chat, unread, threadsOf }: {
         () => pushToast({ title: t('ctx.copyFailed'), level: 'error' }),
       ),
       remove: () => there(() => deleteBot(bot, { body: t('sidebar.deleteBot.body'), confirmLabel: t('common.delete') })),
-      ...(away ? {} : { exportFile: () => void exportBot(bot), ...(canMove ? { move: () => openMoveBot(bot) } : {}) }),
+      ...(away ? {} : { exportFile: () => void exportBot(bot), ...(canMove ? { move: () => openMoveBot(bot) } : {}), ...(canDuplicate ? { duplicate: () => void duplicateBot(bot) } : {}) }),
     },
   });
 }

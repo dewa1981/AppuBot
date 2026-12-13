@@ -250,6 +250,7 @@ export default {
   'main.bots.nameRequired': 'Nazwa bota jest wymagana',
   'main.bots.noSuchMember': 'Ta osoba nie ma żadnego urządzenia na tym komputerze',
   'main.bots.characterGone': 'Tej postaci nie ma już w bibliotece',
+  'main.bots.copyName': '{name} (kopia)',
   'main.routines.promptRequired': 'Polecenie jest wymagane',
   'main.routines.oncePassed': 'Ten czas już minął.',
   'main.routines.badZone': 'Nieznana strefa czasowa: {zone}',

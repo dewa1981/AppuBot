@@ -108,6 +108,10 @@ export const IMESSAGE_FEATURE = 'imessage';
  * `messageId`); an app offers Edit and Unsend on such a message only there (one from before would stop everything).
  */
 export const UNSEND_FEATURE = 'unsend';
+/**
+ * `duplicate`: a computer that names it makes a copy of a bot (`bots.duplicate`); an app offers Duplicate only there.
+ */
+export const DUPLICATE_FEATURE = 'duplicate';
 /** a batch carries at most this many frames (the server reads no more of a client's) */
 export const BATCH_ITEMS_MAX = 256;
 const Features = z.array(z.string().max(40)).max(32);
@@ -329,6 +333,12 @@ export const Methods = {
   /** `patch.appsOff` replaces the bot's whole list of apps turned off (see `appsOn`) */
   'bots.update': { params: z.object({ id: Id, patch: patchOf(BotSchema.omit({ id: true, createdAt: true })) }), result: BotSchema },
   'bots.delete': { params: z.object({ id: Id, deleteWorkspace: z.boolean().default(false) }), result: z.object({ ok: z.literal(true) }) },
+  /**
+   * A new bot set up like this one (a computer that names `DUPLICATE_FEATURE`), named "<name> copy" and placed right
+   * after it: its setup, instructions and skills, and its routines switched off. Its chats, memory and other files
+   * stay with the original. On a team's computer the copy is the caller's own and not shared.
+   */
+  'bots.duplicate': { params: z.object({ id: Id }), result: BotSchema },
   /**
    * Moving a bot between computers (this Mac and your AppuBot computer, either way): `export` packs one bot into a zip
    * of this computer's files (`/files/<id>?download=1`), which the device carries to the other computer (`POST

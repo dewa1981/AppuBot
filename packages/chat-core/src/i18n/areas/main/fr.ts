@@ -246,6 +246,7 @@ export default {
   'main.bots.nameRequired': 'Le nom du bot est obligatoire',
   'main.bots.noSuchMember': 'Cette personne n’a aucun appareil sur cet ordinateur',
   'main.bots.characterGone': 'Ce personnage n’est plus dans la bibliothèque',
+  'main.bots.copyName': '{name} (copie)',
   'main.routines.promptRequired': 'Les instructions sont obligatoires',
   'main.routines.oncePassed': 'Cette heure est déjà passée.',
   'main.routines.badZone': 'Fuseau horaire inconnu : {zone}',

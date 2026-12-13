@@ -246,6 +246,7 @@ export default {
   'main.bots.nameRequired': 'De naam van de bot is verplicht',
   'main.bots.noSuchMember': 'Die persoon heeft geen apparaat op deze computer',
   'main.bots.characterGone': 'Dat personage staat niet meer in de bibliotheek',
+  'main.bots.copyName': '{name} kopie',
   'main.routines.promptRequired': 'De opdracht is verplicht',
   'main.routines.oncePassed': 'Dat tijdstip is al voorbij.',
   'main.routines.badZone': 'Onbekende tijdzone: {zone}',

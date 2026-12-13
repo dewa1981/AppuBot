@@ -244,6 +244,7 @@ export default {
   'main.bots.nameRequired': 'ต้องระบุชื่อบอต',
   'main.bots.noSuchMember': 'บุคคลนี้ไม่มีอุปกรณ์บนคอมพิวเตอร์เครื่องนี้',
   'main.bots.characterGone': 'ตัวละครนั้นไม่อยู่ในคลังแล้ว',
+  'main.bots.copyName': '{name} (สำเนา)',
   'main.routines.promptRequired': 'ต้องระบุคำสั่ง',
   'main.routines.oncePassed': 'เวลานั้นผ่านไปแล้ว',
   'main.routines.badZone': 'ไม่รู้จักเขตเวลา: {zone}',

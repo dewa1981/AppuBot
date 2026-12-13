@@ -244,6 +244,7 @@ export default {
   'main.bots.nameRequired': '需要填写机器人名称',
   'main.bots.noSuchMember': '此人在这台电脑上没有设备',
   'main.bots.characterGone': '该角色已不在库中',
+  'main.bots.copyName': '{name} 副本',
   'main.routines.promptRequired': '需要填写指令',
   'main.routines.oncePassed': '该时间已经过去。',
   'main.routines.badZone': '未知时区：{zone}',

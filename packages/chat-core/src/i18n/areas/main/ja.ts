@@ -244,6 +244,7 @@ export default {
   'main.bots.nameRequired': 'ボットの名前は必須です',
   'main.bots.noSuchMember': 'この人はこのコンピューターにデバイスを持っていません',
   'main.bots.characterGone': 'そのキャラクターはもうライブラリにありません',
+  'main.bots.copyName': '{name} のコピー',
   'main.routines.promptRequired': '指示は必須です',
   'main.routines.oncePassed': 'その時刻はすでに過ぎています。',
   'main.routines.badZone': '不明なタイムゾーン: {zone}',

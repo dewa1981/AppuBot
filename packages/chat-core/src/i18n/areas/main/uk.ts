@@ -250,6 +250,7 @@ export default {
   'main.bots.nameRequired': 'Потрібна назва бота',
   'main.bots.noSuchMember': 'Ця людина не має пристроїв на цьому комп’ютері',
   'main.bots.characterGone': 'Цього персонажа вже немає в бібліотеці',
+  'main.bots.copyName': '{name} (копія)',
   'main.routines.promptRequired': 'Потрібна інструкція',
   'main.routines.oncePassed': 'Цей час уже минув.',
   'main.routines.badZone': 'Невідомий часовий пояс: {zone}',

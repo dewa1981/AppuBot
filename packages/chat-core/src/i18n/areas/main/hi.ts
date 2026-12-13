@@ -246,6 +246,7 @@ export default {
   'main.bots.nameRequired': 'बॉट का नाम ज़रूरी है',
   'main.bots.noSuchMember': 'इस व्यक्ति का इस कंप्यूटर पर कोई डिवाइस नहीं है',
   'main.bots.characterGone': 'वह किरदार अब लाइब्रेरी में नहीं है',
+  'main.bots.copyName': '{name} (कॉपी)',
   'main.routines.promptRequired': 'निर्देश ज़रूरी है',
   'main.routines.oncePassed': 'यह समय पहले ही बीत चुका है।',
   'main.routines.badZone': 'अज्ञात टाइम ज़ोन: {zone}',

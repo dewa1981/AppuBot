@@ -254,6 +254,7 @@ export default {
   'main.bots.nameRequired': 'اسم البوت مطلوب',
   'main.bots.noSuchMember': 'ليس لهذا الشخص أي جهاز على هذا الحاسوب',
   'main.bots.characterGone': 'لم تعد هذه الشخصية في المكتبة',
+  'main.bots.copyName': '{name} (نسخة)',
   'main.routines.promptRequired': 'التعليمات مطلوبة',
   'main.routines.oncePassed': 'هذا الوقت مضى بالفعل.',
   'main.routines.badZone': 'منطقة زمنية غير معروفة: {zone}',

@@ -237,6 +237,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     },
     'bots.update': (p) => s.bots.update(p.id, p.patch),
     'bots.delete': (p) => s.bots.delete(p.id, p.deleteWorkspace),
+    'bots.duplicate': (p, cx) => s.bots.duplicate(p.id, cx.member),
     'bots.export': (p, cx) => s.botBundle.export(p.id, cx.member, { include: p.include, sharedSkills: p.sharedSkills }),
     'bots.exportable': (_p, cx) => s.botBundle.exportable(cx.member),
     'bots.import': (p, cx) => s.botBundle.import({ fileId: p.fileId, name: p.name, routines: p.routines, ...(cx.member ? { member: cx.member } : {}) }),

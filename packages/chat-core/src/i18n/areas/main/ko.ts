@@ -244,6 +244,7 @@ export default {
   'main.bots.nameRequired': '봇 이름이 필요합니다',
   'main.bots.noSuchMember': '이 사람은 이 컴퓨터에 기기가 없습니다',
   'main.bots.characterGone': '그 캐릭터는 더 이상 라이브러리에 없습니다',
+  'main.bots.copyName': '{name} 사본',
   'main.routines.promptRequired': '지시 내용이 필요합니다',
   'main.routines.oncePassed': '이미 지난 시간입니다.',
   'main.routines.badZone': '알 수 없는 시간대: {zone}',

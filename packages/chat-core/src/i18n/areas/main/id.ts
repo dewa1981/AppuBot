@@ -244,6 +244,7 @@ export default {
   'main.bots.nameRequired': 'Nama bot wajib diisi',
   'main.bots.noSuchMember': 'Orang ini tidak punya perangkat di komputer ini',
   'main.bots.characterGone': 'Karakter itu sudah tidak ada di pustaka',
+  'main.bots.copyName': '{name} (salinan)',
   'main.routines.promptRequired': 'Instruksi wajib diisi',
   'main.routines.oncePassed': 'Waktu itu sudah lewat.',
   'main.routines.badZone': 'Zona waktu tidak dikenal: {zone}',

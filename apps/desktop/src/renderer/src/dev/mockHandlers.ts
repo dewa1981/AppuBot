@@ -272,6 +272,20 @@ export function createHandlers(g: MockGateway): Handlers {
       g.emit('bot.deleted', { id: p.id });
       return OK;
     },
+    'bots.duplicate': (p) => {
+      const src = bot(p.id);
+      const now = Date.now();
+      const name = `${src.name} copy`;
+      const slug = slugify(name);
+      const { pinned: _pinned, chief: _chief, mainThreadId: _main, marketplace: _market, order: _order, ...fields } = src;
+      const b = BotSchema.parse({ ...fields, name, id: newId('bot'), slug, workspace: `/Users/sarthak/AppuBot/${slug}`, createdAt: now, updatedAt: now });
+      g.memory[b.id] = memoryTemplate(b.name);
+      const made = putBot(b);
+      chatFor(b.id);
+      for (const k of g.db.skills.filter((x) => x.botId === src.id)) g.db.skills.push({ ...k, botId: b.id });
+      for (const r of g.db.routines.filter((x) => x.botId === src.id)) g.db.routines.push({ ...r, id: newId('rtn'), botId: b.id, enabled: false, createdAt: now, updatedAt: now });
+      return made;
+    },
     'bots.memory.get': (p) => ({ memory: g.memory[p.id] ?? '', path: `${bot(p.id).workspace}/MEMORY.md` }),
     'user.about.get': () => ({ about: g.about ?? `${aboutTemplate()}- [2026-11-02] Name is Sarthak; lives in Bengaluru with his wife Ananya\n- [2026-11-12] Prefers short replies, in English\n`, path: '/Users/sarthak/AppuBot/ABOUT-YOU.md' }),
     'user.about.set': (p) => { g.about = p.about; return OK; },
