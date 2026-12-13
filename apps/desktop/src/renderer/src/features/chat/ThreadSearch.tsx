@@ -1,4 +1,4 @@
-// Find in this chat: ⌘F opens a small bar over the transcript's top right;
+// Find in this chat (a bot's chat or a group's room): ⌘F opens a small bar over the transcript's top right;
 // typing marks every match in the messages loaded so far with the CSS Custom Highlight API (nothing in the messages is
 // rewritten), Enter / ↓ and Shift+Enter / ↑ step through them, scrolling each into view; Escape closes it.
 import { useEffect, useRef, useState } from 'react';
@@ -47,7 +47,34 @@ export const openFind = () => window.dispatchEvent(new Event(OPEN_EVENT));
 /** older pages looked through by themselves for a query with no match in what's loaded; past them, Search older goes on */
 export const FIND_OLDER_PAGES = 10;
 
+/** Find in a bot's chat: its transcript (`data-transcript`), drawn whole and paged back through `FIND_EVENT`. */
 export function ThreadSearch({ threadId }: { threadId: string }) {
+  const hasMore = useStore((s) => !!s.convo[threadId]?.hasMore);
+  return (
+    <FindBar
+      scope={threadId}
+      root={() => document.querySelector<HTMLElement>(`[data-transcript="${CSS.escape(threadId)}"]`)}
+      hasMore={hasMore}
+      onOpen={() => request({ threadId, all: true })}
+      onJump={() => request({ threadId, detach: true })}
+      loadOlder={(done) => request({ threadId, older: done })}
+    />
+  );
+}
+
+/**
+ * The find bar over one conversation: `scope` names it (another one starts over), `root` holds its messages, and it
+ * tells the conversation when it opens (to draw every loaded message), before it scrolls to a match (to stop
+ * following the end), and when nothing loaded matches and there is more (`loadOlder`, told how many came).
+ */
+export function FindBar({ scope, root: rootOf, hasMore, onOpen, onJump, loadOlder }: {
+  scope: string;
+  root: () => HTMLElement | null;
+  hasMore: boolean;
+  onOpen?: () => void;
+  onJump?: () => void;
+  loadOlder: (done: (count: number) => void) => void;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -57,14 +84,13 @@ export function ThreadSearch({ threadId }: { threadId: string }) {
   const ranges = useRef<Range[]>([]);
   /** the next current match is scrolled to: set by a step or by typing, never by matches coming and going as a reply streams */
   const jump = useRef(false);
-  const hasMore = useStore((s) => !!s.convo[threadId]?.hasMore);
   /** an older page on its way, and how many more may be fetched for this query by themselves */
   const [looking, setLooking] = useState(false);
   const [budget, setBudget] = useState(FIND_OLDER_PAGES);
 
   const show = () => {
     setOpen(true);
-    request({ threadId, all: true });
+    onOpen?.();
     requestAnimationFrame(() => { input.current?.focus(); input.current?.select(); });
   };
   useHotkey((e) => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && !isDialogOpen(), show);
@@ -76,7 +102,7 @@ export function ThreadSearch({ threadId }: { threadId: string }) {
   });
 
   const close = () => { setOpen(false); setQuery(''); clearMarks(); };
-  useEffect(() => { setBudget(FIND_OLDER_PAGES); }, [query, threadId]);
+  useEffect(() => { setBudget(FIND_OLDER_PAGES); }, [query, scope]);
   // nothing found in what's loaded, and the chat goes further back: its older pages are looked through, one at a time
   const q = query.trim();
   useEffect(() => {
@@ -84,14 +110,14 @@ export function ThreadSearch({ threadId }: { threadId: string }) {
     setLooking(true);
     setBudget((b) => b - 1);
     jump.current = true;
-    request({ threadId, older: (n) => { setLooking(false); if (!n) setBudget(0); } });
-  }, [open, q, count, hasMore, looking, budget, threadId]);
+    loadOlder((n) => { setLooking(false); if (!n) setBudget(0); });
+  }, [open, q, count, hasMore, looking, budget, scope]);
   // another chat: start over
-  useEffect(() => close, [threadId]);
+  useEffect(() => close, [scope]);
 
   // mark the matches, and again whenever the transcript changes (new messages, streaming, older pages)
   useEffect(() => {
-    const root = document.querySelector<HTMLElement>(`[data-transcript="${CSS.escape(threadId)}"]`);
+    const root = rootOf();
     const q = query.trim();
     if (!open || !root || !q) { clearMarks(); ranges.current = []; setCount(0); return; }
     let frame = 0;
@@ -107,7 +133,7 @@ export function ThreadSearch({ threadId }: { threadId: string }) {
     const mo = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(mark); });
     mo.observe(root, { subtree: true, childList: true, characterData: true });
     return () => { mo.disconnect(); if (frame) cancelAnimationFrame(frame); };
-  }, [open, query, threadId]);
+  }, [open, query, scope]);
 
   // the current match: its own colour, scrolled into the middle of the view
   useEffect(() => {
@@ -117,9 +143,9 @@ export function ThreadSearch({ threadId }: { threadId: string }) {
     reg?.set(CURRENT, new Highlight(r));
     if (!jump.current) return;
     jump.current = false;
-    request({ threadId, detach: true });
+    onJump?.();
     r.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [at, count, open, threadId]);
+  }, [at, count, open, scope]);
 
   useEffect(() => { setAt(0); jump.current = true; }, [query]);
   useEffect(() => clearMarks, []);

@@ -900,7 +900,7 @@ export function Sidebar() {
               type="button" aria-label={t('common.search')} onClick={() => ui.openModal({ kind: 'quick' })} className={cn(STRIP_BUTTON, RAISED)}
               onContextMenu={contextMenu(() => [
                 { label: t('common.search'), icon: Search, shortcut: commandLabel('search'), onSelect: () => ui.openModal({ kind: 'quick' }) },
-                ...(getState().selectedThreadId ? [{ label: t('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind }] : []),
+                ...(getState().selectedThreadId || getState().selectedGroupId ? [{ label: t('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind }] : []),
               ])}
             >
               <Icon icon={Search} size={15} />

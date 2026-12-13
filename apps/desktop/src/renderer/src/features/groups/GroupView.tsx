@@ -8,7 +8,7 @@ import { currentGroupChat, groupChatOf, groupChats, stripMarkdown, type Bot, typ
 import { conversationSeparators, groupAuthorName, isDefaultThreadTitle, linkMentions, splitFileLines } from '@appubot/chat-core';
 import { JumpButton, Separator } from '../chat/Transcript';
 import { PathChip } from '../chat/MediaParts';
-import { Code, Copy, Monitor, MoreHorizontal, Settings, SquarePen, Trash2, Users } from '../../components/ui/icons';
+import { Code, Copy, Monitor, MoreHorizontal, Search, Settings, SquarePen, Trash2, Users } from '../../components/ui/icons';
 import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, type MenuItem, type MenuItems } from '../../components/ui';
 import { GroupTile } from '../../components/layout/Sidebar';
 import { setState, ui, useStore } from '../../lib/store';
@@ -36,6 +36,8 @@ import { deleteGroup, loadGroup, loadOlderGroup, memberWorkingSince, updateGroup
 import { intlLocale } from '@appubot/chat-core';
 import { botAccentVars } from '@appubot/theme';
 import { t, useT } from '../../lib/i18n';
+import { shortcut } from '../../lib/platform';
+import { FindBar, openFind } from '../chat/ThreadSearch';
 import { Trans } from '../../lib/Trans';
 
 
@@ -69,6 +71,7 @@ function GroupHeader({ group, chat }: { group: Group; chat: GroupChat }) {
               'separator' as const,
             ] : []),
             { label: tr('sidebar.newThread'), icon: SquarePen, onSelect: () => void newGroupChat(group.id) },
+            { label: tr('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind },
             { label: tr('groups.view.settings'), icon: Settings, onSelect: () => ui.openModal({ kind: 'group', groupId: group.id }) },
             ...(remote ? [{ label: panelOpen ? tr('groups.view.hideScreen') : tr('groups.view.showScreen'), icon: Monitor, onSelect: () => (panelOpen ? setState({ rightOpen: false }) : ui.openRight('computer')) }] : []),
             'separator' as const,
@@ -411,12 +414,19 @@ export function GroupView() {
     anchor.current = null;
     if (el && at && !stuck) el.scrollTop = at.top + (el.scrollHeight - at.height);
   }, [firstId]);
-  const pageOlder = (el: HTMLElement) => {
-    if (!id || !chatId || !more || paging || el.scrollTop > 200) return;
+  /** the next older page, where the reader is staying put; whether any came */
+  const older = async (): Promise<boolean> => {
+    const el = scroller.current;
+    if (!id || !chatId || !el) return false;
     setPaging(true);
     anchor.current = { height: el.scrollHeight, top: el.scrollTop };
-    void loadOlderGroup(id, chatId).finally(() => setPaging(false));
+    try { return await loadOlderGroup(id, chatId); } finally { setPaging(false); }
   };
+  const pageOlder = (el: HTMLElement) => {
+    if (!more || paging || el.scrollTop > 200) return;
+    void older();
+  };
+  const transcript = useRef<HTMLDivElement>(null);
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
@@ -463,7 +473,7 @@ export function GroupView() {
           // the transcript's own frame: a 20px gutter, the scrollbar's track outside the chat's column, its resting gap at the end
           <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none] [scrollbar-gutter:stable]">
-            <div className="chat-column flex flex-col pt-4">
+            <div ref={transcript} className="chat-column flex flex-col pt-4">
               {failed === chatId && !loaded ? (
                 <div className="flex items-center justify-center gap-3 pb-3.5">
                   <span className="text-ui text-muted">{tr('groups.error.read')}</span>
@@ -483,6 +493,13 @@ export function GroupView() {
             </div>
           </div>
           <JumpButton show={!stuck} fresh={fresh} onJump={toEnd} />
+          <FindBar
+            scope={chatId}
+            root={() => transcript.current}
+            hasMore={more}
+            onJump={() => { setStuck(false); setLeftAt((l) => l ?? latest); }}
+            loadOlder={(done) => void older().then((any) => done(any ? 1 : 0), () => done(0))}
+          />
           </div>
         )}
         <RoomComposer group={group} chatId={chatId} working={working.length > 0} members={members} onSend={send} />
