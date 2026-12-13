@@ -114,7 +114,8 @@ export class TelegramRunner {
       void bot.api.setMyCommands([...TELEGRAM_COMMANDS]).catch((e) => this.ctx.log.warn('telegram: setting the command menu failed', errMsg(e)));
       this.tgId = me.id;
       // the token in use on another AppuBot computer: a Mac finds the cloud's webhook, the cloud another's; neither
-      // takes it over (polling would delete the webhook silently, and a second webhook would steal the updates)
+      // takes it over (polling would delete the webhook silently, and a second webhook would steal the updates). It
+      // looks again now and then, and listens once the other computer has let it go.
       const info = await bot.api.getWebhookInfo();
       // only a computer AppuBot hosts has a public address for a webhook: a person's own server polls, as a Mac does
       const cloud = hosted(this.ctx.deps);
@@ -122,7 +123,7 @@ export class TelegramRunner {
         this.ctx.log.warn(`telegram ${this.id}: the token has a webhook elsewhere (${info.url.replace(/\/telegram\/.*$/, '/…')})`);
         this.tg = null;
         this.tgId = null;
-        this.save({ status: 'error', error: t('telegram.error.tokenElsewhere'), botUsername: me.username });
+        this.elsewhere(me.username);
         return;
       }
       this.newPairingCode({ status: 'running', error: undefined, botUsername: me.username });
@@ -139,6 +140,10 @@ export class TelegramRunner {
       bot.start({ drop_pending_updates: false }).catch((e) => {
         if (this.tg !== bot) return;
         this.tg = null;
+        this.tgId = null;
+        // another computer took the token while this one polled (the cloud set its webhook, or another poller
+        // started): this one waits for it to let go rather than stopping for good
+        if (e instanceof GrammyError && e.error_code === 409) { this.ctx.log.warn(`telegram ${this.id}: another computer took the token`, telegramErrorText(e)); this.elsewhere(); return; }
         this.failed('polling stopped', e);
       });
     } catch (e) {
@@ -181,12 +186,28 @@ export class TelegramRunner {
     if (c && c.enabled) this.save({ status: 'error', error: again ? t('telegram.error.tryAgain', { error: text }) : text });
   }
 
+  /**
+   * The token is held by another AppuBot computer: the status says so, and this one looks again every
+   * `ChannelsService.elsewhereRetryMs`, listening once the other has let it go (its webhook gone, its polling stopped).
+   */
+  private elsewhere(username?: string): void {
+    const c = this.svc.stored(this.id);
+    if (!c || !c.enabled) return;
+    this.save({ status: 'error', error: t('telegram.error.tokenElsewhere'), ...(username ? { botUsername: username } : {}) });
+    this.scheduleRetryIn(this.svc.elsewhereRetryMs);
+  }
+
   /** The next start of AppuBot's own, unless the bot was switched off meanwhile. */
   private scheduleRetry(): boolean {
     const delays = this.svc.retryDelays;
     if (delays.length === 0) return false;
     const ms = delays[Math.min(this.retries, delays.length - 1)]!;
     this.retries += 1;
+    this.scheduleRetryIn(ms);
+    return true;
+  }
+
+  private scheduleRetryIn(ms: number): void {
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
@@ -195,7 +216,6 @@ export class TelegramRunner {
       void this.start(true).catch((err) => this.ctx.log.warn(`telegram ${this.id}: retry failed`, telegramErrorText(err)));
     }, ms);
     this.retryTimer.unref?.();
-    return true;
   }
 
   /** Where this channel's updates land on the cloud: `<public URL>/telegram/<channel id>`. */

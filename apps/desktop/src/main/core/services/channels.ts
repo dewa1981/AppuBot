@@ -20,7 +20,7 @@ import type { StoredChannel } from '../store';
 import { errMsg, RpcError } from '../util';
 import { t } from '../i18n';
 import { TelegramRunner } from './telegramRunner';
-import { FIRST_TELEGRAM, START_RETRY_DELAYS_MS, type TelegramTurn, telegramAgent, telegramErrorText } from './telegramShared';
+import { ELSEWHERE_RETRY_MS, FIRST_TELEGRAM, START_RETRY_DELAYS_MS, type TelegramTurn, telegramAgent, telegramErrorText } from './telegramShared';
 export { FIRST_TELEGRAM, TOKEN_ELSEWHERE, START_RETRY_DELAYS_MS, telegramErrorText, isTransientTelegramError, telegramAbout, photoKey } from './telegramShared';
 export { TelegramRunner, speakable, mediaOf, describe, sendKind } from './telegramRunner';
 
@@ -294,6 +294,8 @@ export class ChannelsService {
 
   /** the waits between a start that failed for a passing reason and the next try (tests shorten them) */
   retryDelays: number[] = START_RETRY_DELAYS_MS;
+  /** how often a bot whose token another AppuBot computer holds looks again (tests shorten it) */
+  elsewhereRetryMs = ELSEWHERE_RETRY_MS;
 
   /**
    * The computer is back (a sleep checkpoint restored on the cloud, a Mac's wake): the kept connections to Telegram

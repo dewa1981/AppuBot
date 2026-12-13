@@ -153,6 +153,24 @@ describe('a bot’s bundle', () => {
     expect(sb.characters.photoBytes(worn!.id)).toEqual(bytes);
   });
 
+  it('makes its routines again as they were: their time zone, a one-off still to come, their own chats, missed and limit runs', async () => {
+    const sa = a.services, sb = b.services;
+    const bot = sa.bots.create({ name: 'Mira', providerId: 'claude-code', shape: 'circle' } as Parameters<typeof sa.bots.create>[0]);
+    const soon = Date.now() + 3 * 86_400_000;
+    sa.routines.create({ botId: bot.id, name: 'Standup', prompt: 'Post the standup', schedule: '30 9 * * 1-5', timeZone: 'Asia/Kolkata', newThread: true, onMissed: 'once', onLimit: 'skip' });
+    const once = sa.routines.create({ botId: bot.id, name: 'Renewal', prompt: 'Remind me about the renewal', schedule: '0 10 * * *', once: soon });
+    const done = sa.routines.create({ botId: bot.id, name: 'Done', prompt: 'Already ran', schedule: '0 8 * * *', once: soon });
+    // that one-off had its time already (it ran and switched off)
+    a.ctx.store.routines.update((l) => l.map((x) => (x.id === done.id ? { ...x, once: Date.now() - 86_400_000, enabled: false } : x)));
+    const { file } = await sa.botBundle.export(bot.id);
+    const up = sb.files.upload(readFileSync(sa.files.getRecord(file.id)!.storedPath), file.name, 'application/zip');
+    const r = await sb.botBundle.import({ fileId: up.id, routines: false });
+    const made = sb.routines.list().filter((x) => x.botId === r.bot.id);
+    expect(made.map((x) => x.name).sort()).toEqual(['Renewal', 'Standup']);
+    expect(made.find((x) => x.name === 'Standup')).toMatchObject({ schedule: '30 9 * * 1-5', timeZone: 'Asia/Kolkata', newThread: true, onMissed: 'once', onLimit: 'skip', enabled: false });
+    expect(made.find((x) => x.name === 'Renewal')).toMatchObject({ once: once.once, enabled: false });
+  });
+
   it('refuses what isn’t a bundle, and paths that would leave the bot’s folder', async () => {
     const sb = b.services;
     const up = sb.files.upload(new TextEncoder().encode('not a zip'), 'x.zip', 'application/zip');

@@ -30,6 +30,9 @@ const telegramFetch = (async (input: string | URL | Request, init?: RequestInit)
     let params: Record<string, unknown> = {};
     try { params = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : {}; } catch { /* multipart */ }
     tg.push({ method, params });
+    // polling while a webhook is set: Telegram's 409 (the cloud took the token); none: an empty long poll
+    if (method === 'getUpdates' && webhookUrl) return new Response(JSON.stringify({ ok: false, error_code: 409, description: "Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first" }), { status: 409, headers: { 'content-type': 'application/json' } });
+    if (method === 'getUpdates') { await new Promise((r) => setTimeout(r, 20)); return new Response(JSON.stringify({ ok: true, result: [] }), { status: 200, headers: { 'content-type': 'application/json' } }); }
     const result = method === 'getMe' ? { id: 7, is_bot: true, first_name: 'Ledger', username: 'ledger_bot' }
       : method === 'getWebhookInfo' ? { url: webhookUrl, has_custom_certificate: false, pending_update_count: 0 }
         : method === 'setWebhook' ? (webhookUrl = String(params.url), true)
@@ -153,5 +156,32 @@ describe('Telegram webhooks on the cloud', () => {
     const c3 = unknown.services.channels.add({ botId: unknown.services.bots.list()[0]!.id });
     await unknown.services.channels.configure({ id: c3.id, token: '555:yyy', enabled: true });
     expect(unknown.services.channels.list().find((c) => c.id === c3.id)).toMatchObject({ status: 'error', error: expect.stringMatching(/Waiting for this computer’s AppuBot Cloud address/) });
+  });
+
+  it('a Mac polling a token the cloud then takes waits, and listens again once the cloud lets it go', async () => {
+    webhookUrl = '';
+    const mac = makeCore();
+    await mac.start();
+    mac.services.channels.elsewhereRetryMs = 100;
+    const ch = mac.services.channels.add({ botId: mac.services.bots.list()[0]!.id });
+    await mac.services.channels.configure({ id: ch.id, token: '321:mac', enabled: true });
+    const status = () => mac.services.channels.list().find((c) => c.id === ch.id);
+    await until(() => calls('getUpdates').length > 0);
+    expect(status()).toMatchObject({ status: 'running' });
+    // the cloud computer sets its webhook: the Mac's next poll gets Telegram's 409
+    webhookUrl = 'https://ab12cd34ef.agent37.app/telegram/telegram';
+    await until(() => status()?.status === 'error');
+    expect(status()).toMatchObject({ status: 'error', error: TOKEN_ELSEWHERE });
+    expect(mac.services.channels.listening()).toEqual([]);
+    // it looks again without taking the token over
+    const looks = calls('getWebhookInfo').length;
+    await until(() => calls('getWebhookInfo').length > looks);
+    expect(webhookUrl).toBe('https://ab12cd34ef.agent37.app/telegram/telegram');
+    expect(status()).toMatchObject({ status: 'error', error: TOKEN_ELSEWHERE });
+    // the cloud lets it go: the Mac listens again by itself
+    webhookUrl = '';
+    await until(() => status()?.status === 'running');
+    expect(mac.services.channels.listening()).toEqual([ch.id]);
+    await mac.services.channels.configure({ id: ch.id, enabled: false });
   });
 });

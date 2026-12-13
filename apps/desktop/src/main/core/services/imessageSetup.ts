@@ -178,9 +178,13 @@ export class ImessageSetup {
     }
   }
 
+  /**
+   * The bot's own project, made once for this connection (the same key answers with the same project). Never one found
+   * by its name: a copy of the bot on another computer has the same name, and taking its project took its line, so
+   * both computers answered the same chats.
+   */
   private async ensureProject(id: string, api: PhotonApi, org: string, name: string): Promise<void> {
-    const found = await api.findProjects(org, name).catch(() => []);
-    const project = found[0] ?? await api.createProject(org, name, `appubot-project-${id}-${org}`);
+    const project = await api.createProject(org, name, `appubot-project-${id}-${org}`);
     this.setTokens(id, { project: project.projectId });
   }
 

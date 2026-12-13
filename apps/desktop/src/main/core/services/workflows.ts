@@ -37,7 +37,7 @@ import { JsonFile } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
 import type { TurnCompleted } from './chat';
-import { validateCron } from './routines';
+import { CATCH_UP_MS, previousRunOf, validateCron } from './routines';
 import { nextRunStatus, nextStepStatus, type RunEvent, type StepEvent } from './workflowMachine';
 
 const FILE = 'workflows.json';
@@ -98,6 +98,9 @@ export class WorkflowsService {
   private turns = new Map<string, Turn>();
   private started = false;
   private offTurn: (() => void) | null = null;
+  private nextRunListeners = new Set<(at: number | undefined) => void>();
+  /** what the listeners were told last (they hear only a change) */
+  private announced: number | undefined;
 
   constructor(private ctx: CoreCtx) {
     const workflows = (raw: unknown) => (Array.isArray(raw) ? raw : []).flatMap((w) => { const p = WorkflowSchema.safeParse(w); return p.success ? [p.data] : []; });
@@ -252,6 +255,36 @@ export class WorkflowsService {
 
   private unschedule(id: string): void {
     for (const [key, job] of this.jobs) if (key.startsWith(`${id}:`)) { job.stop(); this.jobs.delete(key); }
+    this.announceNextRun();
+  }
+
+  /**
+   * When the earliest schedule trigger fires next; undefined with none scheduled. On an AppuBot Cloud computer it goes
+   * out in every heartbeat beside the routines' (`nextWakeAt`), so the computer is awake for it.
+   */
+  nextRunAt(): number | undefined {
+    let min: number | undefined;
+    for (const job of this.jobs.values()) {
+      const at = job.nextRun()?.getTime();
+      if (at !== undefined && (min === undefined || at < min)) min = at;
+    }
+    return min;
+  }
+
+  /** Told when `nextRunAt()` changes (the cloud's heartbeat goes at once). */
+  onNextRunChange(fn: (at: number | undefined) => void): () => void {
+    this.nextRunListeners.add(fn);
+    return () => this.nextRunListeners.delete(fn);
+  }
+
+  private announceNextRun(): void {
+    if (!this.nextRunListeners.size) return;
+    const at = this.nextRunAt();
+    if (at === this.announced) return;
+    this.announced = at;
+    for (const l of this.nextRunListeners) {
+      try { l(at); } catch (e) { this.ctx.log.warn('next-run listener failed', errMsg(e)); }
+    }
   }
 
   /** (Re)schedules a workflow's schedule triggers and saves when it runs next. */
@@ -276,6 +309,7 @@ export class WorkflowsService {
       this.save(w, false);
     }
     if (emit) this.ctx.bus.emit('workflow.updated', w);
+    this.announceNextRun();
     return w;
   }
 
@@ -293,6 +327,7 @@ export class WorkflowsService {
     const next = times.length ? Math.min(...times) : undefined;
     const now = this.list().find((x) => x.id === id);
     if (now && now.nextRunAt !== next) this.save({ ...now, nextRunAt: next });
+    this.announceNextRun();
   }
 
   /* ------------------------------------------------------------------ runs */
@@ -919,14 +954,31 @@ export class WorkflowsService {
 
   /* --------------------------------------------------------------- lifetime */
 
+  private catchUp(now: number): void {
+    for (const w of this.list()) {
+      if (!w.enabled) continue;
+      for (const n of w.nodes) {
+        if (n.kind !== 'trigger' || n.trigger.type !== 'schedule' || n.locked) continue;
+        const prev = previousRunOf(n.trigger.cron, new Date(now))?.getTime();
+        if (prev === undefined || now - prev > CATCH_UP_MS || w.createdAt > prev || (w.lastRun?.at ?? 0) >= prev) continue;
+        this.ctx.log.info(`workflow ${w.name}: its ${new Date(prev).toISOString()} run was missed while this computer was down; running it now`);
+        this.due(w.id, n.id);
+        break;
+      }
+    }
+  }
+
   /**
    * Schedules every workflow and picks up runs from before a restart: a step that was mid-turn counts as a failed try,
    * timers go on from the saved times, and queued runs start.
    */
-  start(): void {
+  start(o: { catchUp?: boolean; now?: number } = {}): void {
     this.started = true;
     this.offTurn = this.ctx.s.chat.onTurnCompleted((e) => this.turnEnded(e));
     for (const w of this.list()) this.schedule(w);
+    // an AppuBot Cloud computer starts and stops with its work: a scheduled run whose minute passed while it was asleep
+    // or starting (within CATCH_UP_MS, as routines) runs now, once
+    if (o.catchUp ?? !!this.ctx.deps.cloud) this.catchUp(o.now ?? Date.now());
     for (const r of this.allRuns()) {
       if (r.status !== 'running' && r.status !== 'waiting') continue;
       r.stepRuns.forEach((s, i) => {

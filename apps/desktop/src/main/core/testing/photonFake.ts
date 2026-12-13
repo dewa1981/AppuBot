@@ -11,7 +11,7 @@ import { Server as SocketServer, type Socket } from 'socket.io';
 export const FAKE_PROJECT = 'pho_prj_fake1';
 export const FAKE_ORG = 'pho_org_fake1';
 
-export interface FakeAssignment { id: string; handle: string; assignedPhoneNumber: string; releasedAt?: string }
+export interface FakeAssignment { id: string; handle: string; assignedPhoneNumber: string; releasedAt?: string; projectId?: string }
 
 export class PhotonFake {
   origin = '';
@@ -27,6 +27,7 @@ export class PhotonFake {
   issued: string[] = [];
   revoked: string[] = [];
   projects: { projectId: string; name: string; organizationId: string }[] = [];
+  private projectKeys = new Map<string, { projectId: string; name: string; organizationId: string }>();
   assignments: FakeAssignment[] = [];
   sent: { projectId: string; body: { spaceId: string; senderId: string; content: Record<string, unknown> } }[] = [];
   reads: { spaceId: string; actorId?: string }[] = [];
@@ -160,14 +161,19 @@ export class PhotonFake {
     const projects = /^\/v1\/organizations\/([^/]+)\/projects$/.exec(path);
     if (projects) {
       if (req.method === 'GET') return this.json(res, 200, { projects: this.projects.filter((p) => !url.searchParams.get('query') || p.name.includes(url.searchParams.get('query')!)) });
+      // a project per idempotency key (the first is the one the event stream serves)
+      const key = String(req.headers['idempotency-key'] ?? '');
+      const made = key ? this.projectKeys.get(key) : undefined;
+      if (made) return this.json(res, 201, made);
       const b = JSON.parse(raw.toString()) as { name: string };
-      const p = { projectId: FAKE_PROJECT, name: b.name, organizationId: projects[1]! };
+      const p = { projectId: this.projects.length ? `pho_prj_fake${this.projects.length + 1}` : FAKE_PROJECT, name: b.name, organizationId: projects[1]! };
       this.projects.push(p);
+      if (key) this.projectKeys.set(key, p);
       return this.json(res, 201, p);
     }
     const lines = /^\/v1\/projects\/([^/]+)\/platforms\/imessage\/assignments(?:\/([^/]+))?$/.exec(path);
     if (lines) {
-      if (req.method === 'GET') return this.json(res, 200, { assignments: this.assignments });
+      if (req.method === 'GET') return this.json(res, 200, { assignments: this.assignments.filter((a) => !a.projectId || a.projectId === lines[1]) });
       if (req.method === 'DELETE') {
         const a = this.assignments.find((x) => x.id === lines[2]);
         if (a) a.releasedAt = new Date().toISOString();
@@ -176,7 +182,7 @@ export class PhotonFake {
       if (this.billingPending > 0) { this.billingPending--; return this.json(res, 503, { code: 'BILLING_ENTITLEMENTS_PENDING', status: 503, title: 'Billing Entitlements Pending' }); }
       const b = JSON.parse(raw.toString()) as { handle: string };
       if (this.assignments.filter((a) => !a.releasedAt).length >= 25) return this.json(res, 409, { code: 'SHARED_LINE_CAP_EXCEEDED', status: 409 });
-      const a: FakeAssignment = { id: `pho_asg_${++this.n}`, handle: b.handle, assignedPhoneNumber: '+14155550188' };
+      const a: FakeAssignment = { id: `pho_asg_${++this.n}`, handle: b.handle, assignedPhoneNumber: '+14155550188', projectId: lines[1] };
       this.assignments.push(a);
       return this.json(res, 201, { ...a, optIn: { state: 'pending' }, platform: 'imessage', projectId: lines[1] });
     }

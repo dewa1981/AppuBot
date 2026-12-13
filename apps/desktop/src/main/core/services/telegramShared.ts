@@ -36,6 +36,8 @@ const TOKEN_IN_URL = /\/bot[^/\s]+/g;
 const BARE_TOKEN = /\b\d{5,}:[A-Za-z0-9_-]{20,}/g;
 /** the waits between a start that failed for a passing reason and the next try (then every last one) */
 export const START_RETRY_DELAYS_MS = [15_000, 60_000, 300_000];
+/** how often a bot whose token another AppuBot computer holds looks again: it listens once that one lets it go */
+export const ELSEWHERE_RETRY_MS = 10 * 60_000;
 /** the waits before trying `getMe` again at once when the network failed (not a timeout) */
 export const GETME_RETRY_MS = [1000, 3000];
 

@@ -153,11 +153,6 @@ export class PhotonApi {
   }
 
   /** the organization's projects named `name` (a search, then an exact match) */
-  async findProjects(organizationId: string, name: string): Promise<PhotonProject[]> {
-    const page = await this.call<{ projects?: PhotonProject[] }>('GET', `/v1/organizations/${encodeURIComponent(organizationId)}/projects`, { query: { query: name, pageSize: '50' } });
-    return (page.projects ?? []).filter((p) => p.name === name);
-  }
-
   createProject(organizationId: string, name: string, idempotency: string): Promise<PhotonProject> {
     return this.call('POST', `/v1/organizations/${encodeURIComponent(organizationId)}/projects`, { body: { name }, idempotency });
   }

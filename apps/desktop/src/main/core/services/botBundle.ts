@@ -410,8 +410,14 @@ export class BotBundleService {
       for (const raw of json<unknown[]>('routines.json') ?? []) {
         const r = RoutineSchema.safeParse(raw);
         if (!r.success) continue;
+        // a one-off that has had its time is done: made again it would repeat every year on its day
+        if (r.data.once != null && r.data.once <= Date.now()) continue;
+        const { name, prompt, schedule, deliverTo, once, timeZone, onLimit, onMissed, newThread } = r.data;
         try {
-          this.ctx.s.routines.create({ botId: bot.id, name: r.data.name, prompt: r.data.prompt, schedule: r.data.schedule, enabled: o.routines === false ? false : r.data.enabled, deliverTo: r.data.deliverTo });
+          this.ctx.s.routines.create({
+            botId: bot.id, name, prompt, schedule, enabled: o.routines === false ? false : r.data.enabled, deliverTo,
+            ...(once != null ? { once } : {}), ...(timeZone ? { timeZone } : {}), ...(onLimit ? { onLimit } : {}), ...(onMissed ? { onMissed } : {}), ...(newThread ? { newThread } : {}),
+          });
           counts.routines++;
         } catch (e) { notes.push(t('main.botBundle.routineFailed', { name: r.data.name, error: errMsg(e) })); }
       }
