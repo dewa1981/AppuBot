@@ -53,7 +53,7 @@ const Email = z.string().trim().toLowerCase().email().max(254);
 // it pays for Sonnet and Haiku only, never fast mode (`creditModelAllowed`: the backend refuses the rest, the
 // computer lists and picks only these). The backend can end it for everyone (`ended`).
 
-/** the share of a plan's monthly price that comes back as Claude credit every month (a quarter, rounded: Starter $5, Pro $12, Max $22; a team's pool is a quarter of base + seats) */
+/** the share of a plan's monthly price that comes back as Claude credit every month (a quarter, rounded: Starter $5, Pro $12, Ultra $27, Max $20 for its subscribers; an existing team's pool is a quarter of base + seats) */
 export const CLOUD_CREDIT_SHARE = 0.25;
 /** a month's credit in whole US dollars for a monthly price: `CLOUD_CREDIT_SHARE` of it, to the nearest dollar ($4.75 → $5, $12.25 → $12, $22.25 → $22) */
 export const cloudCreditUsd = (monthlyUsd: number): number => Math.round(monthlyUsd * CLOUD_CREDIT_SHARE);
@@ -180,8 +180,9 @@ export const CloudAccountStatus = z.enum(['active', 'past_due', 'on_hold', 'canc
 export type CloudAccountStatus = z.infer<typeof CloudAccountStatus>;
 /**
  * The plans: each is one cloud computer of a shape, with no limit on awake time
- * (auto-sleep keeps an idle one cheap). Personal plans (Starter, Pro, Max, Ultra) are one person's computer; Work plans
- * (Team, Business, Scale) are one computer a team shares, priced as the plan's base (the first member included) plus a price per extra member. Prices,
+ * (auto-sleep keeps an idle one cheap). Personal plans (Starter, Pro, Ultra; Max no longer sold, kept for its subscribers)
+ * take their owner and up to `CLOUD_PLAN_SEATS` people; Work plans (Team, Business, Scale; no longer sold, kept for
+ * existing teams) are one computer a team shares, priced as the plan's base (the first member included) plus a price per extra member. Prices,
  * shapes and names are the backend's config; the apps show what the backend's catalog says
  * (`GET /v1/billing/catalog`), never a number of their own.
  */
@@ -211,7 +212,7 @@ export type CloudPlanKind = z.infer<typeof CloudPlanKind>;
 export const isWorkPlan = (id: string): id is CloudWorkPlanId => (CloudWorkPlanId.options as readonly string[]).includes(id);
 /**
  * How many people each personal plan's workspace takes, its owner included (2026-12-13): Starter is its owner alone,
- * Pro up to 2, Ultra up to 5 (Max, no longer sold, 2). More than that is a conversation (`CLOUD_CONTACT`).
+ * Pro up to 2, Ultra up to 5 (Max, no longer sold, 2). More than that is a conversation (chat-core `contactPill`).
  */
 export const CLOUD_PLAN_SEATS: Record<CloudPersonalPlanId, number> = { starter: 1, pro: 2, max: 2, ultra: 5 };
 /** the most people any plan on sale takes */

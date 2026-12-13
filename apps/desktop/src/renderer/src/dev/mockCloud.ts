@@ -6,11 +6,11 @@
  * without their slash commands as a real computer sends a paired device); `&teamcloud=<state>` puts the team's shared
  * computer in that state (`suspended`, `on-hold`…; asleep by default); `&catalog=0` answers without a catalog.
  * Sign in, Subscribe, Change plan, Start now and Delete move the state along.
- * Teams (Work plans): `team-admin` (no plan of your own, admin of Acme on Team: 3 people + 1 invite of 5 seats),
+ * Teams (Work plans, no longer sold; teams that have one keep it): `team-admin` (no plan of your own, admin of Acme on Team: 3 people + 1 invite of 5 seats),
  * `team-member` (the same team as a member: read-only), `team-invite` (an invite to Acme waiting), `personal-team`
  * (Pro of your own and admin of Acme). Invite, roles, remove, resend, take back, seats, leave and accept move it along
- * and keep the rules (seat_limit, plan_limit, last_admin, not_admin). `&kind=work&members=12&billing=y` opens the
- * paywall on Work for 12 people, yearly. `&workspace=<n>`: the person's own plan has n people beside them (0 up to its
+ * and keep the rules (seat_limit, plan_limit, last_admin, not_admin). `&billing=y` opens the paywall on yearly, and
+ * `&members=<n>` a team's plan cards for n people. `&workspace=<n>`: the person's own plan has n people beside them (0 up to its
  * seats: Starter 1, Pro 2, Ultra 5), shown in Settings › Team; inviting past the plan's seats is refused as the backend does.
  * Fix your computer: `&fix=<kind>:<state>` shows a repair (`recover:restoring`, `reset:failed`, `update:done`…),
  * `&fix=current` a computer already on the newest version; Update, Recover and Reset run through their steps a second
@@ -574,9 +574,8 @@ function preview(to: { plan: CloudPlanId; interval: CloudInterval }, from: Cloud
 
 export function createCloudHandlers(g: MockGateway): CloudHandlers {
   let state = mockCloudState();
-  // `&kind=work&members=12&billing=y`: where the paywall opens (screenshots of the Work cards)
+  // `&members=12&billing=y`: where the paywall opens
   const qs = q();
-  if (qs.get('kind') === 'work' || qs.get('kind') === 'personal') paywallStart.kind = qs.get('kind') as 'work' | 'personal';
   if (qs.get('members')) paywallStart.members = Number(qs.get('members'));
   if (qs.get('billing') === 'y') paywallStart.interval = 'yearly';
   // `&fixdialog=update|recover|reset`: that Fix your computer confirmation open from the start
@@ -599,19 +598,8 @@ export function createCloudHandlers(g: MockGateway): CloudHandlers {
     'cloudAccount.finishSignIn': () => { state = signedInto(); view = mockCloudView(state); return view; },
     'cloudAccount.signOut': () => { move('signed-out'); return { ok: true as const }; },
     'cloudAccount.checkout': (p) => {
-      if (workPlan(p.plan)) {
-        // a Work plan: the buyer becomes the first admin of a new team, set up a few seconds later
-        g.later(() => {
-          const t = makeTeam('admin');
-          const seats = p.members ?? 5;
-          const sub = t.team.subscription!;
-          t.team = recount({ ...t.team, name: p.teamName ?? 'My team', plan: p.plan as CloudWorkPlanId, interval: p.interval, seats, people: t.team.people.filter((m) => m.you).map((m) => ({ ...m, role: 'admin' as const })), subscription: { ...sub, plan: p.plan, interval: p.interval, seats } });
-          teamDb = t;
-          if (personalOf(state) === 'no-plan') state = 'team-admin';
-          refresh();
-        }, 2500);
-        return { checkoutUrl: 'https://checkout.dodopayments.com/mock', sessionId: 'cks_mock_team' };
-      }
+      // Work plans aren't sold any more: the backend refuses their checkout (apps/cloud `workNotSold`)
+      if (workPlan(p.plan)) throw new GatewayError('conflict', 'Work plans aren’t sold any more. Pro takes 2 people and Ultra 5; for more, write to sarthak@appubot.com.');
       currentPlan = p.plan; currentInterval = p.interval; scheduledTo = null;
       move('provisioning', 1500); move('asleep', 9000);
       return { checkoutUrl: 'https://checkout.dodopayments.com/mock', sessionId: 'cks_mock' };

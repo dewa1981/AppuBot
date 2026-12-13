@@ -364,7 +364,7 @@ export type Bot = z.infer<typeof BotSchema>;
 /* ---------- threads & messages ---------- */
 export const ThreadStatus = z.enum(['idle', 'running', 'waiting', 'error']);
 /**
- * A thread of a bot: one agent session (resumed across restarts). A bot has many; its current one (`currentChat`)
+ * A thread of a bot: one agent session (resumed across restarts). A bot has many; its main thread (`Bot.mainThreadId`)
  * takes turns that name no thread (routines, teach mode, a send without `threadId`). Telegram chats are threads of
  * their own (`source: 'channel'`). What a bot keeps across threads is its memory (MEMORY.md), not the conversation.
  */

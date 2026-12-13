@@ -6,14 +6,14 @@
  * value, and changes at run time from `<dataDir>/cloud-fake.json` (`{ "state": "asleep" }`, watched). A checkout
  * provisions a computer after a moment, a start wakes one, a plan change applies at once (up) or is scheduled (down);
  * pairing hands out a pairing of this very Mac's gateway (the cloud computer stands in for itself: its "cloud" bots
- * are this Mac's own). Nothing here touches the network. Its catalog is the three plans with placeholder prices (the
- * real ones come from Dodo).
+ * are this Mac's own). Nothing here touches the network. Its catalog is the backend's plans with placeholder prices
+ * (the real ones come from Dodo).
  *
  * Teams (Work plans): `team-admin`, `team-member`, `team-invite` and `personal-team` seed a
  * team "Acme" (you its admin, a member of it, invited to it, or a Pro plan of your own plus Acme's admin), and the
  * `/teams/:id/...` routes keep the backend's rules: a free seat to invite, seats within the plan and never below the
  * people on the team, the last admin stays, members can't touch billing; more seats or a bigger plan at once, fewer
- * or a smaller one at the period's end. A Work checkout makes a team with you as its admin.
+ * or a smaller one at the period's end. A Work checkout is refused, as the backend refuses it (no longer sold).
  */
 import { existsSync, readFileSync, unwatchFile, watchFile } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -77,6 +77,8 @@ const PLANS: Record<CloudPlanId, { name: string; blurb: string; shape: CloudShap
   scale: { name: 'Scale', blurb: 'The biggest computer in the cloud, for teams whose bots never stop.', shape: { cpu: 4, memory: 32, disk: 80 }, monthlyUsd: 109, rank: 3, maxMembers: 30 },
 };
 const PLAN_ORDER: CloudPlanId[] = ['starter', 'pro', 'max', 'ultra'];
+/** the backend's answer to a Work checkout (apps/cloud `workNotSold`) */
+const WORK_NOT_SOLD = 'Work plans aren’t sold any more. Pro takes 2 people and Ultra 5; for more, write to sarthak@appubot.com.';
 const WORK_ORDER: CloudWorkPlanId[] = ['team', 'business', 'scale'];
 /** what each member after the first adds a month (the base includes the first) */
 const MEMBER_USD = 20;
@@ -476,7 +478,7 @@ export class CloudFakeBackend {
       const plan = b.plan && b.plan in PLANS ? b.plan : 'starter';
       const interval = b.interval ?? 'monthly';
       if (this.state === 'sold-out') return this.error(503, 'signups_closed', 'AppuBot Cloud is sold out for now.');
-      if (isWorkPlan(plan)) return this.teamCheckout(plan, interval, b.members, b.teamName);
+      if (isWorkPlan(plan)) return this.error(409, 'conflict', WORK_NOT_SOLD);
       if (!['no-plan', 'export-only', 'deleted'].includes(this.state)) return this.error(409, 'conflict', 'You already have an AppuBot Cloud plan. Change it from your account page.');
       this.plan = { plan, interval }; this.shape = { ...PLANS[plan].shape }; this.scheduled = null;
       this.later(3000, () => this.set('provisioning'));
@@ -575,21 +577,6 @@ export class CloudFakeBackend {
     };
     Object.assign(out, this.fix(t.id));
     return out;
-  }
-
-  /** a Work checkout: a team with you as its first admin, set up a moment later */
-  private teamCheckout(plan: CloudWorkPlanId, interval: CloudInterval, members: number | undefined, name: string | undefined): Response {
-    const max = PLANS[plan].maxMembers!;
-    if (!members || members < CLOUD_TEAM_MEMBERS.min) return this.error(400, 'invalid_request', `A team has at least ${CLOUD_TEAM_MEMBERS.min} members.`);
-    if (members > max) return this.error(409, 'plan_limit', `${PLANS[plan].name} takes up to ${max} members; pick a bigger plan.`);
-    const now = this.now();
-    const t: FakeTeam = {
-      id: `team_${randomBytes(4).toString('hex')}`, name: name?.trim() || 'My team', plan, interval, seats: members, scheduled: null,
-      people: [{ id: ME, email: this.file.email ?? 'you@example.com', role: 'admin', since: now }], invites: [], computer: 'provisioning', shape: { ...PLANS[plan].shape }, cycleStart: now,
-    };
-    this.later(3000, () => { this.teams.push(t); this.o.onChange?.(); });
-    this.later(11_000, () => { t.computer = 'running'; this.o.onChange?.(); });
-    return this.json(200, { checkoutUrl: `https://cloud.fake/checkout/${plan}:${interval}?members=${members}`, sessionId: `cks_fake_${randomBytes(4).toString('hex')}` });
   }
 
   private acceptInvite(b: { inviteId?: string; token?: string } | undefined): Response {

@@ -56,7 +56,7 @@ describe('account pages', async () => {
     expect(free).toContain('Everything in Starter, and:');
     expect(free).toContain('of Claude a month included');
     expect(free).toContain('2 months free');
-    expect(free).toContain('Start a team');
+    expect(free).not.toContain('Start a team');
     expect(free).not.toContain('Cancel plan');
   });
 
@@ -75,8 +75,8 @@ describe('account pages', async () => {
     expect(paid).toContain('Payment method');
     expect(paid).toContain('Invoices and receipts');
     expect(paid).toContain('Acme’s payments');
-    // already on a team, another can still be started (any number of Work plans)
-    expect(paid).toContain('Start another team');
+    // Work plans aren't sold: no way to start a team from Billing
+    expect(paid).not.toContain('Start another team');
     // Cancel plan lives only in a plan card's ⋯ menu (closed here), no link at the bottom
     expect(paid).not.toContain('Cancel plan');
     expect(paid).not.toContain('Most popular');

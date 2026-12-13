@@ -228,7 +228,6 @@ export let FIX_COMPUTER_TITLE = '';
 /** the Billing popup's groups (found by Settings' search, which opens the popup at them) */
 export let BILLING_PLAN_TITLE = '';
 export let BILLING_PLANS_TITLE = '';
-export let BILLING_TEAMS_TITLE = '';
 /** Settings › Team's groups */
 export let TEAM_PEOPLE_TITLE = '';
 export let TEAM_LOGINS_TITLE = '';
@@ -290,7 +289,6 @@ function readTitles(): void {
   FIX_COMPUTER_TITLE = t('prefs.title.account.fix');
   BILLING_PLAN_TITLE = t('prefs.title.billing.plan');
   BILLING_PLANS_TITLE = t('prefs.title.billing.plans');
-  BILLING_TEAMS_TITLE = t('prefs.title.billing.teams');
   TEAM_PEOPLE_TITLE = t('prefs.title.team.people');
   TEAM_LOGINS_TITLE = t('prefs.title.team.logins');
   TEAM_PLAN_TITLE = t('prefs.title.team.plan');
@@ -394,7 +392,6 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('team', () => TEAM_LOGINS_TITLE, 'prefs.kw.teamLogins'),
   entry('team', () => TEAM_PLAN_TITLE, 'prefs.kw.teamPlan'),
   // after Team's own rows, so "invite" finds People first
-  entry('billing', () => BILLING_TEAMS_TITLE, 'prefs.kw.billingTeams'),
   entry('import', key('prefs.import.from'), 'prefs.kw.import'),
   entry('transfer', () => TRANSFER_BOTS_TITLE, 'prefs.kw.transferBots'),
   entry('transfer', () => TRANSFER_SKILLS_TITLE, 'prefs.kw.transferSkills'),

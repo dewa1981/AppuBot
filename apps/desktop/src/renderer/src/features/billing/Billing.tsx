@@ -5,7 +5,6 @@ import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus,
 import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
 import { machineParams, t, useT } from '../../lib/i18n';
-import { Trans } from '../../lib/Trans';
 import { getState, ui } from '../../lib/store';
 import { buyCloud, busyKey, cancelPlanChange, changePlan, openBilling, previewPlanChange, useCloud } from '../cloud/cloudAccount';
 import { CloudSignIn } from '../cloud/CloudSignIn';
@@ -20,7 +19,7 @@ import {
 } from '../cloud/cloudView';
 import { exportOnlyText, teamComputerLong, yourComputerCap } from '../cloud/names';
 import { useCloudRefresh } from '../cloud/useCloudRefresh';
-import { BILLING_PLAN_TITLE, BILLING_PLANS_TITLE, BILLING_TEAMS_TITLE, planCardTarget, settingAnchorId } from '../settings/nav';
+import { BILLING_PLAN_TITLE, BILLING_PLANS_TITLE, planCardTarget, settingAnchorId } from '../settings/nav';
 import { SectionLoading, SettingsEmptyState } from '../settings/sections/shared';
 
 /*
@@ -36,11 +35,11 @@ import { SectionLoading, SettingsEmptyState } from '../settings/sections/shared'
  *    Change plan puts that team's cards there instead; picking one previews the change, then makes it;
  *  - no plan of their own: the plan cards (a team member gets one quiet row that opens them); on Free (no team) the
  *    plan cards come first and "Your plan · Free" under them;
- *  - Payments: payment method and invoices, both on Dodo's secure page; Teams: Start a team (Start another team once on one: a person may run several). Cancel plan lives in each plan card's ⋯ menu.
+ *  - Payments: payment method and invoices, both on Dodo's secure page. Cancel plan lives in each plan card's ⋯ menu.
  */
 
-/** which plan's cards are open under the list: the person's own, one more computer's of theirs (its id), a team's (its id), or a new team's */
-type Chooser = { kind: 'own' } | { kind: 'computer'; id: string } | { kind: 'team'; team: string } | { kind: 'new-team' } | null;
+/** which plan's cards are open under the list: the person's own, one more computer's of theirs (its id), or a team's (its id) */
+type Chooser = { kind: 'own' } | { kind: 'computer'; id: string } | { kind: 'team'; team: string } | null;
 
 /** what a plan change will do, asked before it's made */
 interface Pending { title: string; confirm: string; preview: CloudPlanChangePreview; run: () => Promise<unknown> }
@@ -289,7 +288,7 @@ function TeamPlanCard({ view, entry, onChange, onSeats }: { view: CloudAccountVi
   );
 }
 
-/** The cards for a plan being changed (or a new team): opened from a card's Change plan or Start a team. */
+/** The cards for a plan being changed: opened from a card's Change plan. */
 function ChooserGroup({ view, chooser, onClose, onPending }: { view: CloudAccountView; chooser: NonNullable<Chooser>; /** absent while they are the own plan's cards, open by default */ onClose?: () => void; onPending: (p: Pending) => void }) {
   const t = useT();
   const sub = view.account?.subscription;
@@ -302,13 +301,12 @@ function ChooserGroup({ view, chooser, onClose, onPending }: { view: CloudAccoun
     : entry?.team.plan ? { plan: entry.team.plan, interval: entry.team.interval ?? 'monthly', ...(seats ? { seats } : {}) } : undefined;
   const choice = usePlanChoice({ kind: personal ? 'personal' : 'work', ...(current ? { interval: current.interval } : {}), ...(seats ? { members: seats } : {}) });
   const [asking, setAsking] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const title = chooser.kind === 'own' ? t('billing.chooser.own') : extra ? t('billing.chooser.team', { team: extra.name }) : chooser.kind === 'team' ? (entry ? t('billing.chooser.team', { team: entry.team.name }) : t('billing.chooser.theTeam')) : t('billing.startTeam');
+  const title = chooser.kind === 'own' ? t('billing.chooser.own') : extra ? t('billing.chooser.team', { team: extra.name }) : entry ? t('billing.chooser.team', { team: entry.team.name }) : t('billing.chooser.theTeam');
   const used = entry?.team.used ?? 0;
   const blocked = entry && choice.members < used ? t('billing.chooser.blocked', { people: peopleText(used), team: entry.team.name }) : undefined;
 
   const pick = async (c: PaywallCard, interval: CloudInterval, members: number) => {
-    if (chooser.kind === 'new-team' || !current) { setAsking(c.id); await buyCloud(c.id, interval, members, code); setAsking(null); return; }
+    if (!current) { setAsking(c.id); await buyCloud(c.id, interval, members); setAsking(null); return; }
     const team = entry?.team.id;
     // whose plan changes: a team's, one more computer's of the person's own (its slot), or their first's
     const on = team ?? (extra ? computerSlot(extra.id) : undefined);
@@ -334,7 +332,6 @@ function ChooserGroup({ view, chooser, onClose, onPending }: { view: CloudAccoun
           blocked={blocked}
           loadingId={asking}
           onPick={(c, i, m) => void pick(c, i, m)}
-          {...(chooser.kind === 'new-team' ? { code: { value: code, onChange: setCode } } : {})}
         />
       ) : <SettingsEmptyState>{t('billing.plansOffline')}</SettingsEmptyState>}
     </Section>
@@ -375,7 +372,6 @@ export function BillingView() {
   const teams = view.signedIn ? (view.teams ?? []) : [];
   const managed = teams.filter((x) => x.team.canManage && x.team.plan);
   const invites = view.signedIn ? (view.account?.invites ?? []) : [];
-  const email = view.account?.email;
   const seatsTeam = teams.find((x) => x.team.id === seatsFor);
   const extras = extraComputers(view);
   const addRefusedAt = useCloud((s) => s.addRefusedAt);
@@ -386,10 +382,6 @@ export function BillingView() {
   const cheapest = (view.catalog?.plans ?? []).map((p) => p.monthly).filter((p) => !!p).sort((a, b) => a!.amount - b!.amount)[0];
 
   const open = (c: NonNullable<Chooser>) => { setChooser(c); scrollTo('billing-chooser'); };
-  const startTeam = () => {
-    if (!live) { choice.setKind('work'); setShowPlans(true); scrollTo(settingAnchorId(BILLING_PLANS_TITLE)); return; }
-    open({ kind: 'new-team' });
-  };
   const buy = async (c: PaywallCard, interval: CloudInterval, members: number) => {
     setBuying(c.id);
     await buyCloud(c.id, interval, choice.kind === 'work' ? members : undefined, code);
@@ -410,7 +402,7 @@ export function BillingView() {
   };
   // the person's own plan cards: always without a plan, behind one quiet row for someone already on a team
   // signed out too: the plans are public, and picking one signs in first, then opens its checkout (`buyCloud`)
-  const plansOpen = !live && (!teams.length || showPlans || choice.kind === 'work');
+  const plansOpen = !live && (!teams.length || showPlans);
   // on Free (signed in, no plan of their own, no team) the plans lead and "Your plan · Free" follows them
   const freeFirst = plansOpen && !personal && !teams.length;
 
@@ -532,19 +524,6 @@ export function BillingView() {
         </Section>
       ) : null}
 
-      {view.signedIn ? (
-        <Section title={BILLING_TEAMS_TITLE}>
-          <SettingsCard>
-            <LinkRow
-              lead={<RowIcon><Icon icon={Users} size={16} /></RowIcon>}
-              title={teams.length ? t('billing.startAnother') : t('billing.startTeam')}
-              description={(teams.length ? t('billing.startAnother.desc') : t('billing.startTeam.desc')) + workFrom(view)}
-              action={<Button size="sm" variant="outline" onClick={startTeam}>{t('billing.seeWork')}</Button>}
-            />
-          </SettingsCard>
-          {teams.length ? null : <p className="-mt-1 text-note leading-5 text-muted">{email ? <Trans k="billing.joinTeam" params={{ email: <span className="text-fg-2">{email}</span> }} /> : t('billing.joinTeam.noEmail')}</p>}
-        </Section>
-      ) : null}
 
       <RemoveServerDialog server={removingServer} onClose={() => setRemovingServer(null)} />
       {seatsTeam?.team.plan ? <SeatsDialog view={view} t={seatsTeam} open={!!seatsFor} onClose={() => setSeatsFor(null)} /> : null}
@@ -563,12 +542,6 @@ export function BillingView() {
       />
     </div>
   );
-}
-
-/** " From $29 a month." for Start a team ('' without the catalog) */
-function workFrom(view: CloudAccountView): string {
-  const p = (view.catalog?.work?.plans ?? []).map((w) => w.base.monthly).filter((x) => !!x).sort((a, b) => a!.amount - b!.amount)[0];
-  return p ? ` ${t('billing.fromMonthly', { price: p.display })}` : '';
 }
 
 /** "$30 is charged now, less what's left of this period. From then on: $89 a month." / "It changes on 5 Dec. …" */

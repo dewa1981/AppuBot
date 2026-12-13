@@ -2,7 +2,7 @@
  * Teams on the Mac's AppuBot Cloud account (Work plans) against the fake backend: the view
  * lists the teams with their computers, the team rules (a free seat to invite, seats within the plan and never below
  * the people, the last admin stays, members can't manage), seats and plan changes, pairing a team's computer beside
- * the personal one (its own connection and notice mark), leaving, accepting and declining invites, a Work checkout.
+ * the personal one (its own connection and notice mark), leaving, accepting and declining invites, and a refused Work checkout.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -186,13 +186,11 @@ describe('teams on the cloud account', () => {
     expect((await acc.refresh()).account?.invites).toEqual([]);
   });
 
-  it('a Work checkout makes a team with you as its admin', async () => {
+  it('a Work checkout is refused: Work plans aren’t sold', async () => {
     const acc = mac.services.cloudAccount;
     fake.set('no-plan');
-    await expect(acc.checkout({ plan: 'team', interval: 'monthly', members: 8 })).rejects.toMatchObject({ code: 'plan_limit' });
-    const co = await acc.checkout({ plan: 'business', interval: 'yearly', members: 12, teamName: 'Globex' });
-    expect(co.checkoutUrl).toContain('business:yearly');
-    expect(fake.requests.filter((r) => r.path === '/billing/checkout').at(-1)).toMatchObject({ body: { plan: 'business', interval: 'yearly', members: 12, teamName: 'Globex' } });
+    await expect(acc.checkout({ plan: 'team', interval: 'monthly', members: 8 })).rejects.toMatchObject({ code: 'conflict' });
+    await expect(acc.checkout({ plan: 'business', interval: 'yearly', members: 12, teamName: 'Globex' })).rejects.toMatchObject({ code: 'conflict' });
   });
 
 });

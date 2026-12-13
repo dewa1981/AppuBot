@@ -434,8 +434,8 @@ export const Methods = {
   'characters.delete': { params: z.object({ id: Id }), result: z.object({ ok: z.literal(true), bots: z.number().int() }) },
 
   /*
-   * threads: a bot's conversations, each with an agent session of its own (resumed across restarts). Its current
-   * thread (`currentChat`) takes turns that name no thread; a new one (`threads.start`) begins a fresh session that
+   * threads: a bot's conversations, each with an agent session of its own (resumed across restarts). Its main
+   * thread (`Bot.mainThreadId`) takes turns that name no thread; a new one (`threads.start`) begins a fresh session that
    * knows only the bot's memory, which is what carries over. Telegram chats are threads of their own.
    */
   /** `side`: ignored (an app from before may still send it; it keeps only the side threads itself) */

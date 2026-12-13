@@ -5,7 +5,7 @@
  * version and electron-builder writes into the update files, and, where it is checked out, into the phone app: apps/mobile/package.json and
  * app.json's `expo.version`, plus build numbers the stores need to grow even for two builds the same day
  * (`expo.ios.buildNumber` = YYYYMMDD.HHMM in UTC without leading zeros, `expo.android.versionCode` = minutes since
- * 2026-01-01 UTC). The Release workflow (in the public releases repo, sarthakguptadev/appubot) runs it before building;
+ * 2026-01-01 UTC). The Release workflow (in the public repo, sarthakguptadev/AppuBot) runs it before building;
  * it's never bumped by hand.
  * Usage: node scripts/stamp-version.mjs <version>
  */

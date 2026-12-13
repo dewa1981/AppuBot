@@ -344,7 +344,6 @@ export const en = {
   'billing.chooser.own': 'Change your plan',
   'billing.chooser.team': 'Change {team}’s plan',
   'billing.chooser.theTeam': 'Change the team’s plan',
-  'billing.startTeam': 'Start a team',
   'billing.chooser.blocked': '{people} are on {team} or invited: remove someone in Settings › Team first.',
   // a confirm button; {people} is like “5 people”
   'billing.changeTo': 'Change to {people}',
@@ -376,13 +375,7 @@ export const en = {
   'billing.teamPayments': '{team}’s payments',
   'billing.teamPayments.desc': 'The team’s card, receipts, billing address and tax ID',
   'billing.paymentsNote': 'Payments are handled by Dodo Payments; these open its secure page in your browser.',
-  'billing.startAnother': 'Start another team',
-  'billing.startAnother.desc': 'A separate computer with its own people, bots and bill. Your teams stay as they are.',
-  'billing.startTeam.desc': 'One computer for your team, shared bots, roles and one bill.',
-  'billing.seeWork': 'See Work plans',
   // {email} is the person’s email address
-  'billing.joinTeam': 'Joining one? Ask its admin to invite {email}.',
-  'billing.joinTeam.noEmail': 'Joining one? Ask its admin to invite your email.',
   'billing.confirm': 'Confirm',
   // what a plan change does, in the confirm dialog
   'billing.change.chargeNow': '{amount} is charged now, less what’s left of this period.',

@@ -3,7 +3,7 @@
  * messages/events, queues sends, and runs the permission/approval flow.
  *
  * A bot has many threads, each with an agent session of its own (resumed with ACP session/load across restarts). A
- * send names its thread, or goes to the bot's current one (`threads.chatFor`); sending in a thread makes it current.
+ * send names its thread, or goes to the bot's main thread (`threads.chatFor`, which is `mainFor`); sending in a thread makes it current.
  * `startThread` begins a new one: a brand-new session (no resume, none of the earlier conversation), so long-running
  * bots answer fast again. What carries over is the bot's memory (MEMORY.md): every fresh session's first prompt opens
  * with it, and a thread that lost its session (resume failed, another provider, the agent died) also gets its own
@@ -388,7 +388,7 @@ export class ChatService {
 
   /* ------------------------------------------------------------------ send */
 
-  /** The thread a send goes to: the one it names (a Telegram chat's included), else the bot's current one (`chatFor`). */
+  /** The thread a send goes to: the one it names (a Telegram chat's included), else the bot's main thread (`chatFor`). */
   private target(p: { botId?: string; threadId?: string }): Thread {
     const threads = this.ctx.s.threads;
     if (p.threadId) {
