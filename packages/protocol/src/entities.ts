@@ -320,9 +320,10 @@ export const BotSchema = z.object({
    */
   memberId: z.string().optional(),
   /**
-   * A team's AppuBot Cloud computer: its owner (`memberId`) lets every member of the team chat with it and read its
-   * chats. It still runs on its owner's logins, keys, Vault and apps; changing it stays with its owner. Absent: only
-   * its owner reaches it.
+   * A team's AppuBot Cloud computer: its owner (`memberId`, or with none the computer's own account) lets every member
+   * of the team chat with it and read its chats (Shared). It still runs on its owner's logins, keys, Vault and apps;
+   * changing it stays with its owner. Absent or false: Personal, only its owner reaches it (every new bot, unless made
+   * shared).
    */
   shared: z.boolean().optional(),
   /**

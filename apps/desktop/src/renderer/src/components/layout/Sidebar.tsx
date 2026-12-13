@@ -1,15 +1,15 @@
 import { useT } from '../../lib/i18n';
 import { openFind } from '../../features/chat/ThreadSearch';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { type Bot, type Group, type Thread } from '@appubot/protocol';
+import { DUPLICATE_FEATURE, type Bot, type Group, type Thread } from '@appubot/protocol';
 import { GROUP_TILE_MAX, GROUP_TILE_TURN_S, allBots, folderOrder, groupTileLayout, inFolders, moveFolder, rosterPreview, sameFolder, type BotListing, type ComputerLists, type GroupListing } from '@appubot/chat-core';
 import { ChevronDown, ChevronRight, Folder, FolderMinus, Pencil, Plus, Search, SidebarLeft, Users } from '../ui/icons';
 import { BotAvatar, Button, Icon, Menu, Spinner, TitleTag, Tooltip, cn, contextMenu, type BotPresence, type MenuItems } from '../ui';
 import { fadeStyle, useScrollEdges } from '../ui/scrollEdges';
 import { botMenuItems, groupMenuItems, newMenuItems, type FolderMove } from './rowMenus';
 import { exportBot } from '../../features/bots/botFileActions';
-import { call, deleteBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
-import { localGateway } from '../../lib/gateway';
+import { call, deleteBot, duplicateBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
+import { localGateway, serverHas } from '../../lib/gateway';
 import { shortcut } from '../../lib/platform';
 import { commandLabel } from '../../lib/keys';
 import { SIDEBAR_WIDTH, getState, pushToast, setState, threadFor, ui, useStore } from '../../lib/store';
@@ -118,13 +118,27 @@ function DeviceMark({ where, size, className }: { where?: Where; size: number; c
       <ComputerIcon c={{ ...where.c, pending: false }} size={size} quiet />
     </span>
   );
-  return where.out ? mark : <Tooltip label={tip} always>{mark}</Tooltip>;
+  return where.out ? mark : <Tooltip label={tip}>{mark}</Tooltip>;
+}
+
+/** A bot shared with the team on a team's computer: the people icon at the name's size, in the muted colour. */
+function SharedMark({ bot, size, className }: { bot: Bot; size: number; className?: string }) {
+  const t = useT();
+  if (!bot.shared) return null;
+  const label = t('shared.bots.visibility.shared');
+  return (
+    <Tooltip label={label}>
+      <span role="img" aria-label={label} className={cn('flex shrink-0 text-muted', className)}>
+        <Icon icon={Users} size={size} />
+      </span>
+    </Tooltip>
+  );
 }
 
 /** A dimmed row's tooltip: its computer, and why it can't answer. */
 function OutTip({ where, children }: { where?: Where; children: ReactElement<{ onMouseEnter?: (e: MouseEvent) => void }> }) {
   if (!where?.out) return children;
-  return <Tooltip label={`${where.c.name} · ${where.out}`} side="right" always>{children}</Tooltip>;
+  return <Tooltip label={`${where.c.name} · ${where.out}`} side="right">{children}</Tooltip>;
 }
 
 /** Opens a bot on another computer: that one goes on screen first (a sleeping cloud computer wakes), then its chat. */
@@ -351,6 +365,7 @@ function BotRow({ bot, latest, main, selected, unread, presence, expanded, onTog
             <span className="flex min-w-0 items-center gap-px">
               <span dir="auto" className={ROW_NAME}>{bot.name}</span>
               <DeviceMark where={where} size={ROW_MARK} className="ms-1.5" />
+              <SharedMark bot={bot} size={ROW_MARK} className="ms-1.5" />
               {need && !expanded ? null : <TitleTag title={bot.title} className="ms-1.5" />}
               {expanded === undefined ? null : <span aria-hidden className="h-[18px] w-7 shrink-0 [anchor-name:--bot-chevron]" />}
             </span>
@@ -405,6 +420,7 @@ function useBotMenu({ bot, where, chat, unread, threadsOf }: {
   // another computer it can move to (one being made here has nothing to move yet)
   const here = useCloudLink((s): ComputerKey => (s.computer === 'cloud' ? (s.team ? `cloud:${s.team}` : 'cloud') : 'local'));
   const canMove = useCloud((s) => moveTargets(here, s.view).length > 0) && !isLocalId(bot.id);
+  const canDuplicate = !isLocalId(bot.id) && serverHas(DUPLICATE_FEATURE);
   return botMenuItems({
     ...(folder ? { folder } : {}),
     name: bot.name,
@@ -431,7 +447,7 @@ function useBotMenu({ bot, where, chat, unread, threadsOf }: {
         () => pushToast({ title: t('ctx.copyFailed'), level: 'error' }),
       ),
       remove: () => there(() => deleteBot(bot, { body: t('sidebar.deleteBot.body'), confirmLabel: t('common.delete') })),
-      ...(away ? {} : { exportFile: () => void exportBot(bot), ...(canMove ? { move: () => openMoveBot(bot) } : {}) }),
+      ...(away ? {} : { exportFile: () => void exportBot(bot), ...(canMove ? { move: () => openMoveBot(bot) } : {}), ...(canDuplicate ? { duplicate: () => void duplicateBot(bot) } : {}) }),
     },
   });
 }
@@ -469,6 +485,7 @@ function BotTile({ bot, main, selected, unread, presence, where, threadsOf }: { 
           <span className="flex max-w-full min-w-0 items-center gap-1">
             <span className={TILE_NAME}>{bot.name}</span>
             <DeviceMark where={where} size={TILE_MARK} />
+            <SharedMark bot={bot} size={TILE_MARK} />
           </span>
           <TitleTag title={bot.title} className="max-w-full" />
         </span>
@@ -649,7 +666,7 @@ const STRIP_RULE = 'my-1 h-px w-6 shrink-0 bg-[color-mix(in_srgb,var(--ab-fg)_10
 function StripBot({ r, selected, where }: { r: BotListing; selected: boolean; where?: Where }) {
   const work = useRowMood(where, r.presence === 'working' ? r.bot.id : undefined);
   return (
-    <Tooltip label={where?.out ? `${r.bot.name} · ${where.out}` : r.bot.name} side="right" always>
+    <Tooltip label={where?.out ? `${r.bot.name} · ${where.out}` : r.bot.name} side="right">
       <button
         type="button"
         aria-label={r.bot.name}
@@ -672,7 +689,7 @@ function StripBot({ r, selected, where }: { r: BotListing; selected: boolean; wh
 /** A group in the folded strip: its members' tile, its name in the tooltip. */
 function StripGroup({ g, selected, where }: { g: GroupListing; selected: boolean; where?: Where }) {
   return (
-    <Tooltip label={g.group.name} side="right" always>
+    <Tooltip label={g.group.name} side="right">
       <button
         type="button"
         aria-label={g.group.name}
@@ -900,7 +917,7 @@ export function Sidebar() {
               type="button" aria-label={t('common.search')} onClick={() => ui.openModal({ kind: 'quick' })} className={cn(STRIP_BUTTON, RAISED)}
               onContextMenu={contextMenu(() => [
                 { label: t('common.search'), icon: Search, shortcut: commandLabel('search'), onSelect: () => ui.openModal({ kind: 'quick' }) },
-                ...(getState().selectedThreadId ? [{ label: t('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind }] : []),
+                ...(getState().selectedThreadId || getState().selectedGroupId ? [{ label: t('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind }] : []),
               ])}
             >
               <Icon icon={Search} size={15} />

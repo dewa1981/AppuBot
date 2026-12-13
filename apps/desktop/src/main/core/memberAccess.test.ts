@@ -109,6 +109,7 @@ describe('a team member reaches only their own bots and shared ones', () => {
     await refused('routines.create', { botId: boBot.id, name: 'r', prompt: 'p', schedule: '0 9 * * *' });
     await refused('groups.create', { name: 'g', botIds: [boBot.id, cyBot.id] });
     await refused('skills.save', { botId: boBot.id, name: 'x', description: 'x', body: 'x' });
+    await refused('bots.duplicate', { id: boBot.id });
     // an admin too: a member's bot runs on that member's own logins
     expect((await ada.call('chat.send', { botId: boBot.id, text: 'hi', attachments: [], images: [] })).error?.code).toBe('forbidden');
     expect((await ada.call('threads.messages', { id: boThread })).error?.code).toBe('forbidden');
@@ -142,6 +143,12 @@ describe('a team member reaches only their own bots and shared ones', () => {
     expect((await cy.call('bots.update', { id: boBot.id, patch: { instructions: 'x' } })).error?.code).toBe('forbidden');
     expect((await cy.call('bots.update', { id: boBot.id, patch: { shared: false } })).error?.code).toBe('forbidden');
     expect((await cy.call('bots.delete', { id: boBot.id })).error?.code).toBe('forbidden');
+    // a copy of it is Cy's own, and not shared
+    const copy = (await cy.call('bots.duplicate', { id: boBot.id })).result as Bot;
+    expect(copy).toMatchObject({ name: 'Bo bot copy', memberId: 'acc_cy' });
+    expect(copy.shared).toBeUndefined();
+    expect(((await bo.call('bots.list')).result as Bot[]).map((b) => b.id)).not.toContain(copy.id);
+    expect((await cy.call('bots.delete', { id: copy.id, deleteWorkspace: true })).ok).toBe(true);
     expect((await bo.call('bots.update', { id: boBot.id, patch: { shared: false } })).ok).toBe(true);
     expect((await cy.call('threads.messages', { id: boThread })).error?.code).toBe('forbidden');
   });

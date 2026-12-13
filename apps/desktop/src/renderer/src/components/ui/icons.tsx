@@ -10,6 +10,7 @@ import { File02Icon, FileChartColumnIcon, FileCodeIcon, FileImageIcon, FileMusic
 import { Album02Icon, Calendar03Icon, CallEnd01Icon, ClipboardCopyIcon, ClipboardPasteIcon, DashboardSquare02Icon, DiceFaces03Icon, Link01Icon, MessagesSquareIcon, QuoteDownIcon, ServerStack01Icon } from '@hugeicons/core-free-icons';
 import { Folder01Icon, FolderAddIcon, FolderRemoveIcon, FolderTransferIcon, InboxIcon, UnavailableIcon } from '@hugeicons/core-free-icons';
 import { BrowserIcon } from '@hugeicons/core-free-icons';
+import { CopyPlusIcon } from '@hugeicons/core-free-icons';
 import { Store01Icon } from '@hugeicons/core-free-icons';
 import { AlarmClockIcon } from '@hugeicons/core-free-icons';
 import { Bug01Icon } from '@hugeicons/core-free-icons';
@@ -142,6 +143,7 @@ export const Plus = createIcon(PlusSignIcon, 'Plus');
 export const X = createIcon(Cancel01Icon, 'X');
 export const Check = createIcon(Tick02Icon, 'Check');
 export const Copy = createIcon(Copy01Icon, 'Copy');
+export const CopyPlus = createIcon(CopyPlusIcon, 'CopyPlus');
 export const Link = createIcon(Link01Icon, 'Link');
 export const Quote = createIcon(QuoteDownIcon, 'Quote');
 export const Code = createIcon(SourceCodeIcon, 'Code');

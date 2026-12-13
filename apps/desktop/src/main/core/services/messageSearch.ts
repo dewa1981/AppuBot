@@ -176,6 +176,7 @@ export class MessageSearchService {
       if (e.event === 'message.created') this.mark((e.payload as Message).threadId, (e.payload as Message).id);
       else if (e.event === 'message.completed') { const p = e.payload as { threadId: string; messageId: string }; this.mark(p.threadId, p.messageId); }
       else if (e.event === 'thread.deleted') this.forget((e.payload as { id: string }).id);
+      else if (e.event === 'message.deleted') this.forgetMessage((e.payload as { threadId: string; messageId: string }));
     });
   }
 
@@ -323,6 +324,19 @@ export class MessageSearchService {
   }
 
   /** a deleted chat's rows */
+  /** one message deleted from its chat: out of the index, its files out of the Library */
+  forgetMessage(p: { threadId: string; messageId: string }): void {
+    this.dirty.get(p.threadId)?.delete(p.messageId);
+    const db = this.open();
+    if (!db) return;
+    try {
+      this.drop!.run(p.messageId);
+      this.dropShared!.run(p.messageId);
+    } catch (e) {
+      this.ctx.log.warn('search: could not drop a message from the index', errMsg(e));
+    }
+  }
+
   forget(threadId: string): void {
     this.dirty.delete(threadId);
     const db = this.open();

@@ -442,8 +442,6 @@ export default {
   "prefs.usage.noPrice": "Không có giá",
   "prefs.usage.off": "Tắt",
   "prefs.usage.range": "Khoảng thời gian",
-  "prefs.usage.readAgain": "Đọc lại",
-  "prefs.usage.exportCsv": "Xuất CSV",
   "prefs.vault.login.many": "Thông tin đăng nhập",
   "prefs.vault.login.one": "Thông tin đăng nhập",
   "prefs.vault.login.none": "Chưa lưu thông tin đăng nhập nào.",

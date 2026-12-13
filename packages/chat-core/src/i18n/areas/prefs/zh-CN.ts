@@ -442,8 +442,6 @@ export default {
   "prefs.usage.noPrice": "无价格",
   "prefs.usage.off": "关",
   "prefs.usage.range": "时间范围",
-  "prefs.usage.readAgain": "重新读取",
-  "prefs.usage.exportCsv": "导出 CSV",
   "prefs.vault.login.many": "登录信息",
   "prefs.vault.login.one": "登录信息",
   "prefs.vault.login.none": "还没有保存登录信息。",

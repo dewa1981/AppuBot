@@ -202,7 +202,7 @@ export function MainLayout() {
   }, [conn, hydrated, computer]);
 
   return (
-    <div className="app-shell flex h-full">
+    <div className="app-shell flex h-full" data-lead={isRailPage(mainPage) ? 'rail' : sidebarFolded ? 'folded' : undefined}>
       <Rail />
       {/* a rail page fills the window from the rail to its edge: the chat list steps aside */}
       {isRailPage(mainPage) ? null : <Sidebar />}

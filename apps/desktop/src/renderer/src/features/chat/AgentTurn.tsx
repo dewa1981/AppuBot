@@ -11,6 +11,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { ownThread, stripCitations, stripMarkdown, unreadMark, type Bot, type Message, type Part } from '@appubot/protocol';
 import { BotAvatar, cn, contextMenu } from '../../components/ui';
 import { replyMenuItems } from './chatMenus';
+import { canDeleteMessages, deletable, deleteChatMessage } from './deleteMessage';
 import { selectedQuote, sendQuote } from './QuoteSelection';
 import { reactTo } from './Reactions';
 import { AiStatus } from '../../components/rare/AiStatus';
@@ -402,6 +403,7 @@ function SettledTurn({ msg, ctx, cwd, endAt, fold, answers, trail }: { msg: Mess
   const label = formatTurnHeaderLabel(header);
   const answerText = L.answer.map((x) => (x.part.type === 'text' ? x.part.text : '')).filter((t) => t.trim()).join('\n\n');
   const folded = { ...ctx, folded: true };
+  const remove = canDeleteMessages() && deletable(msg) ? () => deleteChatMessage(msg) : undefined;
 
   return (
     <div className={cn('group/turn flex flex-col', answers ? 'pb-3.5' : 'pb-2')}>
@@ -429,7 +431,7 @@ function SettledTurn({ msg, ctx, cwd, endAt, fold, answers, trail }: { msg: Mess
         // its bubbles, each with its own actions on its right (copy copies that bubble; react reacts to the reply)
         <Flow
           list={answer}
-          ctx={{ ...ctx, stampAt: endAt, bubbleRun: bubbleRun(answer), bubbleActions: (_i, text) => <MessageActions text={text} msg={msg} at={endAt} side="right" replied /> }}
+          ctx={{ ...ctx, stampAt: endAt, bubbleRun: bubbleRun(answer), bubbleActions: (_i, text) => <MessageActions text={text} msg={msg} at={endAt} side="right" replied onDelete={remove} /> }}
         />
       ) : answer.length ? <Flow list={answer} ctx={ctx} /> : null}
       {/* what went wrong and what fixes it, as a card (never a red line): FailureCard.tsx */}
@@ -443,7 +445,7 @@ function SettledTurn({ msg, ctx, cwd, endAt, fold, answers, trail }: { msg: Mess
         // the full view: the same actions under the turn, shown while it is hovered; the first pulls left by its own
         // inset so its glyph lines up with the text
         <div className="group/msg mt-0.5 flex h-6 items-center [&>div>*:first-child]:-ms-[0.4375em]">
-          <MessageActions text={answerText} msg={msg} at={endAt} side="right" replied className="group-hover/turn:opacity-100" />
+          <MessageActions text={answerText} msg={msg} at={endAt} side="right" replied onDelete={remove} className="group-hover/turn:opacity-100" />
         </div>
       ) : null}
     </div>
@@ -498,6 +500,7 @@ function useSettlePhase(streaming: boolean): Phase {
 
 /** A reply's right-click (chatMenus.ts): its words copied as text or as Markdown, Quote for a selection, React ›. */
 function replyMenu(msg: Message) {
+  const remove = canDeleteMessages() && deletable(msg) ? () => deleteChatMessage(msg) : undefined;
   const markdown = stripCitations(layoutTurn(msg.parts).answer.map((x) => (x.part.type === 'text' ? x.part.text : '')).filter((s) => s.trim()).join('\n\n'));
   const quote = selectedQuote(msg.threadId);
   return replyMenuItems({
@@ -509,6 +512,7 @@ function replyMenu(msg: Message) {
       copyMarkdown: () => copyText(markdown),
       quote: () => sendQuote(msg.threadId, quote),
       react: (emoji) => void reactTo(msg, emoji),
+      ...(remove ? { remove } : {}),
     },
   });
 }

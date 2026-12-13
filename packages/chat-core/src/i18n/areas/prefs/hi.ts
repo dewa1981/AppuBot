@@ -449,8 +449,6 @@ export default {
   "prefs.usage.noPrice": "कोई कीमत नहीं",
   "prefs.usage.off": "बंद",
   "prefs.usage.range": "समय सीमा",
-  "prefs.usage.readAgain": "फिर से पढ़ें",
-  "prefs.usage.exportCsv": "CSV निर्यात करें",
   "prefs.vault.login.many": "लॉगिन",
   "prefs.vault.login.one": "लॉगिन",
   "prefs.vault.login.none": "अभी कोई लॉगिन सहेजा नहीं गया।",

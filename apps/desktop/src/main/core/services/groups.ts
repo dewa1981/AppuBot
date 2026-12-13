@@ -186,6 +186,27 @@ export class GroupsService {
     return { messages, hasMore: older.length > messages.length };
   }
 
+  /**
+   * One message out of a room (`groups.deleteMessage`), on every device. Members waiting to answer it don't, and it is
+   * no longer in the room their next turns read; the thread's preview becomes the last message left's.
+   */
+  deleteMessage(p: MethodParams<'groups.deleteMessage'>): { ok: true } {
+    const g = this.require(p.id);
+    const chat = this.chatOf(g, p.chatId);
+    const file = this.file(g.id, chat.id);
+    if (!file.get().some((m) => m.id === p.messageId)) throw notFound('Message', p.messageId);
+    file.update((l) => { const i = l.findIndex((m) => m.id === p.messageId); if (i >= 0) l.splice(i, 1); });
+    const queue = this.waiting.get(g.id);
+    if (queue) this.waiting.set(g.id, queue.filter((w) => w.msg.id !== p.messageId));
+    this.ctx.bus.emit('group.messageDeleted', { groupId: g.id, ...(chat.id !== g.id ? { chatId: chat.id } : {}), messageId: p.messageId });
+    const last = file.get()[file.get().length - 1];
+    const preview = last ? groupPreview(last) : '';
+    const current = this.require(g.id);
+    const chats = groupChats(current).map((c) => (c.id === chat.id ? { ...c, lastMessagePreview: preview } : c));
+    this.save({ ...current, chats, ...(currentGroupChat(current).id === chat.id ? { lastMessagePreview: preview } : {}) });
+    return { ok: true };
+  }
+
   /** Who is in the room, for the rules and the words. */
   private members(g: Group): GroupBot[] {
     return g.botIds.map((id) => this.ctx.s.bots.get(id)).filter((b): b is NonNullable<typeof b> => !!b).map((b) => ({ id: b.id, name: b.name, chief: b.chief }));

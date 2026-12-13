@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { threadTitle, updatedAgoText } from '@appubot/chat-core';
+import { updatedAgoText } from '@appubot/chat-core';
 import { USAGE_WORKFLOWS_DIR, type UsageSummary } from '@appubot/protocol';
-import { Download, RefreshCw } from '../../components/ui/icons';
-import { Icon, Tooltip, cn } from '../../components/ui';
+import { cn } from '../../components/ui';
 import { escapeClosesPage } from '../../components/layout/pageEscape';
 import { PageFrame, PageHistoryNav } from '../../components/layout/PageHeader';
 import { rpc } from '../../lib/gateway';
@@ -13,10 +12,8 @@ import { useT } from '../../lib/i18n';
 import { ui, useStore } from '../../lib/store';
 import { useThisComputer } from '../cloud/thisComputer';
 import { ComputerIcon } from '../cloud/ComputerMenu';
-import { browserSave } from '../cloud/remoteFiles';
 import { useNow } from '../providers/useLimits';
 import { addUpUsage } from './usageAll';
-import { usageCsv, usageCsvName } from './usageCsv';
 import { useUsageFocus } from './usageFocus';
 import { useElsewhere } from './useElsewhere';
 import { MachineMeter } from './MachineMeter';
@@ -28,7 +25,7 @@ import './usage.css';
 
 /** how long a link's group is looked for while the page's numbers come */
 const TARGET_WAIT_MS = 3_000;
-/** a reply finishing reads the numbers again, at most this often */
+/** a reply finishing or the window coming back to the front reads the numbers again, at most this often */
 const QUIET_EVERY_MS = 15_000;
 /** an open from a bot's panel counts this long (never again on a later visit) */
 const FOCUS_FRESH_MS = 3_000;
@@ -50,14 +47,14 @@ function useWindowWidth(): number {
 /**
  * Usage, in the chat's place (a rail page): what the bots' agents used and what it would cost at API prices, for all
  * bots or one, over 7, 30 or 90 days or a year. The header holds the filters; the report reads again on each change,
- * when a reply finishes (at most every 15 s) and when the connection comes back. Settings › Usage opens it
- * (`ui.openSettings('usage', anchor)`): a search result's part is scrolled to once it has rendered.
+ * when a reply finishes or the window comes back to the front (each at most every 15 s) and when the connection comes
+ * back. Settings › Usage opens it (`ui.openSettings('usage', anchor)`): a search result's part is scrolled to once it
+ * has rendered.
  */
 export function UsagePage() {
   const t = useT();
   const computer = useThisComputer();
   const bots = useStore((s) => s.bots);
-  const threads = useStore((s) => s.threads);
   const target = useStore((s) => s.settingsTarget);
   const focus = useUsageFocus();
   const fresh = (f: typeof focus) => (f.botId && Date.now() - f.at <= FOCUS_FRESH_MS ? f.botId : '');
@@ -109,6 +106,15 @@ export function UsagePage() {
     return () => { off(); if (timer) clearTimeout(timer); };
   }, [botId]);
 
+  // the window coming back to the front: read again, unless the numbers on screen were read in the last 15 s
+  const atRef = useRef(at);
+  atRef.current = at;
+  useEffect(() => {
+    const on = () => { if (Date.now() - (atRef.current ?? 0) >= QUIET_EVERY_MS) void reloadRef.current(); };
+    window.addEventListener('focus', on);
+    return () => window.removeEventListener('focus', on);
+  }, []);
+
   // the title takes focus on open; focus goes back to whatever opened the page when it closes
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -144,15 +150,6 @@ export function UsagePage() {
   const narrow = IS_WEB || width <= NARROW_PX;
   const now = useNow(60_000);
 
-  const exportCsv = () => {
-    if (!data) return;
-    const csv = usageCsv(data, {
-      bot: (d) => (d === USAGE_WORKFLOWS_DIR ? t('workflows.title') : bots.find((b) => folderName(b.workspace) === d)?.name),
-      chat: (id) => { const th = threads.find((x) => x.id === id); return th ? threadTitle(th) : undefined; },
-    });
-    browserSave(new TextEncoder().encode(csv), usageCsvName(data), 'text/csv');
-  };
-
   const periods: Record<UsagePeriod, string> = {
     '7d': t('shared.usage.range.7d'), '30d': t('shared.usage.range.30d'), '90d': t('prefs.usage.period.90d'), '1y': t('prefs.usage.period.1y'),
   };
@@ -169,17 +166,6 @@ export function UsagePage() {
           <UsagePicker variant="header" label={t('prefs.usage.col.bot')} value={botId} onChange={setBotId} options={[{ value: '', label: t('prefs.usage.allBots') }, ...bots.map((b) => ({ value: b.id, label: b.name })), ...(workflows || botId === USAGE_WORKFLOWS_DIR ? [{ value: USAGE_WORKFLOWS_DIR, label: t('workflows.title') }] : [])]} />
           <UsagePicker variant="header" label={t('prefs.usage.metric')} value={metric} onChange={setMetric} options={[{ value: 'cost', label: t('prefs.usage.col.cost') }, { value: 'tokens', label: t('prefs.usage.col.tokens') }]} />
           <UsagePicker variant="header" label={t('prefs.usage.range')} value={period} onChange={setPeriod} options={USAGE_PERIODS.map((p) => ({ value: p, label: periods[p] }))} />
-          <span aria-hidden className="usage-top-sep" />
-          <div className="flex items-center gap-0.5">
-            {data && !tooOld(data) ? (
-              <Tooltip label={t('prefs.usage.exportCsv')}>
-                <button type="button" aria-label={t('prefs.usage.exportCsv')} className="usage-top-icon" onClick={exportCsv}><Icon icon={Download} size={16} /></button>
-              </Tooltip>
-            ) : null}
-            <Tooltip label={t('prefs.usage.readAgain')}>
-              <button type="button" aria-label={t('prefs.usage.readAgain')} aria-busy={loading} disabled={loading} className={cn('usage-top-icon', loading && '[&_svg]:animate-[spin_600ms_linear_infinite] motion-reduce:[&_svg]:animate-none')} onClick={() => void reload()}><Icon icon={RefreshCw} size={16} /></button>
-            </Tooltip>
-          </div>
         </>
       )}
     >

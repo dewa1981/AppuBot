@@ -463,8 +463,6 @@ export default {
   "prefs.usage.noPrice": "Brak ceny",
   "prefs.usage.off": "Wyłączone",
   "prefs.usage.range": "Zakres czasu",
-  "prefs.usage.readAgain": "Odczytaj ponownie",
-  "prefs.usage.exportCsv": "Eksportuj CSV",
   "prefs.vault.login.many": "Loginy",
   "prefs.vault.login.one": "Login",
   "prefs.vault.login.none": "Nie zapisano jeszcze loginów.",

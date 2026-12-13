@@ -272,6 +272,20 @@ export function createHandlers(g: MockGateway): Handlers {
       g.emit('bot.deleted', { id: p.id });
       return OK;
     },
+    'bots.duplicate': (p) => {
+      const src = bot(p.id);
+      const now = Date.now();
+      const name = `${src.name} copy`;
+      const slug = slugify(name);
+      const { pinned: _pinned, chief: _chief, mainThreadId: _main, marketplace: _market, order: _order, ...fields } = src;
+      const b = BotSchema.parse({ ...fields, name, id: newId('bot'), slug, workspace: `/Users/sarthak/AppuBot/${slug}`, createdAt: now, updatedAt: now });
+      g.memory[b.id] = memoryTemplate(b.name);
+      const made = putBot(b);
+      chatFor(b.id);
+      for (const k of g.db.skills.filter((x) => x.botId === src.id)) g.db.skills.push({ ...k, botId: b.id });
+      for (const r of g.db.routines.filter((x) => x.botId === src.id)) g.db.routines.push({ ...r, id: newId('rtn'), botId: b.id, enabled: false, createdAt: now, updatedAt: now });
+      return made;
+    },
     'bots.memory.get': (p) => ({ memory: g.memory[p.id] ?? '', path: `${bot(p.id).workspace}/MEMORY.md` }),
     'user.about.get': () => ({ about: g.about ?? `${aboutTemplate()}- [2026-11-02] Name is Sarthak; lives in Bengaluru with his wife Ananya\n- [2026-11-12] Prefers short replies, in English\n`, path: '/Users/sarthak/AppuBot/ABOUT-YOU.md' }),
     'user.about.set': (p) => { g.about = p.about; return OK; },
@@ -315,6 +329,12 @@ export function createHandlers(g: MockGateway): Handlers {
       return structuredClone(list.slice(-(p.limit ?? 200)));
     },
     'threads.rename': (p) => g.patchThread(p.id, { title: p.title }),
+    'threads.deleteMessage': (p) => {
+      g.thread(p.threadId);
+      g.messages[p.threadId] = (g.messages[p.threadId] ?? []).filter((m) => m.id !== p.messageId);
+      g.emit('message.deleted', { threadId: p.threadId, messageId: p.messageId });
+      return OK;
+    },
     'threads.delete': (p) => {
       g.thread(p.id);
       g.runs.drop(p.id);
@@ -771,6 +791,12 @@ export function createHandlers(g: MockGateway): Handlers {
       if (p.patch.modelId !== undefined) { if (p.patch.modelId) next.modelId = p.patch.modelId; else delete next.modelId; }
       if (p.patch.effort !== undefined) { if (p.patch.effort) next.effort = p.patch.effort; else delete next.effort; }
       return putGroup(next);
+    },
+    'groups.deleteMessage': (p) => {
+      const key = p.chatId ?? p.id;
+      groupMessages[key] = (groupMessages[key] ?? []).filter((m) => m.id !== p.messageId);
+      g.emit('group.messageDeleted', { groupId: p.id, ...(p.chatId ? { chatId: p.chatId } : {}), messageId: p.messageId });
+      return OK;
     },
     'groups.delete': (p) => {
       g.db.groups = (g.db.groups ?? []).filter((x) => x.id !== p.id);

@@ -215,6 +215,8 @@ export function createCore(deps: CoreDeps): Core {
       s.bots.placeAll();
       s.providers.openTools();
       if (ctx.deps.memberUsers) s.system.onCloudState((info, prev) => { if (info.logins !== prev?.logins) s.bots.placeAll(); });
+      // a team's computer: its bots from before Personal and Shared, settled once
+      s.bots.settleSharing();
       traceMark('core:stores');
       // threads that were mid-turn when the app quit (a side thread's own state, `Thread.task`, is kept: TasksService
       // carries it on once it is up)

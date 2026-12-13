@@ -1,5 +1,11 @@
 appId: ai.appubot.desktop
 productName: AppuBot
+# appubot:// links (electron/deeplinks.ts) open AppuBot: the Mac app's Info.plist declares the scheme
+# (CFBundleURLTypes), so macOS knows AppuBot answers it, and Linux's .desktop entry lists x-scheme-handler/appubot.
+# Windows has no installer entry for it: the app makes itself the handler when it starts (setAsDefaultProtocolClient).
+protocols:
+  - name: AppuBot
+    schemes: [appubot]
 directories:
   buildResources: resources
   output: release
@@ -164,8 +170,6 @@ linux:
   # the .desktop file is package.json's desktopName, which Electron also uses as the window's WM_CLASS / app id, so
   # docks and taskbars link the running window to its launcher
   syncDesktopName: true
-  # appubot:// links (electron/deeplinks.ts) open AppuBot
-  mimeTypes: [x-scheme-handler/appubot]
   target: [AppImage, deb]
   # only Linux's prebuilds of teach mode's input hooks
   files:

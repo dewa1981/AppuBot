@@ -4,7 +4,6 @@
 import { MotionConfig } from 'motion/react';
 import { Splash } from '../../components/layout/Connection';
 import { Toaster } from '../notifications/Toaster';
-import { TooltipHost } from '../../components/ui/Tooltip';
 import { ContextMenuHost } from '../../components/ui/ContextMenu';
 import { useEffect } from 'react';
 import { useGatewayBoot } from '../../lib/boot';
@@ -28,7 +27,6 @@ export function DashboardWindowApp() {
         {hydrated ? <DashboardView /> : <Splash error={error} />}
       </div>
       <Toaster />
-      <TooltipHost />
       <ContextMenuHost />
     </MotionConfig>
   );

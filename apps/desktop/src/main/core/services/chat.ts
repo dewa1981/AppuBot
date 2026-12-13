@@ -2421,6 +2421,25 @@ export class ChatService {
     if (run.sessionId) void this.ctx.runtime.cancel(run.sessionId).catch((e) => this.ctx.log.warn('runtime.cancel failed', errMsg(e)));
   }
 
+  /** Whether a message is still part of a turn: the one running (its prompt or reply), one waiting behind it, or held. */
+  inPlay(threadId: string, messageId: string): boolean {
+    const run = this.runs.get(threadId);
+    if (!run) return false;
+    const jobs = [...(run.inflight && run.job ? [run.job] : []), ...run.queue, ...(run.held ? [run.held.job] : [])];
+    if (jobs.some((j) => j.userMsg?.id === messageId || j.agentMessageId === messageId)) return true;
+    return !!run.inflight && (run.agentMsg?.id === messageId || !!run.earlier?.some((e) => e.msg.id === messageId));
+  }
+
+  /**
+   * A message left the chat (`threads.deleteMessage`): the agent's next turn there starts a fresh session, primed with
+   * the turns that are left, so it no longer reads it. A turn running now finishes on the session it has.
+   */
+  forgetSession(threadId: string): void {
+    const run = this.runs.get(threadId);
+    if (run) run.fresh = true;
+    if (this.ctx.s.threads.get(threadId)?.acpSessionId) this.ctx.s.threads.update(threadId, { acpSessionId: undefined }, false);
+  }
+
   async closeThread(threadId: string): Promise<void> {
     const run = this.runs.get(threadId);
     if (!run) return;

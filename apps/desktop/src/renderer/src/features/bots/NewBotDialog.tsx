@@ -4,8 +4,9 @@
  * chosen colour (LookTile), six to a row, and any characters saved before, under the side panel's own switcher
  * (2026-11-18, the owner's "Shapes, Generate and Image as three options in a switcher, here and wherever the avatar is
  * edited": `PanelTabs`, `LOOK_TABS`): Generate is the look picker's own (`GenerateTab`: describe it, pick one of three),
- * Image crops a photo round and wears it (`ImageTab`); a pick goes back to Shapes with it worn. Then the colours. (A Templates tab
- * beside it was taken out on 2026-11-18.)
+ * Image crops a photo round and wears it (`ImageTab`); a pick goes back to Shapes with it worn. Then the colours, and on a
+ * team's computer Personal or Shared (Personal to start: only its maker sees it). (A Templates tab beside it was taken
+ * out on 2026-11-18.)
  *
  * The bot starts on Settings' choices for new bots (agent, model, permissions; computer use on) and sets
  * the rest up itself in its first chat (`ChatService.greet`, core `renderIntroPrompt`): a few questions one at a time,
@@ -18,7 +19,7 @@
  */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BOT_COLORS, BOT_TITLE_MAX, LEVEL_MODE_ID, botShapesOf, type BotFile } from '@appubot/protocol';
-import { botFileAgent, randomBotName, type BotFileAgent } from '@appubot/chat-core';
+import { botFileAgent, hasTeam, randomBotName, type BotFileAgent, type BotVisibility } from '@appubot/chat-core';
 import { Dice } from '../../components/ui/icons';
 import { PanelTabs } from '../../components/ui/PanelTabs';
 import { BotAvatar, Button, Dialog, Icon, SettingsSegmented, cn } from '../../components/ui';
@@ -38,7 +39,7 @@ type Pane = 'create' | 'import';
 const botNames = () => getState().bots.map((b) => b.name);
 
 /** What was picked for a bot the computer refused: New bot opens on it again, so nothing typed is lost. */
-interface RefusedBot { name: string; title: string; look: ReturnType<typeof randomLook>; characterId: string }
+interface RefusedBot { name: string; title: string; look: ReturnType<typeof randomLook>; characterId: string; visibility: BotVisibility }
 let refused: RefusedBot | null = null;
 
 export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -49,6 +50,9 @@ export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => 
   // its title on the team ("Team lead"), where the computer keeps one; its first chat's questions fit it
   const [title, setTitle] = useState('');
   const titles = useStore((s) => !!s.system?.botTitles);
+  // a team's computer: Personal (only its maker sees it) unless made Shared
+  const team = useStore((s) => hasTeam(s.system));
+  const [visibility, setVisibility] = useState<BotVisibility>('personal');
   // only the shapes the computer on screen takes (one from before 2026-11-18 refuses the newer ones)
   const listed = useStore((s) => s.system?.botShapes);
   const shapes = useMemo(() => botShapesOf({ botShapes: listed }), [listed]);
@@ -86,6 +90,7 @@ export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => 
     setTitle(back?.title ?? '');
     setLook(back?.look ?? randomLook(botShapesOf(getState().system)));
     setCharacterId(back?.characterId ?? '');
+    setVisibility(back?.visibility ?? 'personal');
     setTab('bot');
     setCheer(undefined);
     setAdding(false);
@@ -135,8 +140,8 @@ export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => 
     // a name emptied by hand is "New Bot", and the bot asks what to call it in its first chat
     // shows at once (lib/actions.ts takes it back with an error if the computer refuses, and the dialog comes back
     // with what was picked); the bot greets and sets itself up
-    const picked: RefusedBot = { name, title, look, characterId };
-    void createBot({ ...normalize(form({ ...look, ...(name.trim() ? { name: name.trim() } : {}) })), ...(characterId ? { characterId } : {}), ...(titles && title.trim() ? { title: title.replace(/\s+/g, ' ').trim() } : {}), greet: true }).then((made) => {
+    const picked: RefusedBot = { name, title, look, characterId, visibility };
+    void createBot({ ...normalize(form({ ...look, ...(name.trim() ? { name: name.trim() } : {}) })), ...(characterId ? { characterId } : {}), ...(titles && title.trim() ? { title: title.replace(/\s+/g, ' ').trim() } : {}), ...(team && visibility === 'shared' ? { shared: true } : {}), greet: true }).then((made) => {
       if (made) return;
       refused = picked;
       if (!getState().modal) ui.openModal({ kind: 'new-bot' });
@@ -259,6 +264,16 @@ export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => 
               );
             })}
           </div>
+          {team ? (
+            <div className="mt-4 flex shrink-0 justify-center">
+              <SettingsSegmented<BotVisibility>
+                label={t('shared.bots.visibility')}
+                value={visibility}
+                onChange={setVisibility}
+                options={[{ value: 'personal', label: t('shared.bots.visibility.personal') }, { value: 'shared', label: t('shared.bots.visibility.shared') }]}
+              />
+            </div>
+          ) : null}
           <button type="submit" hidden aria-hidden tabIndex={-1} />
         </form>
         {preview ? null : pane === 'import' ? (

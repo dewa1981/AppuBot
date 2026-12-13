@@ -37,6 +37,7 @@ import { Check, ChevronDown, ChevronRight, RefreshCw, Search, Star, Workflow, Za
 import { FIELD_CLASS, Icon, Popover, ROW_ON, ROW_PRESS, Skeleton, Spinner, cn } from '../../components/ui';
 import { SEGMENT, SEGMENT_SIZE, SEGMENT_TRACK, SegmentChip } from '../../components/ui/Tabs';
 import { shortcut } from '../../lib/platform';
+import { appearanceNow, useTooltips } from '../../lib/appearance';
 import { ui, useStore } from '../../lib/store';
 import { ProviderLogo, RegistryIcon } from './providerLogos';
 import { refreshCatalog } from './useChoices';
@@ -513,7 +514,7 @@ export function OptionsFooter({ traits, onSelect, onToggle }: {
 
 const FAVS = 'favorites';
 
-/** An agent's name beside its rail button on hover or focus (always: the rail shows only marks). */
+/** An agent's name beside its rail button on hover or focus, while tooltips are on (Settings › Appearance). */
 function RailTip({ label, el }: { label: string; el: HTMLElement }) {
   const r = el.getBoundingClientRect();
   const panel = el.closest('[role="dialog"]')?.getBoundingClientRect() ?? r;
@@ -541,6 +542,7 @@ function Rail({ items, selected, onSelect, onRight }: {
   const tr = useT();
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ label: string; el: HTMLElement } | null>(null);
+  const tipsOn = useTooltips();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mark, setMark] = useState<number | null>(null);
   useEffect(() => {
@@ -551,6 +553,7 @@ function Rail({ items, selected, onSelect, onRight }: {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const show = (label: string, el: HTMLElement) => {
     if (timer.current) clearTimeout(timer.current);
+    if (!appearanceNow().tooltips) return;
     timer.current = setTimeout(() => setTip({ label, el }), 250);
   };
   const hide = () => { if (timer.current) clearTimeout(timer.current); setTip(null); };
@@ -597,7 +600,7 @@ function Rail({ items, selected, onSelect, onRight }: {
           ))}
         </div>
       </div>
-      {tip ? <RailTip label={tip.label} el={tip.el} /> : null}
+      {tip && tipsOn ? <RailTip label={tip.label} el={tip.el} /> : null}
     </div>
   );
 }

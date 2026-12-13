@@ -442,8 +442,6 @@ export default {
   "prefs.usage.noPrice": "가격 없음",
   "prefs.usage.off": "끔",
   "prefs.usage.range": "기간",
-  "prefs.usage.readAgain": "다시 읽기",
-  "prefs.usage.exportCsv": "CSV 내보내기",
   "prefs.vault.login.many": "로그인",
   "prefs.vault.login.one": "로그인",
   "prefs.vault.login.none": "아직 저장된 로그인이 없습니다.",
