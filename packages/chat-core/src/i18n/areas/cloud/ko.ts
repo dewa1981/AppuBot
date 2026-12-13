@@ -852,4 +852,13 @@ export default {
   "onboarding.heard.friend": "친구",
   "onboarding.heard.search": "검색",
   "onboarding.heard.other": "기타",
+  'star.title': 'AppuBot이 마음에 드시나요?',
+  'star.body': 'GitHub 스타는 다른 사람들이 찾는 데 도움이 돼요.',
+  'star.star': 'GitHub에서 스타 주기',
+  'star.notNow': '나중에',
+  'star.never': '다시 묻지 않기',
+  'star.thanks': '스타 고마워요',
+  'star.failed': '여기서 스타를 줄 수 없었어요',
+  'star.opened': '브라우저에서 GitHub가 열렸어요.',
+  'star.open': 'GitHub 열기',
 } satisfies Translation<typeof en>;

@@ -852,4 +852,13 @@ export default {
   "onboarding.heard.friend": "เพื่อน",
   "onboarding.heard.search": "การค้นหา",
   "onboarding.heard.other": "อื่นๆ",
+  'star.title': 'ชอบ AppuBot ไหม?',
+  'star.body': 'การกดดาวบน GitHub ช่วยให้คนอื่นค้นพบได้',
+  'star.star': 'กดดาวบน GitHub',
+  'star.notNow': 'ไม่ใช่ตอนนี้',
+  'star.never': 'ไม่ต้องถามอีก',
+  'star.thanks': 'ขอบคุณสำหรับดาว',
+  'star.failed': 'กดดาวจากที่นี่ไม่ได้',
+  'star.opened': 'GitHub เปิดอยู่ในเบราว์เซอร์ของคุณแล้ว',
+  'star.open': 'เปิด GitHub',
 } satisfies Translation<typeof en>;

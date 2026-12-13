@@ -19,6 +19,7 @@ import { rpc } from './lib/gateway';
 import { native } from './lib/native';
 import { reopenLastComputer, useCloudLink, whenPlaced } from './features/cloud/cloudClient';
 import { openOnComputer } from './features/cloud/openOn';
+import { openGroupChat } from './features/groups/groups';
 import { watchAttention } from './features/cloud/attention';
 import { watchAddedComputer } from './features/cloud/addedComputer';
 import { endVoice } from './features/voice/useVoiceConversation';
@@ -55,6 +56,8 @@ export default function App() {
     // Add on a bot's or a skill's page at appu.bot: the Marketplace with it open, added only by its Add
     else if (to === 'marketplace') whenPlaced(() => { if (id) followWhenReady(ready, () => openMarketItem(id)); });
     else if (to === 'newBot') ui.openModal({ kind: 'new-bot' });
+    // a room opened from the bots at the top of the screen, on the thread its ask came from
+    else if (to === 'group') { if (groupId) { ui.selectGroup(groupId); if (id) void openGroupChat(groupId, id); } }
     else if (id) openBot(id);
   }), []);
   const hydrated = useStore((s) => s.hydrated);

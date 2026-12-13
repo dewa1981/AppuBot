@@ -877,4 +877,13 @@ export default {
   "onboarding.heard.friend": "Un amico",
   "onboarding.heard.search": "Ricerca",
   "onboarding.heard.other": "Altro",
+  'star.title': 'Ti piace AppuBot?',
+  'star.body': 'Una stella su GitHub aiuta altri a trovarlo.',
+  'star.star': 'Metti una stella su GitHub',
+  'star.notNow': 'Non ora',
+  'star.never': 'Non chiedere più',
+  'star.thanks': 'Grazie per la stella',
+  'star.failed': 'Non è stato possibile mettere la stella da qui',
+  'star.opened': 'GitHub è aperto nel browser.',
+  'star.open': 'Apri GitHub',
 } satisfies Translation<typeof en>;

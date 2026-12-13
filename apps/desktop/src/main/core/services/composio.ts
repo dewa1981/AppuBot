@@ -931,6 +931,16 @@ export class ComposioService {
   }
 
   /**
+   * One tool of a connected app run for AppuBot itself, not for a bot (the star prompt: `githubStar.ts`), on the app's
+   * default account: whether the app answered with success, else its error.
+   */
+  async runForApp(tool: string, args: Record<string, unknown>): Promise<{ successful: boolean; error?: string }> {
+    await this.listedOnce();
+    const r = await this.call('COMPOSIO_MULTI_EXECUTE_TOOL', { tools: [this.withAccount({ tool_slug: tool, arguments: args })], sync_response_to_workbench: false });
+    return firstToolAnswer(r.text, r.isError);
+  }
+
+  /**
    * Composio wouldn't run a tool because its app has several accounts and the call named none: one was connected
    * elsewhere since AppuBot last looked. It looks again and tells the bot the accounts; the next call names the default
    * itself.
@@ -1016,6 +1026,16 @@ export class ComposioService {
     this.direct.shutdown();
     if (this.file !== this.ctx.store.apps) this.file.flush();
   }
+}
+
+/** The first tool's answer in `COMPOSIO_MULTI_EXECUTE_TOOL`'s reply: whether it succeeded, else its error. */
+export function firstToolAnswer(text: string, isError = false): { successful: boolean; error?: string } {
+  let reply: { successful?: unknown; error?: unknown; data?: { results?: { response?: { successful?: unknown; error?: unknown } }[] } };
+  try { reply = JSON.parse(text) as typeof reply; } catch { return { successful: false, error: text.slice(0, 300) }; }
+  const first = reply.data?.results?.[0]?.response;
+  if (!isError && reply.successful !== false && first?.successful === true) return { successful: true };
+  const error = first?.error ?? reply.error;
+  return { successful: false, error: typeof error === 'string' ? error : JSON.stringify(error ?? text).slice(0, 300) };
 }
 
 /** The parts of `COMPOSIO_SEARCH_TOOLS`'s `data` the filter looks at (the rest passes through). */

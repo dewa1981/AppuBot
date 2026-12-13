@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatInFront } from '../../lib/store';
+import { chatInFront, readingInFront, roomKey } from '../../lib/store';
 import { besideChatInFront } from './glanceModel';
 
 // The island at the top of the screen shows whether AppuBot's window is hidden, open or in front; only the chat the
@@ -38,5 +38,29 @@ describe('the island while the app is open', () => {
     expect(chatInFront(screen('chat-a', { settingsSection: 'general' }), true)).toBeNull();
     expect(chatInFront(screen('chat-a', { mainPage: 'search' }), true)).toBeNull();
     expect(chatInFront(screen(null), true)).toBeNull();
+  });
+});
+
+describe('the island beside a group room on screen', () => {
+  const group = { id: 'grp', name: 'Trip planning', botIds: [], working: [], workingIn: {}, chats: [], lastMessagePreview: '', createdAt: 1, updatedAt: 1 };
+  const room = (more: Partial<{ settingsSection: string; mainPage: 'search' }> = {}) => ({
+    ...screen('chat-a', more), groups: [group], selectedGroupId: 'grp',
+  }) as unknown as Parameters<typeof readingInFront>[0];
+  const asks = [
+    { key: 'q:room', threadId: 'member-thread', room: { key: roomKey('grp', 'grp') } },
+    { key: 'q:chat', threadId: 'chat-a' },
+  ];
+
+  it('names the room the focused window shows, and leaves out what its bots ask there', () => {
+    const inFront = readingInFront(room(), true);
+    expect(inFront).toBe(roomKey('grp', 'grp'));
+    expect(besideChatInFront(asks, inFront).map((w) => w.key)).toEqual(['q:chat']);
+  });
+  it('shows the room\'s asks while the window is hidden or Settings covers the room', () => {
+    expect(readingInFront(room(), false)).toBeNull();
+    expect(readingInFront(room({ settingsSection: 'general' }), true)).toBeNull();
+  });
+  it('still names the chat on screen when no room is', () => {
+    expect(readingInFront(screen('chat-a'), true)).toBe('chat-a');
   });
 });

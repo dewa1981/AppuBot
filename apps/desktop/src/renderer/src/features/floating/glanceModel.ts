@@ -1,7 +1,7 @@
 // The arithmetic of the bots at the top of the screen (GlanceApp.tsx), kept free of React so it can be tested: what
 // the island wakes for and in which order, each bot's one word, and the island's size, corners and ears in every state.
 import type { GlanceShape } from '../../../../preload/api';
-import { ownThread } from '@appubot/protocol';
+import type { Message } from '@appubot/protocol';
 
 /** Why the island came out of the notch, most urgent first. */
 export type Reason = 'question' | 'approval' | 'signin' | 'ask' | 'failed' | 'finished' | 'routine' | 'replied';
@@ -11,8 +11,24 @@ export const isAsk = (r: Reason): boolean => r === 'question' || r === 'approval
 /** One thing the island wakes for: an ask waiting on the person, or news they haven't seen. */
 export interface Wake { key: string; botId: string; botName: string; reason: Reason; at: number }
 
+/** A bot's own chat or its thread in a group's room: what the island shows (a workflow's threads are read on its board). */
+export const glanceThread = (t: { workflow?: unknown }): boolean => !t.workflow;
+
+/** The question a thread's running reply is waiting on, if the person hasn't answered it yet (here or anywhere). */
+export function waitingQuestion(messages: readonly Message[], answered: Readonly<Record<string, string>>) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]!;
+    if (m.role !== 'agent' || m.status !== 'streaming') continue;
+    for (let j = m.parts.length - 1; j >= 0; j--) {
+      const p = m.parts[j]!;
+      if (p.type === 'question' && p.answer === undefined && !p.values && !p.declined && answered[p.questionId] === undefined) return { part: p, at: m.createdAt };
+    }
+  }
+  return undefined;
+}
+
 /**
- * The waiting chats to fetch so the question each one waits on shows: each once, never while it loads, and again only after it has
+ * The waiting and working chats to fetch so the question each one waits on, or the step it is on, shows: each once, never while it loads, and again only after it has
  * loaded (a reconnect marks loaded chats stale). `asked` is the caller's record of what it has fetched, kept here.
  * Fetching touches the store, so asking for the same chat on every change would never settle.
  */
@@ -25,7 +41,7 @@ export function chatsToLoad(
   for (const th of threads) {
     const c = convo[th.id];
     if (c?.loaded) { asked.delete(th.id); continue; }
-    if (th.status !== 'waiting' || !ownThread(th) || c?.loading || asked.has(th.id)) continue;
+    if ((th.status !== 'waiting' && th.status !== 'running') || !glanceThread(th) || c?.loading || asked.has(th.id)) continue;
     asked.add(th.id);
     out.push(th.id);
   }
@@ -45,9 +61,12 @@ export function rankWakes<W extends Wake>(wakes: readonly W[]): W[] {
   return [...wakes].sort((a, b) => REASONS.indexOf(a.reason) - REASONS.indexOf(b.reason) || b.at - a.at || a.botName.localeCompare(b.botName));
 }
 
-/** Leaves out what the chat the person is reading says (`chatInFront`): they have it in front of them already. */
-export function besideChatInFront<W extends { threadId: string }>(wakes: readonly W[], inFront: string | null): W[] {
-  return inFront ? wakes.filter((w) => w.threadId !== inFront) : [...wakes];
+/**
+ * Leaves out what the chat the person is reading says (`chatInFront`, a thread or a group's room): they have it in
+ * front of them already.
+ */
+export function besideChatInFront<W extends { threadId: string; room?: { key: string } }>(wakes: readonly W[], inFront: string | null): W[] {
+  return inFront ? wakes.filter((w) => w.threadId !== inFront && w.room?.key !== inFront) : [...wakes];
 }
 
 /** What a bot is doing, for its cell in the open panel, most urgent first. */
@@ -58,6 +77,11 @@ export interface Cell { botId: string; name: string; state: BotState; at: number
 
 export function rankCells<C extends Cell>(cells: readonly C[]): C[] {
   return [...cells].sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || b.at - a.at || a.name.localeCompare(b.name));
+}
+
+/** What a waiting bot needs, in the bots list's words: to review a step it asked to take, or an answer. */
+export function needOf(state: BotState): 'review' | 'answer' | null {
+  return state === 'approval' ? 'review' : state === 'question' || state === 'ask' ? 'answer' : null;
 }
 
 /** A live turn's mood (chat-core BotMood) as a cell's state. */

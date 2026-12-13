@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  cloudText, customCard, freeCard, paywallIntervalLabel, paywallKindLabel,
+  cloudText, contactPill, customCard, freeCard, paywallIntervalLabel, paywallKindLabel,
   clampMembers, paywallCss, paywallIconPaths, paywallView, stepPeople, stepperText, trialDaysOf, trialPriceOf,
   type CurrentPlan, type PaywallMode, type PaywallCell, type PaywallIcon, type PaywallKind, type PlanGroup,
 } from '@appubot/chat-core';
@@ -146,8 +146,20 @@ export function PlanCards({ view, choice, layout = 'row', mode, current, soldOut
         </div>
       </div>
 
+      {v.contact ? <ContactPill /> : null}
       {code && !soldOut ? <CodeField value={code.value} onChange={code.onChange} trial={v.trialDays ? (v.trialPrice ?? '') : undefined} /> : null}
       {blocked ? <p className="pw-warn">{blocked}</p> : soldOut && !current ? <p className="pw-warn">{soldOutText()}</p> : null}
+    </div>
+  );
+}
+
+/** Under the plans: more people than any plan takes, or a server of one's own, is a conversation (the support chat). */
+export function ContactPill() {
+  const pill = contactPill();
+  return (
+    <div className="pw-contact">
+      <span>{pill.text}</span>
+      <button type="button" className="pw-contact-btn" onClick={() => openSupport()}>{pill.button}</button>
     </div>
   );
 }

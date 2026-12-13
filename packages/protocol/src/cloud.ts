@@ -192,9 +192,15 @@ export type CloudPersonalPlanId = z.infer<typeof CloudPersonalPlanId>;
  * later would make an older app refuse the whole catalog: the backend lists only `CATALOG_PLANS_V1` to an app that
  * sends no version (or 1), and every plan from 2 on. Raise it with the next plan id.
  */
-export const CLOUD_CATALOG_VERSION = 2;
+export const CLOUD_CATALOG_VERSION = 3;
 /** the personal plans an app from before Ultra knows (catalog version 1) */
 export const CATALOG_PLANS_V1: readonly CloudPersonalPlanId[] = ['starter', 'pro', 'max'];
+/**
+ * From catalog version 3 (2026-12-13) Work plans are no longer sold: an app asking for 3 or more still gets `work`
+ * (an existing team changes its plan and seats with it) and never offers it to a new buyer; an older app gets no
+ * `work`, so it can't sell one either.
+ */
+export const CATALOG_WORK_FROM = 3;
 export const CloudWorkPlanId = z.enum(['team', 'business', 'scale']);
 export type CloudWorkPlanId = z.infer<typeof CloudWorkPlanId>;
 export const CloudPlanId = z.enum([...CloudPersonalPlanId.options, ...CloudWorkPlanId.options]);
@@ -203,6 +209,15 @@ export type CloudPlanId = z.infer<typeof CloudPlanId>;
 export const CloudPlanKind = z.enum(['personal', 'work']);
 export type CloudPlanKind = z.infer<typeof CloudPlanKind>;
 export const isWorkPlan = (id: string): id is CloudWorkPlanId => (CloudWorkPlanId.options as readonly string[]).includes(id);
+/**
+ * How many people each personal plan's workspace takes, its owner included (2026-12-13): Starter is its owner alone,
+ * Pro up to 2, Ultra up to 5 (Max, no longer sold, 2). More than that is a conversation (`CLOUD_CONTACT`).
+ */
+export const CLOUD_PLAN_SEATS: Record<CloudPersonalPlanId, number> = { starter: 1, pro: 2, max: 2, ultra: 5 };
+/** the most people any plan on sale takes */
+export const CLOUD_SEATS_MAX = 5;
+/** the people a plan's workspace takes: a personal plan's `CLOUD_PLAN_SEATS`, 1 for anything else */
+export const cloudPlanSeats = (plan: string | null | undefined): number => (plan && plan in CLOUD_PLAN_SEATS ? CLOUD_PLAN_SEATS[plan as CloudPersonalPlanId] : 1);
 /** how many people a team may have: at least 2, at most 30 (each plan has its own most, `maxMembers`); 5 is the pickers' start */
 export const CLOUD_TEAM_MEMBERS = { min: 2, max: 30, default: 5 } as const;
 /** the people a Work plan's base includes: the first; each one after is a paid seat (the seat add-on) */
@@ -362,6 +377,8 @@ export const CloudCatalogPlanSchema = z.object({
   shape: CloudShapeSchema,
   /** absent while that product isn't on sale (no Dodo product id configured, or Dodo didn't answer) */
   monthly: CloudPriceSchema.optional(), yearly: CloudPriceSchema.optional(),
+  /** how many people its workspace takes, its owner included (`CLOUD_PLAN_SEATS`); absent from a backend from before */
+  seats: z.number().int().positive().optional().catch(undefined),
 });
 export type CloudCatalogPlan = z.infer<typeof CloudCatalogPlanSchema>;
 /** a Work plan in the catalog: the base price of each interval, the price per member and how many members it takes */
@@ -769,6 +786,11 @@ export const CloudTeamSummarySchema = z.object({
   plan: CloudWorkPlanId.optional(), interval: CloudInterval.optional(), status: CloudAccountStatus.optional(),
   /** seats paid for, and people on the team (active members) */
   seats: z.number().int().nonnegative().optional(), members: z.number().int().nonnegative(),
+  /**
+   * Someone's own plan shared with the people they invited (Pro, Ultra: `CLOUD_PLAN_SEATS`), not a Work plan: `id` is
+   * the owner's account, its computer the owner's own, and only the owner manages it. Absent on a team.
+   */
+  workspace: z.boolean().optional().catch(undefined),
 });
 export type CloudTeamSummary = z.infer<typeof CloudTeamSummarySchema>;
 
@@ -829,6 +851,12 @@ export const CloudOverviewSchema = z.object({
   computers: z.array(CloudWorkspaceSchema).optional().catch(undefined),
   /** own servers: the places the person's plans include and how many are taken. Absent where servers are not offered. */
   servers: CloudServerSlotsSchema.optional().catch(undefined),
+  /**
+   * The people on the person's own plan (`CloudTeamSummary.workspace`), as `GET /v1/teams/<their account id>` reads
+   * it: present while their plan takes more than one person or anyone is on it. Invites and removals go through the
+   * team routes with their account id. Absent from a backend from before it.
+   */
+  workspace: z.lazy(() => CloudTeamSchema).optional().catch(undefined),
 });
 export type CloudOverview = z.infer<typeof CloudOverviewSchema>;
 
@@ -1059,6 +1087,8 @@ export const CloudAccountViewSchema = z.object({
   computers: z.array(CloudWorkspaceSchema.extend({ paired: z.boolean() })).optional(),
   /** own servers: the places the person's plans include and how many are taken (`CloudOverview.servers`, as last read) */
   servers: CloudServerSlotsSchema.optional().catch(undefined),
+  /** the people on the person's own plan (`CloudOverview.workspace`, as last read); absent while nobody else is on it */
+  workspace: CloudTeamSchema.optional().catch(undefined),
 });
 export type CloudAccountView = z.infer<typeof CloudAccountViewSchema>;
 export type CloudTeamView = NonNullable<CloudAccountView['teams']>[number];

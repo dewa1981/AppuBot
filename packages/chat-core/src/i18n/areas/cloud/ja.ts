@@ -852,4 +852,13 @@ export default {
   "onboarding.heard.friend": "友人",
   "onboarding.heard.search": "検索",
   "onboarding.heard.other": "その他",
+  'star.title': 'AppuBot を気に入っていただけましたか？',
+  'star.body': 'GitHub でスターを付けると、ほかの人が見つけやすくなります。',
+  'star.star': 'GitHub でスターを付ける',
+  'star.notNow': '後で',
+  'star.never': '今後は表示しない',
+  'star.thanks': 'スターをありがとうございます',
+  'star.failed': 'ここからスターを付けられませんでした',
+  'star.opened': 'ブラウザで GitHub を開きました。',
+  'star.open': 'GitHub を開く',
 } satisfies Translation<typeof en>;

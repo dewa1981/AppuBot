@@ -331,6 +331,18 @@ export function threadOnScreen(s: Pick<AppState, ScreenFields>, threadId: string
 export function chatInFront(s: Pick<AppState, ScreenFields>, focused: boolean): string | null {
   return focused && s.selectedThreadId && threadOnScreen(s, s.selectedThreadId) ? s.selectedThreadId : null;
 }
+/** One of a group's threads as `readingInFront` names it. */
+export const roomKey = (groupId: string, chatId: string): string => `room:${groupId}:${chatId}`;
+/**
+ * `chatInFront`, or else the group's room on screen (`roomKey`): what the bots at the top of the screen leave out,
+ * a room's asks included, since the room shows them.
+ */
+export function readingInFront(s: Pick<AppState, ScreenFields>, focused: boolean): string | null {
+  const chat = chatInFront(s, focused);
+  if (chat || !focused || !s.selectedGroupId || s.settingsSection !== null || s.mainPage) return chat;
+  const g = s.groups.find((x) => x.id === s.selectedGroupId);
+  return g ? roomKey(g.id, currentGroupChat(g).id) : null;
+}
 /** `chatInFront`, shared through this origin's storage with the bots at the top of the screen */
 export const IN_FRONT_KEY = 'appubot:inFront:v1';
 export function saveChatInFront(threadId: string | null): void {
@@ -652,8 +664,9 @@ export function updateMessage(threadId: string, messageId: string, fn: (m: Messa
   });
 }
 
-/** A message gone from its chat (deleted there or here): the message it was; undefined when it wasn't here. */
+/** A message gone from its chat (deleted there or here), its unread mark with it: the message it was; undefined when it wasn't here. */
 export function dropMessage(threadId: string, messageId: string): Message | undefined {
+  unreadOnDelete(threadId, messageId);
   const was = getState().convo[threadId]?.byId[messageId];
   if (!was) return undefined;
   setState((s) => {
@@ -663,6 +676,31 @@ export function dropMessage(threadId: string, messageId: string): Message | unde
     return { convo: { ...s.convo, [threadId]: { ...cur, ids: cur.ids.filter((id) => id !== messageId), byId: byIdMap } } };
   });
   return was;
+}
+
+/**
+ * A thread's unread mark once `messageId` is deleted: kept when it marks another reply; else the next reply after the
+ * deleted one (`ids`, the chat's messages in order, when it is here), or none, so a reply that is gone never counts.
+ */
+export function unreadAfterDelete(mark: Unread | undefined, messageId: string, convo: Pick<Conversation, 'ids' | 'byId'> | undefined): Unread | undefined {
+  if (mark !== messageId) return mark;
+  const ids = convo?.ids ?? [];
+  const at = ids.indexOf(messageId);
+  if (at < 0) return undefined;
+  return ids.slice(at + 1).find((id) => convo!.byId[id]?.role === 'agent');
+}
+
+/** A deleted message's unread mark moves on to the next reply, or goes (`unreadAfterDelete`). */
+export function unreadOnDelete(threadId: string, messageId: string): void {
+  setState((s) => {
+    const mark = s.unread[threadId];
+    const next = unreadAfterDelete(mark, messageId, s.convo[threadId]);
+    if (next === mark) return {};
+    const unread = { ...s.unread };
+    if (next === undefined) delete unread[threadId]; else unread[threadId] = next;
+    saveUnread(unread);
+    return { unread };
+  });
 }
 
 /** Forget threads here (deleted, or their bot was): their conversations, picks, approvals and unread marks. */

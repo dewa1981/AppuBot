@@ -507,7 +507,7 @@ export class CloudAccountService {
   }
 
   private async doRefresh(): Promise<CloudAccountView> {
-    if (!this.account) return this.publish({ account: undefined, computer: undefined, teams: undefined, computers: undefined, servers: undefined, ...(await this.catalogIfStale()) });
+    if (!this.account) return this.publish({ account: undefined, computer: undefined, teams: undefined, computers: undefined, servers: undefined, workspace: undefined, ...(await this.catalogIfStale()) });
     this.lastTry = Date.now();
     this.counts.reads += 1;
     try {
@@ -516,7 +516,7 @@ export class CloudAccountService {
       const { account, computer } = o;
       const teams = this.takeTeams(account.teams?.map((t) => t.id) ?? [], o.teams, o.failedTeams ?? []);
       const computers = this.takeComputers(o.computers, !!o.servers);
-      const next: Partial<CloudAccountView> = { account, computer, teams, computers, servers: o.servers, error: undefined, readAt: Date.now() };
+      const next: Partial<CloudAccountView> = { account, computer, teams, computers, servers: o.servers, workspace: o.workspace, error: undefined, readAt: Date.now() };
       Object.assign(next, await this.catalogIfStale());
       if (this.account?.email !== account.email) this.save({ ...this.account, email: account.email });
       this.failures = 0;
@@ -653,7 +653,7 @@ export class CloudAccountService {
     this.stopPolling();
     this.failures = 0;
     this.expectUntil = 0;
-    this.publish({ account: undefined, computer: undefined, teams: undefined, computers: undefined, servers: undefined, readAt: undefined, error });
+    this.publish({ account: undefined, computer: undefined, teams: undefined, computers: undefined, servers: undefined, workspace: undefined, readAt: undefined, error });
   }
 
   /* ------------------------------------------------------------ the API */
@@ -794,6 +794,12 @@ export class CloudAccountService {
   /** a team change answered with the team: the view takes it at once, then reads everything again */
   private async teamCall(fn: () => Promise<CloudTeam>): Promise<CloudTeam> {
     const team = await this.call(fn);
+    // the person's own plan's people: never one of their teams
+    if (team.workspace && team.id === this.view.account?.id) {
+      this.publish({ workspace: team });
+      void this.refresh().catch(() => undefined);
+      return team;
+    }
     const known = (this.view.teams ?? []).some((t) => t.team.id === team.id);
     this.publish({ teams: known ? (this.view.teams ?? []).map((t) => (t.team.id === team.id ? { ...t, team } : t)) : [...(this.view.teams ?? []), { team, paired: !!this.cloudOf(team.id) }] });
     void this.refresh().catch(() => undefined);

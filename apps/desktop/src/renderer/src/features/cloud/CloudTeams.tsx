@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CLOUD_ENDED_KEEP_DAYS, keepDaysText, personInitials, profilePhoto,
   cloudText, teamLoginsOptions, peopleText, priceText, seatDropOffer, shortDate,
-  computerDisplayName, teamRoleNote, workPrice,
+  computerDisplayName, contactPill, planSeatsText, teamRoleNote, workPrice,
 } from '@appubot/chat-core';
-import { CLOUD_TEAM_MEMBERS, type CloudAccountView, type CloudInviteForMe, type CloudPlanChangePreview, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView } from '@appubot/protocol';
+import { CLOUD_SEATS_MAX, CLOUD_TEAM_MEMBERS, type CloudAccountView, type CloudInviteForMe, type CloudPlanChangePreview, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView } from '@appubot/protocol';
 import { AlertTriangle, ChevronDown, Copy, KeyRound, LogOut, Minus, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2, User, UserPlus, X } from '../../components/ui/icons';
 import { Badge, Button, CachedImg, Dialog, Icon, Input, Menu, SettingsSegmented, Spinner, Switch, cn, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
@@ -17,6 +17,7 @@ import {
   revokeInvite, setMemberRole, setTeamLogins, useCloud,
 } from './cloudAccount';
 import { forgetTeamCloud } from './cloudClient';
+import { openSupport } from '../support/support';
 import { cloudPhase, inviteEmails, memberRows, perText, planCard, planName, seatCheck, seatsFree, teamAsView } from './cloudView';
 import { teamComputerLong } from './names';
 import { LinkRow, PlanCardBox, QuietLink, RowIcon, TeamTile, type Fact } from './PlanParts';
@@ -199,7 +200,20 @@ export function TeamHeader({ view, t: entry, onInvite, onSeats }: { view: CloudA
   const interval = team.interval ?? 'monthly';
   const price = work && team.seats ? workPrice(work, team.seats, interval) : undefined;
   const plan = team.plan ? planName(view, team.plan) : '';
-  const facts: Fact[] = admin ? [
+  const mine = !!team.workspace && team.id === view.account?.id;
+  const ownPlan = mine && view.account?.plan ? planName(view, view.account.plan) : '';
+  const facts: Fact[] = mine ? [
+    {
+      label: t('cloud.teams.fact.people'),
+      value: invited ? t('cloud.teams.fact.peopleInvited', { active, invited }) : peopleText(active),
+      ...(team.seats ? { meter: team.used / team.seats } : {}),
+      sub: team.seats ? planSeatsText(team.seats) : undefined,
+    },
+    { label: t('cloud.teams.fact.plan'), value: ownPlan || t('cloud.teams.fact.noPlan'), sub: <QuietLink onClick={() => ui.openBilling()}>{t('cloud.teams.fact.billing')}</QuietLink> },
+  ] : team.workspace ? [
+    { label: t('cloud.teams.fact.people'), value: String(active), sub: t('cloud.teams.fact.onTeam', { team: computerDisplayName({ team: team.name }) }) },
+    { label: t('cloud.teams.fact.role'), value: t('cloud.teams.member'), sub: teamRoleNote('member').replace(/\.$/, '') },
+  ] : admin ? [
     {
       label: t('cloud.teams.fact.people'),
       value: invited ? t('cloud.teams.fact.peopleInvited', { active, invited }) : peopleText(active),
@@ -221,13 +235,13 @@ export function TeamHeader({ view, t: entry, onInvite, onSeats }: { view: CloudA
     <>
       <PlanCardBox
         tile={<TeamTile name={team.name} size={52} />}
-        title={<span className="text-[17px]">{computerDisplayName({ team: team.name })}</span>}
-        badges={admin ? <Button size="icon-xs" variant="ghost" icon={Pencil} aria-label={t('cloud.teams.renameAria', { team: team.name })} onClick={() => setRenaming(true)} /> : null}
-        line={t('cloud.teams.line', { computer: teamComputerLong(team.name) })}
+        title={<span className="text-[17px]">{mine && view.account?.name ? computerDisplayName({ person: view.account.name }) : computerDisplayName({ team: team.name })}</span>}
+        badges={admin && !team.workspace ? <Button size="icon-xs" variant="ghost" icon={Pencil} aria-label={t('cloud.teams.renameAria', { team: team.name })} onClick={() => setRenaming(true)} /> : null}
+        line={team.workspace ? undefined : t('cloud.teams.line', { computer: teamComputerLong(team.name) })}
         actions={admin ? <Button size="md" variant="primary" icon={UserPlus} onClick={onInvite}>{t('cloud.teams.invitePeople')}</Button> : null}
         facts={facts}
       />
-      {admin ? <RenameDialog t={entry} open={renaming} onClose={() => setRenaming(false)} /> : null}
+      {admin && !team.workspace ? <RenameDialog t={entry} open={renaming} onClose={() => setRenaming(false)} /> : null}
     </>
   );
 }
@@ -366,10 +380,10 @@ export function PeopleGroup({ view, t: entry }: { view: CloudAccountView; t: Clo
             'separator',
             { label: t('cloud.teams.takeBackInvite'), icon: X, danger: true, onSelect: () => setRemoving({ id: r.id, email: r.email, invited: true }) },
           ] : [
-            { label: role === 'admin' ? t('cloud.teams.makeMember') : t('cloud.teams.makeAdmin'), icon: User, onSelect: () => void setMemberRole(team.id, r.id, role === 'admin' ? 'member' : 'admin') },
+            ...(team.workspace ? [] : [{ label: role === 'admin' ? t('cloud.teams.makeMember') : t('cloud.teams.makeAdmin'), icon: User, onSelect: () => void setMemberRole(team.id, r.id, role === 'admin' ? 'member' : 'admin') }]),
             { label: t('cloud.teams.copyEmail'), icon: Copy, onSelect: () => copy(r.email) },
             'separator',
-            { label: t('cloud.teams.removeFrom', { team: team.name }), icon: Trash2, danger: true, onSelect: () => setRemoving({ id: r.id, email: r.email, invited: false }) },
+            { label: t('cloud.teams.removeFrom', { team: team.workspace ? computerDisplayName({ team: team.name }) : team.name }), icon: Trash2, danger: true, onSelect: () => setRemoving({ id: r.id, email: r.email, invited: false }) },
           ];
           return (
             <div key={r.id} className={cn(ROW_GRID, 'border-t border-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)] first-of-type:border-t-0')}>
@@ -384,7 +398,7 @@ export function PeopleGroup({ view, t: entry }: { view: CloudAccountView; t: Clo
                 </div>
               </div>
               <div className="justify-self-start">
-                {admin && !r.invited ? <RolePicker team={team.id} id={r.id} role={role} email={r.email} />
+                {admin && !r.invited && !team.workspace ? <RolePicker team={team.id} id={r.id} role={role} email={r.email} />
                   : admin ? <span className="text-ui text-muted">{r.role}</span>
                   : <Badge tone={role === 'admin' ? 'accent' : 'neutral'}>{r.role}</Badge>}
               </div>
@@ -435,7 +449,7 @@ function RemoveDialog({ view, t: entry, removing, onClose }: { view: CloudAccoun
   const per = plans?.find((p) => p.id === team.plan)?.perMember[interval];
   const confirm = async () => {
     if (!removing) return;
-    const drops = drop.offer && dropSeat;
+    const drops = !team.workspace && drop.offer && dropSeat;
     const ok = removing.invited ? await revokeInvite(team.id, removing.id, drops) : await removeMember(team.id, removing.id, drops);
     if (ok) onClose();
   };
@@ -446,7 +460,7 @@ function RemoveDialog({ view, t: entry, removing, onClose }: { view: CloudAccoun
       onClose={onClose}
       size="md"
       title={removing?.invited ? t('cloud.teams.takeBackAsk', { email: removing.email }) : t('cloud.teams.removeAsk', { email: removing?.email ?? '' })}
-      description={removing?.invited ? t('cloud.teams.linkStops') : t('cloud.teams.theyLose', { team: team.name })}
+      description={removing?.invited ? t('cloud.teams.linkStops') : t('cloud.teams.theyLose', { team: team.workspace ? computerDisplayName({ team: team.name }) : team.name })}
       footer={(
         <>
           <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
@@ -454,7 +468,7 @@ function RemoveDialog({ view, t: entry, removing, onClose }: { view: CloudAccoun
         </>
       )}
     >
-      {drop.offer ? (
+      {team.workspace ? null : drop.offer ? (
         <label className="flex cursor-pointer items-start gap-3 rounded-card bg-surface-2 p-3">
           <Switch checked={dropSeat} onChange={setDropSeat} label={cloudText('dropSeatQuestion')} className="mt-0.5" />
           <span className="min-w-0">
@@ -510,6 +524,10 @@ export function InviteDialog({ view, t: entry, open, onClose }: { view: CloudAcc
   const per = plans.find((p) => p.id === team.plan)?.perMember[interval];
   const target = (team.scheduledSeats ?? team.seats ?? team.used) + short;
   const check = seatCheck(team, target, plans);
+  // a person's own plan: its seats are the plan's (no seat to add); past them, a bigger plan or a word with us
+  const ws = !!team.workspace;
+  const planNow = ws && view.account?.plan ? planName(view, view.account.plan) : '';
+  const seatsNow = team.scheduledSeats ?? team.seats ?? team.maxMembers;
 
   const commit = (raw = text) => {
     const { emails: got, bad: wrong } = inviteEmails(raw);
@@ -545,8 +563,8 @@ export function InviteDialog({ view, t: entry, open, onClose }: { view: CloudAcc
       open={open}
       onClose={onClose}
       size="md"
-      title={t('cloud.teams.inviteTo', { team: team.name })}
-      description={t('cloud.teams.invite.desc', { seats: [free ? tn('cloud.teams.seatsLeft', free) : t('cloud.teams.noSeatsLeft'), per ? t(interval === 'yearly' ? 'cloud.teams.extraYear' : 'cloud.teams.extraMonth', { price: per.display }) : ''].filter(Boolean).join(' · ') })}
+      title={t('cloud.teams.inviteTo', { team: ws ? computerDisplayName({ team: team.name }) : team.name })}
+      description={t('cloud.teams.invite.desc', { seats: [free ? tn('cloud.teams.seatsLeft', free) : t('cloud.teams.noSeatsLeft'), per && !ws ? t(interval === 'yearly' ? 'cloud.teams.extraYear' : 'cloud.teams.extraMonth', { price: per.display }) : ''].filter(Boolean).join(' · ') })}
       footer={(
         <>
           <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
@@ -578,12 +596,19 @@ export function InviteDialog({ view, t: entry, open, onClose }: { view: CloudAcc
           />
         </div>
         {bad.length ? <p className="-mt-2 text-note text-warning">{t(bad.some((b) => onTeam.has(b)) ? (bad.some((b) => !onTeam.has(b)) ? 'cloud.teams.bad.both' : 'cloud.teams.bad.onTeam') : 'cloud.teams.bad.notEmail')}</p> : null}
-        <div className="flex flex-wrap items-center gap-3">
+        {ws ? null : <div className="flex flex-wrap items-center gap-3">
           <span className="text-copy font-medium text-fg">{t('cloud.teams.role')}</span>
           <SettingsSegmented label={t('cloud.teams.role')} value={role} onChange={setRole} options={[{ value: 'member', label: t('cloud.teams.member') }, { value: 'admin', label: t('cloud.teams.admin') }]} />
           <span className="text-note text-muted">{teamRoleNote(role)}</span>
-        </div>
-        {short > 0 ? (
+        </div>}
+        {short > 0 && ws ? (
+          <div role="alert" className="flex items-center gap-2.5 rounded-card bg-warning-soft p-3 text-ui leading-5 text-warning">
+            <Icon icon={AlertTriangle} size={15} className="shrink-0" />
+            <span className="min-w-0 flex-1">{t('shared.workspace.full', { plan: planNow, count: seatsNow })}</span>
+            {seatsNow < CLOUD_SEATS_MAX ? <Button size="xs" variant="outline" className="shrink-0" onClick={() => { onClose(); ui.openBilling(); }}>{t('billing.changePlan')}</Button> : null}
+            <Button size="xs" variant="primary" className="shrink-0" onClick={() => openSupport()}>{contactPill().button}</Button>
+          </div>
+        ) : short > 0 ? (
           <div className="flex items-start gap-2.5 rounded-card bg-warning-soft p-3 text-ui leading-5 text-warning">
             <Icon icon={AlertTriangle} size={15} className="mt-0.5 shrink-0" />
             <div className="min-w-0 flex-1">

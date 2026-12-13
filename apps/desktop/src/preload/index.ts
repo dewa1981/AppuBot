@@ -31,6 +31,7 @@ const api: AppuBotDesktopApi = {
   pickFiles: (opts) => ipcRenderer.invoke('appubot:pickFiles', opts ?? {}),
   saveFile: (req) => ipcRenderer.invoke('appubot:saveFile', req),
   directory: (req: { kind: string; slug?: string }) => ipcRenderer.invoke('appubot:directory', req),
+  githubStar: (req: { op: string; answer?: string }) => ipcRenderer.invoke('appubot:githubStar', req),
   pathForFile: (file) => { try { return webUtils.getPathForFile(file); } catch { return ''; } },
   imageToJpeg: (p) => ipcRenderer.invoke('appubot:imageToJpeg', p),
   fileThumbnail: (p) => ipcRenderer.invoke('appubot:fileThumbnail', p),

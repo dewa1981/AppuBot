@@ -164,6 +164,25 @@ html:not([data-shape='squircle']) .glance-box { border-radius: 22px; }
 }
 .glance-deck[data-depth='2'] { z-index: 0; margin-inline: 28px; border-color: rgb(245 245 245 / 0.05); background: #060606; }
 
+/* the bots at work: the chat's working row (avatar, plain words shimmering, the time), one line each, a rounded row
+   with the tiles' hover and pressed fills */
+.glance-work { overflow: hidden; display: flex; flex-direction: column; }
+.glance-work-row {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  outline: none;
+  text-align: start;
+  transition: background-color 120ms;
+}
+.glance-work-row:hover { background: var(--g-raised); }
+.glance-work-row:active { background: var(--g-hover); }
+.glance-work-row:focus-visible { box-shadow: inset 0 0 0 1.5px rgb(245 245 245 / 0.55); }
+.glance-work-in { display: flex; height: 32px; align-items: center; gap: 8px; padding: 0 10px 0 8px; white-space: nowrap; }
+.glance-work-in > :nth-child(2) { max-width: 45%; }
+.glance-asks + .glance-work { margin-top: 4px; }
+
 /* GRID in glanceModel.ts: 52px tiles, a 4px gap; a scroll box only past four rows (gridScrolls), so tiles popping in
    or springing past their place never overflow it */
 .glance-grid {
@@ -209,6 +228,8 @@ html:not([data-shape='squircle']) .glance-box { border-radius: 22px; }
 .glance-name { font-size: 11px; line-height: 13px; font-weight: 500; }
 .glance-state { font-size: 10px; line-height: 12px; color: var(--g-ink-3); font-variant-numeric: tabular-nums; }
 .glance-state::first-letter { text-transform: uppercase; }
+/* waiting on the person: the bots list's words (Review, Answer) in its amber */
+.glance-state[data-need] { color: var(--ab-attention); }
 /* a failure or a reply not seen: the app's own corner dot (BotAvatar's presence), in its colours */
 .glance-dot {
   position: absolute;

@@ -14,6 +14,7 @@ import { WhatsNewDialog } from '../../features/whatsNew/WhatsNew';
 import { ImageGallery } from '../../features/chat/GalleryDialog';
 import { FileViewer } from '../../features/files/FileViewer';
 import { LaunchGiftDialog } from '../../features/promo/LaunchGiftDialog';
+import { StarPrompt } from '../../features/promo/StarPrompt';
 
 /*
  * The dialogs a launch rarely needs are chunks of their own (~160 KB the window no longer parses before it can draw):
@@ -151,6 +152,7 @@ export function ModalHost() {
       <OnceOpened open={modal?.kind === 'cloud-devices'}><CloudDevicesDialog modal={modal?.kind === 'cloud-devices' ? modal : null} /></OnceOpened>
       <WhatsNewDialog />
       <LaunchGiftDialog />
+      <StarPrompt />
       <ImageGallery />
       <FileViewer />
       <QuitDialog />

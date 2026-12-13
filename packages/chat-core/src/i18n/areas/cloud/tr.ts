@@ -877,4 +877,13 @@ export default {
   "onboarding.heard.friend": "Bir arkadaş",
   "onboarding.heard.search": "Arama",
   "onboarding.heard.other": "Diğer",
+  'star.title': 'AppuBot’u beğendin mi?',
+  'star.body': 'GitHub’da bir yıldız, başkalarının onu bulmasına yardım eder.',
+  'star.star': 'GitHub’da yıldız ver',
+  'star.notNow': 'Şimdi değil',
+  'star.never': 'Bir daha sorma',
+  'star.thanks': 'Yıldız için teşekkürler',
+  'star.failed': 'Buradan yıldız verilemedi',
+  'star.opened': 'GitHub tarayıcında açık.',
+  'star.open': 'GitHub’ı aç',
 } satisfies Translation<typeof en>;

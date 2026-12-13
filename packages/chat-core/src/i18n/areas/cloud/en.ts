@@ -1033,4 +1033,14 @@ export const en = {
   "onboarding.heard.friend": "A friend",
   "onboarding.heard.search": "Search",
   "onboarding.heard.other": "Other",
+  // asking once for a star on GitHub (shown only where AppuBot can star it itself)
+  'star.title': 'Enjoying AppuBot?',
+  'star.body': 'A star on GitHub helps others find it.',
+  'star.star': 'Star on GitHub',
+  'star.notNow': 'Not now',
+  'star.never': 'Don’t ask again',
+  'star.thanks': 'Thanks for the star',
+  'star.failed': 'Couldn’t star from here',
+  'star.opened': 'GitHub is open in your browser.',
+  'star.open': 'Open GitHub',
 } as const;

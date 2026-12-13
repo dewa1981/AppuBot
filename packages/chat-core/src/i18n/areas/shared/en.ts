@@ -934,6 +934,11 @@ export const en = {
   'shared.plan.custom.bigger': 'A bigger computer for your team',
   'shared.plan.custom.help': 'Help setting up your bots',
   'shared.plan.custom.support': 'A direct line to us for support',
+  'shared.plan.seatsOne': '1 user',
+  'shared.plan.seatsUpTo': 'Up to {count} users',
+  'shared.paywall.contact': 'Need more than {count} people, or want to self-host?',
+  'shared.paywall.contactUs': 'Contact us',
+  'shared.workspace.full': 'Your {plan} plan takes up to {count} people.',
 
   // Plan limits (limits.ts): the windows an AI plan counts, and the words around them
   'shared.limit.fiveHour': '5-hour',

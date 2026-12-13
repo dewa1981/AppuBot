@@ -852,4 +852,13 @@ export default {
   "onboarding.heard.friend": "Teman",
   "onboarding.heard.search": "Pencarian",
   "onboarding.heard.other": "Lainnya",
+  'star.title': 'Suka AppuBot?',
+  'star.body': 'Bintang di GitHub membantu orang lain menemukannya.',
+  'star.star': 'Beri bintang di GitHub',
+  'star.notNow': 'Jangan sekarang',
+  'star.never': 'Jangan tanya lagi',
+  'star.thanks': 'Terima kasih atas bintangnya',
+  'star.failed': 'Tidak bisa memberi bintang dari sini',
+  'star.opened': 'GitHub terbuka di browser Anda.',
+  'star.open': 'Buka GitHub',
 } satisfies Translation<typeof en>;

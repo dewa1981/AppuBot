@@ -20,8 +20,8 @@ function apply(f: Settings['floating'], log: Logger): void {
   applyDock(f.dock, f.dockSide);
 }
 
-/** Opens a bot in the main window, in front of the app in use. */
-function openInApp(to: { to: 'bot'; id: string } | { to: 'newBot' }): void {
+/** Opens a bot or a group's room in the main window, in front of the app in use. */
+function openInApp(to: { to: 'bot'; id: string } | { to: 'group'; groupId: string; id?: string } | { to: 'newBot' }): void {
   const w = showMainWindow();
   const send = () => mainWindow()?.webContents.send('appubot:navigate', to);
   if (w.webContents.isLoading()) w.webContents.once('did-finish-load', send); else send();
@@ -30,8 +30,9 @@ function openInApp(to: { to: 'bot'; id: string } | { to: 'newBot' }): void {
 export function startFloating(core: Core, log: Logger): () => void {
   registerFloatingIpc();
   registerTalkIpc();
-  ipcMain.on('appubot:openInApp', (_e, to: { botId?: unknown; newBot?: unknown }) => {
+  ipcMain.on('appubot:openInApp', (_e, to: { botId?: unknown; groupId?: unknown; chatId?: unknown; newBot?: unknown }) => {
     if (typeof to?.botId === 'string' && to.botId) openInApp({ to: 'bot', id: to.botId });
+    else if (typeof to?.groupId === 'string' && to.groupId) openInApp({ to: 'group', groupId: to.groupId, ...(typeof to.chatId === 'string' && to.chatId ? { id: to.chatId } : {}) });
     else if (to?.newBot === true) openInApp({ to: 'newBot' });
   });
   ipcMain.handle('appubot:talkStatus', () => talkStatus());
