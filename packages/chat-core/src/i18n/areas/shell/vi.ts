@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Bộ nhớ',
   'nav.panel.routines': 'Thói quen',
   'nav.panel.files': 'Tệp',
-  'nav.panel.close': 'Đóng bảng',
   'nav.panel.resize': 'Đổi kích thước bảng bên',
   'nav.account.free': 'Miễn phí',
   'nav.palette.navigate': 'Di chuyển',

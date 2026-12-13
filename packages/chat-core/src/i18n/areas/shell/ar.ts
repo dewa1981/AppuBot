@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'الذاكرة',
   'nav.panel.routines': 'الروتينات',
   'nav.panel.files': 'الملفات',
-  'nav.panel.close': 'إغلاق اللوحة',
   'nav.panel.resize': 'تغيير حجم اللوحة الجانبية',
   'nav.account.free': 'مجاني',
   'nav.palette.navigate': 'انتقال',

@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': '기억',
   'nav.panel.routines': '루틴',
   'nav.panel.files': '파일',
-  'nav.panel.close': '패널 닫기',
   'nav.panel.resize': '사이드 패널 크기 조절',
   'nav.account.free': '무료',
   'nav.palette.navigate': '이동',

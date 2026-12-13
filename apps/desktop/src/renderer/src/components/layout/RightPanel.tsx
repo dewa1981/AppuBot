@@ -1,4 +1,4 @@
-import { X } from '../ui/icons';
+import { SidebarRight } from '../ui/icons';
 import { useEffect, useState } from 'react';
 import { Icon, Tooltip, type TabItem } from '../ui';
 import { RAIL_WIDTH, selectSelectedBot, selectSelectedThread, setState, ui, useStore, type RightTab } from '../../lib/store';
@@ -18,6 +18,7 @@ import { ResizeHandle } from './ResizeHandle';
 import { FOLDED_WIDTH, useSidebarFold } from './sidebarFold';
 import { isRailPage } from './railPages';
 import { PanelTabs } from '../ui/PanelTabs';
+import { commandLabel } from '../../lib/keys';
 import { useT } from '../../lib/i18n';
 
 /** The top row: Threads, Computer (on your AppuBot computer or a team's its screen; on This Mac, what a cloud computer
@@ -79,12 +80,13 @@ function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
 }
 
 /**
- * The bot's panel beside its chat, opened and closed by the side panel's button at the chat bar's end (⌥⌘B), and the one place a bot is
- * set up (there is no editor dialog). No bar: ✕ in a clear strip (the window drags by it), then the bot's avatar, name
+ * The bot's panel beside its chat, opened by the side panel's button at the chat bar's end and closed by the same button
+ * at the end of its own bar, so the button stays at the window's far right (⌥⌘B), and the one place a bot is
+ * set up (there is no editor dialog). No bar: that button in a clear strip (the window drags by it), then the bot's avatar, name
  * and job, each changed where it stands (features/bots/BotHero.tsx), with the tabs in words under them (Threads, the
  * first and the one the header opens; Computer on a remote computer; Advanced, with its own row under it: Details,
  * everything it runs on and its instructions; Skills, Memory, Routines, Files), then the tab, which carries no heading of its own. A group's room has no bot of its own, so only the
- * computer's screen (a remote computer) shows beside it, bare.
+ * computer's screen (a remote computer) shows beside it, bare, and the same button hides it.
  */
 export function RightPanel() {
   const t = useT();
@@ -114,14 +116,17 @@ export function RightPanel() {
 
   // opens and closes at once, with no slide
   if (!open) return null;
+  const hideLabel = inGroup ? t('groups.view.hideScreen') : t('chat.header.hideDetails');
   return (
-    // the chat's frame carried on (chatFrame): the top bar on the window's colour, here with only the close button at
-    // its end (clear of Windows' and Linux's window buttons, page.css), and the panel's own rounded panel under it
+    // the chat's frame carried on (chatFrame): the top bar on the window's colour, here with only the side panel's button
+    // at its end (clear of Windows' and Linux's window buttons, page.css), and the panel's own rounded panel under it
     <aside style={{ width }} className="app-panel page-frame chat-frame chat-frame-edge relative flex h-full shrink-0 flex-col text-fg">
       <div className="app-header page-top drag">
         <div className="page-top-actions no-drag">
-          <Tooltip label={t('nav.panel.close')} side="bottom">
-            <button type="button" aria-label={t('nav.panel.close')} onClick={() => setState({ rightOpen: false })} className="page-top-icon"><Icon icon={X} size={17} /></button>
+          <Tooltip label={hideLabel} keys={inGroup ? undefined : commandLabel('panel')} side="bottom">
+            <button type="button" aria-label={hideLabel} aria-expanded data-panel-toggle="" onClick={() => setState({ rightOpen: false })} className="page-top-icon">
+              <Icon icon={SidebarRight} size={17} className="rtl:-scale-x-100" />
+            </button>
           </Tooltip>
         </div>
       </div>

@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Memori',
   'nav.panel.routines': 'Rutinitas',
   'nav.panel.files': 'File',
-  'nav.panel.close': 'Tutup panel',
   'nav.panel.resize': 'Ubah ukuran panel samping',
   'nav.account.free': 'Gratis',
   'nav.palette.navigate': 'Navigasi',

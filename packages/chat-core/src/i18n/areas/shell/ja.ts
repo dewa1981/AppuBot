@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'メモリ',
   'nav.panel.routines': 'ルーティン',
   'nav.panel.files': 'ファイル',
-  'nav.panel.close': 'パネルを閉じる',
   'nav.panel.resize': 'サイドパネルのサイズを変更',
   'nav.account.free': '無料',
   'nav.palette.navigate': '移動',

@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Geheugen',
   'nav.panel.routines': 'Routines',
   'nav.panel.files': 'Bestanden',
-  'nav.panel.close': 'Paneel sluiten',
   'nav.panel.resize': 'Formaat zijpaneel wijzigen',
   'nav.account.free': 'Gratis',
   'nav.palette.navigate': 'Navigeren',

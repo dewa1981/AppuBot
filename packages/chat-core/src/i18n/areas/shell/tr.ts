@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Bellek',
   'nav.panel.routines': 'Rutinler',
   'nav.panel.files': 'Dosyalar',
-  'nav.panel.close': 'Paneli kapat',
   'nav.panel.resize': 'Yan paneli yeniden boyutlandır',
   'nav.account.free': 'Ücretsiz',
   'nav.palette.navigate': 'Git',

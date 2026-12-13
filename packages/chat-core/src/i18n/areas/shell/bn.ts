@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'মেমরি',
   'nav.panel.routines': 'রুটিন',
   'nav.panel.files': 'ফাইল',
-  'nav.panel.close': 'প্যানেল বন্ধ করুন',
   'nav.panel.resize': 'পাশের প্যানেলের আকার বদলান',
   'nav.account.free': 'ফ্রি',
   'nav.palette.navigate': 'যান',

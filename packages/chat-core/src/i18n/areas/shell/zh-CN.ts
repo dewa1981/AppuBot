@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': '记忆',
   'nav.panel.routines': '例行任务',
   'nav.panel.files': '文件',
-  'nav.panel.close': '关闭面板',
   'nav.panel.resize': '调整侧边面板大小',
   'nav.account.free': '免费版',
   'nav.palette.navigate': '导航',

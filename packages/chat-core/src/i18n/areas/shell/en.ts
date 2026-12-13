@@ -36,7 +36,6 @@ export const en = {
   'nav.panel.memory': 'Memory',
   'nav.panel.routines': 'Routines',
   'nav.panel.files': 'Files',
-  'nav.panel.close': 'Close panel',
   'nav.panel.resize': 'Resize side panel',
   // the account menu
   'nav.account.free': 'Free',

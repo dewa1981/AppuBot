@@ -1,8 +1,9 @@
 // The bot chat's header: the top bar every page has (PageTop), on the window's colour over the chat's rounded panel.
 // Back and forward lead it, then the chats open as tabs (ChatTabs: the bot on screen in the tab joined to the chat),
 // then at the end a side thread's way back to its chat, the bot's live browser, and the side panel's button, which
-// opens and closes the bot's panel (its threads first, then its settings; ⌥⌘B, Settings › Keyboard). The group room's
-// header is the same bar (GroupView).
+// opens the bot's panel (its threads first, then its settings; ⌥⌘B, Settings › Keyboard). While the panel is open the
+// button sits at the end of the panel's own bar instead (RightPanel), so it stays at the window's far right. The group
+// room's header is the same bar (GroupView).
 import { useEffect } from 'react';
 import type { Bot, Thread } from '@appubot/protocol';
 import { threadTitle } from '@appubot/chat-core';
@@ -31,7 +32,6 @@ export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefin
   useEffect(() => { if (threadId) playBotAct(bot.id, 'wave'); }, [threadId]);
   // the bot's own browser is running: one press opens its live view (the side panel's Browser tab)
   const browsing = useStore((s) => !!s.computer?.browsers?.some((b) => b.botId === bot.id) && !(s.rightOpen && s.rightTab === 'browser'));
-  const panelLabel = panelOpen ? t('chat.header.hideDetails') : t('chat.header.botDetails');
   const actions = (
     <>
       {thread?.task ? <ParentLink thread={thread} /> : null}
@@ -43,11 +43,13 @@ export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefin
           </button>
         </Tooltip>
       ) : null}
-      <Tooltip label={panelLabel} keys={commandLabel('panel')} side="bottom">
-        <button type="button" aria-label={panelLabel} aria-expanded={panelOpen} data-panel-toggle="" onClick={toggleBotPanel} className="page-top-icon">
-          <Icon icon={SidebarRight} size={17} className="rtl:-scale-x-100" />
-        </button>
-      </Tooltip>
+      {panelOpen ? null : (
+        <Tooltip label={t('chat.header.botDetails')} keys={commandLabel('panel')} side="bottom">
+          <button type="button" aria-label={t('chat.header.botDetails')} aria-expanded={false} data-panel-toggle="" onClick={toggleBotPanel} className="page-top-icon">
+            <Icon icon={SidebarRight} size={17} className="rtl:-scale-x-100" />
+          </button>
+        </Tooltip>
+      )}
     </>
   );
 

@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Memoria',
   'nav.panel.routines': 'Rutinas',
   'nav.panel.files': 'Archivos',
-  'nav.panel.close': 'Cerrar panel',
   'nav.panel.resize': 'Cambiar tamaño del panel lateral',
   'nav.account.free': 'Gratis',
   'nav.palette.navigate': 'Navegar',

@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Gedächtnis',
   'nav.panel.routines': 'Routinen',
   'nav.panel.files': 'Dateien',
-  'nav.panel.close': 'Seitenleiste schließen',
   'nav.panel.resize': 'Größe der Seitenleiste ändern',
   'nav.account.free': 'Kostenlos',
   'nav.palette.navigate': 'Navigieren',

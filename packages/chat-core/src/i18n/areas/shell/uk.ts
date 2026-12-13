@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'Пам\'ять',
   'nav.panel.routines': 'Рутини',
   'nav.panel.files': 'Файли',
-  'nav.panel.close': 'Закрити панель',
   'nav.panel.resize': 'Змінити розмір бічної панелі',
   'nav.account.free': 'Безкоштовний',
   'nav.palette.navigate': 'Перейти',

@@ -23,7 +23,6 @@ export default {
   'nav.panel.memory': 'ความจำ',
   'nav.panel.routines': 'รูทีน',
   'nav.panel.files': 'ไฟล์',
-  'nav.panel.close': 'ปิดแผง',
   'nav.panel.resize': 'ปรับขนาดแผงด้านข้าง',
   'nav.account.free': 'ฟรี',
   'nav.palette.navigate': 'ไปยัง',
