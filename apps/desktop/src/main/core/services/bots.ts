@@ -3,13 +3,13 @@
  * memory (MEMORY.md: what it keeps across its threads; the generator never writes over it, only makes it when missing).
  */
 import { permissionChoice, toOfferedMode } from '@appubot/agent-runtime';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, lstatSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, lstatSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { BOT_COLORS, BOT_TITLE_MAX, BotSchema, BotShape, computerUseSupported, creditModelAllowed, currentChat, machineName, newId, providerBase, slugify, type Bot, type MethodParams, type MethodResult } from '@appubot/protocol';
 import {
   ABOUT_FILE, ABOUT_MAX, MEMORY_ENTRY_MAX, MEMORY_FILE, MEMORY_LOAD_MAX, aboutIsEmpty, aboutPreface, aboutTemplate, appendMemory, capMemory, applyMemoryChanges, cleanEntry, forgetInMemory, keywordRecall, memoryFacts,
   FOLLOW_UP_MAX_CHARS, FOLLOW_UPS_MAX, hasPlaceholderName, memoryPreface, memoryTemplate, relatedFacts, replaceInMemory,
-  applyTidy, cleanFolderName, groupLabel, renderThreadsGuide, THREADS_FIRST_RULE, type MemoryChange, type MemoryFact, type MemoryOp, type MemoryTidy,
+  applyTidy, cleanFolderName, groupLabel, placeBetween, placeOf, renderThreadsGuide, THREADS_FIRST_RULE, type MemoryChange, type MemoryFact, type MemoryOp, type MemoryTidy,
 } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
 import { publicDoor } from '../mode';
@@ -23,6 +23,9 @@ import { followsOf, globalPatch, ownAfter, resetKeys } from './globalDefaults';
 const MACHINE = machineName(process.platform);
 
 export const DEFAULT_BOT = { name: 'Appu', emoji: '🪔', color: BOT_COLORS[1], shape: 'circle', job: `General assistant on this ${MACHINE}` } as const;
+
+/** what a copy keeps of the original beyond what `bots.create` takes (`BotsService.duplicate`) */
+type CopiedFields = Partial<Pick<Bot, 'modelOptions' | 'voice' | 'backups' | 'backupAsk' | 'passwordVaults' | 'folder' | 'order' | 'follows'>>;
 
 /** A new bot gets a random blob look unless one is given. */
 function randomLook(): { color: string; shape: BotShape } {
@@ -398,8 +401,11 @@ export class BotsService {
     return !existsSync(join(dir, 'MEMORY.md'));
   }
 
-  /** `extra.memberId`: on a team's cloud computer, the person whose device (or bot) made it (§6.11) */
-  create(p: MethodParams<'bots.create'>, extra: { memberId?: string } = {}): Bot {
+  /**
+   * `extra.memberId`: on a team's cloud computer, the person whose device (or bot) made it (§6.11). `extra.fields`:
+   * what a copy (`duplicate`) keeps of the original beyond what `bots.create` takes.
+   */
+  create(p: MethodParams<'bots.create'>, extra: { memberId?: string; fields?: CopiedFields } = {}): Bot {
     if (!cleanBotName(p.name ?? '')) throw new RpcError('invalid_params', t('main.bots.nameRequired'));
     const now = Date.now();
     const slug = this.uniqueSlug(p.name);
@@ -413,6 +419,7 @@ export class BotsService {
     if (isAppubotAi(providerId) && modelId && !creditModelAllowed(modelId)) modelId = '';
     const bot = BotSchema.parse({
       ...p,
+      ...extra.fields,
       ...(extra.memberId && publicDoor(this.ctx.deps) ? { memberId: extra.memberId } : {}),
       color: p.color ?? look.color,
       shape: p.shape ?? look.shape,
@@ -435,13 +442,71 @@ export class BotsService {
     // a character from the library, or none
     if (!bot.characterId || !this.ctx.s.characters?.get(bot.characterId)) delete bot.characterId;
     // it follows Settings › Global where it was made with Settings' values
-    bot.follows = followsOf(bot, st);
+    bot.follows = extra.fields?.follows ?? followsOf(bot, st);
     this.scaffold(bot, true);
     this.ctx.store.bots.update((l) => [...l, bot]);
     this.ctx.bus.emit('bot.updated', bot);
     // its main thread, where the person talks to it
     this.ctx.s.threads.mainFor(bot.id);
     return this.require(bot.id);
+  }
+
+  /**
+   * A copy of a bot (`bots.duplicate`), named "<name> copy" and placed right after it: its setup, instructions and
+   * skills, and its routines switched off (two of each would run at once). Its chats, memory and other files stay
+   * with the original. `memberId`: on a team's computer, the person whose device asks; the copy is theirs and not
+   * shared, and a vault of the original's owner comes along only to that same person.
+   */
+  duplicate(id: string, memberId?: string): Bot {
+    const src = this.require(id);
+    const owner = memberId ?? src.memberId;
+    const own = (src.memberId ?? '') === (owner ?? '');
+    const after = this.list().map(placeOf).filter((x) => x > placeOf(src)).sort((a, b) => a - b)[0];
+    const order = placeBetween(placeOf(src), after);
+    const copy = this.create({
+      name: this.copyName(src.name), ...(src.title ? { title: src.title } : {}), emoji: src.emoji, color: src.color, shape: src.shape,
+      ...(src.characterId ? { characterId: src.characterId } : {}), job: src.job, instructions: src.instructions,
+      providerId: src.providerId, modelId: src.modelId ?? '', ...(src.modeId ? { modeId: src.modeId } : {}), effort: src.effort, fast: src.fast,
+      computerUse: src.computerUse, autoApprove: src.autoApprove, appsOff: [...src.appsOff],
+    }, {
+      ...(owner ? { memberId: owner } : {}),
+      fields: {
+        ...(src.modelOptions ? { modelOptions: src.modelOptions } : {}), ...(src.voice ? { voice: src.voice } : {}),
+        ...(src.backups ? { backups: src.backups } : {}), ...(src.backupAsk !== undefined ? { backupAsk: src.backupAsk } : {}),
+        ...(src.folder ? { folder: src.folder } : {}), ...(src.follows ? { follows: [...src.follows] } : {}),
+        ...(order !== null ? { order } : {}), ...(own && src.passwordVaults ? { passwordVaults: [...src.passwordVaults] } : {}),
+      },
+    });
+    const skills = join(src.workspace, '.claude', 'skills');
+    try {
+      if (existsSync(skills)) cpSync(skills, join(copy.workspace, '.claude', 'skills'), { recursive: true, force: false, errorOnExist: false });
+    } catch (e) { this.ctx.log.warn(`could not copy ${src.name}'s skills`, String(e)); }
+    for (const skill of this.ctx.s.skills.list(copy.id)) this.ctx.bus.emit('skill.updated', skill);
+    const now = Date.now();
+    for (const r of this.ctx.s.routines.list().filter((x) => x.botId === src.id)) {
+      if (r.once != null && r.once <= now) continue;
+      try {
+        this.ctx.s.routines.create({
+          botId: copy.id, name: r.name, prompt: r.prompt, schedule: r.schedule, enabled: false, deliverTo: r.deliverTo,
+          ...(r.once != null ? { once: r.once } : {}), ...(r.timeZone ? { timeZone: r.timeZone } : {}), ...(r.onLimit ? { onLimit: r.onLimit } : {}),
+          ...(r.onMissed ? { onMissed: r.onMissed } : {}), ...(r.newThread ? { newThread: r.newThread } : {}),
+        });
+      } catch (e) { this.ctx.log.warn(`could not copy the routine ${r.name}`, String(e)); }
+    }
+    this.ctx.log.info(`bot ${src.name} copied as ${copy.name}`);
+    return this.require(copy.id);
+  }
+
+  /** "<name> copy", then "<name> copy 2"… while another bot has that name; the name cut so the whole fits */
+  private copyName(name: string): string {
+    const taken = new Set(this.list().map((b) => b.name));
+    for (let i = 1; ; i++) {
+      const tail = i === 1 ? '' : ` ${i}`;
+      const full = (base: string) => t('main.bots.copyName', { name: base }) + tail;
+      const over = full(name).length - 60;
+      const out = cleanBotName(full(over > 0 ? name.slice(0, Math.max(1, name.length - over)).trim() : name));
+      if (!taken.has(out)) return out;
+    }
   }
 
   /** Names the bot's main thread (`ThreadsService.mainFor`). */

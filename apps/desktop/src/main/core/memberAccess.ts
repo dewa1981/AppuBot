@@ -47,7 +47,7 @@ type Need = 'use' | 'change';
 
 /** methods that only chat with a bot or read it: a shared bot's are open to every member */
 const USE_METHODS = new Set<string>([
-  'bots.history', 'bots.memory.get', 'threads.list', 'threads.create', 'threads.start', 'threads.history', 'threads.get', 'threads.commands',
+  'bots.history', 'bots.memory.get', 'bots.duplicate', 'threads.list', 'threads.create', 'threads.start', 'threads.history', 'threads.get', 'threads.commands',
   'threads.messages', 'threads.rename', 'threads.setMode', 'threads.setModel', 'threads.setEffort', 'threads.setFast', 'threads.setOption',
   'threads.goal', 'threads.tree', 'threads.task', 'threads.archive', 'threads.startSide', 'threads.warm', 'search.messages',
   'chat.send', 'chat.cancel', 'chat.hold', 'chat.answer', 'chat.answerForm', 'chat.react', 'permissions.respond',

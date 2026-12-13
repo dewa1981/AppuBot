@@ -649,6 +649,19 @@ export function updateMessage(threadId: string, messageId: string, fn: (m: Messa
   });
 }
 
+/** A message gone from its chat (deleted there or here): the message it was; undefined when it wasn't here. */
+export function dropMessage(threadId: string, messageId: string): Message | undefined {
+  const was = getState().convo[threadId]?.byId[messageId];
+  if (!was) return undefined;
+  setState((s) => {
+    const cur = s.convo[threadId];
+    if (!cur?.byId[messageId]) return {};
+    const { [messageId]: _gone, ...byIdMap } = cur.byId;
+    return { convo: { ...s.convo, [threadId]: { ...cur, ids: cur.ids.filter((id) => id !== messageId), byId: byIdMap } } };
+  });
+  return was;
+}
+
 /** Forget threads here (deleted, or their bot was): their conversations, picks, approvals and unread marks. */
 export function dropThreads(ids: string[]): void {
   if (!ids.length) return;

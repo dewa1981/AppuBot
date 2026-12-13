@@ -72,10 +72,10 @@ export interface ReplyMenu {
   quote: boolean;
   /** the reaction you gave it (null: none) */
   reacted: string | null;
-  on: { copy: Act; copyMarkdown: Act; quote: Act; react: (emoji: string | null) => void };
+  on: { copy: Act; copyMarkdown: Act; quote: Act; react: (emoji: string | null) => void; /** deletes it from the chat (a computer that does) */ remove?: Act };
 }
 
-/** a bot's reply: Copy reply (as text), Copy as Markdown, Quote (a selection), React › */
+/** a bot's reply: Copy reply (as text), Copy as Markdown, Quote (a selection), React ›, Delete last */
 export function replyMenuItems(r: ReplyMenu): MenuItems {
   const react: MenuItem = {
     label: t('ctx.react'), icon: Smile, onSelect: () => {},
@@ -92,6 +92,7 @@ export function replyMenuItems(r: ReplyMenu): MenuItems {
     ...(r.quote ? [{ label: t('chat.quote'), icon: Quote, onSelect: r.on.quote }] : []),
     sep,
     react,
+    ...(r.on.remove ? [sep, { label: t('common.delete'), icon: Trash2, danger: true, onSelect: r.on.remove }] : []),
   ]);
 }
 
@@ -99,7 +100,7 @@ export interface SentMenu {
   text: boolean;
   /** it didn't go: Try again sends it, Edit puts it back in the composer, Delete drops it */
   failed: boolean;
-  on: { copy: Act; retry: Act; edit: Act; discard: Act };
+  on: { copy: Act; retry: Act; edit: Act; discard: Act; /** deletes it from the chat (one the computer has, on a computer that does) */ remove?: Act };
 }
 
 /** your own message: Copy message; one that didn't go, Try again and Edit first and Delete last (its line's own three) */
@@ -111,7 +112,8 @@ export function sentMenuItems(m: SentMenu): MenuItems {
       sep,
     ] : []),
     ...(m.text ? [{ label: t('chat.message.copyMessage'), icon: Copy, onSelect: m.on.copy }] : []),
-    ...(m.failed ? [sep, { label: t('common.delete'), icon: Trash2, danger: true, onSelect: m.on.discard }] : []),
+    ...(m.failed ? [sep, { label: t('common.delete'), icon: Trash2, danger: true, onSelect: m.on.discard }]
+      : m.on.remove ? [sep, { label: t('common.delete'), icon: Trash2, danger: true, onSelect: m.on.remove }] : []),
   ]);
 }
 

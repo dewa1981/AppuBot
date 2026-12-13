@@ -25,7 +25,13 @@
  * The core finishes them (`cloudLinks.ts`, which keeps a link until the core is up) and the app comes forward on
  * Settings › Cloud. Only a link `parseCloudLink` reads goes on. macOS hands links to `open-url`; Windows and Linux
  * start a second instance with the link in its argv.
+ *
+ * Only the installed app answers `appubot://` (`schemePlan`). A dev build runs as Electron itself (`electron .`), and
+ * taking the scheme there would hand the site's links to "Electron" instead of AppuBot, so it answers `appubot-dev://`
+ * links instead (the same paths: `open appubot-dev://apps/open?app=gmail`) and gives `appubot://` back if an older
+ * dev build took it.
  */
+import { resolve } from 'node:path';
 import { app } from 'electron';
 import { marketplaceLink } from '@appubot/protocol';
 import { handleCloudLink } from './cloudLinks';
@@ -158,23 +164,63 @@ export function handle(url: string, log: (msg: string) => void): void {
   else void app.whenReady().then(() => showCloudSettings(log));
 }
 
+export const APP_SCHEME = 'appubot';
+export const DEV_SCHEME = 'appubot-dev';
+
+/**
+ * Which scheme this build answers, whether it makes itself the system's handler for it, and which scheme it gives
+ * back. The installed app takes `appubot` (again at every launch it isn't the handler, so a Mac whose links went
+ * elsewhere gets them back by opening AppuBot). A dev build answers `appubot-dev` and hands back an `appubot` it
+ * holds. On Linux a dev build takes nothing: the handler there is the installed app's `appubot.desktop`, never the
+ * dev build.
+ */
+export function schemePlan(packaged: boolean, platform: NodeJS.Platform): { scheme: string; claim: boolean; release?: string } {
+  if (packaged) return { scheme: APP_SCHEME, claim: true };
+  if (platform === 'linux') return { scheme: DEV_SCHEME, claim: false };
+  return { scheme: DEV_SCHEME, claim: true, release: APP_SCHEME };
+}
+
+/** A link in this build's scheme as the `appubot://` link it stands for; null for a link in any other scheme. */
+export function asAppLink(url: string, scheme: string): string | null {
+  const prefix = `${scheme}:`;
+  if (url.slice(0, prefix.length).toLowerCase() !== prefix) return null;
+  return `${APP_SCHEME}:${url.slice(prefix.length)}`;
+}
+
+function linkInArgv(argv: string[], scheme: string): string | null {
+  for (const a of argv) {
+    const link = asAppLink(a, scheme);
+    if (link) return link;
+  }
+  return null;
+}
+
 export function registerDeepLinks(log: (msg: string) => void): void {
-  if (process.defaultApp && process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient('appubot', process.execPath, [process.argv[1]!]);
-  } else {
-    app.setAsDefaultProtocolClient('appubot');
+  const plan = schemePlan(app.isPackaged, process.platform);
+  // a dev build is Electron running the app's folder: Windows starts it with that folder and the link
+  const dev = process.defaultApp && process.argv.length >= 2 ? { path: process.execPath, args: [resolve(process.argv[1]!)] } : null;
+  const isHandler = (s: string) => (dev ? app.isDefaultProtocolClient(s, dev.path, dev.args) : app.isDefaultProtocolClient(s));
+  if (plan.release && isHandler(plan.release)) {
+    const done = dev ? app.removeAsDefaultProtocolClient(plan.release, dev.path, dev.args) : app.removeAsDefaultProtocolClient(plan.release);
+    log(`deep links: ${plan.release}:// given back: ${done ? 'done' : 'failed'}`);
+  }
+  if (plan.claim && !isHandler(plan.scheme)) {
+    const done = dev ? app.setAsDefaultProtocolClient(plan.scheme, dev.path, dev.args) : app.setAsDefaultProtocolClient(plan.scheme);
+    log(`deep links: ${plan.scheme}:// taken: ${done ? 'done' : 'failed'}`);
   }
   app.on('open-url', (e, url) => {
     e.preventDefault();
-    handle(url, log);
+    const link = asAppLink(url, plan.scheme);
+    if (link) handle(link, log);
+    else log(`deep link: not this build's scheme: ${url.split(':')[0]}`);
   });
   // Windows and Linux: the link starts a second instance, which hands its argv over and quits
   if (process.platform !== 'darwin') {
     app.on('second-instance', (_e, argv) => {
-      const url = argv.find((a) => a.startsWith('appubot://'));
-      if (url) handle(url, log);
+      const link = linkInArgv(argv, plan.scheme);
+      if (link) handle(link, log);
     });
-    const first = process.argv.find((a) => a.startsWith('appubot://'));
+    const first = linkInArgv(process.argv, plan.scheme);
     if (first) handle(first, log);
   }
 }

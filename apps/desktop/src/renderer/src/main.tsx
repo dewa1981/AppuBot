@@ -5,6 +5,7 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist/wght-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import App from './App';
+import { TooltipHost } from './components/ui/Tooltip';
 import './index.css';
 import { markOnce } from './lib/perfMarks';
 import { applyLanguage, i18nReady } from './lib/i18n';
@@ -41,6 +42,8 @@ const render = () => createRoot(document.getElementById('root')!).render(
       : view.get('view') === 'dashboard' ? <Suspense fallback={null}><DashboardWindowApp /></Suspense>
       : view.get('view') === 'avatars' && AvatarGallery ? <Suspense fallback={null}><AvatarGallery /></Suspense>
       : Side ? <Suspense fallback={null}><Side /></Suspense> : <App />}
+    {/* every window's tooltips, and no system ones: the call bar's and the computer-use bar's too */}
+    <TooltipHost />
   </React.StrictMode>,
 );
 // a language other than English: its strings (a chunk of their own) first, so the window never starts in English

@@ -237,6 +237,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     },
     'bots.update': (p) => s.bots.update(p.id, p.patch),
     'bots.delete': (p) => s.bots.delete(p.id, p.deleteWorkspace),
+    'bots.duplicate': (p, cx) => s.bots.duplicate(p.id, cx.member),
     'bots.export': (p, cx) => s.botBundle.export(p.id, cx.member, { include: p.include, sharedSkills: p.sharedSkills }),
     'bots.exportable': (_p, cx) => s.botBundle.exportable(cx.member),
     'bots.import': (p, cx) => s.botBundle.import({ fileId: p.fileId, name: p.name, routines: p.routines, ...(cx.member ? { member: cx.member } : {}) }),
@@ -270,6 +271,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'threads.history': (p) => s.threads.threadHistory(p.id, p),
     'threads.rename': (p) => s.threads.rename(p.id, p.title),
     'threads.delete': (p) => s.threads.delete(p.id),
+    'threads.deleteMessage': (p) => s.threads.deleteMessage(p.threadId, p.messageId),
     'search.messages': (p) => s.search.search(p.query, { botId: p.botId, limit: p.limit }),
     // a thread's picker changes run one at a time, in the order sent (quick High → Low → Medium lands on Medium)
     'threads.setMode': (p) => s.chat.inOrder(p.id, () => s.chat.setMode(p.id, p.modeId)),
@@ -525,6 +527,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'groups.create': (p) => s.groups.create(p),
     'groups.update': (p) => s.groups.update(p.id, p.patch),
     'groups.delete': (p) => s.groups.delete(p.id),
+    'groups.deleteMessage': (p) => s.groups.deleteMessage(p),
     'groups.history': (p) => s.groups.history(p.id, { chatId: p.chatId, before: p.before, limit: p.limit }),
     'groups.newChat': (p) => s.groups.newChat(p.id),
     'groups.useChat': (p) => s.groups.useChat(p.id, p.chatId),

@@ -159,7 +159,7 @@ function actions(botId: string | null, sub: Record<PageId, Page | null>): Row[] 
     a('marketplace', Store, t('marketplace.title'), () => ui.openPage('marketplace'), undefined, 'marketplace store bots skills add browse directory templates'),
     a('usage', ChartArea, t('settings.page.usage'), () => ui.openPage('usage'), undefined, 'limits plan tokens cost spend quota'),
     ...(botId && voice ? [a('voice', AudioLines, t('nav.palette.action.voice'), () => startVoice(botId, s.selectedThreadId), undefined, 'voice speak call')] : []),
-    ...(s.selectedThreadId ? [a('find', Search, t('nav.palette.action.find'), openFind, shortcut('F'), 'search')] : []),
+    ...(s.selectedThreadId || s.selectedGroupId ? [a('find', Search, t('nav.palette.action.find'), openFind, shortcut('F'), 'search')] : []),
     ...page('model', t('nav.palette.action.model'), 'agent llm'),
     ...page('effort', t('nav.palette.action.effort'), 'thinking think'),
     a('apps', AppsAdd, t('nav.connectApps'), () => openMarketApps(), undefined, 'integrations gmail slack'),

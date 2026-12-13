@@ -1,6 +1,6 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { appearanceNow } from '../../lib/appearance';
+import { appearanceNow, useTooltips } from '../../lib/appearance';
 import { tipTiming } from './tooltipTiming';
 
 type TriggerProps = { onMouseEnter?: (e: React.MouseEvent) => void; onMouseLeave?: (e: React.MouseEvent) => void; onFocus?: (e: React.FocusEvent) => void; onBlur?: (e: React.FocusEvent) => void };
@@ -73,17 +73,18 @@ function saysNothingNew(el: HTMLElement, label: string): boolean {
 
 /**
  * A tooltip around one control: hover/focus after a short delay (none while moving on from another: tooltipTiming.ts), below (or above, or beside) the trigger. No `label`,
- * no tooltip. `always`: shown even with tooltips turned off, for a control whose name shows nowhere else (the rail's).
+ * no tooltip, and none at all while tooltips are turned off (Settings › Appearance), the rail's included.
  * `keys`: the control's shortcut, shown after its name.
  */
-export function Tooltip({ label, keys, children, side = 'bottom', always = false }: { label: ReactNode; keys?: string; children: ReactElement<TriggerProps>; side?: Side; always?: boolean }) {
+export function Tooltip({ label, keys, children, side = 'bottom' }: { label: ReactNode; keys?: string; children: ReactElement<TriggerProps>; side?: Side }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const on = useTooltips();
 
   const show = (el: Element) => {
     if (timer.current) clearTimeout(timer.current);
     // off unless the person turned tooltips on (Settings › Appearance)
-    if (label === null || label === undefined || label === '' || (!always && !appearanceNow().tooltips)) return;
+    if (label === null || label === undefined || label === '' || !appearanceNow().tooltips) return;
     timer.current = setTimeout(() => { if (!isOpen(el)) setAnchor(el.getBoundingClientRect()); }, tipTiming.delay());
   };
   const hide = () => { if (timer.current) clearTimeout(timer.current); setAnchor(null); };
@@ -100,22 +101,67 @@ export function Tooltip({ label, keys, children, side = 'bottom', always = false
   return (
     <>
       {child}
-      {anchor ? <TooltipBubble label={label} keys={keys} anchor={anchor} side={side} /> : null}
+      {anchor && on ? <TooltipBubble label={label} keys={keys} anchor={anchor} side={side} /> : null}
     </>
   );
 }
 
 /**
- * Every plain `title` in the app shows as this tooltip too, rather than macOS's own (other colours, slower, and it
- * can't be styled): on hover the title moves to `data-tip` so the native one never appears, and an icon-only
- * control keeps it as its accessible name. One that repeats what's on screen isn't shown (`saysNothingNew`), and none
- * shows unless tooltips are turned on (Settings › Appearance, off by default: `appearance.tooltips`). Mounted once, at
- * the root.
+ * Moves an element's `title` to `data-tip`, so the system's own tooltip (other colours, slower, unstyled, and deaf to
+ * Settings › Appearance) never shows. What the title told a screen reader stays: an element with no name of its own
+ * gets it as its `aria-label`, any other as its `aria-description`, and both follow a title that changes. Returns the
+ * element's tip.
+ */
+export function takeTitle(el: Element): string {
+  const title = el.getAttribute('title');
+  if (title === null) return el.getAttribute('data-tip') ?? '';
+  const was = el.getAttribute('data-tip');
+  el.removeAttribute('title');
+  if (title) el.setAttribute('data-tip', title);
+  else el.removeAttribute('data-tip');
+  // the names this took from an earlier title follow the new one
+  const ours = (attr: string) => { const v = el.getAttribute(attr); return v === null || (was !== null && v === was); };
+  const set = (attr: string, v: string) => { if (v) el.setAttribute(attr, v); else el.removeAttribute(attr); };
+  const label = el.getAttribute('aria-label');
+  const text = el.textContent?.trim() ?? '';
+  if (ours('aria-label') && !text) set('aria-label', title);
+  else if (ours('aria-description')) set('aria-description', title === (label ?? text) ? '' : title);
+  return title;
+}
+
+/**
+ * Every `title` in the window, there now or added or changed later, moves to `data-tip` the moment it's set
+ * (takeTitle), whether the pointer is on it or not. Returns the function that stops it.
+ */
+export function guardTitles(root: Element): () => void {
+  const sweep = (n: Node) => {
+    if (!(n instanceof Element)) return;
+    if (n.hasAttribute('title')) takeTitle(n);
+    if (n.firstElementChild) n.querySelectorAll('[title]').forEach(takeTitle);
+  };
+  sweep(root);
+  const watch = new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes') sweep(r.target);
+      else r.addedNodes.forEach(sweep);
+    }
+  });
+  watch.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
+  return () => watch.disconnect();
+}
+
+/**
+ * Every plain `title` in the window shows as this tooltip, never as the system's own (`guardTitles`). One that
+ * repeats what's on screen isn't shown (`saysNothingNew`), and none shows while tooltips are off (Settings ›
+ * Appearance, off by default: `appearance.tooltips`), cut-off text's included; turning them off hides one that's open.
+ * Mounted once in every window (main.tsx).
  */
 export function TooltipHost() {
   const [tip, setTip] = useState<{ label: string; anchor: DOMRect } | null>(null);
+  const on = useTooltips();
 
   useEffect(() => {
+    const unguard = guardTitles(document.documentElement);
     let timer: ReturnType<typeof setTimeout> | null = null;
     let current: HTMLElement | null = null;
     // the control just pressed: its tooltip stays away until the pointer leaves it (the press often opened a menu)
@@ -126,25 +172,18 @@ export function TooltipHost() {
       const el = t?.closest<HTMLElement>('[title], [data-tip]');
       return el instanceof HTMLElement ? el : null;
     };
-    const take = (el: HTMLElement) => {
-      const title = el.getAttribute('title');
-      if (title !== null) {
-        el.removeAttribute('title');
-        if (title) el.dataset.tip = title;
-        if (title && !el.getAttribute('aria-label') && !el.textContent?.trim()) el.setAttribute('aria-label', title);
-      }
-      return el.dataset.tip ?? '';
-    };
     const over = (e: Event) => {
       const el = target(e);
       if (el === current) return;
       clear();
       if (!el || el === pressed) return;
-      // the title is taken either way, so macOS's own tooltip never shows while ours are off (Settings › Appearance)
-      const label = take(el);
+      const label = takeTitle(el);
       if (!label || !appearanceNow().tooltips) return;
       current = el;
-      timer = setTimeout(() => { if (current === el && el.isConnected && !isOpen(el) && !saysNothingNew(el, label)) setTip({ label, anchor: el.getBoundingClientRect() }); }, tipTiming.delay());
+      timer = setTimeout(() => {
+        const now = el.getAttribute('data-tip') ?? '';
+        if (current === el && el.isConnected && now && appearanceNow().tooltips && !isOpen(el) && !saysNothingNew(el, now)) setTip({ label: now, anchor: el.getBoundingClientRect() });
+      }, tipTiming.delay());
     };
     const out = (e: MouseEvent) => {
       const to = e.relatedTarget instanceof Node ? e.relatedTarget : null;
@@ -162,6 +201,7 @@ export function TooltipHost() {
     window.addEventListener('blur', clear);
     return () => {
       clear();
+      unguard();
       document.removeEventListener('mouseover', over, true);
       document.removeEventListener('mouseout', out, true);
       document.removeEventListener('focusin', over, true);
@@ -172,7 +212,8 @@ export function TooltipHost() {
     };
   }, []);
 
+  useEffect(() => { if (!on) setTip(null); }, [on]);
   useEffect(() => (tip ? tipTiming.opened() : undefined), [!!tip]);
 
-  return tip ? <TooltipBubble label={tip.label} anchor={tip.anchor} side="bottom" /> : null;
+  return tip && on ? <TooltipBubble label={tip.label} anchor={tip.anchor} side="bottom" /> : null;
 }

@@ -211,7 +211,7 @@ function WindowLine({ w, l, pace, now, label }: { w: LimitWindow; l: ProviderLim
       </span>
       <span className={cn('text-end text-ui font-semibold whitespace-nowrap tabular-nums', PCT[tone])}>{t('prefs.usage.rail.left', { percent: left })}</span>
       {reset ? (
-        <Tooltip label={new Date(w.resetsAt!).toLocaleString(intlLocale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} side="top" always>
+        <Tooltip label={new Date(w.resetsAt!).toLocaleString(intlLocale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} side="top">
           <span className="text-end text-ui whitespace-nowrap tabular-nums text-muted">{reset}</span>
         </Tooltip>
       ) : <span />}
@@ -250,7 +250,7 @@ export function AccountBlock({ provider, limits }: { provider: Provider; limits:
       <span className="col-span-3 min-w-0 truncate text-ui font-semibold text-fg">{name}</span>
       <span className="flex justify-end">
         {canPace ? (
-          <Tooltip label={t(pace ? 'prefs.usage.rail.paceHide' : 'prefs.usage.rail.paceShow')} side="top" always>
+          <Tooltip label={t(pace ? 'prefs.usage.rail.paceHide' : 'prefs.usage.rail.paceShow')} side="top">
             <button
               type="button"
               aria-label={t(pace ? 'prefs.usage.rail.paceHide' : 'prefs.usage.rail.paceShow')}

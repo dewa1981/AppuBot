@@ -186,10 +186,12 @@ try {
   paintPaletteCss(PAGE_PALETTE ? paletteCss(paletteOf(PAGE_PALETTE)) : localStorage.getItem(PALETTE_CSS_KEY) ?? '');
   // another window (the voice bar) painted a new theme
   window.addEventListener('storage', (e) => { if (e.key === PALETTE_CSS_KEY) paintPaletteCss(e.newValue ?? ''); });
-  // the send key changed in the main window: the dock and push to talk send by it too
+  // the send key changed in the main window: the dock and push to talk send by it too; tooltips turned on or off: every
+  // other window (the Dashboard's, the call bar, the dock) follows at once
   window.addEventListener('storage', (e) => {
-    if (e.key !== SEND_KEY) return;
-    current = { ...current, sendKey: e.newValue === 'mod-enter' ? 'mod-enter' : 'enter' };
+    if (e.key === SEND_KEY) current = { ...current, sendKey: e.newValue === 'mod-enter' ? 'mod-enter' : 'enter' };
+    else if (e.key === TOOLTIPS_KEY) current = { ...current, tooltips: e.newValue === '1' };
+    else return;
     listeners.forEach((l) => l());
   });
 } catch { /* no document (tests) */ }
@@ -289,6 +291,11 @@ export function useMessagesTheme(): boolean {
 /** Changes each time a theme is painted (re-renders then, with its colours in place). */
 export function usePaintedPalette(): number {
   return useSyncExternalStore(subscribe, () => paintedPalette, () => paintedPalette);
+}
+
+/** Whether tooltips are on (Settings › Appearance; re-renders on change). */
+export function useTooltips(): boolean {
+  return useSyncExternalStore(subscribe, () => current.tooltips, () => current.tooltips);
 }
 
 /** Whether the chat shows the bot's work as a trail above its replies (re-renders on change). */

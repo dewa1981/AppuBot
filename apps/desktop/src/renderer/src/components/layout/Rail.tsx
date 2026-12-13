@@ -38,7 +38,7 @@ const RAIL_DOT = 'ab-dot pointer-events-none absolute -end-px -bottom-px size-2.
 /** One rail button: its icon in a rounded square, its name in the tooltip beside it (`tip`, else its label); filled while `on`. */
 function RailButton({ label, tip = label, on, children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & { label: string; tip?: string; on: boolean }) {
   return (
-    <Tooltip label={tip} side="right" always>
+    <Tooltip label={tip} side="right">
       <button type="button" aria-label={label} {...rest} className={cn(RAIL_BUTTON, on && RAIL_ON)}>
         {children}
       </button>
