@@ -1283,4 +1283,8 @@ export default {
   'shared.workflow.field.conflict': 'पहले के दो चरण {name} अलग-अलग प्रकार में देते हैं',
   'shared.workflow.field.path': 'कुछ रास्ते {name} नहीं देते। हर रास्ते में दें या इसे वैकल्पिक बनाएँ ({name}?)',
   'shared.workflow.field.repeated': 'पहले के दो चरण एक ही रन में {name} दे सकते हैं। एक का नाम बदलें',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'दृश्यता',
+  'shared.bots.visibility.personal': 'निजी',
+  'shared.bots.visibility.shared': 'शेयर किया',
 } satisfies Translation<typeof en>;

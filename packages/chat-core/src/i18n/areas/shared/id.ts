@@ -1212,4 +1212,8 @@ export default {
   'shared.workflow.field.conflict': 'Dua langkah sebelumnya memberi {name} dengan tipe berbeda',
   'shared.workflow.field.path': 'Beberapa jalur tidak memberi {name}. Berikan di semua jalur atau jadikan opsional ({name}?)',
   'shared.workflow.field.repeated': 'Dua langkah sebelumnya bisa memberi {name} dalam satu jalannya alur. Ganti nama salah satunya',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Visibilitas',
+  'shared.bots.visibility.personal': 'Pribadi',
+  'shared.bots.visibility.shared': 'Dibagikan',
 } satisfies Translation<typeof en>;

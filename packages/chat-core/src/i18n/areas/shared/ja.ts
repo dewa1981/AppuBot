@@ -1212,4 +1212,8 @@ export default {
   'shared.workflow.field.conflict': '前の2つのステップが {name} を異なる種類で出しています',
   'shared.workflow.field.path': '{name} を出さない経路があります。すべての経路で出すか、省略可 ({name}?) にしてください',
   'shared.workflow.field.repeated': '前の2つのステップが同じ実行で {name} を出す可能性があります。どちらかの名前を変えてください',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': '公開範囲',
+  'shared.bots.visibility.personal': '個人用',
+  'shared.bots.visibility.shared': '共有',
 } satisfies Translation<typeof en>;

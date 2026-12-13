@@ -1212,4 +1212,8 @@ export default {
   'shared.workflow.field.conflict': '之前有两个步骤以不同类型提供 {name}',
   'shared.workflow.field.path': '有些路径不提供 {name}。请在每条路径提供，或设为可选（{name}?）',
   'shared.workflow.field.repeated': '之前有两个步骤可能在同一次运行中提供 {name}。请重命名其中一个',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': '可见范围',
+  'shared.bots.visibility.personal': '个人',
+  'shared.bots.visibility.shared': '共享',
 } satisfies Translation<typeof en>;

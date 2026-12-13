@@ -1212,4 +1212,8 @@ export default {
   'shared.workflow.field.conflict': 'Hai bước trước cho {name} với loại khác nhau',
   'shared.workflow.field.path': 'Một số nhánh không cho {name}. Hãy cho ở mọi nhánh hoặc để tuỳ chọn ({name}?)',
   'shared.workflow.field.repeated': 'Hai bước trước có thể cùng cho {name} trong một lượt chạy. Đổi tên một bước',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Chế độ hiển thị',
+  'shared.bots.visibility.personal': 'Cá nhân',
+  'shared.bots.visibility.shared': 'Đã chia sẻ',
 } satisfies Translation<typeof en>;

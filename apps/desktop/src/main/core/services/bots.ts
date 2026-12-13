@@ -431,6 +431,8 @@ export class BotsService {
       updatedAt: now,
     });
     if (!bot.title) delete bot.title;
+    // shared with the team only where a computer has one (a team's cloud computer); personal unless asked
+    if (!bot.shared || !publicDoor(this.ctx.deps)) delete bot.shared;
     bot.workspace = this.folderFor(bot);
     // a character from the library, or none
     if (!bot.characterId || !this.ctx.s.characters?.get(bot.characterId)) delete bot.characterId;
@@ -584,6 +586,20 @@ export class BotsService {
       this.ctx.log.warn(`bots: could not move ${bot.id}'s folder to ${to}`, String(e));
       return from;
     }
+  }
+
+  /**
+   * A cloud computer's first start with Personal and Shared, once: on a team's, the bots no member owns from before
+   * (they run on the team's logins, or no one's, and every member saw them) stay shared with the team. Members' own
+   * bots stay with their makers alone, and a computer the backend hasn't named a team yet (a new one) has nothing from before.
+   */
+  settleSharing(): void {
+    if (!publicDoor(this.ctx.deps) || this.ctx.store.devices.get().sharingSettled) return;
+    const shared: Bot[] = [];
+    if (this.ctx.s.system.cloudLogins()) this.ctx.store.bots.update((l) => l.map((b) => (b.memberId || b.shared !== undefined ? b : (shared.push({ ...b, shared: true }), { ...b, shared: true }))));
+    this.ctx.store.devices.update((f) => ({ ...f, sharingSettled: true }));
+    for (const b of shared) this.ctx.bus.emit('bot.updated', b);
+    if (shared.length) this.ctx.log.info(`bots: ${shared.length} team bot(s) from before stay shared`);
   }
 
   /**

@@ -1425,4 +1425,8 @@ export default {
   'shared.workflow.field.conflict': 'Два шага до этого дают {name} разных типов',
   'shared.workflow.field.path': 'Некоторые пути не дают {name}. Дайте его везде или сделайте необязательным ({name}?)',
   'shared.workflow.field.repeated': 'Два шага до этого могут дать {name} в одном запуске. Переименуйте один',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Видимость',
+  'shared.bots.visibility.personal': 'Личный',
+  'shared.bots.visibility.shared': 'Общий',
 } satisfies Translation<typeof en>;

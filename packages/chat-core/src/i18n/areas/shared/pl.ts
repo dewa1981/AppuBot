@@ -1425,4 +1425,8 @@ export default {
   'shared.workflow.field.conflict': 'Dwa wcześniejsze kroki dają {name} różnych typów',
   'shared.workflow.field.path': 'Niektóre ścieżki nie dają {name}. Daj je wszędzie lub ustaw jako opcjonalne ({name}?)',
   'shared.workflow.field.repeated': 'Dwa wcześniejsze kroki mogą dać {name} w tym samym przebiegu. Zmień nazwę jednego',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Widoczność',
+  'shared.bots.visibility.personal': 'Osobisty',
+  'shared.bots.visibility.shared': 'Udostępniony',
 } satisfies Translation<typeof en>;

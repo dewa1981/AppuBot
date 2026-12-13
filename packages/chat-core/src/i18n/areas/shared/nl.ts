@@ -1283,4 +1283,8 @@ export default {
   'shared.workflow.field.conflict': 'Twee eerdere stappen geven {name} met verschillende types',
   'shared.workflow.field.path': 'Sommige paden geven {name} niet. Geef het overal of maak het optioneel ({name}?)',
   'shared.workflow.field.repeated': 'Twee eerdere stappen kunnen {name} in dezelfde run geven. Hernoem er één',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Zichtbaarheid',
+  'shared.bots.visibility.personal': 'Persoonlijk',
+  'shared.bots.visibility.shared': 'Gedeeld',
 } satisfies Translation<typeof en>;

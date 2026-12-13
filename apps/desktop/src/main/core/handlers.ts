@@ -24,6 +24,8 @@ export interface CallCtx {
   presence?: (foreground: boolean, desk?: boolean) => void;
   /** a team's cloud computer: the team member this device belongs to (§6.11); absent elsewhere */
   member?: string;
+  /** a team's cloud computer: a device of the computer's own account (no member), checked as one more person (memberAccess.ts) */
+  account?: boolean;
 }
 
 /**

@@ -218,6 +218,7 @@ export class DevicesService {
   private issue(device: DeviceIdentity, role: 'owner' | 'full', member: { id: string; email: string } | null, remoteIp: string, tailscaleUser: string | undefined, route: NetRoute | undefined): [number, PairResponse] {
     const { token, hash } = this.ctx.auth.newDeviceToken();
     const now = Date.now();
+    const members = new Set(this.members().map((m) => m.id));
     const dev: StoredDevice = {
       id: newId('dev'),
       name: device.name || 'Phone',
@@ -241,6 +242,8 @@ export class DevicesService {
     this.clearPairing();
     void this.ctx.s.connect.start('paired');
     this.ctx.bus.emit('device.updated', publicDevice(dev, false));
+    // a new person on the team: everyone's windows hear who is on it (`CloudInfo.members`)
+    if (member && !members.has(member.id)) this.ctx.s.system.cloudChanged();
     this.ctx.s.notifications.notify({ title: t('notify.devices.pairedTitle'), body: t('notify.devices.pairedBody', { name: dev.name }), level: 'success' });
     return [200, { token, deviceId: dev.id, role, hostName: this.ctx.deps.hostName, serverVersion: this.ctx.deps.version }];
   }
@@ -279,6 +282,7 @@ export class DevicesService {
     const removed = f.removedMembers ?? [];
     if (!gone.length && removed.includes(memberId)) return 0;
     this.ctx.store.devices.set({
+      ...f,
       devices: f.devices.filter((d) => d.memberId !== memberId),
       revoked: [...f.revoked, ...gone.map((d) => d.tokenHash)].slice(-500),
       removedMembers: [...removed.filter((x) => x !== memberId), memberId].slice(-500),
@@ -289,6 +293,7 @@ export class DevicesService {
       this.ctx.bus.emit('device.deleted', { id: d.id });
     }
     if (gone.length) this.ctx.log.info(`devices: a team member was removed; ${gone.length} of their device(s) revoked`);
+    if (gone.length) this.ctx.s.system.cloudChanged();
     return gone.length;
   }
 

@@ -1212,4 +1212,8 @@ export default {
   'shared.workflow.field.conflict': '이전 두 단계가 {name}을(를) 서로 다른 유형으로 줍니다',
   'shared.workflow.field.path': '일부 경로는 {name}을(를) 주지 않습니다. 모든 경로에서 주거나 선택 항목({name}?)으로 만드세요',
   'shared.workflow.field.repeated': '이전 두 단계가 같은 실행에서 {name}을(를) 줄 수 있습니다. 하나의 이름을 바꾸세요',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': '공개 범위',
+  'shared.bots.visibility.personal': '개인',
+  'shared.bots.visibility.shared': '공유됨',
 } satisfies Translation<typeof en>;

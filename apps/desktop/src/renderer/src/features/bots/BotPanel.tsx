@@ -9,9 +9,9 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CLOUD_VOICE_NAMES, DEFAULT_VOICE_TTS_MODEL, LEVEL_MODE_ID, findVoiceModel, offersFastMode, withModelOption, type BackupModel, type Bot, type BotFollow, type CloudReader, type ReadWith } from '@appubot/protocol';
-import { asksFirst, botLoginsText } from '@appubot/chat-core';
+import { asksFirst, botLoginsText, canShare, type BotVisibility } from '@appubot/chat-core';
 import { AlertCircle, Check, ChevronDown, ChevronLeft, ChevronRight, RotateCcw } from '../../components/ui/icons';
-import { Button, EmptyState, Icon, MarkdownEditor, Menu, Select, SettingsCard, Switch, cn, type MenuItem } from '../../components/ui';
+import { Button, EmptyState, Icon, MarkdownEditor, Menu, Select, SettingsCard, SettingsSegmented, Switch, cn, type MenuItem } from '../../components/ui';
 import { updateBot } from '../../lib/actions';
 import { useAutoSave } from '../../lib/hooks';
 import { COMPUTER_USE } from '../../lib/platform';
@@ -26,6 +26,7 @@ import { PermissionPicker, genericMode } from '../providers/PermissionPicker';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../settings/nav';
 import { thisMachineName, useT } from '../../lib/i18n';
 import { BackupModels } from './BackupModels';
+import { connectionRole } from '../../lib/gateway';
 import { useCloudVoices } from '../voice/cloudVoices';
 import { VoiceWithMark } from '../voice/voiceServiceLogos';
 import { usePasswordManagers } from '../vault/PasswordManagers';
@@ -196,15 +197,19 @@ function LoginsRow({ bot }: { bot: Bot }) {
   );
 }
 
-/** A team's cloud computer: the bot's owner lets the whole team chat with it (it still uses the owner's logins). */
-function ShareRow({ bot, onSave }: { bot: Bot; onSave: (patch: { shared: boolean }) => void }) {
+/** A team's cloud computer: the bot's owner keeps it Personal or shares it with the team (it still uses the owner's logins). */
+function VisibilityRow({ bot, onSave }: { bot: Bot; onSave: (patch: { shared: boolean }) => void }) {
   const t = useT();
-  const team = useStore((s) => !!s.system?.cloud?.logins);
-  const me = useCloud((s) => s.view?.account?.id);
-  if (!team || !bot.memberId || bot.memberId !== me) return null;
+  const mine = useStore((s) => canShare(bot, s.system, s.person, connectionRole()));
+  if (!mine) return null;
   return (
-    <Row label={t('bots.panel.shared')}>
-      <Switch checked={!!bot.shared} onChange={(v) => onSave({ shared: v })} label={t('bots.panel.shared.aria')} />
+    <Row label={t('shared.bots.visibility')}>
+      <SettingsSegmented<BotVisibility>
+        label={t('shared.bots.visibility')}
+        value={bot.shared ? 'shared' : 'personal'}
+        onChange={(v) => onSave({ shared: v === 'shared' })}
+        options={[{ value: 'personal', label: t('shared.bots.visibility.personal') }, { value: 'shared', label: t('shared.bots.visibility.shared') }]}
+      />
     </Row>
   );
 }
@@ -389,7 +394,7 @@ export function BotPanel() {
           <Switch checked={!!bot.chief} onChange={(v) => save({ chief: v })} label={t('bots.panel.chief.aria')} />
         </Row>
         <LoginsRow bot={bot} />
-        <ShareRow bot={bot} onSave={save} />
+        <VisibilityRow bot={bot} onSave={save} />
         <BotVoiceRow bot={bot} onSave={save} />
         <VaultsRow bot={bot} />
         <button

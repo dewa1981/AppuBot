@@ -1425,4 +1425,8 @@ export default {
   'shared.workflow.field.conflict': 'Два попередні кроки дають {name} різних типів',
   'shared.workflow.field.path': 'Деякі шляхи не дають {name}. Дайте його всюди або зробіть необов’язковим ({name}?)',
   'shared.workflow.field.repeated': 'Два попередні кроки можуть дати {name} в одному запуску. Перейменуйте один',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'Видимість',
+  'shared.bots.visibility.personal': 'Особистий',
+  'shared.bots.visibility.shared': 'Спільний',
 } satisfies Translation<typeof en>;

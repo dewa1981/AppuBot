@@ -1567,4 +1567,8 @@ export default {
   'shared.workflow.field.conflict': 'خطوتان قبلها تعطيان {name} بنوعين مختلفين',
   'shared.workflow.field.path': 'بعض المسارات لا تعطي {name}. أعطه في كل مسار أو اجعله اختياريًا ({name}?)',
   'shared.workflow.field.repeated': 'يمكن لخطوتين قبلها إعطاء {name} في التشغيل نفسه. أعد تسمية إحداهما',
+  // a bot on a team's cloud computer: its maker's alone, or the whole team's
+  'shared.bots.visibility': 'الظهور',
+  'shared.bots.visibility.personal': 'شخصي',
+  'shared.bots.visibility.shared': 'مشترك',
 } satisfies Translation<typeof en>;
