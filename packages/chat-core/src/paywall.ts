@@ -13,7 +13,7 @@
  * to the first plan of its row, `AI_TIMES`), "Everything in Pro, and:", then its rows in groups under small headings.
  */
 import type { CloudCatalog, CloudInterval, CloudPlanId, CloudPrice, CloudShape, CloudWorkCatalogPlan } from '@appubot/protocol';
-import { CLOUD_CREDIT_BOOST, CLOUD_INCLUDED_MEMBERS, CLOUD_TEAM_MEMBERS, cloudCreditIncludedUsd } from '@appubot/protocol';
+import { CLOUD_CREDIT_BOOST, CLOUD_INCLUDED_MEMBERS, CLOUD_SEATS_MAX, CLOUD_TEAM_MEMBERS, cloudCreditIncludedUsd, cloudPlanSeats } from '@appubot/protocol';
 import { fitsMembers, moneyText, upToMembersText, workPrice, YEARLY_SAVING } from './cloud';
 import { t, tn } from './i18n';
 import { PROVIDER_MARKS } from './providers';
@@ -151,6 +151,12 @@ const computerRows = (s: CloudShape, first: boolean): PlanRow[] => [
   { icon: 'storage', text: t('shared.plan.storage', { disk: s.disk }) },
   ...(first ? [{ icon: 'moonSleep' as const, text: t('shared.plan.sleeps') }, { icon: 'infinity' as const, text: t('shared.plan.noHourLimits') }] : []),
 ];
+/** "1 user" / "Up to 5 users": the people a plan's workspace takes, its owner included */
+export const planSeatsText = (seats: number): string => (seats <= 1 ? t('shared.plan.seatsOne') : t('shared.plan.seatsUpTo', { count: seats }));
+/** the line under the plans and its button: more people than any plan takes, or a server of one's own, is a conversation */
+export const contactPill = (): { text: string; button: string } => ({ text: t('shared.paywall.contact', { count: CLOUD_SEATS_MAX }), button: t('shared.paywall.contactUs') });
+/** the same in English, for the backend's pages */
+export const CONTACT_PILL = { text: `Need more than ${CLOUD_SEATS_MAX} people, or want to self-host?`, button: 'Contact us' } as const;
 /** what a card adds to the one before it */
 const afterText = (name: string): string => t('shared.plan.after', { name });
 const memberWord = (n: number): string => tn('shared.plan.members', n);
@@ -165,8 +171,10 @@ function priceLines(monthly: CloudPrice | undefined, shown: CloudPrice, interval
 /**
  * The personal plans the catalog sells at an interval, as the website's cards (Pro is the popular one). A retired plan
  * (`RETIRED_PLANS`) shows only as `keep`, the person's own plan. `boost`: the included Claude's (`creditRowText`).
+ * `seats`: each card says how many people its workspace takes ("Up to 2 users"; not for one more computer, which is
+ * its buyer's alone).
  */
-export function personalPaywall(catalog: CloudCatalog | null | undefined, interval: CloudInterval, keep?: CloudPlanId | null, boost = CLOUD_CREDIT_BOOST): PaywallCard[] {
+export function personalPaywall(catalog: CloudCatalog | null | undefined, interval: CloudInterval, keep?: CloudPlanId | null, boost = CLOUD_CREDIT_BOOST, seats = true): PaywallCard[] {
   const plans = (catalog?.plans ?? []).filter((p) => p[interval] && (p.id === keep || !RETIRED_PLANS.includes(p.id)));
   return plans.map((p, i) => {
     const shown = p[interval]!;
@@ -180,7 +188,7 @@ export function personalPaywall(catalog: CloudCatalog | null | undefined, interv
       ...(stat ? { stat } : {}),
       after: afterText(plans[i - 1]?.name ?? FREE_CARD.name),
       groups: [
-        { title: t('shared.plan.group.computer'), rows: computerRows(p.shape, i === 0) },
+        { title: t('shared.plan.group.computer'), rows: [...(seats ? [{ icon: 'users' as const, text: planSeatsText(p.seats ?? cloudPlanSeats(p.id)) }] : []), ...computerRows(p.shape, i === 0)] },
         {
           title: t('shared.plan.group.ai'),
           rows: [
@@ -320,6 +328,8 @@ export interface PaywallView {
   free: boolean;
   /** Custom last (Work) */
   custom: boolean;
+  /** the contact pill under the plans (`contactPill`): every personal row */
+  contact: boolean;
   cells: PaywallCell[];
   /** how many cards in the row, Free and Custom included: its columns follow it, 4 at most across */
   columns: number;
@@ -344,17 +354,19 @@ export function paywallView(catalog: CloudCatalog | null | undefined, o: {
    */
   add?: boolean;
 }): PaywallView {
-  const hasWork = !!catalog?.work?.plans.length;
+  // Work plans aren't sold any more (2026-12-13; a personal plan's workspace takes people instead): only a team that
+  // has one sees them, to change its plan or seats
+  const hasWork = o.mode === 'team' && !!catalog?.work?.plans.length;
   const kind: PaywallKind = o.mode === 'team' ? 'work' : o.mode === 'personal' || !hasWork ? 'personal' : o.kind;
   const intervals = paywallIntervals(catalog, kind);
   const interval = intervals.includes(o.interval) ? o.interval : (intervals[0] ?? 'monthly');
   const bounds = catalog?.work?.members ?? CLOUD_TEAM_MEMBERS;
   const members = Math.min(bounds.max, Math.max(bounds.min, Math.round(o.members)));
   const boost = o.creditBoost ?? CLOUD_CREDIT_BOOST;
-  const cards = kind === 'work' ? workPaywall(catalog, interval, members, boost) : personalPaywall(catalog, interval, o.current?.plan, boost);
-  const order = cards.map((c) => c.id);
   const current = o.current ?? undefined;
   const add = !!o.add && !current;
+  const cards = kind === 'work' ? workPaywall(catalog, interval, members, boost) : personalPaywall(catalog, interval, o.current?.plan, boost, !add);
+  const order = cards.map((c) => c.id);
   const trialDays = !current && !add && o.trialDays && o.trialDays > 0 ? Math.round(o.trialDays) : 0;
   const trialPrice = trialDays ? o.trialPrice : undefined;
   const cells = cards.map((c): PaywallCell => {
@@ -382,7 +394,7 @@ export function paywallView(catalog: CloudCatalog | null | undefined, o: {
   const free = o.mode === 'buy' && kind === 'personal';
   const custom = kind === 'work';
   return {
-    kind, interval, intervals, members, people: kind === 'work' ? members : 1,
+    kind, interval, intervals, members, people: kind === 'work' ? members : 1, contact: kind === 'personal' && !o.add,
     showKinds: o.mode === 'buy' && hasWork,
     showStepper: o.mode !== 'personal' && hasWork,
     stepper: { min: o.mode === 'team' ? bounds.min : 1, max: bounds.max },
@@ -675,6 +687,12 @@ ${scheme(o.dark, PAYWALL_TOKENS.dark)}
 .pw-rows li svg{margin-top:2px;color:var(--pw-muted)}
 .pw-note{margin-top:12px;padding:0 4px;font-size:14px;line-height:20px;color:var(--pw-muted)}
 .pw-warn{padding:0 4px;font-size:14px;line-height:20px;color:var(--pw-accent)}
+.pw-contact{align-self:center;display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;max-width:100%;padding:5px 5px 5px 18px;border-radius:9999px;background:var(--pw-seg);font-size:14px;line-height:20px;color:var(--pw-muted);text-align:center}
+.pw .pw-contact-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;height:32px;margin:0;padding:0 14px;border:0;border-radius:9999px;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer;text-decoration:none;background:var(--pw-bg);color:var(--pw-fg);box-shadow:inset 0 0 0 1px var(--pw-ring);transition:background-color .14s,box-shadow .14s}
+.pw .pw-contact-btn:hover{box-shadow:inset 0 0 0 1px var(--pw-ring-strong);text-decoration:none}
+.pw .pw-contact-btn:active{background:var(--pw-btn-hover)}
+.pw .pw-contact-btn:focus-visible{outline:2px solid var(--pw-ring-strong);outline-offset:2px}
+@container (max-width:607.98px){.pw-contact{padding:10px 10px 10px 16px;border-radius:22px}}
 ${paywallLayoutCss()}
 @media (prefers-reduced-motion:reduce){.pw-cell,.pw-members>button,.pw-seg>button,.pw-btn{transition:none!important}}
 `;

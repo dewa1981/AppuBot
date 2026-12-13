@@ -92,7 +92,7 @@ function useShownPages(): (id: SettingsSection) => boolean {
   const speaks = useStore((s) => !!s.voice?.speaks);
   // Account and Billing need this Mac's AppuBot account service; Team shows only to people on a team
   const accountOff = useCloud((s) => s.supported === false);
-  const onTeam = useCloud((s) => !!s.view?.signedIn && !!s.view.teams?.length);
+  const onTeam = useCloud((s) => !!s.view?.signedIn && (!!s.view.teams?.length || !!s.view.workspace));
   // Transfer brings bots from this Mac to the AppuBot computer on screen: only there (one way)
   const onCloud = useCloudLink((s) => s.computer === 'cloud');
   return (id) => !(id === 'voice' && lacks.voice && !speaks)

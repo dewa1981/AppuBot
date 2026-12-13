@@ -27,11 +27,20 @@ const CATALOG: CloudCatalog = {
 };
 const texts = (c: { groups: { rows: { text: string }[] }[] }) => c.groups.flatMap((g) => g.rows.map((r) => r.text));
 const buy = (o: Partial<Parameters<typeof paywallView>[1]> = {}) => paywallView(CATALOG, { mode: 'buy', kind: 'personal', interval: 'monthly', members: 2, ...o });
+/** a team that has a Work plan (no longer sold) changing it: the only place its cards show */
+const teamPlans = (o: Partial<Parameters<typeof paywallView>[1]> = {}) => paywallView(CATALOG, { mode: 'team', kind: 'work', interval: 'monthly', members: 2, ...o });
 
 describe('the paywall', () => {
-  it('Personal: Free, Starter, Pro (most popular) and Ultra, four in a row; Max is no longer offered', () => {
+  it('Personal: Free, Starter, Pro (most popular) and Ultra, four in a row, each with the people it takes, the contact pill under them; Max and Work are no longer offered', () => {
     const v = buy();
-    expect(v).toMatchObject({ kind: 'personal', free: true, custom: false, columns: 4, showKinds: true, showStepper: true, people: 1, intervals: ['monthly', 'yearly'] });
+    expect(v).toMatchObject({ kind: 'personal', free: true, custom: false, columns: 4, showKinds: false, showStepper: false, contact: true, people: 1, intervals: ['monthly', 'yearly'] });
+    // a Work pick (an old link, an old saved choice) opens the personal plans
+    expect(buy({ kind: 'work', members: 5 })).toMatchObject({ kind: 'personal', showKinds: false, contact: true });
+    expect(v.cells.map((c) => texts(c)[0])).toEqual(['1 user', 'Up to 2 users', 'Up to 5 users']);
+    // one more computer is its buyer's alone: no people, no pill
+    const add = paywallView(CATALOG, { mode: 'buy', kind: 'personal', interval: 'monthly', members: 2, add: true });
+    expect(add.contact).toBe(false);
+    expect(texts(add.cells[0]!)[0]).toBe('4 GB memory · 2 vCPU');
     expect(v.cells.map((c) => c.name)).toEqual(['Starter', 'Pro', 'Ultra']);
     const pro = v.cells[1]!;
     expect(pro).toMatchObject({ price: '$49', per: '/ month', struck: '', sub: 'Billed monthly', highlight: true, badge: { text: 'Most popular', tone: 'accent' } });
@@ -40,14 +49,14 @@ describe('the paywall', () => {
     expect(v.cells.map((c) => [c.stat, c.after])).toEqual([['1×', 'Everything in Free, and:'], ['2.5×', 'Everything in Starter, and:'], ['5.5×', 'Everything in Pro, and:']]);
     // what every cloud computer does is said once, on the first card
     expect(v.cells[0]!.groups.map((g) => [g.title, g.rows.map((r) => r.text)])).toEqual([
-      ['AppuBot computer', ['4 GB memory · 2 vCPU', '12 GB storage', 'Sleeps when idle, wakes in seconds', 'No hour limits']],
+      ['AppuBot computer', ['1 user', '4 GB memory · 2 vCPU', '12 GB storage', 'Sleeps when idle, wakes in seconds', 'No hour limits']],
       ['AI', ['$10 of Claude a month included', 'Or use your ChatGPT, Claude, Google AI or SuperGrok plan', 'Unlimited bots, about 3–4 working at once']],
     ]);
     expect(texts(pro)).toEqual([
-      '8 GB memory · 4 vCPU', '20 GB storage',
+      'Up to 2 users', '8 GB memory · 4 vCPU', '20 GB storage',
       '$24 of Claude a month included', 'Or use your ChatGPT, Claude, Google AI or SuperGrok plan', 'Unlimited bots, about 8 working at once',
     ]);
-    expect(texts(v.cells[2]!)[2]).toBe('$54 of Claude a month included');
+    expect(texts(v.cells[2]!)[3]).toBe('$54 of Claude a month included');
     expect(FREE_CARD).toMatchObject({ price: '$0', per: '/ forever', sub: 'On your own computer' });
     expect(FREE_CARD.groups.flatMap((g) => g.rows.map((r) => r.text))).toEqual([
       'Unlimited bots on your own computer', 'Computer use in your real apps', 'A Telegram line to every bot', 'Routines, teach mode and memory',
@@ -70,7 +79,7 @@ describe('the paywall', () => {
     expect(v.cells[1]).toMatchObject({ price: '$49', sub: '3 days free, then billed monthly' });
     expect(v.cells[1]!.button).toMatchObject({ aria: 'Start 3-day free trial of Pro', primary: true });
     expect(buy({ trialDays: 3, interval: 'yearly' }).cells[1]!.sub).toBe('3 days free, then billed yearly');
-    const team = buy({ trialDays: 3, kind: 'work', members: 8 });
+    const team = teamPlans({ trialDays: 3, members: 8 });
     expect(team.cells.map((c) => c.button.label)).toEqual(['Up to 5 members', 'Start 3-day free trial', 'Start 3-day free trial']);
     expect(team.cells[1]!.button.aria).toBe('Start 3-day free trial of Business for 8 members');
     const change = paywallView(CATALOG, { mode: 'personal', kind: 'personal', interval: 'monthly', members: 2, current: { plan: 'pro', interval: 'monthly' }, trialDays: 3 });
@@ -118,8 +127,8 @@ describe('the paywall', () => {
   });
 
   it('Work: Team, Business, Scale (best value) and Custom; "Up to N members" on the button only when the team is bigger', () => {
-    const at5 = buy({ kind: 'work', members: 5 });
-    expect(at5).toMatchObject({ kind: 'work', free: false, custom: true, columns: 4, people: 5 });
+    const at5 = teamPlans({ members: 5 });
+    expect(at5).toMatchObject({ kind: 'work', free: false, custom: true, columns: 4, people: 5, contact: false });
     expect(at5.cells.map((c) => [c.name, c.price, c.off, c.button.label])).toEqual([
       ['Team', '$129', false, 'Choose Team'], ['Business', '$159', false, 'Choose Business'], ['Scale', '$189', false, 'Choose Scale'],
     ]);
@@ -133,8 +142,8 @@ describe('the paywall', () => {
     expect(texts(at5.cells[0]!)).toContain('Admin and member roles');
     expect(texts(at5.cells[1]!)).toContain('5 members · room for 10 more at $20 each');
     expect(texts(at5.cells[1]!)).not.toContain('Admin and member roles');
-    expect(texts(buy({ kind: 'work', members: 2, interval: 'yearly' }).cells[0]!)).toContain('2 members · room for 3 more at $200 each a year');
-    const at12 = buy({ kind: 'work', members: 12 });
+    expect(texts(teamPlans({ members: 2, interval: 'yearly' }).cells[0]!)).toContain('2 members · room for 3 more at $200 each a year');
+    const at12 = teamPlans({ members: 12 });
     expect(at12.cells[0]).toMatchObject({ off: true, button: { label: 'Up to 5 members', disabled: true, primary: false } });
     expect(at12.cells[0]!.groups[2]!.rows.slice(0, 2).map((r) => r.text)).toEqual(['Up to 5 members, too small for 12', '$49 + $20 each per extra member']);
     expect(at12.cells[1]).toMatchObject({ off: false, price: '$299', button: { label: 'Choose Business', disabled: false } });

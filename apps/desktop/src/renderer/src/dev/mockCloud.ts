@@ -10,7 +10,8 @@
  * `team-member` (the same team as a member: read-only), `team-invite` (an invite to Acme waiting), `personal-team`
  * (Pro of your own and admin of Acme). Invite, roles, remove, resend, take back, seats, leave and accept move it along
  * and keep the rules (seat_limit, plan_limit, last_admin, not_admin). `&kind=work&members=12&billing=y` opens the
- * paywall on Work for 12 people, yearly.
+ * paywall on Work for 12 people, yearly. `&workspace=<n>`: the person's own plan has n people beside them (0 up to its
+ * seats: Starter 1, Pro 2, Ultra 5), shown in Settings › Team; inviting past the plan's seats is refused as the backend does.
  * Fix your computer: `&fix=<kind>:<state>` shows a repair (`recover:restoring`, `reset:failed`, `update:done`…),
  * `&fix=current` a computer already on the newest version; Update, Recover and Reset run through their steps a second
  * or two each (Reset's copies: seven nightly ones and one saved on demand).
@@ -35,7 +36,7 @@ import type {
   CloudAccountView, CloudBackup, CloudCatalog, CloudRepair, CloudRepairKind, CloudRepairState, CloudComputer, CloudInterval, CloudPlanChangePreview, CloudPlanId, CloudSubscription, CloudTeam, CloudTeamMember, CloudTeamRole,
   CloudTeamView, CloudWorkPlanId, CloudWorkspaceView, DeviceLogin, CloudCredit, CloudPairedDevice,
 } from '@appubot/protocol';
-import { APPUBOT_AI_DEFAULT_MODEL, cloudCreditUsd } from '@appubot/protocol';
+import { APPUBOT_AI_DEFAULT_MODEL, CLOUD_SEATS_MAX, cloudCreditUsd, cloudPlanSeats } from '@appubot/protocol';
 import { computerDisplayName, seatDropOffer } from '@appubot/chat-core';
 import { GatewayError } from '../lib/gateway';
 import { fixStart, paywallStart } from '../features/cloud/cloudAccount';
@@ -237,6 +238,7 @@ export function mockCloudView(state: MockCloudState): CloudAccountView {
   const listed = computers || servers ? [...(computers ?? []).map(mockComputerView), ...(servers ?? []).map(mockServerView)] : null;
   return {
     ...base, account: { ...base.account!, ...(invites.length ? { invites } : {}), teams: teams.map((t) => summary(t.team)) }, ...(teams.length ? { teams } : {}),
+    ...(workspaceOf(state) ? { workspace: workspaceOf(state)!.team } : {}),
     ...(listed ? { computers: listed } : {}),
     ...(servers ? { servers: { slots: serverSlots(), used: servers.length } } : {}),
   };
@@ -425,7 +427,7 @@ function recount(t: CloudTeam): CloudTeam {
   return {
     ...t, role, canManage: role === 'admin',
     members: t.people.filter((p) => p.status === 'active').length, used: t.people.length,
-    maxMembers: workPlan(t.plan ?? 'team')?.maxMembers ?? t.maxMembers,
+    maxMembers: t.workspace ? t.maxMembers : workPlan(t.plan ?? 'team')?.maxMembers ?? t.maxMembers,
     ...(sc?.seats ? { scheduledSeats: sc.seats } : { scheduledSeats: undefined }),
   };
 }
@@ -453,7 +455,30 @@ function teamsOf(state: MockCloudState): CloudTeamView[] {
 
 const summary = (t: CloudTeam) => ({ id: t.id, name: t.name, role: t.role, members: t.members, ...(t.plan ? { plan: t.plan as CloudWorkPlanId } : {}), ...(t.interval ? { interval: t.interval } : {}), ...(t.status ? { status: t.status } : {}), ...(t.seats ? { seats: t.seats } : {}) });
 
+/* ---------- the person's own plan's people (`&workspace=<n>`) ---------- */
+
+let workspaceDb: MockTeam | null = null;
+function workspaceOf(state: MockCloudState): MockTeam | null {
+  const n = q().get('workspace');
+  if (n === null || !['running', 'asleep', 'waking', 'scheduled', 'personal-team'].includes(state)) return null;
+  const seats = cloudPlanSeats(currentPlan);
+  if (!workspaceDb) {
+    const now = Date.now();
+    const others = ['maya@example.com', 'leo@example.com', 'ana@example.com', 'kai@example.com'].slice(0, Math.max(0, Math.min(seats - 1, Number(n) || 0)));
+    workspaceDb = { state: 'running', paired: true, team: {
+      id: 'acc_mock', name: 'Sarthak’s', role: 'admin', workspace: true, seats, members: 0, used: 0, minMembers: 1, maxMembers: seats, canManage: true, logins: 'shared',
+      people: [
+        { id: 'acc_mock', email: ME, role: 'admin', status: 'active', since: now - 40 * DAY, you: true },
+        ...others.map((email, i): CloudTeamMember => ({ id: `acc_ws${i}`, email, role: 'member', status: 'active', since: now - (9 - i) * DAY })),
+      ],
+    } };
+    workspaceDb.team = recount(workspaceDb.team);
+  }
+  return workspaceDb;
+}
+
 function needTeam(id: string): MockTeam {
+  if (workspaceDb && id === workspaceDb.team.id) return workspaceDb;
   if (!teamDb || teamDb.team.id !== id) throw new GatewayError('not_found', 'You’re not on that team.');
   return teamDb;
 }
@@ -780,6 +805,7 @@ export function createCloudHandlers(g: MockGateway): CloudHandlers {
     'cloudAccount.invite': (p) => {
       const t = needAdmin(p.team);
       const cap = Math.min(t.team.seats ?? 0, t.team.scheduledSeats ?? t.team.seats ?? 0);
+      if (t.team.workspace && t.team.used >= cap) throw new GatewayError('seat_limit', `Your plan takes up to ${cap} people (open invites count). ${cap < CLOUD_SEATS_MAX ? `Move up a plan (Ultra takes ${CLOUD_SEATS_MAX}), or write to sarthak@appubot.com for more.` : 'For more people, write to sarthak@appubot.com.'}`);
       if (t.team.used >= cap) throw new GatewayError('seat_limit', 'Every seat is taken: add a seat first (or take an invite back).');
       if (t.team.people.some((m) => m.email === p.email.toLowerCase())) throw new GatewayError('conflict', `${p.email} is on the team or invited already.`);
       const now = Date.now();

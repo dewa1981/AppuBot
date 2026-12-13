@@ -285,6 +285,7 @@ function takeTeam(team: CloudTeam | undefined): void {
   if (!team) return;
   useCloud.setState((s) => {
     if (!s.view) return {};
+    if (team.workspace && team.id === s.view.account?.id) return { view: { ...s.view, workspace: team } };
     const teams = s.view.teams ?? [];
     const has = teams.some((t) => t.team.id === team.id);
     return { view: { ...s.view, teams: has ? teams.map((t) => (t.team.id === team.id ? { ...t, team } : t)) : [...teams, { team, paired: false }] } };
