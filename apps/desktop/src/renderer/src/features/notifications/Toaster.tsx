@@ -1,15 +1,15 @@
 /**
  * In-app notices: a deck at the top right, the newest in front and up to two peeking behind it; hovering
- * fans them out into a list and holds their timers. Each card is Rare UI's toast (components/rare/Toast.tsx: a
- * squircle card, a coloured tile whose glyph draws itself, its title, line and buttons): the tile is the bot's avatar
+ * fans them out into a list and holds their timers. Each card (components/rare/Toast.tsx) is a floating surface like
+ * the app's menus, with the level's icon in a tile, its title, line and the app's buttons: the tile is the bot's avatar
  * (with a badge for a warning or an error) or an agent's logo where the notice is about one; one about a thread opens
  * it on click. ✕ sits on the corner on hover, and a swipe to the right dismisses.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, CheckCircle2, ChevronRight, Info, XCircle } from '../../components/ui/icons';
-import { BotAvatar, Icon, cn } from '../../components/ui';
-import { TOAST_ACTION, TOAST_ACTION_PRIMARY, TOAST_DESCRIPTION, TOAST_PADDING, TOAST_TILE, TOAST_TILE_RADIUS, TOAST_TITLE, ToastClose, ToastIcon, ToastSurface } from '../../components/rare/Toast';
+import { BotAvatar, Button, Icon, cn } from '../../components/ui';
+import { TOAST_DESCRIPTION, TOAST_PADDING, TOAST_TILE, TOAST_TITLE, ToastClose, ToastIcon, ToastSurface } from '../../components/rare/Toast';
 import { ProviderMark } from '../providers/providerLogos';
 import { dismissToast, pushToast, useStore, type Toast } from '../../lib/store';
 import { openOnComputer } from '../cloud/openOn';
@@ -46,7 +46,7 @@ function Lead({ t }: { t: Toast }) {
       <span className="relative flex shrink-0 items-center justify-center" style={box}>
         <BotAvatar bot={bot} size={32} />
         {t.level !== 'info' ? (
-          <span className="absolute -end-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_#fff] dark:bg-[#1C1C1E] dark:shadow-[0_0_0_1.5px_#1C1C1E]">
+          <span className="absolute -end-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-surface shadow-[0_0_0_1.5px_var(--ab-surface)]">
             <span style={{ color: l.color }} className="flex"><Icon icon={l.icon} size={12} /></span>
           </span>
         ) : null}
@@ -132,12 +132,12 @@ function ToastCard({ t, index, y, expanded, frontHeight, paused, onHeight }: Car
       onKeyDown={(e) => { if (clickable && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(); } }}
       style={{ zIndex: 50 - index, height: behind ? frontHeight : undefined, transformOrigin: 'top center' }}
       className={cn(
-        'group/toast no-drag absolute inset-x-0 top-0 select-none rounded-[21px] outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
+        'group/toast no-drag absolute inset-x-0 top-0 select-none rounded-menu outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
         clickable && 'cursor-pointer',
-        behind ? 'pointer-events-none overflow-hidden' : 'pointer-events-auto',
+        behind ? 'pointer-events-none' : 'pointer-events-auto',
       )}
     >
-      <ToastSurface type={t.level}>
+      <ToastSurface type={t.level} className={behind ? 'overflow-hidden' : undefined}>
         <div ref={inner} className={cn('flex min-w-0 flex-1 gap-3 transition-opacity duration-300 motion-reduce:transition-none', t.body || t.actions?.length || t.busy ? 'items-start' : 'items-center', behind && 'opacity-0')}>
           <Lead t={t} />
           <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center">
@@ -148,20 +148,18 @@ function ToastCard({ t, index, y, expanded, frontHeight, paused, onHeight }: Car
             {!t.busy && t.actions?.length ? (
               <div className="mt-2 flex flex-wrap gap-1.5" onPointerDownCapture={(e) => e.stopPropagation()}>
                 {t.actions.map((a) => (
-                  <button
-                    key={a.label} type="button" data-slot="toast-action"
+                  <Button
+                    key={a.label} data-slot="toast-action" size="sm" variant={a.primary ? 'primary' : 'secondary'}
                     onClick={(e) => { e.stopPropagation(); a.onClick(); }}
-                    style={{ '--tile-r': `${TOAST_TILE_RADIUS}px` } as CSSProperties}
-                    className={cn('ab-pill rounded-(--tile-r)', a.primary ? TOAST_ACTION_PRIMARY : TOAST_ACTION)}
                   >
                     {a.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : null}
           </div>
           {clickable ? (
-            <Icon icon={ChevronRight} size={14} className="shrink-0 self-center text-[#868593] opacity-0 transition-opacity group-hover/toast:opacity-100" />
+            <Icon icon={ChevronRight} size={14} className="shrink-0 self-center text-muted opacity-0 transition-opacity group-hover/toast:opacity-100" />
           ) : null}
         </div>
       </ToastSurface>
@@ -231,12 +229,22 @@ export function Toaster() {
 
 function usePreview(): void {
   const thread = useStore((s) => (PREVIEW ? s.threads[0]?.id : undefined));
+  const agent = useStore((s) => (PREVIEW ? s.providers[0]?.id : undefined));
   useEffect(() => {
     if (!PREVIEW || !thread) return;
     const life = 1e9;
     Object.assign(LIFE_MS, { info: life, success: life, warning: life, error: life });
+    const kind = new URLSearchParams(location.search).get('toastKind');
+    if (kind === 'more') {
+      pushToast({ title: 'Moving Appu to the cloud', level: 'info', busy: true });
+      if (agent) pushToast({ title: 'An update is ready', body: 'Version 2.4 is out.', level: 'info', agentId: agent, sticky: true, actions: [{ label: 'Update', primary: true, onClick: () => undefined }, { label: 'Not now', onClick: () => undefined }] });
+      pushToast({ title: 'Copied the link', level: 'info' });
+      pushToast({ title: 'The cloud is slow to answer', body: 'Messages will send once it catches up.', level: 'warning' });
+      pushToast({ title: 'Appu could not finish', body: 'The reply stopped before it was done.', level: 'error', threadId: thread });
+      return;
+    }
     pushToast({ title: 'Saved Codex’s key', level: 'success' });
     pushToast({ title: 'Could not load earlier messages', body: 'The gateway closed the connection before the page arrived.', level: 'error' });
     pushToast({ title: 'Appu has a question', body: 'Should I send the invoice to the whole team or only to Priya?', level: 'info', threadId: thread });
-  }, [thread]);
+  }, [thread, agent]);
 }
