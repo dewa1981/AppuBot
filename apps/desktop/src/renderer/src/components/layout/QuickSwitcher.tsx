@@ -23,6 +23,7 @@ import { openWhatsNew } from '../../features/whatsNew/WhatsNew';
 import { useComputers } from '../../features/cloud/ComputerMenu';
 import { useRosters } from '../../features/cloud/rosters';
 import { openOnComputer } from '../../features/cloud/openOn';
+import { openPageHere, openSettingsHere } from '../../features/cloud/allComputers';
 import { foldQuery, matchFields, messageMatcher, pickedFor, rankGroups, type PalettePick, type SearchField, type SearchRange } from './paletteSearch';
 import { loadPicks, recentKeys, savePick } from './paletteRecent';
 import { Marked, PALETTE_ROW, PALETTE_ROW_ON, PaletteFooter, PaletteSkeleton } from './PaletteRow';
@@ -130,7 +131,7 @@ function pages(botId: string | null): Record<PageId, Page | null> {
     } : null,
     settings: {
       title: t('common.settings'), icon: Settings, placeholder: t('nav.palette.settings.placeholder'),
-      rows: SETTINGS_PAGES.map((t) => pick(`tab:${t.id}`, t.label, () => ui.openSettings(t.id), { icon: t.icon, verb: 'Open' })),
+      rows: SETTINGS_PAGES.map((t) => pick(`tab:${t.id}`, t.label, () => openSettingsHere(t.id), { icon: t.icon, verb: 'Open' })),
     },
   };
 }
@@ -151,13 +152,13 @@ function actions(botId: string | null, sub: Record<PageId, Page | null>): Row[] 
   };
   return [
     a('new-bot', Plus, t('sidebar.newBot'), () => ui.openModal({ kind: 'new-bot' }), undefined, 'create add agent'),
-    ...(canSearchMessages() ? [a('search', Search, t('common.search'), () => ui.openPage('search'), undefined, 'find messages chats')] : []),
-    a('dashboard', LayoutDashboard, t('dashboard.title'), () => ui.openPage('dashboard'), undefined, 'cards charts numbers board widgets'),
-    a('library', Library, t('library.title'), () => ui.openPage('library'), undefined, 'files pictures photos images videos clips documents attachments media'),
-    a('planning', CalendarClock, t('planning.title'), () => ui.openPage('planning'), undefined, 'calendar schedule routines agenda week month'),
-    a('workflows', Workflow, t('workflows.title'), () => ui.openPage('workflows'), undefined, 'workflow automation steps runs approval schedule'),
-    a('marketplace', Store, t('marketplace.title'), () => ui.openPage('marketplace'), undefined, 'marketplace store bots skills add browse directory templates'),
-    a('usage', ChartArea, t('settings.page.usage'), () => ui.openPage('usage'), undefined, 'limits plan tokens cost spend quota'),
+    ...(canSearchMessages() ? [a('search', Search, t('common.search'), () => openPageHere('search'), undefined, 'find messages chats')] : []),
+    a('dashboard', LayoutDashboard, t('dashboard.title'), () => openPageHere('dashboard'), undefined, 'cards charts numbers board widgets'),
+    a('library', Library, t('library.title'), () => openPageHere('library'), undefined, 'files pictures photos images videos clips documents attachments media'),
+    a('planning', CalendarClock, t('planning.title'), () => openPageHere('planning'), undefined, 'calendar schedule routines agenda week month'),
+    a('workflows', Workflow, t('workflows.title'), () => openPageHere('workflows'), undefined, 'workflow automation steps runs approval schedule'),
+    a('marketplace', Store, t('marketplace.title'), () => openPageHere('marketplace'), undefined, 'marketplace store bots skills add browse directory templates'),
+    a('usage', ChartArea, t('settings.page.usage'), () => openPageHere('usage'), undefined, 'limits plan tokens cost spend quota'),
     ...(botId && voice ? [a('voice', AudioLines, t('nav.palette.action.voice'), () => startVoice(botId, s.selectedThreadId), undefined, 'voice speak call')] : []),
     ...(s.selectedThreadId || s.selectedGroupId ? [a('find', Search, t('nav.palette.action.find'), openFind, shortcut('F'), 'search')] : []),
     ...page('model', t('nav.palette.action.model'), 'agent llm'),
@@ -177,7 +178,7 @@ function actions(botId: string | null, sub: Record<PageId, Page | null>): Row[] 
     a('email-support', Mail, t('nav.palette.action.supportEmail', { email: 'sarthak@appubot.com' }), emailSupport, undefined, 'help contact feedback bug problem mail'),
     a('whats-new', Sparkles, t('settings.page.whats-new'), openWhatsNew, undefined, 'changelog release notes'),
     a('update', RefreshCw, t('nav.palette.action.update'), () => void macCall('system.checkForUpdate', {}, { errorTitle: t('nav.palette.action.updateFailed') }), undefined, 'upgrade version'),
-    a('settings', Settings, t('common.settings'), () => ui.openSettings(), commandLabel('settings'), 'preferences options'),
+    a('settings', Settings, t('common.settings'), () => openSettingsHere(), commandLabel('settings'), 'preferences options'),
     ...page('settings', t('nav.palette.action.settingsPage'), 'preferences options'),
   ];
 }
@@ -186,7 +187,7 @@ function actions(botId: string | null, sub: Record<PageId, Page | null>): Row[] 
 function settingRows(): Row[] {
   return settingSearchRows().map((r) => ({
     key: r.key, icon: r.icon, label: r.label, sub: r.trail ? t('nav.palette.settingsTrail', { trail: r.trail }) : t('common.settings'),
-    run: () => ui.openSettings(r.section, r.anchor), verb: 'Open', find: r.find,
+    run: () => openSettingsHere(r.section, r.anchor), verb: 'Open', find: r.find,
   }));
 }
 
@@ -379,7 +380,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           hit: { who: h.role === 'user' ? tr('nav.palette.you') : botName(t.botId), text: h.snippet, ranges: h.ranges },
         });
       }
-      messageRows.push({ key: 'action:search-all', icon: Search, label: tr('search.allResults'), run: () => ui.openPage('search', query.trim()), verb: 'Open' });
+      messageRows.push({ key: 'action:search-all', icon: Search, label: tr('search.allResults'), run: () => openPageHere('search', query.trim()), verb: 'Open' });
       return [...out, { id: 'messages', label: tr('nav.palette.group.messages'), rows: messageRows }];
     }
     const matcher = messageMatcher(query);

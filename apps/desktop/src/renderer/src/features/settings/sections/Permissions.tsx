@@ -5,6 +5,7 @@ import { COMPUTER_USE, IS_MAC, PLATFORM } from '../../../lib/platform';
 import { machineParams, useT } from '../../../lib/i18n';
 import { macSettingsOf, useStore } from '../../../lib/store';
 import { useCloudLacks } from '../../cloud/useCloudLacks';
+import { useMacRowsShown } from '../../cloud/ComputerPicker';
 import { CheckAgain, PermissionEnd, PermissionRows, refreshComputerStatus } from '../../computer/PermissionRows';
 import { turnOnNotifications, useNotificationAccess } from '../../notifications/access';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../nav';
@@ -68,11 +69,14 @@ export function PermissionsGroup() {
   // with an AppuBot computer on screen the page is this Mac's notifications alone: it is this Mac that shows them
   // (the page used to be hidden there, so they couldn't be allowed without switching back)
   const lacks = useCloudLacks();
+  // with every computer's bots showing and another computer picked, the page is that computer's alone
+  const mac = useMacRowsShown();
   useEffect(() => { void refreshComputerStatus(); }, []);
 
   // two titled groups, like every other page: what bots reach the computer through, then notifications (the one
   // group where computer use doesn't exist)
   if (!COMPUTER_USE || lacks.permissions) {
+    if (!mac) return null;
     return (
       <SettingsGroup title={t('general.notifications')} action={<CheckAgain />} bare>
         <NotificationRow />
@@ -87,9 +91,11 @@ export function PermissionsGroup() {
           <p className="px-4 text-note leading-snug text-muted">{t('prefs.permissions.restartNote')}</p>
         ) : null}
       </SettingsGroup>
-      <SettingsGroup title={t('general.notifications')} bare>
-        <NotificationRow />
-      </SettingsGroup>
+      {mac ? (
+        <SettingsGroup title={t('general.notifications')} bare>
+          <NotificationRow />
+        </SettingsGroup>
+      ) : null}
     </>
   );
 }

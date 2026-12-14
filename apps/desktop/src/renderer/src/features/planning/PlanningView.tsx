@@ -183,6 +183,7 @@ export function PlanningView() {
       title={narrow && host ? <>{t('planning.title')} <span className="font-normal text-muted">/ {host}</span></> : t('planning.title')}
       titleRef={title}
       className="planning-page"
+      computer
       lead={(
         <>
           <PageHistoryNav />

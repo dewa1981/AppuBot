@@ -3,6 +3,7 @@ import { Icon, Tooltip, cn } from '../ui';
 import { ArrowLeft, ArrowRight, type IconComponent } from '../ui/icons';
 import { useT } from '../../lib/i18n';
 import { goHistory, useHistoryCan } from './chatNav';
+import { ComputerPicker } from '../../features/cloud/ComputerPicker';
 
 /**
  * A page the rail opens (Dashboard, Workflows, Usage, Planning, Library), and Search: a 38px top bar on the window's
@@ -11,14 +12,17 @@ import { goHistory, useHistoryCan } from './chatNav';
  * `actions` at the end; the room between drags the window. `titleHidden` leaves the name to screen readers when the
  * lead already shows what the page is.
  */
-export function PageFrame({ title, titleRef, titleHidden, icon, lead, tabs, actions, className, panelClassName, children }: {
+export function PageFrame({ title, titleRef, titleHidden, icon, lead, tabs, actions, computer, className, panelClassName, children }: {
   title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; titleHidden?: boolean; icon?: IconComponent; lead?: ReactNode; tabs?: ReactNode;
-  actions?: ReactNode; className?: string; panelClassName?: string; children: ReactNode;
+  actions?: ReactNode;
+  /** one computer's page: while the sidebar shows every computer's bots, which computer, picked before the actions */
+  computer?: boolean;
+  className?: string; panelClassName?: string; children: ReactNode;
 }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className={cn('page-frame flex min-w-0 flex-1 flex-col text-fg', className)}>
-      <PageTop id={id} title={title} titleRef={titleRef} titleHidden={titleHidden} icon={icon} lead={lead} tabs={tabs} actions={actions} />
+      <PageTop id={id} title={title} titleRef={titleRef} titleHidden={titleHidden} icon={icon} lead={lead} tabs={tabs} actions={computer ? <><ComputerPicker variant="page" />{actions}</> : actions} />
       <div className={cn('page-panel flex min-h-0 flex-1 flex-col overflow-hidden', panelClassName)}>{children}</div>
     </section>
   );

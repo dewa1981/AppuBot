@@ -9,7 +9,7 @@ import type { Snapshot } from '@appubot/protocol';
 // the window as the hold rules see it (no DOM here)
 (globalThis as { document?: unknown }).document ??= { visibilityState: 'visible', hasFocus: () => true, addEventListener() {}, removeEventListener() {} };
 
-const conn = vi.hoisted(() => ({ refuse: new Set<string>(), hold: null as Promise<void> | null }));
+const conn = vi.hoisted(() => ({ refuse: new Set<string>(), hold: null as Promise<void> | null, silent: new Set<string>() }));
 
 vi.mock('../../lib/native', () => ({ native: () => ({ version: 'test' }) }));
 vi.mock('../../lib/macName', () => ({ macName: () => 'Test Mac' }));
@@ -49,7 +49,7 @@ function fakeClient(name: string) {
     onAny: (fn: (e: string, p: unknown) => void) => { any.push(fn); return () => {}; },
     onState: (fn: (s: string) => void) => { states.push(fn); return () => {}; },
     // a real client answers in its own time
-    connect() { this.state = 'connecting'; queueMicrotask(() => { this.state = 'connected'; for (const f of states) f('connected'); for (const f of any) f('hello', snapshot); }); },
+    connect() { this.state = 'connecting'; if (conn.silent.has(name)) return; queueMicrotask(() => { this.state = 'connected'; for (const f of states) f('connected'); for (const f of any) f('hello', snapshot); }); },
     close() { this.state = 'closed'; for (const f of states) f('closed'); },
     call: vi.fn(async () => ({})),
   };
@@ -59,6 +59,7 @@ const TEAM = 'team-1';
 
 beforeEach(async () => {
   conn.refuse.clear();
+  conn.silent.clear();
   conn.hold = null;
   setCloudClientFactory((info) => fakeClient(new URL((info as { publicUrl: string }).publicUrl).hostname.split('.')[0]!) as unknown as GatewayLike);
   useCloud.setState({ supported: true, view: { signedIn: true, paired: true, computer: { state: 'running' }, teams: [{ team: { id: TEAM, name: 'Team' }, paired: false, computer: { state: 'running' } }] } as never });
@@ -116,6 +117,18 @@ describe('with this Mac and two cloud computers', () => {
     expect(getState().bots.map((b) => b.id)).toEqual(['own-bot']);
     expect(activeComputer()).toBe('cloud');
     expect(onScreen()).toBe('own');
+  });
+
+  it('never shows the last computer’s settings on another before its hello (a change made from them went there whole)', async () => {
+    const OTHER = 'team-2';
+    useCloud.setState({ view: { ...useCloud.getState().view!, teams: [...useCloud.getState().view!.teams!, { team: { id: OTHER, name: 'Other' }, paired: false, computer: { state: 'running' } }] } as never });
+    setState({ settings: { theme: 'dark', notifications: { desktop: true, mobile: true } } as never });
+    conn.silent.add(OTHER);
+    await switchComputer('cloud', OTHER);
+    expect(useCloudLink.getState()).toMatchObject({ computer: 'cloud', team: OTHER });
+    expect(onScreen()).toBe(OTHER);
+    // nothing of the computer before: Settings waits for this one's own
+    expect(getState().settings).toBeNull();
   });
 
   it('leaves one computer’s model lists, accounts and person behind on another', async () => {

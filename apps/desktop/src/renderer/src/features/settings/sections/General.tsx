@@ -13,6 +13,7 @@ import { useCloudLacks } from '../../cloud/useCloudLacks';
 import { native } from '../../../lib/native';
 import { shortcutLabel } from '../../floating/shortcut';
 import { useThisComputer } from '../../cloud/thisComputer';
+import { useMacRowsShown } from '../../cloud/ComputerPicker';
 
 /** The "Chat shows" switch is hidden for now: chats show answers only (the Mac moves saved settings back to it). */
 const SHOW_CHAT_VIEW = false;
@@ -115,6 +116,8 @@ export function GeneralSection() {
   const settings = useStore((s) => s.settings);
   const lacks = useCloudLacks();
   const computer = useThisComputer();
+  // with every computer's bots showing and another computer picked, the page is that computer's alone
+  const mac = useMacRowsShown();
   if (!settings) return <SectionLoading />;
 
   return (
@@ -133,21 +136,21 @@ export function GeneralSection() {
       {/* the cloud computer never sleeps on its own terms: no power or lid settings there */}
       {lacks.power ? null : <PowerGroup settings={settings} />}
 
-      <NotificationsGroup settings={settings} remote={computer.remote} />
-      <NotifyKindsGroups />
+      <NotificationsGroup settings={settings} remote={computer.remote} mac={mac} />
+      {mac ? <NotifyKindsGroups /> : null}
 
-      <OnScreenGroup />
+      {mac ? <OnScreenGroup /> : null}
 
       {/* opening at login is this app's own, also with an AppuBot computer on screen (it used to be hidden there,
           so someone who works only in the cloud couldn't change it) */}
-      <StartupGroup remote={computer.remote} />
+      {mac ? <StartupGroup remote={computer.remote} /> : null}
 
-      <PrivacyGroup />
+      {mac || IS_WEB ? <PrivacyGroup /> : null}
     </div>
   );
 }
 
-function NotificationsGroup({ settings, remote }: { settings: Settings; remote: boolean }) {
+function NotificationsGroup({ settings, remote, mac }: { settings: Settings; remote: boolean; mac: boolean }) {
   const t = useT();
   const access = useNotificationAccess();
   // desktop notifications are this Mac's own switch, whichever computer is on screen: a remote computer shows none of
@@ -161,7 +164,7 @@ function NotificationsGroup({ settings, remote }: { settings: Settings; remote: 
   };
   return (
     <SettingsGroup title={t('general.notifications')}>
-      {desktop === undefined ? null : <SettingRow
+      {desktop === undefined || !mac ? null : <SettingRow
         title={t('general.desktopNotifications')}
         description={blocked
           // when the OS won't show them: on macOS, AppuBot is off (or never allowed) in System Settings › Notifications

@@ -386,6 +386,7 @@ export function LibraryView() {
       <div className={cn('contents', viewing && 'hidden')} inert={viewing}>
         <PageFrame
           className={LIB_ROOT}
+          computer
           lead={<PageHistoryNav />}
           title={<PlaceHeading place={f.place} name={placeName} onPlace={go} />}
           actions={sel.on ? (

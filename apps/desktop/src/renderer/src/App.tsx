@@ -18,6 +18,7 @@ import { openBot } from './lib/actions';
 import { rpc } from './lib/gateway';
 import { native } from './lib/native';
 import { reopenLastComputer, useCloudLink, whenPlaced } from './features/cloud/cloudClient';
+import { openSettingsHere } from './features/cloud/allComputers';
 import { openOnComputer } from './features/cloud/openOn';
 import { openGroupChat } from './features/groups/groups';
 import { watchAttention } from './features/cloud/attention';
@@ -47,7 +48,7 @@ export default function App() {
     // mid-setup there are no Settings to open: the browser coming back from a sign-in or a checkout is followed by
     // setup's own screen (and Settings left open behind it would be the first thing seen after)
     const ready = () => getState().settings?.onboarded || useCloudLink.getState().computer === 'cloud';
-    if (to === 'settings') { if (ready()) ui.openSettings((id as SettingsSection | 'cloud' | undefined) ?? 'general'); }
+    if (to === 'settings') { if (ready()) openSettingsHere((id as SettingsSection | 'cloud' | undefined) ?? 'general'); }
     // a workflow, an app or a Marketplace item asked for mid-setup opens once setup is done
     else if (to === 'workflow') { if (id) followWhenReady(ready, () => openWorkflow(id, step)); }
     // Open in AppuBot on an app's page at appu.bot: the Marketplace's Apps with that app open, adding it (a link that

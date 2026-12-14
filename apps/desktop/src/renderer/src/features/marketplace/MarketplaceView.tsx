@@ -62,6 +62,7 @@ export function MarketplaceView() {
     <PageFrame
       title={t('marketplace.title')}
       className="mk-root"
+      computer
       lead={<PageHistoryNav />}
       actions={(
         <>

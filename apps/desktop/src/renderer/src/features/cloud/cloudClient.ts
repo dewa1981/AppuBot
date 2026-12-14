@@ -98,6 +98,9 @@ setToastComputer(screenComputerKey);
 /** the slices that belong to one computer: emptied on a switch, refilled by its hello */
 const EMPTY_COMPUTER: Partial<AppState> = {
   bots: [], threads: [], providers: [], devices: [], computer: null, skills: [], routines: [], channels: [], system: null,
+  // its settings too: the last computer's showed in Settings until this one's hello, and a change made from them was
+  // sent here whole (its notifications, its power) over this computer's own
+  settings: null,
   pendingPermissions: [], pairing: null, teach: null, files: [], filesBot: null, apps: null, voice: null, characters: [], charactersSupported: false, sideThreads: false,
   frame: null, actionFrames: [], actions: [], lastAction: null, convo: {}, convoLru: [], remembered: {},
   selectedThreadId: null, voiceMode: null,

@@ -30,6 +30,7 @@ import { DesktopView } from '../../features/cloud/DesktopView';
 import { BrowserViewer } from '../../features/browser/BrowserViewer';
 import { MoveBotDialog } from '../../features/bots/MoveBotDialog';
 import { placeKey, useCloudLink, watchCloudCopies, watchCloudVisibility } from '../../features/cloud/cloudClient';
+import { openSettingsHere } from '../../features/cloud/allComputers';
 import { CloudSyncStrip } from '../../features/cloud/CloudSyncStrip';
 import { markOnce } from '../../lib/perfMarks';
 import { appearanceNow } from '../../lib/appearance';
@@ -47,8 +48,8 @@ function useShortcuts(): void {
     const m = getState().modal;
     if (m?.kind === 'quick') ui.closeModal(); else if (!isDialogOpen()) ui.openModal({ kind: 'quick' });
   });
-  useHotkey((e) => is(e, 'settings'), () => ui.openSettings());
-  useHotkey((e) => is(e, 'keyboard'), () => ui.openSettings('keyboard'));
+  useHotkey((e) => is(e, 'settings'), () => openSettingsHere());
+  useHotkey((e) => is(e, 'keyboard'), () => openSettingsHere('keyboard'));
   // ⇧Esc from anywhere in the window: back to typing in the chat on screen (not while a dialog holds the keys)
   useHotkey((e) => is(e, 'composer') && !document.querySelector('[role=dialog], [role=alertdialog]') && !!composerOnScreen(), () => {
     const el = composerOnScreen();

@@ -90,7 +90,7 @@ export function DashboardView() {
   // Escape goes back to the chat in the main window (the Dashboard's own window has no chat behind it)
   useEscapeClosesPage(!isSideView());
   return (
-    <PageFrame title={t('dashboard.title')} className="dash-board" lead={isSideView() ? undefined : <PageHistoryNav />} actions={<WindowButton />}>
+    <PageFrame title={t('dashboard.title')} className="dash-board" lead={isSideView() ? undefined : <PageHistoryNav />} computer={!isSideView()} actions={<WindowButton />}>
       <div className="dash-box flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-2">
         {data && !cards.length ? <Notice text={t('dashboard.empty')} />
           : !data && failed && !loading ? <Notice text={t('dashboard.loadFailed')} action={<Button size="xs" variant="secondary" onClick={() => void reload()}>{t('workflows.tryAgain')}</Button>} />

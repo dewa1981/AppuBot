@@ -38,6 +38,8 @@ import { KeyboardSection } from './sections/Keyboard';
 import { useCloudLink } from '../cloud/cloudClient';
 import { useMacName } from '../../lib/macName';
 import { useCloudLacks } from '../cloud/useCloudLacks';
+import { ComputerPicker, useMacRowsShown } from '../cloud/ComputerPicker';
+import { settingsPageIsComputers } from '../cloud/allComputers';
 import { useCloud } from '../cloud/cloudAccount';
 import { landOn } from './landOn';
 
@@ -95,8 +97,11 @@ function useShownPages(): (id: SettingsSection) => boolean {
   const onTeam = useCloud((s) => !!s.view?.signedIn && (!!s.view.teams?.length || !!s.view.workspace));
   // Transfer brings bots from this Mac to the AppuBot computer on screen: only there (one way)
   const onCloud = useCloudLink((s) => s.computer === 'cloud');
+  // Permissions on an AppuBot computer is this Mac's notifications alone: not while another computer is picked
+  const macRows = useMacRowsShown();
   return (id) => !(id === 'voice' && lacks.voice && !speaks)
-    && !((id === 'account' || id === 'billing') && accountOff) && !(id === 'team' && !onTeam) && !(id === 'transfer' && !onCloud) && !(id === 'api' && onCloud);
+    && !((id === 'account' || id === 'billing') && accountOff) && !(id === 'team' && !onTeam) && !(id === 'transfer' && !onCloud) && !(id === 'api' && onCloud)
+    && !(id === 'permissions' && lacks.permissions && !macRows);
 }
 
 /** the pages that follow the account's read (who is signed in, on which team) */
@@ -108,7 +113,7 @@ export function pageGone(section: SettingsSection | null, shown: (id: SettingsSe
   return accountKnown || !ACCOUNT_PAGES.includes(section);
 }
 
-/** The left column: the search field on top, then the pages (of the computer on screen: the rail switches it). */
+/** The left column: the search field on top, then the pages (of the computer on screen: the sidebar's filter, or the page's picker, switches it). */
 function SettingsNav({ query, setQuery, input, onSearchKey }: {
   query: string; setQuery: (q: string) => void;
   input: RefObject<HTMLInputElement | null>;
@@ -262,9 +267,11 @@ function SettingsContent() {
       {/* a header row above the scroller, so ✕ never sits on the scrollbar or a card: the page's title and line on the
           content's left edge (the same gutter as the scroller below, so they line up), ✕ level with the title */}
       <div className="relative me-1.5 shrink-0 overflow-clip pt-8 [scrollbar-gutter:stable]">
-        <header className="mx-auto flex w-full max-w-4xl flex-col pe-14 ps-[45px]">
+        <header className="mx-auto flex w-full max-w-4xl items-center gap-3 pe-14 ps-[45px]">
           {/* the title alone (each page's line stays its tooltip and the search's) */}
-          <h1 title={section === 'general' && onCloud ? t('settings.page.general.desc.cloud') : page.description} className="text-[18px] leading-6 font-medium text-fg">{title}</h1>
+          <h1 title={section === 'general' && onCloud ? t('settings.page.general.desc.cloud') : page.description} className="min-w-0 flex-1 truncate text-[18px] leading-6 font-medium text-fg">{title}</h1>
+          {/* every computer's bots showing: which computer a computer's page is, and where its changes go */}
+          {settingsPageIsComputers(section) ? <ComputerPicker className="-my-0.5 shrink-0" /> : null}
         </header>
       </div>
       {/* inset from the window's bottom edge and rounded corners: the scrollbar floats inside, like the chat's */}

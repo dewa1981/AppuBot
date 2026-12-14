@@ -67,7 +67,7 @@ export function SearchView() {
   const groups = useMemo(() => groupHits(result?.hits ?? []), [result]);
 
   return (
-    <PageFrame title={t('common.search')} lead={<PageHistoryNav />} className={chatFrame(panelOpen)}>
+    <PageFrame title={t('common.search')} lead={<PageHistoryNav />} computer className={chatFrame(panelOpen)}>
       <div className={cn(PAGE_COLUMN, 'pb-2 pt-4')}>
         <label className={FIELD}>
           <Icon icon={Search} size={16} className="shrink-0" />

@@ -249,6 +249,7 @@ export function WorkflowsView() {
       title={t('workflows.title')}
       titleHidden
       className="wf-root"
+      computer
       lead={shown ? <TopBar tabs={tabs} current={shownId} canGo={canGo} onGo={go} readOnly={lock === 'viewOnly'} renaming={renaming} onRenaming={renameIn} actions={tabActions} /> : <PageHistoryNav />}
       actions={<div ref={setActionsAt} className="contents" />}
     >

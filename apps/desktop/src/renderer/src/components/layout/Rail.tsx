@@ -9,6 +9,7 @@ import { RAIL_WIDTH, getState, setState, ui, useStore } from '../../lib/store';
 import { rpc } from '../../lib/gateway';
 import { useRemembered } from '../../lib/remembered';
 import { forgetCloud } from '../../features/cloud/cloudClient';
+import { openPageHere, openSettingsHere } from '../../features/cloud/allComputers';
 import { paywallStart, signInToCloud, signOutOfCloud, useCloud } from '../../features/cloud/cloudAccount';
 import { SUPPORT_EMAIL, emailSupport, openSupport } from '../../features/support/support';
 import { RELEASES } from '@appubot/chat-core';
@@ -81,7 +82,7 @@ export function PageButton({ item, on }: { item: RailPageItem; on: boolean }) {
       label={label}
       on={on}
       aria-pressed={on}
-      onClick={() => ui.openPage(item.page)}
+      onClick={() => openPageHere(item.page)}
       onContextMenu={contextMenu([
         ...(item.page === 'dashboard' && openWindow ? [{ label: t('dashboard.openWindow'), icon: AppWindow, onSelect: openWindow }] : []),
         { label: t('sidebar.unpin'), icon: PinOff, onSelect: () => setRailPin(item.page, false) },
@@ -114,7 +115,7 @@ function MoreButton({ rule, on }: { rule: RailRule; on: boolean }) {
       items={RAIL_PAGES.map((item) => {
         const name = t(item.label);
         const pinned = railPinned(item.page, pins, rule);
-        return { label: name, icon: item.icon, onSelect: () => ui.openPage(item.page), pin: { on: pinned, label: t('rail.keep', { name }), onToggle: () => setRailPin(item.page, !pinned) } };
+        return { label: name, icon: item.icon, onSelect: () => openPageHere(item.page), pin: { on: pinned, label: t('rail.keep', { name }), onToggle: () => setRailPin(item.page, !pinned) } };
       })}
       trigger={(p) => (
         <RailButton {...p} label={label} on={p['aria-expanded'] || on}>
@@ -184,14 +185,14 @@ function AccountButton() {
     on: {
       signIn: () => void signInToCloud(),
       createAccount: () => void signInToCloud({ signup: true }),
-      account: () => ui.openSettings('account'),
+      account: () => openSettingsHere('account'),
       billing: () => ui.openBilling(),
       upgrade,
-      invite: () => ui.openSettings('team', teamInviteTarget(plan.inviteTeam!)),
+      invite: () => openSettingsHere('team', teamInviteTarget(plan.inviteTeam!)),
       phone: () => ui.openModal({ kind: 'phone-app' }),
       chat: openSupport,
       email: emailSupport,
-      settings: () => ui.openSettings(),
+      settings: () => openSettingsHere(),
       logOut: () => { void signOutOfCloud().then((ok) => { if (ok) forgetCloud(); }); },
     },
   });
