@@ -1,6 +1,6 @@
 /**
- * `buyCloud`: a discount code goes to the Mac's checkout trimmed, a blank one not at all, and a plan picked while
- * signed out keeps its code through the sign-in.
+ * `buyCloud`: the plan goes to the Mac's checkout with no discount code (codes come with appu.bot/p/<code> links), and
+ * a plan picked while signed out opens once the sign-in lands.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAccountView } from '@appubot/protocol';
@@ -41,23 +41,18 @@ beforeEach(() => {
 });
 
 describe('buyCloud', () => {
-  it('sends the code trimmed', async () => {
-    await buyCloud('pro', 'monthly', undefined, '  FRIENDS20 ');
-    expect(checkouts()).toEqual([{ plan: 'pro', interval: 'monthly', code: 'FRIENDS20' }]);
-  });
-
-  it('leaves a blank code out', async () => {
-    await buyCloud('pro', 'yearly', undefined, '   ');
+  it('sends the plan, and a team its size, with no code', async () => {
+    await buyCloud('pro', 'yearly');
     await buyCloud('team', 'monthly', 5);
     expect(checkouts()).toEqual([{ plan: 'pro', interval: 'yearly' }, { plan: 'team', interval: 'monthly', members: 5 }]);
   });
 
-  it('keeps the code of a plan picked while signed out', async () => {
+  it('opens a plan picked while signed out once the sign-in lands', async () => {
     useCloud.setState({ view: { signedIn: false } as CloudAccountView });
-    await buyCloud('starter', 'monthly', undefined, ' WELCOME ');
+    await buyCloud('starter', 'monthly');
     expect(calls.map((c) => c.method)).toEqual(['cloudAccount.signIn']);
     useCloud.setState({ view: signedIn });
-    await vi.waitFor(() => expect(checkouts()).toEqual([{ plan: 'starter', interval: 'monthly', code: 'WELCOME' }]));
+    await vi.waitFor(() => expect(checkouts()).toEqual([{ plan: 'starter', interval: 'monthly' }]));
   });
 
   it('drops a plan picked while signed out once that sign-in is given up', async () => {

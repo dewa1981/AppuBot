@@ -126,18 +126,16 @@ export async function signOutOfCloud(): Promise<boolean> {
 
 /**
  * Opens Dodo's checkout for a plan in the browser; the return link (`appubot://cloud/checkout-done`) reads the view
- * again. A Work plan takes the team's size (`members`): the buyer becomes the team's first admin. A discount `code`
- * (blank: none) is checked by the backend before the checkout opens and takes the trial's place; a bad one is its toast.
+ * again. A Work plan takes the team's size (`members`): the buyer becomes the team's first admin.
  */
-export async function buyCloud(plan: CloudPlanId, interval: CloudInterval, members?: number, code?: string): Promise<void> {
-  const discount = code?.trim() || undefined;
+export async function buyCloud(plan: CloudPlanId, interval: CloudInterval, members?: number): Promise<void> {
   // signed out: sign in first, and the checkout opens once the sign-in lands (see `afterSignIn`)
   if (!useCloud.getState().view?.signedIn) {
-    buyAfterSignIn = { plan, interval, members, code: discount, until: Date.now() + BUY_AFTER_SIGN_IN_MS };
+    buyAfterSignIn = { plan, interval, members, until: Date.now() + BUY_AFTER_SIGN_IN_MS };
     await signInToCloud();
     return;
   }
-  const r = await act('checkout', t('cloud.account.err.checkout'), () => cloudCall('cloudAccount.checkout', { plan, interval, ...(members ? { members } : {}), ...(discount ? { code: discount } : {}) }));
+  const r = await act('checkout', t('cloud.account.err.checkout'), () => cloudCall('cloudAccount.checkout', { plan, interval, ...(members ? { members } : {}) }));
   if (r) {
     track('checkout_started', { plan, interval: interval === 'yearly' ? 'year' : 'month', ...(members ? { seats: members } : {}), place: IS_WEB ? 'web' : 'app' });
     await native().openExternal(r.checkoutUrl);
@@ -146,7 +144,7 @@ export async function buyCloud(plan: CloudPlanId, interval: CloudInterval, membe
 
 /** a plan picked while signed out waits this long for the browser sign-in to come back */
 const BUY_AFTER_SIGN_IN_MS = 15 * 60_000;
-let buyAfterSignIn: { plan: CloudPlanId; interval: CloudInterval; members?: number; code?: string; until: number } | null = null;
+let buyAfterSignIn: { plan: CloudPlanId; interval: CloudInterval; members?: number; until: number } | null = null;
 
 // the sign-in a plan pick started came back: open that plan's checkout, unless the account already has a plan of its own;
 // a sign-in given up (closed or timed out) drops the pick, so a later sign-in never opens a checkout unasked
@@ -156,7 +154,7 @@ useCloud.subscribe((st, before) => {
   const pick = buyAfterSignIn;
   buyAfterSignIn = null;
   if (Date.now() > pick.until || hasPersonalPlan(st.view)) return;
-  void buyCloud(pick.plan, pick.interval, pick.members, pick.code);
+  void buyCloud(pick.plan, pick.interval, pick.members);
 });
 
 /**

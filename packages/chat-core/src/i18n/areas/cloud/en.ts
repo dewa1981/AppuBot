@@ -405,11 +405,6 @@ export const en = {
   'cloud.paywall.more': 'One person more',
   // the Monthly | Yearly switch’s label for screen readers
   'cloud.paywall.billing': 'Billing',
-  'cloud.paywall.code': 'Discount code',
-  'cloud.paywall.haveCode': 'Have a code?',
-  // {price} is what the trial costs, like “$1”
-  'cloud.paywall.codeReplacesPaid': 'A code replaces the {price} trial.',
-  'cloud.paywall.codeReplaces': 'A code replaces the trial.',
   // a plan card’s label for screen readers; {name} is the plan’s name, like “Pro”
   'cloud.paywall.planAria': '{name} plan',
   'cloud.paywall.currentPlan': 'Current plan',

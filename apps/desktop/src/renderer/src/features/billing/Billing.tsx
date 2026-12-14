@@ -349,7 +349,6 @@ export function BillingView() {
   const [chooser, setChooser] = useState<Chooser>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
-  const [code, setCode] = useState('');
   const [showPlans, setShowPlans] = useState(false);
   const [seatsFor, setSeatsFor] = useState<string | null>(null);
   const [removingServer, setRemovingServer] = useState<{ id: string; name: string } | null>(null);
@@ -384,7 +383,7 @@ export function BillingView() {
   const open = (c: NonNullable<Chooser>) => { setChooser(c); scrollTo('billing-chooser'); };
   const buy = async (c: PaywallCard, interval: CloudInterval, members: number) => {
     setBuying(c.id);
-    await buyCloud(c.id, interval, choice.kind === 'work' ? members : undefined, code);
+    await buyCloud(c.id, interval, choice.kind === 'work' ? members : undefined);
     setBuying(null);
   };
   /** `on`: one more computer of the person's own (its slot and plan); absent, their first */
@@ -457,7 +456,7 @@ export function BillingView() {
   const plansGroup = plansOpen ? (
     <Section id={settingAnchorId(BILLING_PLANS_TITLE)} title={freeFirst ? undefined : personal ? t('billing.startAgain') : t('billing.getComputer')}>
       {view.catalog ? (
-        <PlanCards view={view} choice={choice} layout="site" mode="buy" soldOut={phase === 'sold-out'} loadingId={busy.checkout ? buying : null} onPick={(c, i, m) => void buy(c, i, m)} code={{ value: code, onChange: setCode }} />
+        <PlanCards view={view} choice={choice} layout="site" mode="buy" soldOut={phase === 'sold-out'} loadingId={busy.checkout ? buying : null} onPick={(c, i, m) => void buy(c, i, m)} />
       ) : <SettingsEmptyState>{t('billing.plansOffline')}</SettingsEmptyState>}
     </Section>
   ) : view.signedIn && !live ? (

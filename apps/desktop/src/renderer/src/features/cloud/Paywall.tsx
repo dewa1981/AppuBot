@@ -6,7 +6,6 @@ import {
 } from '@appubot/chat-core';
 import { CLOUD_TEAM_MEMBERS, type CloudAccountView, type CloudInterval } from '@appubot/protocol';
 import geistUrl from '../../assets/fonts/geist-latin-wght-normal.woff2?url';
-import { Input } from '../../components/ui';
 import { native } from '../../lib/native';
 import { SUPPORT_EMAIL, openSupport } from '../support/support';
 import { paywallStart } from './cloudAccount';
@@ -23,7 +22,7 @@ import { soldOutText } from './names';
  * rows in groups. Every price is the backend's catalog. A first plan's buttons read
  * "Start 3-day free trial", or "Start 3-day trial for $1" where the catalog prices it (chat-core `trialDaysOf`, `trialPriceOf`), with the trial's terms said once under the cards. Someone changing a plan sees theirs
  * marked "Current plan" and the others labelled Upgrade / Downgrade / Switch to yearly; what a pick does is the
- * caller's (`onPick`). A checkout's cards take a discount code too (`code`): "Have a code?" under the grid.
+ * caller's (`onPick`).
  */
 
 export type { CurrentPlan };
@@ -46,7 +45,7 @@ export function usePlanChoice(start: { kind?: PaywallKind; interval?: CloudInter
 const STYLE = `@font-face{font-family:"Geist Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(${geistUrl}) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 ${paywallCss({ light: 'html:not(.dark) .pw', dark: 'html.dark .pw' })}`;
 
-export function PlanCards({ view, choice, layout = 'row', mode, current, soldOut, blocked, loadingId, onPick, onFree, freeLabel, code, extra }: {
+export function PlanCards({ view, choice, layout = 'row', mode, current, soldOut, blocked, loadingId, onPick, onFree, freeLabel, extra }: {
   view: CloudAccountView;
   choice: PlanChoice;
   /** `row`: one row at every width, shrinking (first-run setup); `site`: laid out as the site's /pricing lays them out, the whole row
@@ -67,8 +66,6 @@ export function PlanCards({ view, choice, layout = 'row', mode, current, soldOut
   /** first-run setup: the Free card's button goes on with this computer (`freeLabel`); elsewhere it only says "Your plan" */
   onFree?: () => void;
   freeLabel?: string;
-  /** a checkout's discount code, kept by the caller and sent with the next pick */
-  code?: { value: string; onChange: (code: string) => void };
   /** one more card after the plans' (Add a computer's Your own server: `OfferCell`) */
   extra?: ReactNode;
 }) {
@@ -147,7 +144,6 @@ export function PlanCards({ view, choice, layout = 'row', mode, current, soldOut
       </div>
 
       {v.contact ? <ContactPill /> : null}
-      {code && !soldOut ? <CodeField value={code.value} onChange={code.onChange} trial={v.trialDays ? (v.trialPrice ?? '') : undefined} /> : null}
       {blocked ? <p className="pw-warn">{blocked}</p> : soldOut && !current ? <p className="pw-warn">{soldOutText()}</p> : null}
     </div>
   );
@@ -160,28 +156,6 @@ export function ContactPill() {
     <div className="pw-contact">
       <span>{pill.text}</span>
       <button type="button" className="pw-contact-btn" onClick={() => openSupport()}>{pill.button}</button>
-    </div>
-  );
-}
-
-/** "Have a code?", then one field: what's typed goes with the next pick. `trial`: the trial on offer, by its price ("$1"; "" when free), which a code replaces. */
-function CodeField({ value, onChange, trial }: { value: string; onChange: (code: string) => void; trial?: string }) {
-  const t = useT();
-  const [open, setOpen] = useState(!!value);
-  return (
-    <div className="mt-4 flex flex-col items-start gap-2">
-      {open ? (
-        <Input
-          autoFocus value={value} onChange={(e) => onChange(e.target.value)}
-          placeholder={t('cloud.paywall.code')} aria-label={t('cloud.paywall.code')} maxLength={64} spellCheck={false} autoComplete="off"
-          className="h-8 w-[220px] text-ui"
-        />
-      ) : (
-        <button type="button" onClick={() => setOpen(true)} className="squircle no-drag -mx-2 rounded-control-sm px-2 py-1 text-ui text-muted hover:bg-surface-2 hover:text-fg active:bg-surface-3 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]">
-          {t('cloud.paywall.haveCode')}
-        </button>
-      )}
-      {open && trial !== undefined && value.trim() ? <p className="text-note text-muted">{trial ? t('cloud.paywall.codeReplacesPaid', { price: trial }) : t('cloud.paywall.codeReplaces')}</p> : null}
     </div>
   );
 }

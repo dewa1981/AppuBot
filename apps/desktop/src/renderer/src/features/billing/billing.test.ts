@@ -153,12 +153,26 @@ describe('the Billing popup', async () => {
       cloudState.view = { ...(await mockView('no-plan')), teams: [] };
       const html = draw(createElement(BillingView));
       expect(html).toContain('class="pw"');
+      // no code entry: codes come as appu.bot/p/<code> links
+      expect(html).not.toContain('Have a code?');
+      expect(clickables.some((c) => /code/i.test(c.name))).toBe(false);
       expect(html).not.toContain('class="pw" data-row');
       expect(html).toContain('data-cols="4"');
       expect(html.indexOf('aria-label="Free plan"')).toBeLessThan(html.indexOf(`id="${settingAnchorId(BILLING_PLAN_TITLE)}"`));
       const pro = find(/Start 3-day trial for \$1.*Pro|Pro.*Start 3-day trial for \$1/);
       pro.click();
-      expect(calls.buyCloud).toHaveBeenCalledWith('pro', 'monthly', undefined, '');
+      expect(calls.buyCloud).toHaveBeenCalledWith('pro', 'monthly', undefined);
+    });
+
+    it("first-run setup's plans: no code entry either, and a pick goes to checkout without one", async () => {
+      cloudState.view = { ...(await mockView('no-plan')), teams: [] };
+      const { PlansStep } = await import('../onboarding/PlansStep');
+      const html = draw(createElement(PlansStep, { stage: { kind: 'plans', invites: [] }, onPicked: () => {}, onOwn: () => {}, onBack: () => {} }));
+      expect(html).toContain('aria-label="Starter plan"');
+      expect(html).not.toContain('Have a code?');
+      expect(clickables.some((c) => /code/i.test(c.name))).toBe(false);
+      find(/Start 3-day trial for \$1.*Starter|Starter.*Start 3-day trial for \$1/).click();
+      await vi.waitFor(() => expect(calls.buyCloud).toHaveBeenCalledWith('starter', 'monthly', undefined));
     });
 
     it('on a paid plan: its cards are open under it with the plan marked, and another one previews the change first', async () => {

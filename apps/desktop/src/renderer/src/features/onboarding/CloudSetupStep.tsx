@@ -89,9 +89,8 @@ export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, on
           mark: <Mark icon={ExternalLink} />,
           title: t('onboarding.cloud.checkout'),
           body: t('onboarding.cloud.checkoutBody'),
-          // a code takes the trial's place: no trial terms to read
-          ...(pick.code ? {} : { note: setupTrialTerms(trialDays, trialPrice) }),
-          primary: { title: t('onboarding.cloud.checkoutAgain'), loading: !!busy.checkout, onClick: () => void buyCloud(pick.plan, pick.interval, pick.members, pick.code) },
+          note: setupTrialTerms(trialDays, trialPrice),
+          primary: { title: t('onboarding.cloud.checkoutAgain'), loading: !!busy.checkout, onClick: () => void buyCloud(pick.plan, pick.interval, pick.members) },
           second: { title: t('onboarding.cloud.otherPlan'), onClick: onPlans },
           quiet: true,
         } : {
