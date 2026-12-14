@@ -2,6 +2,7 @@
   "name": "@appubot/chat-core",
   "version": "0.1.0",
   "private": true,
+  "sideEffects": false,
   "type": "module",
   "description": "UI-free chat transcript logic shared by the desktop renderer and the mobile app: turn layout and folding, tool sentences, durations, the streaming reveal stepper, markdown table repair, the bot roster, provider marks and login wording.",
   "main": "./src/index.ts",
