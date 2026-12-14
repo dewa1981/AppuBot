@@ -345,6 +345,7 @@ export default {
   "prefs.channels.imessage.handle": "Nomor atau Apple ID-mu",
   "prefs.channels.imessage.text": "Kirim pesan ke bot-mu",
   "prefs.channels.imessage.openMessages": "Buka di Pesan",
+  "prefs.channels.imessage.contactCard": "Kirim kartu kontak",
   "prefs.channels.imessage.qrAlt": "Kode QR untuk mengirim pesan ke bot",
   "prefs.channels.imessage.disconnectBody": "AppuBot berhenti menjawab di sana dan mengembalikan jalurnya. Obrolannya tetap ada di utas-mu.",
   "prefs.channels.imessage.failed": "Tidak dapat menghubungkan iMessage",

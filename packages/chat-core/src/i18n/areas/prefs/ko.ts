@@ -345,6 +345,7 @@ export default {
   "prefs.channels.imessage.handle": "내 전화번호 또는 Apple ID",
   "prefs.channels.imessage.text": "봇에게 메시지 보내기",
   "prefs.channels.imessage.openMessages": "메시지에서 열기",
+  "prefs.channels.imessage.contactCard": "연락처 카드 보내기",
   "prefs.channels.imessage.qrAlt": "봇에게 메시지를 보내는 QR 코드",
   "prefs.channels.imessage.disconnectBody": "AppuBot이 그곳에서 답하지 않고 회선을 반납합니다. 채팅은 스레드에 남습니다.",
   "prefs.channels.imessage.failed": "iMessage를 연결할 수 없습니다",

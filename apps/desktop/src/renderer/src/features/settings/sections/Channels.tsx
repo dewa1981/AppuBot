@@ -614,6 +614,12 @@ function ImessageChannel({ bot, m, open, onToggle }: { bot: Bot; m: Messenger; o
       {open ? (
         <div id={bodyId} className={BODY}>
           {setup}
+          {m.signedIn && !awaiting && m.contactCard !== undefined ? (
+            <div className="flex items-center gap-3">
+              <h3 className={cn(SETTINGS_ROW_TITLE, 'min-w-0 flex-1')}>{t('prefs.channels.imessage.contactCard')}</h3>
+              <Switch label={t('prefs.channels.imessage.contactCard')} checked={m.contactCard} onChange={(contactCard) => void configureMessenger({ id: m.id, contactCard })} />
+            </div>
+          ) : null}
           <Footer link={m.signedIn && m.link ? { label: t('prefs.channels.imessage.openMessages'), url: m.link } : undefined} onRemove={remove} />
         </div>
       ) : null}

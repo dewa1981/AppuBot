@@ -345,6 +345,7 @@ export default {
   "prefs.channels.imessage.handle": "หมายเลขหรือ Apple ID ของคุณ",
   "prefs.channels.imessage.text": "ส่งข้อความหาบอต",
   "prefs.channels.imessage.openMessages": "เปิดในข้อความ",
+  "prefs.channels.imessage.contactCard": "ส่งการ์ดผู้ติดต่อ",
   "prefs.channels.imessage.qrAlt": "คิวอาร์โค้ดเพื่อส่งข้อความหาบอต",
   "prefs.channels.imessage.disconnectBody": "AppuBot จะหยุดตอบที่นั่นและคืนสาย แชตยังอยู่ในเธรดของคุณ",
   "prefs.channels.imessage.failed": "เชื่อมต่อ iMessage ไม่ได้",

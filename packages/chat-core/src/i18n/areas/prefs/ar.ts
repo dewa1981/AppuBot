@@ -370,6 +370,7 @@ export default {
   "prefs.channels.imessage.handle": "رقمك أو Apple ID",
   "prefs.channels.imessage.text": "راسل بوتك",
   "prefs.channels.imessage.openMessages": "فتح في الرسائل",
+  "prefs.channels.imessage.contactCard": "إرسال بطاقة جهة الاتصال",
   "prefs.channels.imessage.qrAlt": "رمز QR لمراسلة البوت",
   "prefs.channels.imessage.disconnectBody": "يتوقف AppuBot عن الرد هناك ويعيد الخط. تبقى محادثاته في سلاسلك.",
   "prefs.channels.imessage.failed": "تعذّر ربط iMessage",

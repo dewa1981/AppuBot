@@ -1366,6 +1366,11 @@ export const MessengerSchema = z.object({
   pairingCode: z.string().optional(),
   /** iMessage: signed in to Photon, waiting for the user's own number or Apple ID (the line is assigned to it) */
   awaiting: z.enum(['handle']).optional().catch(undefined),
+  /**
+   * iMessage: after its first reply to someone, the bot sends its contact card (its name, picture and number as a
+   * vCard), and again once after its name or picture changes. Absent: a computer from before, which sends none.
+   */
+  contactCard: z.boolean().optional(),
   allowed: z.array(ChannelPersonSchema).default([]),
   pending: z.array(ChannelRequestSchema).default([]),
 });

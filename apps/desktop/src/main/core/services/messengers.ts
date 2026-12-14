@@ -24,6 +24,7 @@ import { SlackClient } from './slackClient';
 import { WhatsappClient, whatsappSignedIn } from './whatsappClient';
 import { ImessageClient, type ImessageOptions } from './imessageClient';
 import { ImessageSetup, isImessageReturn } from './imessageSetup';
+import { ContactCards, type CardFile } from './contactCard';
 
 /** Where a turn answers: a conversation, a Slack thread in it, and the message it answers. */
 export interface Place { conv: string; thread?: string; replyTo?: string }
@@ -82,6 +83,8 @@ export interface MessengerTransport {
   readonly numbered?: boolean;
   /** what it knows of itself now (after a sign-in finishes) */
   face?(): MessengerFace;
+  /** sends the bot's contact card (a vCard) as a file the person saves with a tap (iMessage) */
+  sendCard?(p: Place, card: CardFile): Promise<void>;
 }
 
 /** What a transport is made with besides tokens: where its own sign-in lives, how it's used, a sign-in to start. */
@@ -99,8 +102,8 @@ const PENDING_MAX = 20;
 /** the waits between a connection lost for a passing reason and the next try (then every last one) */
 export const MESSENGER_RETRY_MS = [5_000, 30_000, 120_000, 600_000];
 
-/** A turn a service started: where its reply (and what it asks on the way) goes. */
-interface Turn { runnerId: string; place: Place; threadId: string; sentFiles?: Set<string>; sending?: Promise<void> }
+/** A turn a service started: where its reply (and what it asks on the way) goes, and who it answers. */
+interface Turn { runnerId: string; place: Place; threadId: string; who?: string; sentFiles?: Set<string>; sending?: Promise<void> }
 
 export class MessengersService {
   /** each service's client (tests put fakes here) */
@@ -112,6 +115,7 @@ export class MessengersService {
   };
   /** iMessage's sign-in to Photon, its project and its line */
   readonly imessage: ImessageSetup;
+  private cards: ContactCards;
   retryDelays = MESSENGER_RETRY_MS;
   private live = new Map<string, { tr: MessengerTransport; gen: number }>();
   private gen = 0;
@@ -123,6 +127,7 @@ export class MessengersService {
 
   constructor(private ctx: CoreCtx) {
     this.imessage = new ImessageSetup(ctx, { get: (id) => this.stored(id), save: (id, patch) => { if (this.stored(id)) this.save(id, patch); } });
+    this.cards = new ContactCards(ctx);
     ctx.s.chat.onTurnCompleted((e) => {
       const turn = this.turns.get(e.message.id);
       if (!turn) return;
@@ -150,11 +155,12 @@ export class MessengersService {
   stored(id: string): StoredMessenger | undefined { return this.all().find((m) => m.id === id); }
 
   private wire(m: StoredMessenger): Messenger {
-    const { tokens, qr, pairingCode, ...rest } = m;
+    const { tokens, qr, pairingCode, cards, ...rest } = m;
     // a sign-in's code is good only while its connection is up
     const live = this.live.has(m.id);
     const awaiting = m.kind === 'imessage' && this.imessage.awaitingHandle(m) ? { awaiting: 'handle' as const } : {};
-    return MessengerSchema.parse({ ...rest, signedIn: this.signedIn(m), ...(live && qr ? { qr } : {}), ...(live && pairingCode ? { pairingCode } : {}), ...awaiting });
+    const card = m.kind === 'imessage' ? { contactCard: m.contactCard !== false } : {};
+    return MessengerSchema.parse({ ...rest, signedIn: this.signedIn(m), ...(live && qr ? { qr } : {}), ...(live && pairingCode ? { pairingCode } : {}), ...awaiting, ...card });
   }
 
   /** where an account keeps a sign-in of its own (WhatsApp's) */
@@ -213,6 +219,7 @@ export class MessengersService {
     }
     if (p.enabled !== undefined) patch.enabled = p.enabled;
     if (p.mode !== undefined && prev.kind === 'whatsapp') patch.mode = p.mode;
+    if (p.contactCard !== undefined && prev.kind === 'imessage') patch.contactCard = p.contactCard;
     // the user's own number or Apple ID: the line is assigned to it, and that is what connecting is for
     const assigned = p.handle !== undefined && prev.kind === 'imessage';
     if (assigned) {
@@ -468,7 +475,7 @@ export class MessengersService {
       return;
     }
     this.ctx.s.analytics?.channelMessage(m.kind === 'slack' || m.kind === 'discord' || m.kind === 'whatsapp' || m.kind === 'imessage' ? m.kind : 'other', { attachments: attachments.length, agent: this.ctx.s.threads.get(threadId)?.providerId });
-    this.turns.set(agentMessageId, { runnerId: id, place: msg.place, threadId });
+    this.turns.set(agentMessageId, { runnerId: id, place: msg.place, threadId, who: msg.user.id });
     tr.working(msg.place, true);
   }
 
@@ -504,6 +511,12 @@ export class MessengersService {
     for (const p of e.message.parts) {
       if (p.type !== 'file' || turn.sentFiles?.has(p.file.id)) continue;
       await this.sendFile(tr, turn.place, p.file).catch((err) => this.ctx.log.warn('messenger file failed', errMsg(err)));
+    }
+    // after the reply (never before it): the bot's contact card, for someone who hasn't got this one
+    const replied = e.message.parts.some((p) => (p.type === 'text' && p.text.trim()) || p.type === 'file');
+    const m = this.stored(turn.runnerId);
+    if (replied && m && turn.who && tr.sendCard) {
+      await this.cards.afterReply(m, turn.who, (card) => tr.sendCard!(turn.place, card)).catch((err) => this.ctx.log.warn('messenger contact card failed', errMsg(err)));
     }
   }
 

@@ -345,6 +345,7 @@ export default {
   "prefs.channels.imessage.handle": "あなたの電話番号または Apple ID",
   "prefs.channels.imessage.text": "ボットにメッセージ",
   "prefs.channels.imessage.openMessages": "メッセージで開く",
+  "prefs.channels.imessage.contactCard": "連絡先カードを送信",
   "prefs.channels.imessage.qrAlt": "ボットにメッセージを送る QR コード",
   "prefs.channels.imessage.disconnectBody": "AppuBot はそこで返信しなくなり、回線を返します。チャットはスレッドに残ります。",
   "prefs.channels.imessage.failed": "iMessage を接続できませんでした",

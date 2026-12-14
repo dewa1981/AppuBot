@@ -345,6 +345,7 @@ export default {
   "prefs.channels.imessage.handle": "你的号码或 Apple ID",
   "prefs.channels.imessage.text": "给你的机器人发消息",
   "prefs.channels.imessage.openMessages": "在“信息”中打开",
+  "prefs.channels.imessage.contactCard": "发送联系人名片",
   "prefs.channels.imessage.qrAlt": "给机器人发消息的二维码",
   "prefs.channels.imessage.disconnectBody": "AppuBot 将不再在那里回复，并归还线路。聊天记录保留在你的话题中。",
   "prefs.channels.imessage.failed": "无法连接 iMessage",

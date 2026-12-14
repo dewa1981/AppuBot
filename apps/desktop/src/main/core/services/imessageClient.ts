@@ -12,6 +12,7 @@ import { SignInError } from './messengers';
 import { PhotonApi, PhotonError, signedOut, type PhotonAuth, type PhotonSend } from './photon';
 import { PhotonSocket, type PhotonEvent } from './photonSocket';
 import { t } from '../i18n';
+import type { CardFile } from './contactCard';
 
 export interface ImessageOptions {
   auth: PhotonAuth;
@@ -186,6 +187,12 @@ export class ImessageClient implements MessengerTransport {
     // audio goes as a voice note, which iMessage plays in the bubble
     await this.send(p.conv, /^audio\//.test(type) ? { type: 'voice', attachmentId: att.id } : { type: 'attachment', attachmentId: att.id });
     if (f.caption) await this.sendText(p, f.caption);
+  }
+
+  /** the bot's contact card: a .vcf file, which Messages shows as a card to add */
+  async sendCard(p: Place, card: CardFile): Promise<void> {
+    const att = await this.o.api.upload(this.o.projectId, { data: card.data, type: 'text/vcard', name: card.name });
+    await this.send(p.conv, { type: 'attachment', attachmentId: att.id });
   }
 
   async openDm(userId: string): Promise<string> {

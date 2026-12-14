@@ -350,6 +350,7 @@ export default {
   "prefs.channels.imessage.handle": "Numaran veya Apple Kimliğin",
   "prefs.channels.imessage.text": "Botuna mesaj at",
   "prefs.channels.imessage.openMessages": "Mesajlar’da aç",
+  "prefs.channels.imessage.contactCard": "Kişi kartını gönder",
   "prefs.channels.imessage.qrAlt": "Bota mesaj atmak için QR kod",
   "prefs.channels.imessage.disconnectBody": "AppuBot orada yanıt vermeyi bırakır ve hattı geri verir. Sohbetleri konularında kalır.",
   "prefs.channels.imessage.failed": "iMessage bağlanamadı",

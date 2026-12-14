@@ -360,6 +360,7 @@ export default {
   "prefs.channels.imessage.handle": "Twój numer lub Apple ID",
   "prefs.channels.imessage.text": "Napisz do bota",
   "prefs.channels.imessage.openMessages": "Otwórz w Wiadomościach",
+  "prefs.channels.imessage.contactCard": "Wysyłaj wizytówkę",
   "prefs.channels.imessage.qrAlt": "Kod QR do napisania do bota",
   "prefs.channels.imessage.disconnectBody": "AppuBot przestaje tam odpowiadać i oddaje linię. Czaty zostają w Twoich wątkach.",
   "prefs.channels.imessage.failed": "Nie udało się połączyć iMessage",

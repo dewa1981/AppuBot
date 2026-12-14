@@ -350,6 +350,7 @@ export default {
   "prefs.channels.imessage.handle": "Il tuo numero o ID Apple",
   "prefs.channels.imessage.text": "Scrivi al tuo bot",
   "prefs.channels.imessage.openMessages": "Apri in Messaggi",
+  "prefs.channels.imessage.contactCard": "Invia scheda contatto",
   "prefs.channels.imessage.qrAlt": "Codice QR per scrivere al bot",
   "prefs.channels.imessage.disconnectBody": "AppuBot smette di rispondere lì e restituisce la linea. Le chat restano nei tuoi thread.",
   "prefs.channels.imessage.failed": "Impossibile collegare iMessage",

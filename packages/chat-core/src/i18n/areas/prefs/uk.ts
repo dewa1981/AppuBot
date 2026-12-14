@@ -360,6 +360,7 @@ export default {
   "prefs.channels.imessage.handle": "Ваш номер або Apple ID",
   "prefs.channels.imessage.text": "Напишіть боту",
   "prefs.channels.imessage.openMessages": "Відкрити в Повідомленнях",
+  "prefs.channels.imessage.contactCard": "Надсилати картку контакту",
   "prefs.channels.imessage.qrAlt": "QR-код, щоб написати боту",
   "prefs.channels.imessage.disconnectBody": "AppuBot перестане там відповідати й поверне лінію. Чати залишаться у ваших тредах.",
   "prefs.channels.imessage.failed": "Не вдалося підключити iMessage",

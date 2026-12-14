@@ -211,8 +211,11 @@ export interface DevicesFile { devices: StoredDevice[]; revoked: string[]; remov
  */
 export interface TelegramProfileSync { tgId: number; name?: string; about?: string; photo?: string }
 export interface StoredChannel extends Channel { token?: string; profile?: TelegramProfileSync; pending?: (ChannelRequest & { chatId?: string })[] }
-/** A bot's Slack or Discord account (messengers.json, owner-only): its tokens by name, and where each waiting person wrote from. */
-export interface StoredMessenger extends Omit<Messenger, 'signedIn' | 'pending'> { tokens?: Record<string, string>; pending: (ChannelRequest & { conv?: string })[] }
+/**
+ * A bot's Slack or Discord account (messengers.json, owner-only): its tokens by name, and where each waiting person wrote
+ * from. `cards`: iMessage, the contact card each person last got (their handle → the card's key, `contactCard.ts`).
+ */
+export interface StoredMessenger extends Omit<Messenger, 'signedIn' | 'pending'> { tokens?: Record<string, string>; pending: (ChannelRequest & { conv?: string })[]; cards?: Record<string, string> }
 /** The Composio sign-in: the OAuth client it was made with and its tokens (owner-only file; never sent anywhere). */
 export interface StoredComposioAuth { clientId: string; accessToken: string; refreshToken?: string; expiresAt: number; account?: string }
 /**

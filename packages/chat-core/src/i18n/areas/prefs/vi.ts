@@ -345,6 +345,7 @@ export default {
   "prefs.channels.imessage.handle": "Số hoặc Apple ID của bạn",
   "prefs.channels.imessage.text": "Nhắn cho bot của bạn",
   "prefs.channels.imessage.openMessages": "Mở trong Tin nhắn",
+  "prefs.channels.imessage.contactCard": "Gửi thẻ liên hệ",
   "prefs.channels.imessage.qrAlt": "Mã QR để nhắn cho bot",
   "prefs.channels.imessage.disconnectBody": "AppuBot ngừng trả lời ở đó và trả lại đường dây. Các cuộc trò chuyện vẫn ở trong luồng của bạn.",
   "prefs.channels.imessage.failed": "Không thể kết nối iMessage",

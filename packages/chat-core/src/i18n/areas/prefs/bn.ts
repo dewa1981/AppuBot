@@ -350,6 +350,7 @@ export default {
   "prefs.channels.imessage.handle": "আপনার নম্বর বা Apple ID",
   "prefs.channels.imessage.text": "আপনার বটকে মেসেজ করুন",
   "prefs.channels.imessage.openMessages": "Messages-এ খুলুন",
+  "prefs.channels.imessage.contactCard": "কন্টাক্ট কার্ড পাঠান",
   "prefs.channels.imessage.qrAlt": "বটকে মেসেজ করার QR কোড",
   "prefs.channels.imessage.disconnectBody": "AppuBot সেখানে উত্তর দেওয়া বন্ধ করে এবং লাইন ফিরিয়ে দেয়। তার চ্যাট আপনার থ্রেডে থাকে।",
   "prefs.channels.imessage.failed": "iMessage যুক্ত করা যায়নি",

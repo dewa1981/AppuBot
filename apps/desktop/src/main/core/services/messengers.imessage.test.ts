@@ -158,9 +158,11 @@ describe('connecting with one click', () => {
     writeFileSync(ogg, Buffer.from('audiobytes'));
     await tr.sendFile({ conv: 'pho_spc_1' }, { path: png, name: 'chart.png', mime: 'image/png', size: 8, caption: 'Your *chart*' });
     await tr.sendFile({ conv: 'pho_spc_1' }, { path: ogg, name: 'reply.m4a', mime: 'audio/mp4', size: 10 });
-    expect(photon.uploads.map((u) => [u.filename, u.contentType, u.data.toString()])).toEqual([['chart.png', 'image/png', 'pngbytes'], ['reply.m4a', 'audio/mp4', 'audiobytes']]);
+    // the bot's contact card went after its first reply (messengers.imessage.card.test.ts)
+    const files = photon.uploads.filter((u) => u.contentType !== 'text/vcard');
+    expect(files.map((u) => [u.filename, u.contentType, u.data.toString()])).toEqual([['chart.png', 'image/png', 'pngbytes'], ['reply.m4a', 'audio/mp4', 'audiobytes']]);
     const last = photon.sent.slice(-3).map((s) => s.body.content);
-    expect(last).toEqual([{ type: 'attachment', attachmentId: photon.uploads[0]!.id }, { type: 'text', format: 'plain', text: 'Your chart' }, { type: 'voice', attachmentId: photon.uploads[1]!.id }]);
+    expect(last).toEqual([{ type: 'attachment', attachmentId: files[0]!.id }, { type: 'text', format: 'plain', text: 'Your chart' }, { type: 'voice', attachmentId: files[1]!.id }]);
   });
 
   it('asks a question with numbered choices and takes the number as the answer', async () => {
