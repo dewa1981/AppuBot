@@ -912,7 +912,7 @@ export function createHandlers(g: MockGateway): Handlers {
       const prev = (g.db.messengers ?? []).find((m) => m.id === p.id)!;
       if (p.handle !== undefined && prev.kind === 'imessage') {
         // the line Photon assigns: its number, and Messages opened on it
-        const lined: Messenger = { ...prev, awaiting: undefined, signedIn: true, enabled: true, status: 'connected', error: undefined, handle: '+1 415 555 0188', link: 'sms:+14155550188' };
+        const lined: Messenger = { ...prev, awaiting: undefined, signedIn: true, enabled: true, status: 'connected', error: undefined, handle: '+1 415 555 0188', link: 'sms:+14155550188', contactCard: prev.contactCard ?? true };
         g.db.messengers = (g.db.messengers ?? []).map((m) => (m.id === p.id ? lined : m));
         g.emit('messenger.updated', lined);
         return lined;
@@ -931,6 +931,7 @@ export function createHandlers(g: MockGateway): Handlers {
       const enabled = p.enabled ?? (p.tokens ? true : prev.enabled);
       const next: Messenger = {
         ...prev, signedIn, enabled, allowed: p.allowed ?? prev.allowed, error: undefined, ...(p.mode ? { mode: p.mode } : {}),
+        ...(p.contactCard !== undefined && prev.kind === 'imessage' ? { contactCard: p.contactCard } : {}),
         status: !signedIn ? 'needs-sign-in' : enabled ? 'connected' : 'stopped',
         ...(p.tokens && prev.kind === 'slack' ? { handle: 'appu', place: 'Sarthak Labs' } : p.tokens ? { handle: 'ledger', link: 'https://discord.com/oauth2/authorize?client_id=1&scope=bot' } : {}),
       };

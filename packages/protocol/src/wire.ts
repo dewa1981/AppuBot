@@ -929,6 +929,8 @@ export const Methods = {
       mode: z.enum(WHATSAPP_MODES).optional(), signIn: z.object({ phone: z.string().optional() }).optional(),
       /** iMessage: the user's own number (E.164) or Apple ID email, which the bot's line is assigned to */
       handle: z.string().min(3).max(254).optional(),
+      /** iMessage: send the bot's contact card to each person after its first reply (on unless turned off) */
+      contactCard: z.boolean().optional(),
     }),
     result: MessengerSchema,
   },
