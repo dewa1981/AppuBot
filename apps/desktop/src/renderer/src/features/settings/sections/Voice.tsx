@@ -92,7 +92,7 @@ function Calls({ v, status: voice }: { v: VoiceSettings; status: VoiceStatus }) 
       {live ? (
         <SettingRow
           title={LIVE_CALL_TITLE}
-          description={status && !status.available ? <span className="text-danger">{status.reason}</span> : t('prefs.voice.live.about')}
+          description={status && !status.available ? <span className="text-warning">{status.reason}</span> : t('prefs.voice.live.about')}
         >
           {!status ? <span role="status" aria-busy="true" aria-label={t('ui.loading')} className="ab-skeleton ab-pill squircle h-5 w-16 rounded-control bg-[color-mix(in_srgb,var(--ab-fg)_7%,transparent)]" />
             : status.available ? <ReadyMark />

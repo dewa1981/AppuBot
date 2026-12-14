@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { bytes, intlLocale, timeAgo } from '@appubot/chat-core';
 import type { MachineAlerts, Settings, StorageItem, StorageSummary } from '@appubot/protocol';
-import { Button, Icon, Select, cn } from '../../../components/ui';
+import { Button, Icon, Select, Tooltip, cn } from '../../../components/ui';
 import { Bot, Cloud, Eraser, FolderOpen, Mic, Paperclip, ScrollText, type IconComponent } from '../../../components/ui/icons';
 import { RollingText } from '../../../components/rare/AnimatedCounter';
 import { call, confirm } from '../../../lib/actions';
@@ -15,7 +15,7 @@ import { useThisComputer } from '../../cloud/thisComputer';
 import { useStore } from '../../../lib/store';
 import { native } from '../../../lib/native';
 import { KEEP_FILES_TITLE, KEEP_LOGS_TITLE, STORAGE_TITLE } from '../nav';
-import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup, showInFolderLabel, updateSettings } from './shared';
+import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsError, SettingsGroup, showInFolderLabel, updateSettings } from './shared';
 
 /** a part of what AppuBot keeps: the computer's own items, and what this Mac keeps of AppuBot computers */
 type PartId = StorageItem['id'] | 'cloud';
@@ -44,10 +44,10 @@ const LOG_DAYS = [7, 14, 30, 90];
 /** alert levels in percent (0: off), and each part's row title */
 const ALERT_LEVELS = [0, 80, 85, 90, 95];
 const ALERT_PARTS = [
-  { id: 'cpu', title: 'prefs.usage.machine.cpu' },
-  { id: 'memory', title: 'prefs.usage.machine.memory' },
-  { id: 'disk', title: 'prefs.usage.machine.disk' },
-] as const satisfies readonly { id: keyof MachineAlerts; title: string }[];
+  { id: 'cpu', title: 'prefs.usage.machine.cpu', description: 'prefs.storage.alert.cpu.desc' },
+  { id: 'memory', title: 'prefs.usage.machine.memory', description: 'prefs.storage.alert.memory.desc' },
+  { id: 'disk', title: 'prefs.usage.machine.disk', description: 'prefs.storage.alert.disk.desc' },
+] as const satisfies readonly { id: keyof MachineAlerts; title: string; description: string }[];
 const levelLabel = (n: number): string => (n === 0 ? t('prefs.usage.off') : new Intl.NumberFormat(intlLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(n / 100));
 
 /** a keep of `next` days (0: forever) holds fewer days than `now`: picking it deletes files at once */
@@ -137,7 +137,9 @@ function PartRow({ part, total, hot, onHot }: { part: Part; total: number; hot: 
         {second ? <span className="text-note text-muted tabular-nums">{second}</span> : null}
       </div>
       {remote || !part.path || part.id === 'cloud' ? null : (
-        <Button size="xs" variant="ghost" icon={FolderOpen} className="text-muted" onClick={() => void native().showInFolder(part.path!)}>{showInFolderLabel()}</Button>
+        <Tooltip label={showInFolderLabel()}>
+          <Button size="icon-sm" variant="secondary" icon={FolderOpen} aria-label={`${showInFolderLabel()}: ${t(title)}`} onClick={() => void native().showInFolder(part.path!)} />
+        </Tooltip>
       )}
     </div>
   );
@@ -178,7 +180,7 @@ export function StorageSection() {
   };
 
   const computer = useThisComputer();
-  if (!summary && failed) return <SettingsEmptyState>{t('prefs.storage.measureFailed')}</SettingsEmptyState>;
+  if (!summary && failed) return <SettingsError onRetry={() => void load()}>{t('prefs.storage.measureFailed')}</SettingsError>;
   if (!summary || !storage) return <SectionLoading />;
   // every part, the biggest first: the bar and the rows under it in one order
   const parts: Part[] = [...summary.items, ...(summary.cloudCopies ? [{ id: 'cloud' as const, ...summary.cloudCopies }] : [])].sort((x, y) => y.bytes - x.bytes);
@@ -221,8 +223,8 @@ export function StorageSection() {
       {/* a core from before has no levels */}
       {storage.alerts ? (
         <SettingsGroup title={t('prefs.storage.alerts')}>
-          {ALERT_PARTS.map(({ id, title }) => (
-            <SettingRow key={id} title={t(title)}>
+          {ALERT_PARTS.map(({ id, title, description }) => (
+            <SettingRow key={id} title={t(title)} description={t(description)}>
               <Select aria-label={t(title)} fit value={storage.alerts[id]} onChange={(e) => set({ alerts: { ...storage.alerts, [id]: Number(e.target.value) } })}>
                 {[...new Set([...ALERT_LEVELS, storage.alerts[id]])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
               </Select>

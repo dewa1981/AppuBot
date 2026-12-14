@@ -313,6 +313,7 @@ export default {
   'cloud.account.signedIn': '已登录',
   'cloud.account.sameAccount': '在这台{machine}、你的手机和网页上使用同一个账户。',
   'cloud.account.signOut': '退出登录',
+  'cloud.account.signOut.desc': '仅限这台{machine}。你的机器人会留在这里。',
   'cloud.account.updateApp': '更新 AppuBot 以登录。',
   'cloud.paywall.plansFor': '套餐适用于',
   'cloud.paywall.people': '人数',

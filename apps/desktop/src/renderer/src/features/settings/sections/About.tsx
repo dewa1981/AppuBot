@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { timeAgo } from '@appubot/chat-core';
 import { t, useT } from '../../../lib/i18n';
 import { SITE_URL, type AppUpdateStatus } from '@appubot/protocol';
-import { ExternalLink, MessageCircle, RefreshCw } from '../../../components/ui/icons';
-import { Button, Logo, cn } from '../../../components/ui';
+import { Check, Copy, ExternalLink, MessageCircle, RefreshCw } from '../../../components/ui/icons';
+import { Button, Logo, Tooltip, cn } from '../../../components/ui';
 import { macCall, refreshMacSystem, useAppUpdate, useMacSystem } from '../../../lib/thisMac';
 import { FOUNDER_X_HANDLE, FOUNDER_X_URL, TELEGRAM_GROUP_HANDLE, TELEGRAM_GROUP_URL, X_HANDLE, X_URL } from '../../../lib/links';
 import { openSupport } from '../../support/support';
@@ -11,7 +11,7 @@ import { restartToUpdate } from '../../update/restartToUpdate';
 import { native } from '../../../lib/native';
 import { CREDITS_TITLE, LINKS_TITLE, settingAnchorId } from '../nav';
 import { CreditsDialog } from '../CreditsDialog';
-import { SETTINGS_ROW, SettingRow, SettingsCard, SettingsGroup } from './shared';
+import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingRow, SettingsCard, SettingsGroup } from './shared';
 
 /** Where AppuBot lives outside the app (the same as the website's); a row may carry more than one link. */
 const links = (): { title: string; description: string; links: { label: string; url: string }[] }[] => [
@@ -44,7 +44,7 @@ function UpdateButton({ update }: { update: AppUpdateStatus | undefined }) {
   const busy = checking || update.state === 'checking' || update.state === 'downloading';
   return (
     <Button
-      size="sm" variant="outline" icon={RefreshCw} loading={busy} disabled={busy}
+      size="sm" variant="secondary" icon={RefreshCw} loading={busy} disabled={busy}
       onClick={async () => {
         setChecking(true);
         await macCall('system.checkForUpdate', {}, { errorTitle: t('prefs.about.checkFailed') });
@@ -54,6 +54,26 @@ function UpdateButton({ update }: { update: AppUpdateStatus | undefined }) {
     >
       {t('prefs.about.check')}
     </Button>
+  );
+}
+
+/** Copies the version, for a bug report: a circle that turns to a tick for a moment. */
+function CopyVersion({ version }: { version: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(id);
+  }, [copied]);
+  const label = copied ? t('chat.markdown.copied') : t('prefs.about.copyVersion');
+  return (
+    <Tooltip label={label}>
+      <Button
+        size="icon-sm" variant="secondary" icon={copied ? Check : Copy} aria-label={label}
+        onClick={() => { void navigator.clipboard.writeText(version).then(() => setCopied(true), () => undefined); }}
+      />
+    </Tooltip>
   );
 }
 
@@ -71,18 +91,23 @@ export function AboutSection() {
 
   return (
     <div className="space-y-6">
-      {/* the app: its icon, its name over its version, and where its update stands in one quiet line; the button sits
-          level with the middle of the card */}
-      <SettingsCard divided={false} className={cn(SETTINGS_ROW, 'flex items-center gap-4')}>
-        <Logo size={48} className="shrink-0" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="text-[15px] leading-5 font-medium text-fg">AppuBot</div>
-          <div className="selectable text-[13px] leading-[18px] text-fg-2 tabular-nums">{t('prefs.about.versionLine', { version })}</div>
-          {line ? (
-            <div className={cn('selectable text-[13px] leading-[18px] text-muted', update?.state === 'error' && 'text-danger', update?.state === 'ready' && 'text-fg-2')}>{line}</div>
-          ) : null}
+      {/* the app: its icon, its name over its version (a copy button beside it), then where its update stands and the
+          button for it, a row of its own */}
+      <SettingsCard>
+        <div className={cn(SETTINGS_ROW, 'flex items-center gap-3.5')}>
+          <Logo size={40} className="shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h3 className={SETTINGS_ROW_TITLE}>AppuBot</h3>
+            <p className={cn(SETTINGS_ROW_DESCRIPTION, 'selectable tabular-nums')}>{t('prefs.about.versionLine', { version })}</p>
+          </div>
+          <CopyVersion version={version} />
         </div>
-        <div className="shrink-0"><UpdateButton update={update} /></div>
+        <SettingRow
+          title={t('prefs.about.updates')}
+          description={line ? <span className={cn('selectable', update?.state === 'error' && 'text-danger', update?.state === 'ready' && 'text-fg-2')}>{line}</span> : undefined}
+        >
+          <UpdateButton update={update} />
+        </SettingRow>
       </SettingsCard>
 
       <SettingsGroup title={LINKS_TITLE}>

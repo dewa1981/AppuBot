@@ -19,7 +19,7 @@ import { FixComputerGroup } from '../../cloud/FixComputer';
 import { cloudPhase, computerAsView, extraComputers, hasPersonalPlan, ownComputerName, phaseWords, planName, teamAsView, type CloudPhase } from '../../cloud/cloudView';
 import { useCloudRefresh } from '../../cloud/useCloudRefresh';
 import { ACCOUNT_COMPUTERS_TITLE, ACCOUNT_YOU_TITLE, FIX_COMPUTER_TITLE, settingAnchorId } from '../nav';
-import { SectionLoading, SettingsEmptyState, SettingsGroup } from './shared';
+import { SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup } from './shared';
 
 /*
  * Settings › Account (the redesign, PROPOSAL.md §3.2): who you are (the email, Sign out), your computers (the AppuBot
@@ -200,9 +200,21 @@ function TeamComputerRow({ view, entry }: { view: CloudAccountView; entry: Cloud
   );
 }
 
-function YouGroup({ view }: { view: CloudAccountView }) {
+/** Sign out, set apart at the foot of the page. */
+function SignOutGroup() {
   const t = useT();
   const busy = useCloud((s) => !!s.busy.signOut);
+  return (
+    <SettingsCard>
+      <SettingRow title={t('cloud.account.signOut')} description={t('cloud.account.signOut.desc', machineParams())}>
+        <Button size="sm" variant="secondary" icon={LogOut} loading={busy} onClick={async () => { if (await signOutOfCloud()) forgetCloud(); }}>{t('cloud.account.signOut')}</Button>
+      </SettingRow>
+    </SettingsCard>
+  );
+}
+
+function YouGroup({ view }: { view: CloudAccountView }) {
+  const t = useT();
   const email = view.account?.email;
   const name = view.account?.name;
   return (
@@ -216,7 +228,6 @@ function YouGroup({ view }: { view: CloudAccountView }) {
               {name && email ? <p className={cn('selectable truncate', SETTINGS_ROW_DESCRIPTION)}>{email}</p> : null}
               <p className={cn('mt-0.5', SETTINGS_ROW_DESCRIPTION)}>{t('cloud.account.sameAccount', machineParams())}</p>
             </div>
-            <Button size="sm" variant="outline" icon={LogOut} loading={busy} onClick={async () => { if (await signOutOfCloud()) forgetCloud(); }}>{t('cloud.account.signOut')}</Button>
           </div>
         ) : <CloudSignIn />}
       </SettingsCard>
@@ -236,6 +247,7 @@ export function AccountSection() {
       <YouGroup view={view} />
       {view.signedIn ? <InvitesGroup view={view} /> : null}
       <ComputersGroup view={view} />
+      {view.signedIn ? <SignOutGroup /> : null}
     </div>
   );
 }

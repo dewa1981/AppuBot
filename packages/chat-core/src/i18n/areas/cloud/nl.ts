@@ -324,6 +324,7 @@ export default {
   'cloud.account.signedIn': 'Ingelogd',
   'cloud.account.sameAccount': 'Hetzelfde account op deze {machine}, je telefoon en het web.',
   'cloud.account.signOut': 'Uitloggen',
+  'cloud.account.signOut.desc': 'Alleen op deze {machine}. Je bots blijven hier.',
   'cloud.account.updateApp': 'Werk AppuBot bij om in te loggen.',
   'cloud.paywall.plansFor': 'Abonnementen voor',
   'cloud.paywall.people': 'Mensen',

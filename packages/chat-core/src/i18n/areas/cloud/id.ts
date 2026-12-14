@@ -313,6 +313,7 @@ export default {
   'cloud.account.signedIn': 'Sudah masuk',
   'cloud.account.sameAccount': 'Akun yang sama di {machine} ini, ponsel Anda, dan web.',
   'cloud.account.signOut': 'Keluar',
+  'cloud.account.signOut.desc': 'Hanya di {machine} ini. Bot Anda tetap di sini.',
   'cloud.account.updateApp': 'Perbarui AppuBot untuk masuk.',
   'cloud.paywall.plansFor': 'Paket untuk',
   'cloud.paywall.people': 'Orang',

@@ -3,11 +3,21 @@ import { Button, Tooltip, cn } from '../../../components/ui';
 import { RotateCcw } from '../../../components/ui/icons';
 import { useT } from '../../../lib/i18n';
 import {
-  KEY_COMMANDS, chordLabel, chordOf, chordString, commandKeys, fixedKeys, keysClash, setCommandKeys, tabKeyLabel, useCommandKeys, usableChord,
+  KEY_COMMANDS, chordKeys, chordLabel, chordOf, chordString, commandKeys, fixedKeys, keysClash, setCommandKeys, tabKeyLabel, useCommandKeys, usableChord,
   type FixedKey, type KeyCommand,
 } from '../../../lib/keys';
 import { IS_MAC } from '../../../lib/platform';
-import { SettingRow, SettingsGroup } from './shared';
+import { KeyCaps, SettingRow, SettingsGroup } from './shared';
+
+/** A fixed shortcut's caps: Open bot 1–9 as its modifier and "1–9", a tab step as Control (Shift) Tab. */
+function fixedCaps(f: { id: FixedKey; keys: string }): string[] {
+  if (f.id === 'jumpToBot') return [...chordKeys(f.keys).slice(0, -1), '1–9'];
+  if (f.id === 'nextTab' || f.id === 'prevTab') {
+    const back = f.id === 'prevTab';
+    return IS_MAC ? ['⌃', ...(back ? ['⇧'] : []), '⇥'] : chordKeys(back ? 'mod+shift+tab' : 'mod+tab', false);
+  }
+  return chordKeys(f.keys);
+}
 
 /** A command's name, as the page and a clash line say it. */
 function useKeyNames() {
@@ -37,7 +47,7 @@ export function KeyboardSection() {
   const [recording, setRecording] = useState<KeyCommand | null>(null);
   return (
     <div className="space-y-6">
-      <SettingsGroup>
+      <SettingsGroup title={t('prefs.keys.changeable')}>
         {KEY_COMMANDS.map((c) => (
           <SettingRow key={c.id} title={names.command[c.id]}>
             {commandKeys(c.id) !== c.keys && recording !== c.id ? (
@@ -52,7 +62,7 @@ export function KeyboardSection() {
       <SettingsGroup title={t('prefs.keys.fixed')}>
         {fixedKeys().map((f) => (
           <SettingRow key={f.id} title={names.fixed[f.id]}>
-            <span className="pe-3 text-ui text-fg-2">{f.id === 'jumpToBot' ? `${chordLabel(f.keys)}–${chordLabel('mod+9')}` : f.id === 'nextTab' || f.id === 'prevTab' ? tabKeyLabel(f.id === 'prevTab') : chordLabel(f.keys)}</span>
+            <KeyCaps keys={fixedCaps(f)} label={f.id === 'jumpToBot' ? `${chordLabel(f.keys)}–${chordLabel('mod+9')}` : f.id === 'nextTab' || f.id === 'prevTab' ? tabKeyLabel(f.id === 'prevTab') : chordLabel(f.keys)} />
           </SettingRow>
         ))}
       </SettingsGroup>
@@ -90,22 +100,21 @@ function KeyRecorder({ id, name, names, recording, onRecording }: {
   }, [recording, id, names, onRecording, t]);
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button
-        variant="secondary"
-        size="sm"
+      <button
+        type="button"
         aria-label={t('prefs.keys.change', { name })}
         aria-pressed={recording}
         data-recording={recording || undefined}
         onClick={() => onRecording(!recording)}
         onBlur={() => { if (recording) onRecording(false); }}
         className={cn(
-          'min-w-[112px] justify-end tabular-nums',
-          recording && 'bg-surface-3',
+          'ab-pill flex h-7 min-w-16 items-center justify-end rounded-full px-1.5 tabular-nums hover:bg-[var(--st-button)]',
+          recording && 'bg-[var(--st-button)] px-3',
           clash && 'outline-1 -outline-offset-1 outline-danger',
         )}
       >
-        <span className={cn(recording ? 'text-muted' : 'text-fg-2')}>{recording ? t('prefs.keys.press') : chordLabel(commandKeys(id), IS_MAC)}</span>
-      </Button>
+        {recording ? <span className="text-ui text-muted">{t('prefs.keys.press')}</span> : <KeyCaps keys={chordKeys(commandKeys(id), IS_MAC)} />}
+      </button>
       {clash ? <span role="alert" className="text-note text-danger">{t('prefs.keys.usedBy', { name: clash })}</span> : null}
     </div>
   );

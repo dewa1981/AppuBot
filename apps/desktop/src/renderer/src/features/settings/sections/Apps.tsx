@@ -1,9 +1,10 @@
-import { Button, Skeleton, cn } from '../../../components/ui';
+import { Button, Icon, Skeleton, cn } from '../../../components/ui';
+import { AlertCircle, RotateCw } from '../../../components/ui/icons';
 import { tn, useT } from '../../../lib/i18n';
 import { useStore } from '../../../lib/store';
 import { AppLogoStack } from '../../apps/AppRow';
 import { activeSlugs } from '@appubot/chat-core';
-import { signOut, useAppsLive, useAppsUi, useConnectedApps } from '../../apps/appsData';
+import { loadAppsStatus, loadConnections, signOut, useAppsLive, useAppsUi, useConnectedApps } from '../../apps/appsData';
 import { DISCONNECT_APPS_TITLE } from '../nav';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingRow, SettingsCard, SettingsGroup } from './shared';
 import { ConnectorsGroup } from './Connectors';
@@ -51,7 +52,13 @@ export function AppsSection() {
             </div>
           )}
           {/* the apps can't be reached, or their sign-in ended: said here too, not only on the Marketplace's Apps */}
-          {error ? <p className="selectable px-4 pb-3 text-ui leading-snug text-danger">{error}</p> : null}
+          {error ? (
+            <div role="alert" className={cn(SETTINGS_ROW, 'flex items-center gap-3')}>
+              <Icon icon={AlertCircle} size={16} className="shrink-0 text-danger" />
+              <p className="selectable min-w-0 flex-1 text-copy leading-5 text-fg-2">{error}</p>
+              <Button size="sm" variant="secondary" icon={RotateCw} onClick={() => { void loadAppsStatus(); void loadConnections(); }}>{t('cloud.tryAgain')}</Button>
+            </div>
+          ) : null}
         </SettingsCard>
       </SettingsGroup>
 

@@ -5,7 +5,7 @@ import { call } from '../../lib/actions';
 import { IS_MAC, PLATFORM } from '../../lib/platform';
 import { setState, useStore } from '../../lib/store';
 import { refreshNotificationAccess } from '../notifications/access';
-import { ROW_DIVIDERS, SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION } from '../settings/sections/shared';
+import { ROW_DIVIDERS, SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE } from '../settings/sections/shared';
 import { t, useT } from '../../lib/i18n';
 
 type Pane = 'accessibility' | 'screen_recording' | 'input_monitoring';
@@ -132,6 +132,7 @@ export function PermissionRows({ className, dense, settings }: {
   const row = cn('flex items-center gap-3', dense || settings ? SETTINGS_ROW : 'px-4 py-3');
   const recheck = settings ? null : <div className="flex justify-end"><CheckAgain /></div>;
   const why = settings ? cn('mt-0.5', SETTINGS_ROW_DESCRIPTION) : 'mt-0.5 text-note leading-snug text-muted';
+  const title = settings ? SETTINGS_ROW_TITLE : 'text-copy font-medium text-fg';
 
   if (!IS_MAC) {
     return (
@@ -145,7 +146,7 @@ export function PermissionRows({ className, dense, settings }: {
               <div key={r.key} className={row}>
                 <RowIcon icon={r.icon} tone={known === undefined ? 'quiet' : ok ? 'ok' : 'missing'} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-copy font-medium text-fg">{t(r.title)}</div>
+                  <div className={title}>{t(r.title)}</div>
                   {!dense ? <div className={why}>{t(ok ? r.why : r.fix)}</div> : null}
                 </div>
                 {known === undefined
@@ -184,7 +185,7 @@ export function PermissionRows({ className, dense, settings }: {
             <div key={r.key} className={row}>
               <RowIcon icon={r.icon} tone={ok ? 'ok' : r.optional ? 'quiet' : 'missing'} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-copy font-medium text-fg">
+                <div className={cn('flex items-center gap-1.5', title)}>
                   {t(r.title)}
                   {r.optional && !ok ? <span className="text-note font-normal text-muted">{t('computer.optional')}</span> : null}
                 </div>

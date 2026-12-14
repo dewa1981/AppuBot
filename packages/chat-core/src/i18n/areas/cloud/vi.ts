@@ -313,6 +313,7 @@ export default {
   'cloud.account.signedIn': 'Đã đăng nhập',
   'cloud.account.sameAccount': 'Cùng một tài khoản trên {machine} này, điện thoại của bạn và web.',
   'cloud.account.signOut': 'Đăng xuất',
+  'cloud.account.signOut.desc': 'Chỉ trên {machine} này. Bot của bạn vẫn ở đây.',
   'cloud.account.updateApp': 'Cập nhật AppuBot để đăng nhập.',
   'cloud.paywall.plansFor': 'Gói cho',
   'cloud.paywall.people': 'Số người',

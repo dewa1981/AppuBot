@@ -368,6 +368,7 @@ export default {
   'cloud.account.signedIn': 'مسجّل الدخول',
   'cloud.account.sameAccount': 'الحساب نفسه على هذا الـ{machine} وهاتفك والويب.',
   'cloud.account.signOut': 'تسجيل الخروج',
+  'cloud.account.signOut.desc': 'على هذا الـ{machine} فقط. تبقى بوتاتك هنا.',
   'cloud.account.updateApp': 'حدّث AppuBot لتسجيل الدخول.',
   'cloud.paywall.plansFor': 'خطط لـ',
   'cloud.paywall.people': 'الأشخاص',

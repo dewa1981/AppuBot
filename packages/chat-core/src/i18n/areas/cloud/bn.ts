@@ -324,6 +324,7 @@ export default {
   'cloud.account.signedIn': 'সাইন ইন করা আছে',
   'cloud.account.sameAccount': 'এই {machine}, আপনার ফোন আর ওয়েবে একই অ্যাকাউন্ট।',
   'cloud.account.signOut': 'সাইন আউট করুন',
+  'cloud.account.signOut.desc': 'শুধু এই {machine}-এ। আপনার বট এখানেই থাকে।',
   'cloud.account.updateApp': 'সাইন ইন করতে AppuBot আপডেট করুন।',
   'cloud.paywall.plansFor': 'যাদের জন্য প্ল্যান',
   'cloud.paywall.people': 'লোকজন',

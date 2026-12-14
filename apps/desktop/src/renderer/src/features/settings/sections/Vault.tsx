@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { VAULT_SECRETS, cardBrand, type MethodParams, type VaultContact, type VaultItem, type VaultKind, type VaultSecretField } from '@appubot/protocol';
-import { ChevronDown, Contact, CreditCard, Eye, EyeOff, KeyRound, LockKeyhole, type LucideIcon } from '../../../components/ui/icons';
+import { ChevronDown, Contact, CreditCard, Eye, EyeOff, KeyRound, LockKeyhole, Unlock, type LucideIcon } from '../../../components/ui/icons';
 import { Button, Dialog, Field, Icon, Input, Menu, Textarea, cn } from '../../../components/ui';
 import { SEGMENT, SEGMENT_SIZE, SEGMENT_TRACK, SegmentChip } from '../../../components/ui/Tabs';
 import { call } from '../../../lib/actions';
@@ -127,10 +127,13 @@ export function VaultSection() {
             </SettingsEmptyState>
           )}
           {!encrypted ? (
-            <p className="px-1 text-note leading-normal text-muted">
-              {unsealedRemote
-                ? unsealedVaultText(computer.cap, upToDate, 'page')
-                : t('prefs.vault.noKeychain', { computer: computer.cap })}
+            <p className="flex items-start gap-2 px-[13px] text-note leading-[18px] text-muted">
+              <Icon icon={Unlock} size={14} className="mt-0.5 shrink-0" />
+              <span>
+                {unsealedRemote
+                  ? unsealedVaultText(computer.cap, upToDate, 'page')
+                  : t('prefs.vault.noKeychain', { computer: computer.cap })}
+              </span>
             </p>
           ) : null}
         </div>

@@ -10,7 +10,7 @@ import { native } from '../../../lib/native';
 import { useStore } from '../../../lib/store';
 import { useT } from '../../../lib/i18n';
 import { API_DOCS_URL, API_KEYS_TITLE, API_MCP_TITLE } from '../nav';
-import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, InfoRow, SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup } from './shared';
+import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, InfoRow, SectionLoading, SettingRow, SettingsError, SettingsGroup } from './shared';
 
 /** A button that copies `text`, and says so for a moment. */
 function CopyButton({ text, label, size = 'sm', variant = 'outline' }: { text: string; label: string; size?: ButtonProps['size']; variant?: ButtonVariant }) {
@@ -52,15 +52,16 @@ export function ApiSection() {
   const bots = useStore((s) => s.bots);
   const [status, setStatus] = useState<ApiStatus | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   /** a key just made: shown once, here */
   const [made, setMade] = useState<{ bot: Bot; key: string } | null>(null);
 
   useEffect(() => {
     let live = true;
-    rpc('api.status', {}).then((s) => { if (live) setStatus(s); }, () => { if (live) setFailed(true); });
+    rpc('api.status', {}).then((s) => { if (live) { setStatus(s); setFailed(false); } }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, []);
+  }, [attempt]);
 
   const create = async (bot: Bot) => {
     const grant = await call('api.createKey', { botId: bot.id }, { errorTitle: t('prefs.api.failed') });
@@ -85,7 +86,7 @@ export function ApiSection() {
     if (s) setStatus(s);
   };
 
-  if (!status && failed) return <SettingsEmptyState>{t('prefs.api.loadFailed')}</SettingsEmptyState>;
+  if (!status && failed) return <SettingsError onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }}>{t('prefs.api.loadFailed')}</SettingsError>;
   if (!status) return <SectionLoading />;
   const hints = new Map(status.keys.map((k) => [k.botId, k.hint]));
   return (
@@ -98,7 +99,7 @@ export function ApiSection() {
         <InfoRow label={t('prefs.api.address')} mono>{status.url}</InfoRow>
       </SettingsGroup>
       <SettingsGroup title={API_MCP_TITLE}>
-        <SettingRow title={t('prefs.api.mcpServer')}>
+        <SettingRow title={t('prefs.api.mcpServer')} description={t('prefs.api.mcpServer.desc')}>
           <Switch checked={status.mcp} disabled={busy} onChange={(v) => void set({ mcp: v })} label={t('prefs.api.mcpServer')} />
         </SettingRow>
         {status.mcp && status.mcpConfig ? (
@@ -108,7 +109,7 @@ export function ApiSection() {
         ) : null}
       </SettingsGroup>
       <SettingsGroup title={t('prefs.api.access')}>
-        <SettingRow title={t('prefs.api.tailscale')}>
+        <SettingRow title={t('prefs.api.tailscale')} description={t('prefs.api.tailscale.desc')}>
           <Switch checked={status.tailscale} disabled={busy} onChange={(v) => void set({ tailscale: v })} label={t('prefs.api.tailscale')} />
         </SettingRow>
       </SettingsGroup>

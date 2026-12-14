@@ -9,7 +9,7 @@ import { useMacRowsShown } from '../../cloud/ComputerPicker';
 import { CheckAgain, PermissionEnd, PermissionRows, refreshComputerStatus } from '../../computer/PermissionRows';
 import { turnOnNotifications, useNotificationAccess } from '../../notifications/access';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../nav';
-import { ROW_DIVIDERS, SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SettingsGroup } from './shared';
+import { ROW_DIVIDERS, SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsGroup } from './shared';
 
 /**
  * Everything AppuBot needs the system to allow, in Settings › About: computer use's grants (macOS) or what it reaches
@@ -49,7 +49,7 @@ function NotificationRow() {
       <div className={cn('flex items-center gap-3', SETTINGS_ROW)}>
         <Icon icon={Bell} size={17} className={cn('shrink-0', ok || access === 'unknown' || !wanted ? 'text-fg-2' : 'text-warning')} />
         <div className="min-w-0 flex-1">
-          <div className="text-copy font-medium text-fg">{t('general.notifications')}</div>
+          <div className={SETTINGS_ROW_TITLE}>{t('general.notifications')}</div>
           <div className={cn('mt-0.5', SETTINGS_ROW_DESCRIPTION)}>
             {!wanted ? t('prefs.permissions.notify.off') : access === 'unknown' ? t('prefs.permissions.notify.unknown', machineParams()) : t('prefs.permissions.notify.why')}
           </div>

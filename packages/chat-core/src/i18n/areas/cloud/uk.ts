@@ -346,6 +346,7 @@ export default {
   'cloud.account.signedIn': 'Вхід виконано',
   'cloud.account.sameAccount': 'Один обліковий запис на цьому пристрої ({machine}), телефоні й у вебі.',
   'cloud.account.signOut': 'Вийти',
+  'cloud.account.signOut.desc': 'Лише на цьому пристрої ({machine}). Ваші боти лишаються тут.',
   'cloud.account.updateApp': 'Оновіть AppuBot, щоб увійти.',
   'cloud.paywall.plansFor': 'Плани для',
   'cloud.paywall.people': 'Люди',

@@ -324,6 +324,7 @@ export default {
   'cloud.account.signedIn': 'Accesso eseguito',
   'cloud.account.sameAccount': 'Lo stesso account su questo {machine}, sul telefono e sul web.',
   'cloud.account.signOut': 'Esci',
+  'cloud.account.signOut.desc': 'Solo su questo {machine}. I tuoi bot restano qui.',
   'cloud.account.updateApp': 'Aggiorna AppuBot per accedere.',
   'cloud.paywall.plansFor': 'Piani per',
   'cloud.paywall.people': 'Persone',

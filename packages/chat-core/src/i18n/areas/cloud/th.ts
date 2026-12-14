@@ -313,6 +313,7 @@ export default {
   'cloud.account.signedIn': 'ลงชื่อเข้าใช้แล้ว',
   'cloud.account.sameAccount': 'บัญชีเดียวกันบน{machine}เครื่องนี้ โทรศัพท์ และเว็บ',
   'cloud.account.signOut': 'ออกจากระบบ',
+  'cloud.account.signOut.desc': 'เฉพาะบน{machine}เครื่องนี้ บอตของคุณยังอยู่ที่นี่',
   'cloud.account.updateApp': 'อัปเดต AppuBot เพื่อลงชื่อเข้าใช้',
   'cloud.paywall.plansFor': 'แพ็กเกจสำหรับ',
   'cloud.paywall.people': 'จำนวนคน',

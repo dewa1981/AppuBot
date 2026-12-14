@@ -9,6 +9,7 @@
   --st-selected: #ebebeb; --st-hover: #f4f4f4; --st-divider: #ebebeb; --st-field-edge: #e3e3e3;
   --st-button: #ececec; --st-button-hover: #e4e4e4; --st-button-edge: #dedede;
   --st-label: #737373; --st-on: #326ccb; --st-off: #e1e1e1; --st-avatar: #e9e9e9;
+  --st-row-line: #e7e7e7; --st-key: #ffffff; --st-key-edge: #dcdcdc;
 }
 .dark .settings-sheet {
   --ab-content: #121212; --ab-fg: #f5f5f5; --ab-fg-2: rgb(245 245 245 / .78); --ab-muted: #999999; --ab-hairline: #292929;
@@ -16,23 +17,30 @@
   --st-selected: #242424; --st-hover: #1b1b1b; --st-divider: #1f1f1f; --st-field-edge: #272727;
   --st-button: #272727; --st-button-hover: #2f2f2f; --st-button-edge: #2f2f2f;
   --st-label: #989898; --st-on: #326ccb; --st-off: #272727; --st-avatar: #292929;
+  --st-row-line: #2a2a2a; --st-key: #2a2a2a; --st-key-edge: #353535;
 }
 
-/* cards: a lighter fill, a hairline inside, 16px corners, 8px above the first row and under the last; no lines between rows */
+/* cards: a lighter fill, a hairline inside, 16px corners; rows run edge to edge, a hairline between each two, inset to
+   the rows' text on both sides */
 .settings-sheet .settings-card {
   background: var(--st-card); box-shadow: inset 0 0 0 .5px var(--st-card-edge); border-radius: 16px;
-  padding-block: 8px; -electron-corner-smoothing: 0%;
+  -electron-corner-smoothing: 0%;
 }
 .settings-sheet .settings-card > * { border-width: 0; }
-/* rows (RULES: renders/APPU-150/settings): 13px in from the card's edge, 9px above and below, at least 46px (a 28px
-   control plus its padding) so every row of a card is the same height whatever its control; a 14px label in the text
-   colour, a description under it in grey. A row drawn as a block centres what it holds; a table's rows (dense) keep
-   their own height. */
-.settings-sheet .settings-row { padding: 9px 13px; min-height: 46px; }
+.settings-sheet .settings-card > * + * {
+  background-image: linear-gradient(var(--st-row-line), var(--st-row-line));
+  background-size: calc(100% - 26px) 1px; background-position: 13px 0; background-repeat: no-repeat;
+}
+/* a card that draws its own layout (no rows): the old breathing room above and below */
+.settings-sheet .settings-card.settings-card-loose { padding-block: 8px; }
+/* rows: 13px in from the card's edge, 12px above and below, at least 52px (a 28px control plus its padding) so every
+   row of a card is the same height whatever its control; a 14px label in the text colour, a description under it in
+   grey. A row drawn as a block centres what it holds; a table's rows (dense) keep their own height. */
+.settings-sheet .settings-row { padding: 12px 13px; min-height: 52px; }
 .settings-sheet .settings-row.settings-row-dense { min-height: 0; }
 .settings-sheet .settings-row:not(.flex, .grid) { display: flex; flex-direction: column; justify-content: center; }
 .settings-sheet .settings-row-title { font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: normal; }
-.settings-sheet .settings-row-desc { font-size: 14px; line-height: 20px; color: var(--ab-muted); }
+.settings-sheet .settings-row-desc { font-size: 13px; line-height: 18px; color: var(--ab-muted); }
 /* the small grey label over a card */
 .settings-sheet .settings-section-title { min-height: 16px; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: normal; color: var(--st-label); }
 
@@ -85,3 +93,11 @@
 .settings-sheet .settings-page [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"]):is([data-size="icon"], [data-size="icon-sm"], [data-size="icon-xs"]):not(:disabled):hover {
   background: var(--st-button-hover);
 }
+
+/* key caps (Keyboard, shortcuts): one cap per key, a raised chip on the card */
+.settings-sheet .settings-key {
+  display: inline-flex; min-width: 22px; height: 22px; align-items: center; justify-content: center; padding-inline: 6px;
+  border-radius: 6px; background: var(--st-key); box-shadow: inset 0 0 0 .5px var(--st-key-edge), 0 1px 0 var(--st-key-edge);
+  font: 500 12px/1 var(--font-sans, inherit); color: var(--ab-fg-2); -electron-corner-smoothing: 0%;
+}
+

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ExternalLink, Wifi } from '../../components/ui/icons';
-import { Badge, Button, Icon, cn } from '../../components/ui';
+import { Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, cn } from '../../components/ui';
 import { native } from '../../lib/native';
 import { IS_MAC, PLATFORM } from '../../lib/platform';
 import { machineParams, useT } from '../../lib/i18n';
@@ -117,11 +117,11 @@ export function TailscaleGuide({ className, defaultOpen = false, onPair, compact
   }
   return (
     <div id={settingAnchorId(t('prefs.tailscale.guide'))} className={cn('scroll-mt-24', className)}>
-      <button type="button" aria-expanded={open} className="flex w-full items-center gap-3 px-3 py-2.5 text-start" onClick={() => setOpen((v) => !v)}>
+      <button type="button" aria-expanded={open} className={cn(SETTINGS_ROW, SETTINGS_ROW_BUTTON)} onClick={() => setOpen((v) => !v)}>
         <TailscaleMark />
-        <div className="min-w-0 flex-1">
-          <div className="text-copy font-medium text-fg">{t('prefs.tailscale.guide')}</div>
-          <div className="text-copy text-muted">{t('prefs.tailscale.guide.desc', machineParams())}</div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className={SETTINGS_ROW_TITLE}>{t('prefs.tailscale.guide')}</div>
+          <div className={SETTINGS_ROW_DESCRIPTION}>{t('prefs.tailscale.guide.desc', machineParams())}</div>
         </div>
         <Icon icon={ChevronDown} size={16} className={cn('shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
       </button>

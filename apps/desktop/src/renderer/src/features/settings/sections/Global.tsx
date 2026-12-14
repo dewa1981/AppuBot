@@ -51,8 +51,8 @@ function ThreadCapsGroup({ settings }: { settings: Settings }) {
     save({ model: { providerId: agent, modelId: n.modelId ?? (moved ? '' : model?.modelId ?? ''), effort: n.effort ?? (moved ? '' : model?.effort ?? '') } });
   };
   const tokens = (n: number) => (n ? new Intl.NumberFormat(intlLocale(), { notation: 'compact' }).format(n) : t('prefs.usage.off'));
-  const row = (k: ThreadCap, title: string, label: (n: number) => string = String) => (
-    <SettingRow title={title}>
+  const row = (k: ThreadCap, title: string, description: string, label: (n: number) => string = String) => (
+    <SettingRow title={title} description={description}>
       <Select fit aria-label={title} value={String(caps[k])} onChange={(e) => set(k, Number(e.target.value))}>
         {choicesFor(k, caps[k]).map((n) => <option key={n} value={n}>{label(n)}</option>)}
       </Select>
@@ -60,7 +60,7 @@ function ThreadCapsGroup({ settings }: { settings: Settings }) {
   );
   return (
     <SettingsGroup title={t('bots.threads.on')}>
-      <SettingRow title={t('bots.threads.agents')}>
+      <SettingRow title={t('bots.threads.agents')} description={t('prefs.threads.agents.desc')}>
         <Select fit aria-label={t('bots.threads.agents')} value={agents} onChange={(e) => save({ agents: e.target.value as 'any' | 'own' })}>
           <option value="any">{t('bots.threads.any')}</option>
           <option value="own">{t('bots.threads.own')}</option>
@@ -80,12 +80,12 @@ function ThreadCapsGroup({ settings }: { settings: Settings }) {
           onChange={pick}
         />
       </SettingRow>
-      {row('atOnce', t('bots.threads.atOnce'))}
-      {row('depth', t('bots.threads.depth'))}
-      {row('perTask', t('bots.threads.perTask'))}
-      {row('turns', t('bots.threads.turns'))}
-      {row('hours', t('bots.threads.hours'))}
-      {row('tokens', t('bots.threads.usage'), tokens)}
+      {row('atOnce', t('bots.threads.atOnce'), t('prefs.threads.atOnce.desc'))}
+      {row('depth', t('bots.threads.depth'), t('prefs.threads.depth.desc'))}
+      {row('perTask', t('bots.threads.perTask'), t('prefs.threads.perTask.desc'))}
+      {row('turns', t('bots.threads.turns'), t('prefs.threads.turns.desc'))}
+      {row('hours', t('bots.threads.hours'), t('prefs.threads.hours.desc'))}
+      {row('tokens', t('bots.threads.usage'), t('prefs.threads.usage.desc'), tokens)}
     </SettingsGroup>
   );
 }
@@ -159,7 +159,7 @@ export function GlobalSection() {
         </SettingRow>
         {/* a computer from before backup models keeps none */}
         {backupModels ? (
-          <SettingRow title={t('bots.panel.backups')} controlClassName={CONTROL}>
+          <SettingRow title={t('bots.panel.backups')} description={t('prefs.global.backups.desc')} controlClassName={CONTROL}>
             <Button size="sm" variant="secondary" iconRight={ChevronRight} className="tabular-nums" onClick={() => setBackups(true)}>
               {settings.defaultBackups?.length || t('bots.panel.backups.none')}
             </Button>

@@ -229,7 +229,7 @@ export function DevicesSection() {
           />
         ) : null}
         {!others.length ? (
-          <div className="flex flex-col items-center gap-1 px-4 pb-4">
+          <div className="flex flex-col items-center gap-1 px-4 pt-3 pb-4">
             <div className="text-note text-muted">{t('prefs.devices.getApp')}</div>
             <PhoneAppCodes size={64} />
           </div>

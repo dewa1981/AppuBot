@@ -313,6 +313,7 @@ export default {
   'cloud.account.signedIn': 'サインイン済み',
   'cloud.account.sameAccount': 'この{machine}、スマートフォン、Webで同じアカウントを使います。',
   'cloud.account.signOut': 'サインアウト',
+  'cloud.account.signOut.desc': 'この{machine}だけです。ボットはここに残ります。',
   'cloud.account.updateApp': 'サインインするにはAppuBotをアップデートしてください。',
   'cloud.paywall.plansFor': 'プランの対象',
   'cloud.paywall.people': '人数',

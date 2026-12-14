@@ -324,6 +324,7 @@ export default {
   'cloud.account.signedIn': 'साइन इन हैं',
   'cloud.account.sameAccount': 'इस {machine}, आपके फ़ोन और वेब पर एक ही खाता।',
   'cloud.account.signOut': 'साइन आउट करें',
+  'cloud.account.signOut.desc': 'सिर्फ़ इस {machine} पर। आपके बॉट यहीं रहते हैं।',
   'cloud.account.updateApp': 'साइन इन करने के लिए AppuBot अपडेट करें।',
   'cloud.paywall.plansFor': 'इनके लिए प्लान',
   'cloud.paywall.people': 'लोग',

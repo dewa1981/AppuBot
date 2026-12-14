@@ -117,6 +117,13 @@ const KEY_NAMES: Record<string, [mac: string, other: string]> = {
 };
 
 /** Keys as they are written: ⌥⇧⌘E on macOS, Ctrl+Alt+Shift+E elsewhere. */
+/** A chord as its keys, one per cap: ["⌘", "K"] on a Mac, ["Ctrl", "K"] elsewhere. */
+export function chordKeys(c: Chord | string, mac = IS_MAC): string[] {
+  const k = typeof c === 'string' ? parseChord(c) : c;
+  const name = KEY_NAMES[k.key]?.[mac ? 0 : 1] ?? (k.key.length === 1 ? k.key.toUpperCase() : k.key.charAt(0).toUpperCase() + k.key.slice(1));
+  return (mac ? [k.alt && '⌥', k.shift && '⇧', k.mod && '⌘', name] : [k.mod && 'Ctrl', k.alt && 'Alt', k.shift && 'Shift', name]).filter((x): x is string => !!x);
+}
+
 export function chordLabel(c: Chord | string, mac = IS_MAC): string {
   const k = typeof c === 'string' ? parseChord(c) : c;
   const name = KEY_NAMES[k.key]?.[mac ? 0 : 1] ?? (k.key.length === 1 ? k.key.toUpperCase() : k.key.charAt(0).toUpperCase() + k.key.slice(1));

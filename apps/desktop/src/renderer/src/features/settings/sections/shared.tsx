@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SETTINGS_SECTION_TITLE, SettingsCard, Skeleton, cn } from '../../../components/ui';
+import { Button, Icon, SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SETTINGS_SECTION_TITLE, SettingsCard, Skeleton, cn } from '../../../components/ui';
+import { AlertCircle, RotateCw } from '../../../components/ui/icons';
 import { fileManagerName } from '@appubot/protocol';
 import { t } from '../../../lib/i18n';
 import { PLATFORM } from '../../../lib/platform';
@@ -79,6 +80,28 @@ export function SettingsEmptyState({ children, className }: { children: ReactNod
         {children}
       </div>
     </div>
+  );
+}
+
+/** A read that failed: one quiet line in a card, and Try again beside it. */
+export function SettingsError({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
+  return (
+    <div role="alert" className={cn(SETTINGS_CARD, 'settings-error')}>
+      <div className={cn(SETTINGS_ROW, 'flex items-center gap-3')}>
+        <Icon icon={AlertCircle} size={16} className="shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 text-copy leading-5 text-fg-2">{children}</span>
+        {onRetry ? <Button size="sm" variant="secondary" icon={RotateCw} onClick={onRetry}>{t('cloud.tryAgain')}</Button> : null}
+      </div>
+    </div>
+  );
+}
+
+/** A shortcut as key caps, one per key. */
+export function KeyCaps({ keys, label, className }: { keys: readonly string[]; label?: string; className?: string }) {
+  return (
+    <span role={label ? 'img' : undefined} aria-label={label} className={cn('inline-flex items-center gap-1', className)}>
+      {keys.map((k, i) => <kbd key={i} className="settings-key">{k}</kbd>)}
+    </span>
   );
 }
 

@@ -324,6 +324,7 @@ export default {
   'cloud.account.signedIn': 'Oturum açıldı',
   'cloud.account.sameAccount': 'Bu {machine}, telefonunuz ve web’de aynı hesap.',
   'cloud.account.signOut': 'Oturumu kapat',
+  'cloud.account.signOut.desc': 'Yalnızca bu {machine} üzerinde. Botlarınız burada kalır.',
   'cloud.account.updateApp': 'Oturum açmak için AppuBot’u güncelleyin.',
   'cloud.paywall.plansFor': 'Planlar:',
   'cloud.paywall.people': 'Kişiler',
