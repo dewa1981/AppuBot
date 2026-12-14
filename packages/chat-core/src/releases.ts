@@ -12,6 +12,47 @@ import type { ReleaseNotes } from './whatsNew';
  */
 export const RELEASES: readonly ReleaseNotes[] = [
   {
+    version: '2026.1214.1',
+    headline: 'A computer picker, iMessage contact cards and easier Settings',
+    features: [
+      {
+        id: 'computer-picker',
+        icon: 'computer',
+        title: 'Settings and pages show their computer',
+        summary: 'Settings, Library and Planning name the computer they are for, and let you pick another at the top.',
+        description: 'When the sidebar shows every computer\'s bots, Settings and pages like Library and Planning show which computer they are for, open on this computer, and let you pick another at the top. A page no longer mixes this computer\'s settings with another computer\'s.',
+      },
+      {
+        id: 'imessage-contact-card',
+        icon: 'chat',
+        title: 'Save your bot in one tap on iMessage',
+        summary: 'After its first reply, a bot sends its contact card, so you can save it with its name and picture.',
+        description: 'On iMessage, a bot sends its contact card after its first reply to someone, so they can save it with its name and picture in one tap. It sends the card again only if its name, picture or number changes.',
+      },
+      {
+        id: 'settings-polish',
+        icon: 'settings',
+        title: 'Settings are easier to scan',
+        summary: 'Lines between rows, a short note only where a setting needs one, and key caps on Keyboard.',
+        description: 'Settings rows have lines between them and a short note only under settings that need one. Keyboard shows its shortcuts as keys, About has a copy button for the version, Sign out is set apart, and a page that can\'t load offers Try again.',
+      },
+      {
+        id: 'two-computers',
+        icon: 'cloud',
+        title: 'Two computers work better together',
+        summary: 'Switching between your cloud computer and another no longer sends your messages or settings to the wrong one.',
+        description: 'With your cloud computer and another one (a team\'s or one more of your own), switching between them, a switch that fails, or moving a bot from one to the other no longer leaves the window sending your messages and settings to the wrong computer, or showing the last computer\'s models, files or runs. Telegram on your computer comes back by itself once your cloud computer lets the bot go. Scheduled workflows on a cloud computer run on time while it sleeps, and a run missed while it was asleep runs when it wakes. A bot copied to another computer gets its own iMessage line, and its routines keep their time zone, one-off time, chats and missed-run choice.',
+      },
+      {
+        id: 'simpler-billing',
+        icon: 'card',
+        title: 'Simpler Billing',
+        summary: 'Billing no longer offers to start a team, and discount codes now come as links.',
+        description: 'Billing no longer offers to start a team, since Work plans aren\'t sold any more. For more than 5 people, contact us. The "Have a code?" field is gone from Billing and setup: a discount code now comes as a link that opens checkout with the code applied.',
+      },
+    ],
+  },
+  {
     version: '2026.1213.2',
     headline: 'Library, Workflows and Dashboard on cloud computers',
     features: [
