@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ComputerAction } from '@appubot/protocol';
 import type { ElementRow } from './computerBackend';
 import type { HeldWindow, WindowSeen } from './computer';
-import { JEV_MODEL, JEV_URL, JevError, askJev, buildOptions, fastDo, goalOf, isNamedStep, refusal, roleWords, shortlist, valuesOf, type FastOption } from './fastComputer';
+import { JEV_MODEL, JEV_URL, JevError, askJev, buildOptions, fastDo, goalOf, matchStep, parseStep, phraseIn, refusal, roleWords, shortlist, valuesOf, type FastOption } from './fastComputer';
 
 let n = 0;
 const row = (role: string, label: string, value = ''): ElementRow => ({ index: n, token: `s1:${n++}`, role, label, value });
@@ -94,7 +94,9 @@ describe('asking Jev', () => {
   const state = { goal: 'x' };
   it('sends the options as one choice and reads its pick', async () => {
     const { f, bodies } = jev((o) => [o[1]!, 0.97]);
-    expect(await askJev({ key: 'k-123', state, options: ['a', 'b'], fetch: f })).toEqual({ choice: 'b', p: 0.97 });
+    const pick = await askJev({ key: 'k-123', state, options: ['a', 'b'], fetch: f });
+    expect(pick).toMatchObject({ choice: 'b', p: 0.97, next: { choice: 'a' } });
+    expect(pick.next!.p).toBeCloseTo(0.03);
     expect(bodies[0]!.url).toBe(JEV_URL);
     expect(bodies[0]!.auth).toBe('Bearer k-123');
     expect(bodies[0]!.body.model).toBe(JEV_MODEL);
@@ -155,7 +157,7 @@ describe('computer_do', () => {
       const want = done === 0 ? 'type "milk" into the "New task" field' : done === 1 ? 'press Enter' : 'stop:';
       return [opts.find((x) => x.startsWith(want))!, 0.99];
     });
-    const r = await fastDo(w, { steps: ['type "milk" into New task', 'press Enter'] }, o(f));
+    const r = await fastDo(w, { goal: 'add the task "milk" to the list', values: ['milk'] }, o(f));
     expect(w.acts).toEqual([{ type: 'type', element: base[0]!.token, text: 'milk' }, { type: 'key', key: 'enter' }]);
     expect(r).toMatchObject({ ok: true, done: 2, finished: true, handBack: false });
     expect(r.text).toMatch(/did 2 steps/);
@@ -165,8 +167,8 @@ describe('computer_do', () => {
     expect(r.steps[0]!.settleMs).toBeLessThan(20);
     expect(r.steps.map((s) => s.did)).toEqual(['type "milk" into the "New task" field', 'press Enter (submits or confirms what was typed)']);
     expect(r.steps.every((s) => s.pickMs >= 0 && s.actMs >= 0 && s.settleMs >= 0)).toBe(true);
-    // what Jev reads: the steps as one goal, what was done so far, the window's text; never a picture
-    expect(bodies[1]!.body.state).toEqual({ goal: 'In the window, type "milk" into New task, then press Enter.', window: 'Bench Tasks', steps_already_done_in_order: ['typed "milk" into "New task"'], number_of_steps_done: 1, screen_text: 'Tasks · 0 open' });
+    // what Jev reads: the goal, what was done so far, the window's text; never a picture
+    expect(bodies[1]!.body.state).toEqual({ goal: 'add the task "milk" to the list', window: 'Bench Tasks', steps_already_done_in_order: ['typed "milk" into "New task"'], number_of_steps_done: 1, screen_text: 'Tasks · 0 open' });
   });
 
   it('hands back without acting when Jev isn\'t sure', async () => {
@@ -179,28 +181,114 @@ describe('computer_do', () => {
     expect(r.text).toMatch(/computer_batch/);
   });
 
-  it('does a step Jev is fairly sure of when it is the very step the bot wrote next', async () => {
+  it('does written steps that name one element or key as written, with no question to Jev', async () => {
     const w = held(base, changes);
-    const { f } = jev((opts, st) => {
-      const done = st.number_of_steps_done as number;
-      return done === 0 ? [opts.find((x) => x.startsWith('type "milk" into the "New task" field'))!, 0.85] : [opts.find((x) => x.includes('"Add"'))!, 0.85];
-    });
-    const r = await fastDo(w, { steps: ['type "milk" into New task', 'press Enter'] }, o(f));
-    expect(w.acts).toEqual([{ type: 'type', element: base[0]!.token, text: 'milk' }]);
-    expect(r.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 85%\)/);
+    const { f, bodies } = jev((opts) => [opts[0]!, 0.99]);
+    const lines: string[] = [];
+    const r = await fastDo(w, { steps: ['type "milk" into New task', 'press Enter'] }, { ...o(f), log: (l: string) => lines.push(l) });
+    expect(bodies).toHaveLength(0);
+    expect(w.acts).toEqual([{ type: 'type', element: base[0]!.token, text: 'milk' }, { type: 'key', key: 'enter' }]);
+    expect(r).toMatchObject({ ok: true, done: 2, finished: true, handBack: false });
+    expect(r.text).toMatch(/1\. type "milk" into the "New task" field \(as written\)/);
+    expect(r.steps.every((x) => x.pickMs === 0)).toBe(true);
+    expect(lines[0]).toMatch(/^computer_do step 1: as written, act \d+ ms, settle \d+ ms$/);
   });
 
-  it('knows the step the bot wrote next', () => {
-    const opts = buildOptions([row('entry', 'Email'), row('push button', 'Result 2 for quarterly 3'), row('push button', 'Open'), row('push button', 'Open')], ['ada@example.com'], 'linux');
-    const find = (s: string) => opts.find((x) => x.text.startsWith(s))!;
-    expect(isNamedStep(find('type "ada@example.com" into the "Email"'), 'type "ada@example.com" into Email', opts)).toBe(true);
-    expect(isNamedStep(find('type "ada@example.com" into the "Email"'), 'type "bob@example.com" into Email', opts)).toBe(false);
-    expect(isNamedStep(find('click the "Result 2'), 'click "Result 2 for quarterly 3"', opts)).toBe(true);
-    expect(isNamedStep(find('click the "Result 2'), 'type "quarterly 3" into Search', opts)).toBe(false);
-    expect(isNamedStep(find('click the "Open" button (1st'), 'click Open', opts)).toBe(false);
-    expect(isNamedStep(find('press Enter'), 'press Enter', opts)).toBe(true);
-    expect(isNamedStep(find('press Enter'), 'press Tab', opts)).toBe(false);
-    expect(isNamedStep(find('press Enter'), undefined, opts)).toBe(false);
+  it('clicks a link whose name is its title and its description, as the step names its title', async () => {
+    const links = [row('heading', 'Privacy and safety'), row('link', 'Data sharing and personalization Control how X personalizes content and collects and shares certain data.'), row('link', 'Ads preferences Manage your ads experience.')];
+    const w = held(links, (_a, st) => [...st.rows, row('heading', 'Personalization')]);
+    const { f, bodies } = jev((opts) => [opts[0]!, 0.99]);
+    const r = await fastDo(w, { steps: ['Click Data sharing and personalization'] }, o(f));
+    expect(bodies).toHaveLength(0);
+    expect(w.acts).toEqual([{ type: 'click', element: links[1]!.token }]);
+    expect(r).toMatchObject({ done: 1, finished: true });
+  });
+
+  it('asks Jev when a step names more than one element, and takes its pick at 0.6 when the label holds the step\'s words', async () => {
+    const rows = [row('link', 'Data sharing and personalization Control how X personalizes content.'), row('link', 'Data sharing with business partners'), row('push button', 'Add')];
+    const pickFirst = jev((opts) => [opts.find((x) => x.includes('personalization'))!, 0.62]);
+    const w = held(rows, (_a, st) => [...st.rows, row('heading', 'Next')]);
+    const r = await fastDo(w, { steps: ['click Data sharing'] }, o(pickFirst.f));
+    expect(pickFirst.bodies).toHaveLength(1);
+    expect(w.acts).toEqual([{ type: 'click', element: rows[0]!.token }]);
+    expect(r).toMatchObject({ done: 1, finished: true });
+    expect(r.text).toMatch(/\(62%\)/);
+    // a pick that isn't what the step names, or a pick for a goal, still needs 0.95; the hand-back is logged with Jev's top two
+    const lines: string[] = [];
+    const elsewhere = held(rows, (_a, st) => [...st.rows, row('heading', 'Next')]);
+    const wrong = await fastDo(elsewhere, { steps: ['click Data sharing'] }, { ...o(jev((opts) => [opts.find((x) => x.includes('"Add"'))!, 0.9]).f), log: (l: string) => lines.push(l) });
+    expect(elsewhere.acts).toEqual([]);
+    expect(wrong.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 90%\)/);
+    expect(lines.at(-1)).toMatch(/^computer_do handed back after 0 of 1 steps: Not sure .* Step: "click Data sharing"\. Jev's top picks: click the "Add" button 90%, .+ \d+%\.$/);
+    const goal = held(rows);
+    await fastDo(goal, { goal: 'look at data sharing' }, o(pickFirst.f));
+    expect(goal.acts).toEqual([]);
+  });
+
+  it('waits for what an earlier step brings up before asking Jev about a step that names it', async () => {
+    const search = [row('entry', 'Search')];
+    const result = row('push button', 'Result 2 for quarterly 3');
+    const w = held(search);
+    let settles = 0;
+    let rows = search;
+    w.settle = async () => {
+      // after Enter the window changes ("Searching…"), and the results show only after that
+      if (++settles === 2) rows = [...search, result];
+      return { seen: w.seen, changed: true };
+    };
+    Object.defineProperty(w, 'seen', { get: () => ({ pid: 7, windowId: 9, app: 'Chrome', title: 'Bench Tasks', rows, shown: '' }) });
+    const { f, bodies } = jev((opts) => [opts[0]!, 0.99]);
+    const lines: string[] = [];
+    const r = await fastDo(w, { steps: ['type "quarterly 3" into Search', 'press Enter', 'click "Result 2 for quarterly 3"'] }, { ...o(f), log: (l: string) => lines.push(l) });
+    expect(bodies).toHaveLength(0);
+    expect(w.acts.at(-1)).toEqual({ type: 'click', element: result.token });
+    expect(r).toMatchObject({ done: 3, finished: true });
+    expect(lines.some((l) => /^computer_do: waited \d+ ms for "result 2 for quarterly 3" to show$/.test(l))).toBe(true);
+  });
+
+  it('waits for "Saving…" to go before it answers', async () => {
+    let shown = 'Saving…';
+    const w = held([row('push button', 'Submit')], () => [row('push button', 'Submit'), row('label', 'x')]);
+    const seen = () => ({ pid: 7, windowId: 9, app: 'Chrome', title: 'Bench Tasks', rows: w.seen.rows, shown });
+    w.rest = async () => seen();
+    // a quick read keeps the old words; a full one has the new
+    let looks = 0;
+    w.look = async () => { if (++looks === 2) shown = 'Saved Asha'; return seen(); };
+    const r = await fastDo(w, { steps: ['click Submit'] }, o(jev((opts) => [opts[0]!, 0.99]).f));
+    expect(r.text).toMatch(/It shows: Saved Asha/);
+  });
+
+  it('reads the steps the bot writes', () => {
+    expect(parseStep('Click Data sharing and personalization')).toEqual({ do: 'click', target: 'data sharing and personalization' });
+    expect(parseStep('click the "Save" button.')).toEqual({ do: 'click', target: 'save' });
+    expect(parseStep('click the Save button')).toEqual({ do: 'click', target: 'save' });
+    expect(parseStep('type "ada@example.com" into the Email field')).toEqual({ do: 'type', value: 'ada@example.com', target: 'email' });
+    expect(parseStep('press Enter')).toEqual({ do: 'key', key: 'enter' });
+    expect(parseStep('hit the Escape key')).toEqual({ do: 'key', key: 'escape' });
+    expect(parseStep('log in with the saved account')).toBeUndefined();
+    expect(parseStep(undefined)).toBeUndefined();
+  });
+
+  it('finds the one element a step names: the same label, else one that starts with it, else holds it as words', () => {
+    expect(phraseIn('Data sharing and personalization Control how X…', 'data sharing and personalization')).toBe('start');
+    expect(phraseIn('Your Privacy settings', 'privacy')).toBe('contains');
+    expect(phraseIn('Start', 'art')).toBeUndefined();
+    const opts = buildOptions([
+      row('push button', 'Save'), row('push button', 'Save as draft'), row('push button', 'Open'), row('push button', 'Open'),
+      row('heading', 'Notifications'), row('link', 'Notifications Choose what you hear about'), row('entry', 'Email'), row('link', 'Your Privacy settings'),
+    ], ['ada@example.com'], 'linux');
+    const label = (s: string) => matchStep(parseStep(s)!, opts)?.text;
+    expect(label('click Save')).toBe('click the "Save" button');
+    expect(label('click Save as')).toBe('click the "Save as draft" button');
+    expect(label('click Privacy')).toBe('click the "Your Privacy settings" link');
+    expect(label('click Notifications')).toBe('click the "Notifications Choose what you hear about" link');
+    expect(label('type "ada@example.com" into Email')).toBe('type "ada@example.com" into the "Email" field');
+    expect(label('press Tab')).toBe('press Tab');
+    // more than one, or none: Jev chooses
+    expect(label('click Open')).toBeUndefined();
+    expect(label('click Sa')).toBeUndefined();
+    expect(label('click Delete')).toBeUndefined();
+    expect(label('type "bob@example.com" into Email')).toBeUndefined();
   });
 
   it.each([[401, /Settings › Computer use/], [429, /rate limit/], [503, /couldn't be read/]])('falls back to the computer tools when Jev answers %i', async (code, says) => {
@@ -215,12 +303,17 @@ describe('computer_do', () => {
   it('stops before Send when the steps don\'t name it, and presses it when they do', async () => {
     const { f } = jev((opts) => [opts.find((x) => x.includes('"Send"'))!, 0.99]);
     const w = held(base, changes);
-    const r = await fastDo(w, { steps: ['type "hi" into New task'] }, o(f));
+    const r = await fastDo(w, { goal: 'add "hi" as a task', values: ['hi'] }, o(f));
     expect(w.acts).toEqual([]);
     expect(r.text).toMatch(/Stopped before "click the "Send" button"/);
     const w2 = held(base, () => [...base, row('label', 'Sent')]);
     await fastDo(w2, { steps: ['click Send'], maxSteps: 1 }, o(f));
     expect(w2.acts).toEqual([{ type: 'click', element: base[2]!.token }]);
+    // a purchase goes back to the bot even when its step names it
+    const shop = held([row('push button', 'Buy now')], () => [row('label', 'Bought')]);
+    const buy = await fastDo(shop, { steps: ['click Buy now'] }, o(f));
+    expect(shop.acts).toEqual([]);
+    expect(buy.text).toMatch(/is a purchase/);
   });
 
   it('stops when a step changes nothing, or Jev picks the step it just did', async () => {
@@ -231,7 +324,7 @@ describe('computer_do', () => {
     expect(r.text).toMatch(/Nothing in the window changed after "click the "Add" button"/);
     let k = 0;
     const moving = held(base, (_a, s) => [...s.rows, row('label', `added ${k++}`)]);
-    const again = await fastDo(moving, { steps: ['click Add'] }, o(add));
+    const again = await fastDo(moving, { goal: 'add a few tasks' }, o(add));
     expect(moving.acts).toHaveLength(1);
     expect(again.text).toMatch(/Stuck/);
   });

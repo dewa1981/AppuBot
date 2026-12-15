@@ -116,7 +116,7 @@ export const fastComputerTools = {
   computer_do: {
     description:
       'The tool for clicks, typing and keys in ONE app window (use it instead of computer_batch for them): it does the steps by itself, each picked from the window\'s element list in a fraction of a second, waiting for the window between them, so a whole form, a search with the click on its result, or a menu path costs one call. Give the whole task\'s steps at once, including steps on what only shows up after an earlier one. ' +
-      'Give the steps in order, one short line each, naming controls as the window labels them (type "milk" into New task / press Enter / click Save), and the exact text to type in values; a goal also works, steps work better. ' +
+      'Give the steps in order, one short line each, naming controls as the window labels them (type "milk" into New task / press Enter / click Save), and the exact text to type in values; a step that names one control is done at once, as written. A goal also works, steps work better. ' +
       'It acts only when it is sure, does at most 8 steps, and stops when the steps are done, when it isn\'t sure, when a step changes nothing, or before anything that sends, deletes or pays unless a step names it. ' +
       'It answers in words (no picture): what it did and where it stopped; then go on with computer_batch. ' +
       'Use it for concrete multi-step UI work in one window. Don\'t use it to read or judge what a window says, to work across windows, or for anything destructive the steps don\'t name.',

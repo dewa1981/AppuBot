@@ -1,12 +1,13 @@
 /**
  * Fast computer use (Settings › Computer use, experimental): `computer.do` does a few steps in one window without the
- * bot's own model choosing each one. Before every step, what the window lists becomes a short list of things to do
- * next (click this, type that value into that field, press a key, or stop), and TypeSafe's Jev picks one, with a
- * probability for each. The step is done only when Jev is sure of it (SURE, or SURE_NAMED for the very step the bot
- * wrote next). Otherwise, and when a step changed nothing, would send, delete or pay without the bot's steps naming
- * it, or Jev can't be reached in time, the bot gets back what was done and where it stopped, and goes on with its own
- * computer tools. Only the window's text goes to
- * Jev, never a picture, with the person's own key (the Vault's `FAST_COMPUTER_KEY_ENV`).
+ * bot's own model choosing each one. A step the bot wrote that names one element of the window (or a key) is done
+ * as written, with no question asked. Otherwise what the window lists becomes a short list of things to do next
+ * (click this, type that value into that field, press a key, or stop), and TypeSafe's Jev picks one, with a
+ * probability for each; the step is done only when Jev is sure of it (SURE, or SURE_NAMED when its pick is what the
+ * bot's next step names). Otherwise, and when a step changed nothing, would send, delete or pay without the bot's
+ * steps naming it, or Jev can't be reached in time, the bot gets back what was done and where it stopped, and goes on
+ * with its own computer tools. Only the window's text goes to Jev, never a picture, with the person's own key (the
+ * Vault's `FAST_COMPUTER_KEY_ENV`).
  */
 import { isPurchaseLabel, type ComputerAction } from '@appubot/protocol';
 import type { ElementRow } from './computerBackend';
@@ -17,8 +18,8 @@ export const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 export const JEV_MODEL = 'jev-1.14.0';
 /** a step is done only at this probability or more */
 export const SURE = 0.95;
-/** or at this much when it is the very step the bot wrote next (its words name the element, and the text typed) */
-export const SURE_NAMED = 0.8;
+/** or at this much when Jev's pick is what the bot's next step names (the element its label holds, the text typed) */
+export const SURE_NAMED = 0.6;
 /** the most steps one call does */
 export const MAX_STEPS = 8;
 /** longer than this for one answer, and the bot goes on by itself */
@@ -31,6 +32,9 @@ const SCREEN_TEXT_MAX = 300;
 /** before answering, the window must show nothing new for this long (at most REST_MS) */
 const REST_QUIET_MS = 500;
 const REST_MS = 2500;
+/** words that say the window is still at work ("Saving…"): the answer waits for them to go, up to REST_MS */
+const BUSY_GAP_MS = 400;
+const BUSY = /\b(?:saving|loading|searching|sending|uploading|downloading|processing|updating|submitting|signing in|logging in|connecting|please wait)\b[^·]{0,30}(?:…|\.\.\.)/i;
 /** what the window shows, in the answer to the bot */
 const SHOWS_MAX = 600;
 const OPTION_TEXT_MAX = 120;
@@ -188,23 +192,70 @@ export function refusal(o: FastOption, named: string): string | undefined {
 
 const KEY_WORDS: Record<string, (typeof KEYS)[number]> = { enter: 'enter', return: 'enter', tab: 'tab', escape: 'escape', esc: 'escape' };
 
+/* ---------- the bot's written steps ---------- */
+
+/** A written step that names what it does: a click on an element, text typed into a field, or a key. */
+export interface NamedStep { do: 'click' | 'type' | 'key'; target?: string; value?: string; key?: (typeof KEYS)[number] }
+
+const NOUNS = /\s+(?:button|link|field|text field|search field|box|tab|checkbox|toggle|menu item|item|option|row|entry)$/i;
+
+/** what a step names, in lowercase: its quoted words, else the words after "the", without a kind ("button") at the end */
+function targetOf(s: string): string | undefined {
+  const quoted = /["“‘]([^"”’]+)["”’]/.exec(s);
+  const t = (quoted ? quoted[1]! : s.replace(/^the\s+/i, '').replace(NOUNS, '')).replace(/\s+/g, ' ').trim().toLowerCase();
+  return t.length >= 2 ? t : undefined;
+}
+
+/** A step as the bot wrote it ("click Save", "type "milk" into New task", "press Enter"), else undefined (a goal). */
+export function parseStep(step: string | undefined): NamedStep | undefined {
+  const s = (step ?? '').trim().replace(/[.;!]+$/, '');
+  const k = /^(?:press|hit)\s+(?:the\s+)?(enter|return|tab|escape|esc)(?:\s+key)?$/i.exec(s);
+  if (k) return { do: 'key', key: KEY_WORDS[k[1]!.toLowerCase()] };
+  const t = /^(?:type|enter|fill in|write|search for)\s+["“']([^"”']+)["”']\s+(?:into|in|on)\s+(.+)$/i.exec(s);
+  if (t) { const target = targetOf(t[2]!); return target ? { do: 'type', value: t[1]!, target } : undefined; }
+  const c = /^(?:click|press|tap|select|choose|open|pick|check)\s+(?:on\s+)?(.+)$/i.exec(s);
+  if (c) { const target = targetOf(c[1]!); return target ? { do: 'click', target } : undefined; }
+  return undefined;
+}
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** how a label holds a step's target: all of it, at its start, or as whole words inside it */
+export function phraseIn(label: string, target: string): 'equal' | 'start' | 'contains' | undefined {
+  const l = clean(label).toLowerCase();
+  if (l === target) return 'equal';
+  const m = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(target)}(?=$|[^\\p{L}\\p{N}])`, 'u').exec(l);
+  if (!m) return undefined;
+  return m.index === 0 && !m[1] ? 'start' : 'contains';
+}
+
+/** elements that show text but don't act (a heading, a label): a step means the control, when one matches too */
+const PASSIVE = new Set(['static text', 'heading', 'paragraph', 'label', 'image', 'caption', 'text']);
+
+/** whether an option does the step as written: the same kind, value and key, its label holding the target */
+export function fitsStep(o: FastOption, s: NamedStep): boolean {
+  if (o.do !== s.do) return false;
+  if (s.do === 'key') return o.key === s.key;
+  if (s.do === 'type' && o.value !== s.value) return false;
+  return !!phraseIn(o.label ?? '', s.target!);
+}
+
 /**
- * Whether an option is the bot's own next step, in its words: a click on an element the step names by its whole
- * label (one element of that label among the options), text typed into a field the step names with that text, or the
- * key it presses.
+ * The one option that does a written step with no need to ask: the key it presses, or the only element whose label
+ * is the target, else starts with it, else holds it as whole words (controls before text that doesn't act). More than
+ * one at the first level that has any, or none, and Jev chooses.
  */
-export function isNamedStep(o: FastOption, step: string | undefined, options: readonly FastOption[]): boolean {
-  if (!step || o.do === 'done') return false;
-  const s = step.toLowerCase();
-  if (o.do === 'key') {
-    const m = /\b(?:press|hit)\s+(?:the\s+)?(enter|return|tab|escape|esc)\b/.exec(s);
-    return !!m && KEY_WORDS[m[1]!] === o.key;
+export function matchStep(s: NamedStep, options: readonly FastOption[]): FastOption | undefined {
+  if (s.do === 'key') return options.find((o) => o.do === 'key' && o.key === s.key);
+  const all = options.filter((o) => fitsStep(o, s));
+  const acting = all.filter((o) => o.typeable || !PASSIVE.has(o.role ?? ''));
+  for (const pool of acting.length ? [acting] : [all]) {
+    for (const level of ['equal', 'start', 'contains'] as const) {
+      const hits = pool.filter((o) => phraseIn(o.label ?? '', s.target!) === level);
+      if (hits.length) return hits.length === 1 ? hits[0] : undefined;
+    }
   }
-  const label = (o.label ?? '').toLowerCase();
-  if (label.length < 2 || !s.includes(label)) return false;
-  if (options.filter((x) => x.do === o.do && (x.label ?? '').toLowerCase() === label && x.value === o.value).length > 1) return false;
-  if (o.do === 'type') return /^\s*(?:type|enter|fill in|write|search for)\b/.test(s) && s.includes((o.value ?? '').toLowerCase());
-  return /^\s*(?:click|press|tap|select|choose|open|pick|check)\b/.test(s);
+  return undefined;
 }
 
 /* ---------- Jev ---------- */
@@ -224,8 +275,10 @@ const FAILED: Record<JevFailure, string> = {
   answer: 'Jev\'s answer couldn\'t be read',
 };
 
-/** Asks Jev which of `options` (their texts, each unique) is next; its choice and how sure it is. */
-export async function askJev(o: { key: string; state: Record<string, unknown>; options: readonly string[]; fetch?: typeof fetch; timeoutMs?: number }): Promise<{ choice: string; p: number }> {
+export interface JevPick { choice: string; p: number; next?: { choice: string; p: number } }
+
+/** Asks Jev which of `options` (their texts, each unique) is next; its choice, how sure it is, and its runner-up. */
+export async function askJev(o: { key: string; state: Record<string, unknown>; options: readonly string[]; fetch?: typeof fetch; timeoutMs?: number }): Promise<JevPick> {
   const body = {
     model: JEV_MODEL,
     state: o.state,
@@ -255,7 +308,9 @@ export async function askJev(o: { key: string; state: Record<string, unknown>; o
   const choice = typeof a?.choice === 'string' ? a.choice : undefined;
   if (!choice || !o.options.includes(choice)) throw new JevError('answer', FAILED.answer);
   const p = Number(a?.probabilities?.[choice] ?? a?.confidence);
-  return { choice, p: Number.isFinite(p) ? p : 0 };
+  const [next] = Object.entries(a?.probabilities ?? {}).map(([c, q]) => ({ choice: c, p: Number(q) }))
+    .filter((x) => x.choice !== choice && Number.isFinite(x.p)).sort((x, y) => y.p - x.p);
+  return { choice, p: Number.isFinite(p) ? p : 0, ...(next ? { next } : {}) };
 }
 
 /* ---------- the steps ---------- */
@@ -280,8 +335,9 @@ function actionOf(o: FastOption): ComputerAction {
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 
 /**
- * Up to `maxSteps` steps in a held window, each picked by Jev and done only when it is sure. Stops when Jev says the
- * goal is done, when it isn't sure, a step fails or changes nothing, Jev picks what was just done, a step would send,
+ * Up to `maxSteps` steps in a held window: each written step that names one element (or a key) as written, the
+ * others picked by Jev and done only when it is sure. Stops when the written steps are done or Jev says the goal is,
+ * when Jev isn't sure, a step fails or changes nothing, Jev picks what was just done, a step would send,
  * delete or pay without being named, or Jev can't answer; the bot is told what was done and why it stopped.
  */
 export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os: string; fetch?: typeof fetch; timeoutMs?: number; settleMs?: number; log?: (line: string) => void }): Promise<FastResult> {
@@ -296,33 +352,53 @@ export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os:
   let ok = true;
   let stop: string | undefined;
   let last: string | undefined;
+  const written = (p.steps ?? []).map((x) => x.trim()).filter(Boolean);
+  /** the written steps done so far: a step is done when what was done is what it names */
+  let cursor = 0;
+  let picks = '';
   for (let i = 0; i < max && !stop; i++) {
     const why = w.stopped();
     if (why) { stop = `${why[0]!.toUpperCase()}${why.slice(1)}.`; break; }
-    const short = shortlist(buildOptions(w.seen.rows, values, o.os), goal);
-    const byText = new Map<string, FastOption>();
-    for (const opt of short) {
-      let k = opt.text.slice(0, OPTION_TEXT_MAX);
-      while (byText.has(k)) k += ' ';
-      byText.set(k, opt);
+    if (written.length && cursor >= written.length) { finished = true; break; }
+    let all = buildOptions(w.seen.rows, values, o.os);
+    const step = parseStep(written[cursor]);
+    let opt = step && matchStep(step, all);
+    // what an earlier step brings up (search results) may not be listed yet: wait for the window once before asking
+    if (!opt && step && step.do !== 'key' && steps.length && !all.some((x) => fitsStep(x, step))) {
+      const t = performance.now();
+      const { changed } = await w.settle(o.settleMs ?? SETTLE_MS);
+      o.log?.(`computer_do: waited ${Math.round(performance.now() - t)} ms for "${step.target}" to show${changed ? '' : ' (nothing changed)'}`);
+      if (changed) { all = buildOptions(w.seen.rows, values, o.os); opt = matchStep(step, all); }
     }
-    const t0 = performance.now();
-    let answer: { choice: string; p: number };
-    try {
-      answer = await w.time('pick', () => askJev({ key: o.key, state: stateOf(goal, w.seen, done), options: [...byText.keys()], fetch: o.fetch, timeoutMs: o.timeoutMs }));
-    } catch (e) {
-      if (!(e instanceof JevError)) throw e;
-      ok = false;
-      stop = `${e.message}.`;
-      break;
+    let prob = 1;
+    let pickMs = 0;
+    if (!opt) {
+      const byText = new Map<string, FastOption>();
+      for (const x of shortlist(all, goal)) {
+        let k = x.text.slice(0, OPTION_TEXT_MAX);
+        while (byText.has(k)) k += ' ';
+        byText.set(k, x);
+      }
+      const t0 = performance.now();
+      let answer: JevPick;
+      try {
+        answer = await w.time('pick', () => askJev({ key: o.key, state: stateOf(goal, w.seen, done), options: [...byText.keys()], fetch: o.fetch, timeoutMs: o.timeoutMs }));
+      } catch (e) {
+        if (!(e instanceof JevError)) throw e;
+        ok = false;
+        stop = `${e.message}.`;
+        break;
+      }
+      pickMs = Math.round(performance.now() - t0);
+      opt = byText.get(answer.choice)!;
+      prob = answer.p;
+      picks = `${answer.choice} ${pct(answer.p)}${answer.next ? `, ${answer.next.choice} ${pct(answer.next.p)}` : ''}`;
+      if (answer.p < (step && fitsStep(opt, step) ? SURE_NAMED : SURE)) { stop = `Not sure of the next step (best guess: ${opt.text}, ${pct(answer.p)}).`; break; }
+      if (opt.do === 'done') { finished = true; break; }
+      if (opt.text === last) { stop = `Stuck: the next step would be "${opt.text}" again.`; break; }
     }
-    const pickMs = Math.round(performance.now() - t0);
-    const opt = byText.get(answer.choice)!;
-    if (answer.p < (isNamedStep(opt, p.steps?.[done.length], short) ? SURE_NAMED : SURE)) { stop = `Not sure of the next step (best guess: ${opt.text}, ${pct(answer.p)}).`; break; }
-    if (opt.do === 'done') { finished = true; break; }
     const refused = refusal(opt, named);
     if (refused) { stop = `Stopped before "${opt.text}": ${refused}.`; break; }
-    if (opt.text === last) { stop = `Stuck: the next step would be "${opt.text}" again.`; break; }
     const t1 = performance.now();
     const r = await w.act(actionOf(opt));
     const actMs = Math.round(performance.now() - t1);
@@ -332,19 +408,27 @@ export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os:
     const t2 = performance.now();
     const { changed } = opt.do === 'type' ? { changed: true } : await w.settle(o.settleMs ?? SETTLE_MS);
     const settleMs = Math.round(performance.now() - t2);
+    if (step && fitsStep(opt, step)) cursor++;
     last = opt.text;
     done.push(didWords(opt));
-    steps.push({ did: opt.text, p: answer.p, pickMs, actMs, settleMs });
-    lines.push(`${steps.length}. ${opt.text} (${pct(answer.p)})`);
-    o.log?.(`computer_do step ${steps.length}: jev ${pickMs} ms, act ${actMs} ms, settle ${settleMs} ms (${pct(answer.p)})`);
+    steps.push({ did: opt.text, p: prob, pickMs, actMs, settleMs });
+    lines.push(`${steps.length}. ${opt.text} (${pickMs ? pct(prob) : 'as written'})`);
+    o.log?.(`computer_do step ${steps.length}: ${pickMs ? `jev ${pickMs} ms` : 'as written'}, act ${actMs} ms, settle ${settleMs} ms${pickMs ? ` (${pct(prob)})` : ''}`);
     if (!changed) stop = `Nothing in the window changed after "${opt.text}".`;
   }
   if (!finished && !stop) stop = `Did the most steps one call does (${max}).`;
+  if (!finished) o.log?.(`computer_do handed back after ${steps.length} of ${written.length || 'its'} steps: ${stop} Step: "${written[cursor] ?? goal}".${picks ? ` Jev's top picks: ${picks}.` : ''}`);
   // what the window shows once it has come to rest, so the bot needn't look again to know: a "Saving…" that turns to
   // "Saved" is waited for (read again when the last step was typing, which leaves the list as it was)
   const lastDid = steps[steps.length - 1]?.did;
   const unread = (e: unknown): WindowSeen => { o.log?.(`computer_do: the window couldn't be read at the end: ${e instanceof Error ? e.message : String(e)}`); return w.seen; };
-  const s = !lastDid ? w.seen : lastDid.startsWith('type ') ? await w.look().catch(unread) : await w.rest(REST_QUIET_MS, REST_MS).catch(unread);
+  const until = performance.now() + REST_MS;
+  let s = !lastDid ? w.seen : lastDid.startsWith('type ') ? await w.look().catch(unread) : await w.rest(REST_QUIET_MS, REST_MS).catch(unread);
+  // a quick read can keep a status's old words: read the window in full again until they are gone
+  while (lastDid && BUSY.test(screenText(s.shown)) && performance.now() < until) {
+    await w.settle(Math.round(Math.min(BUSY_GAP_MS, until - performance.now()))).catch(unread);
+    s = await w.look().catch(unread);
+  }
   const shows = screenText(s.shown, SHOWS_MAX);
   const head = `Window "${s.title}" of ${s.app} (pid ${s.pid}, window_id ${s.windowId}): ${steps.length ? `did ${steps.length} step${steps.length === 1 ? '' : 's'}` : 'did nothing'}.`;
   const tail = finished ? 'Done: every part of the goal is done.'
