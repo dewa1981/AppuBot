@@ -38,6 +38,7 @@ import { botAccentVars } from '@appubot/theme';
 import { t, useT } from '../../lib/i18n';
 import { shortcut } from '../../lib/platform';
 import { FindBar, openFind } from '../chat/ThreadSearch';
+import { useDockHeight } from '../chat/dockHeight';
 import { canDeleteMessages, deleteRoomMessage } from '../chat/deleteMessage';
 import { Trans } from '../../lib/Trans';
 
@@ -296,9 +297,11 @@ function RoomComposer({ group, chatId, working, members, onSend }: { group: Grou
     ...members.map((b) => ({ label: tr('groups.ask', { name: b.name }), leading: <BotAvatar bot={b} size={16} still />, onSelect: () => insert(`@${b.name} `) })),
     ...(members.length > 1 ? [{ label: tr('groups.askEveryone'), icon: Users, onSelect: () => insert('@everyone ') }] : []),
   ], [members, tr]);
-  // the chat's own composer, words only: the room takes no files, and the pickers under it belong to a bot's thread
+  const dock = useDockHeight();
+  // the chat's own composer, words only: the room takes no files, and the pickers under it belong to a bot's thread;
+  // with the glass on (macOS) it floats over the chat's foot, as a bot's chat's does (index.css)
   return (
-    <div className="relative shrink-0 px-5 pb-4">
+    <div ref={dock} className="chat-dock relative shrink-0 px-5 pb-4">
       <div className="chat-column">
         {pending.length ? <ApprovalBar requests={pending} botName={asker?.name ?? tr('groups.aBot')} /> : goal ? <GoalCard goal={goal} unit="messages" onAct={(action) => void call('groups.goal', { id: group.id, ...(chatId !== group.id ? { chatId } : {}), action }, { errorTitle: tr('groups.goalFailed') })} /> : null}
         <Composer
@@ -341,7 +344,7 @@ function GroupLanding({ group, members, loaded, failed, onRetry, onPick }: { gro
   const names = members.map((b) => b.name);
   const who = names.length > 1 ? tr('groups.landing.and', { list: names.slice(0, -1).join(', '), last: names[names.length - 1]! }) : names[0] ?? tr('sidebar.noBots');
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 pb-8">
+    <div className="chat-landing relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 pb-8">
       <div className="chat-column flex animate-[message-enter_240ms_var(--ease-out-quint)_both] flex-col items-center text-center">
         <GroupTile members={[...members]} size={members.length > 1 ? 76 : 44} />
         <h1 className="mt-4 text-[30px] leading-[1.15] font-normal tracking-[-0.015em] text-fg/95">{tr('composer.message', { name: group.name })}</h1>
@@ -466,7 +469,7 @@ export function GroupView() {
   // a tap on the field ripples in a member's colour, a different one at random each time
   const memberColours = members.map((b) => b.color);
   return (
-    <div className={chatFrame(panelOpen)}>
+    <div className={cn(chatFrame(panelOpen), 'chat-float')}>
     <GroupHeader group={group} chat={chat} />
     <div className={cn('page-panel chat-wallpaper room-accent relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', overPicture && 'chat-over-picture')}>
       <ChatBackground />
@@ -495,7 +498,7 @@ export function GroupView() {
               ))}
               <RoomAsks group={group} chatId={chatId} />
               {working.map((b) => <MemberWorkingRow key={b} groupId={group.id} botId={b} />)}
-              <div aria-hidden className="h-11 shrink-0" />
+              <div aria-hidden className="chat-end-room h-11 shrink-0" />
             </div>
           </div>
           <JumpButton show={!stuck} fresh={fresh} onJump={toEnd} />

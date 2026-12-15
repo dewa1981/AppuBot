@@ -204,5 +204,7 @@
 /* The layout is flush to the window with no outline, inset, divider or header line (index.css): the sidebar a step
    darker than the chat. Solid (Reduce transparency), the sidebar is opaque too. */
 html[data-glass="off"] { --ab-coat: var(--ab-tone-side); }
+/* the window behind another (lib/appearance.ts data-inactive): the glass frame turns opaque in place */
+html[data-glass="on"][data-inactive] { --ab-coat: var(--ab-tone-side); }
 /* the sidebar's colour as a solid, for what must cut a hole in it (a presence dot's ring) */
 :root { --ab-coat-solid: var(--ab-tone-side); }

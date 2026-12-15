@@ -25,6 +25,7 @@ import { startProblem } from './startProblemState';
 import { VoiceView } from '../voice/VoiceView';
 import { VoiceDownloadNotice, useVoiceDownload } from '../voice/DownloadNotice';
 import { Transcript } from './Transcript';
+import { useDockHeight } from './dockHeight';
 import { SetupPill, SuggestionPills } from './Suggestions';
 import { ThreadSearch } from './ThreadSearch';
 import { QuoteSelection } from './QuoteSelection';
@@ -220,6 +221,7 @@ export function ThreadView() {
   ) : null;
   // files dragged over the chat go into this chat's draft (the same key as the composer's below)
   const dropZone = useDropZone(threadId ? `thread:${threadId}` : `bot:${botId ?? ''}`);
+  const dock = useDockHeight();
 
   if (!bot && anyChat) {
     return (
@@ -278,7 +280,7 @@ export function ThreadView() {
     // `chat-wallpaper`: the Messages theme's lines behind the whole chat column (themes/messages.css)
     // `bot-accent`: the bot's colour is the chat's accent (index.css), and `--ab-bot` tints a code block's theme (components/rare/codeBlock.css)
     // ChatBackground: the picture behind the chat (Settings › Appearance › Chat background), on its panel under the top bar
-    <div className={chatFrame(panelOpen)}>
+    <div className={cn(chatFrame(panelOpen), 'chat-float')}>
     <ChatHeader bot={bot} thread={thread} />
     <div className={cn('page-panel chat-wallpaper bot-accent relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', overPicture && 'chat-over-picture')} style={botAccentVars(bot.color) as React.CSSProperties}>
       <ChatBackground />
@@ -314,8 +316,9 @@ export function ThreadView() {
                 <QuoteSelection threadId={thread.id} onAsk={ask} />
               </>
             )}
-            {/* the composer in the chat's column (the messages' edges), a 20px gutter at least, 16px under it */}
-            <div className="relative shrink-0 px-5 pb-4">
+            {/* the composer in the chat's column (the messages' edges), a 20px gutter at least, 16px under it; with the
+                glass on (macOS) it floats over the chat's foot, the messages scrolling on under it (index.css) */}
+            <div ref={dock} className="chat-dock relative shrink-0 px-5 pb-4">
               <div className="chat-column">
                 <AnimatePresence initial={false}>
                   {elsewhere.length && !docked.length ? <ElsewhereNotice key="elsewhere" requests={elsewhere} /> : null}

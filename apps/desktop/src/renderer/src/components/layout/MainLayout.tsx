@@ -35,7 +35,7 @@ import { CloudSyncStrip } from '../../features/cloud/CloudSyncStrip';
 import { markOnce } from '../../lib/perfMarks';
 import { appearanceNow } from '../../lib/appearance';
 import { loadMath } from '../../features/chat/Markdown';
-import { useSidebarGlass } from '../../lib/sidebarGlass';
+import { useWindowGlass } from '../../lib/windowGlass';
 
 /** the composer of the chat on screen: the last one in the window that can take the keys */
 const composerOnScreen = (): HTMLTextAreaElement | undefined =>
@@ -166,7 +166,7 @@ export function MainLayout() {
   const groupOpen = useStore((s) => s.selectedGroupId !== null);
   const mainPage = useStore((s) => s.mainPage);
   useShortcuts();
-  useSidebarGlass();
+  useWindowGlass();
   useReadTracking();
   useChatInFront();
   useWhatsNewAutoOpen();

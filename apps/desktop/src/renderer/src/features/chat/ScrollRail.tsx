@@ -86,7 +86,7 @@ export function ScrollRail({ threadId, scroller, onGo }: { threadId: string; scr
   const card = hovered !== null ? preview(threadId, shown[hovered]!) : null;
   const focusTick = (i: number) => list.current?.querySelectorAll<HTMLButtonElement>('button')[i]?.focus();
   return (
-    <div className="group/rail absolute inset-y-0 end-2.5 z-20 w-5" onMouseLeave={() => setHovered(null)}>
+    <div className="chat-rail group/rail absolute inset-y-0 end-2.5 z-20 w-5" onMouseLeave={() => setHovered(null)}>
       <div
         ref={list}
         role="navigation"

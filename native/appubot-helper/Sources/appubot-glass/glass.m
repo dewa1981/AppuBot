@@ -1,5 +1,5 @@
-// appubot-glass: macOS 26's Liquid Glass (NSGlassEffectView) behind the main window's sidebar. A Node-API module
-// loaded into Electron's main process (electron/sidebarGlass.ts), so it can add a view to the window's own view tree,
+// appubot-glass: macOS 26's Liquid Glass (NSGlassEffectView) behind the main window's frame. A Node-API module
+// loaded into Electron's main process (electron/windowGlass.ts), so it can add a view to the window's own view tree,
 // which the helper, a process of its own, can't. Only the few Node-API calls below are used; they are looked up in
 // Electron when the module loads (-undefined dynamic_lookup), so no Node headers are needed to build it.
 //
@@ -7,9 +7,9 @@
 // window keeps its vibrancy. Every call runs on the main thread (Electron's main process is AppKit's main thread).
 //
 //   available(): boolean
-//   place(handle: Buffer, x, y, width, height, radius): boolean
-//     the glass under the window's page, in points from the top left of its content; it keeps its left, top and
-//     bottom edges as the window resizes
+//   place(handle: Buffer, radius): boolean
+//     the glass under the window's whole page, flush with its edges, its corners this round (points); it grows and
+//     shrinks with the window
 //   remove(handle: Buffer): void
 
 #import <AppKit/AppKit.h>
@@ -57,13 +57,13 @@ static napi_value available(napi_env env, napi_callback_info info) {
 }
 
 static napi_value place(napi_env env, napi_callback_info info) {
-  size_t argc = 6; napi_value argv[6] = {0};
+  size_t argc = 2; napi_value argv[2] = {0};
   napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
   Class cls = NSClassFromString(@"NSGlassEffectView");
-  if (argc < 6 || !cls) return boolean(env, false);
+  if (argc < 2 || !cls) return boolean(env, false);
   NSView *content = contentOf(env, argv[0]);
   if (!content) return boolean(env, false);
-  double x = number(env, argv[1]), y = number(env, argv[2]), w = number(env, argv[3]), h = number(env, argv[4]), radius = number(env, argv[5]);
+  double radius = number(env, argv[1]);
   NSView *glass = glassIn(content);
   if (!glass) {
     glass = [[cls alloc] initWithFrame:NSZeroRect];
@@ -74,11 +74,8 @@ static napi_value place(napi_env env, napi_callback_info info) {
     if (below) [content addSubview:glass positioned:NSWindowAbove relativeTo:below];
     else [content addSubview:glass positioned:NSWindowBelow relativeTo:nil];
   }
-  NSRect bounds = content.bounds;
-  CGFloat top = content.isFlipped ? y : NSHeight(bounds) - y - h;
-  glass.frame = NSMakeRect(x, top, w, h);
-  // the window grows and shrinks round it: its left edge and width stay, its height follows the window's
-  glass.autoresizingMask = NSViewMaxXMargin | NSViewHeightSizable;
+  glass.frame = content.bounds;
+  glass.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
   [glass setValue:@(radius) forKey:@"cornerRadius"];
   return boolean(env, true);
 }

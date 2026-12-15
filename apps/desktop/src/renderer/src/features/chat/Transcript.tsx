@@ -759,7 +759,7 @@ export function Transcript({ threadId, botName, cwd, footer }: {
             {footer ? <div className="-mt-1.5 px-1">{footer}</div> : null}
             {/* room under the last turn: the resting gap (the list's bottom inset less the 20px the transcript
                 tucks under the floating composer) */}
-            <div aria-hidden className="h-11 shrink-0" />
+            <div aria-hidden className="chat-end-room h-11 shrink-0" />
           </div>
         </div>
       </div>
@@ -784,7 +784,7 @@ export function JumpButton({ show, fresh, onJump }: { show: boolean; fresh: numb
       className={cn(
         // the arrow floats 8px above the composer's top edge (plus the wrapper's own 4px), centred on the
         // column (the scrollbar's 10px track sits to its right)
-        'pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center py-1 pe-2.5 transition-[opacity,translate] duration-[220ms] ease-out motion-reduce:transition-none',
+        'chat-jump pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center py-1 pe-2.5 transition-[opacity,translate] duration-[220ms] ease-out motion-reduce:transition-none',
         show ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0',
       )}
     >
@@ -837,7 +837,7 @@ function UnreadPill({ count, onShow, onRead }: { count: number; onShow: () => vo
     return () => { watch.disconnect(); window.removeEventListener('resize', place); };
   }, []);
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-3 pe-5.5">
+    <div className="chat-unread pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-3 pe-5.5">
       <div
         ref={pill}
         style={drop ? { transform: `translateY(${drop}px)` } : undefined}

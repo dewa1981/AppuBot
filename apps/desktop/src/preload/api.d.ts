@@ -107,16 +107,18 @@ export interface AppuBotDesktopApi {
    * the zoom changes); `onFullScreen` hears the window going in and out of full screen, where they are hidden.
    * Windows and Linux: `tint` paints the window buttons' area the colour of the strip under it (`#rrggbb`), as tall as
    * that strip (px at 100%; 0 keeps the window's own height).
-   * macOS: `sidebarGlass` puts Liquid Glass (macOS 26 and later) under the page's sidebar, this many px wide, or takes
-   * it away (null); it resolves whether the glass is there (false before macOS 26, where the window's vibrancy shows
-   * instead). `reducedTransparency` is the system's Reduce transparency, heard again as it changes. Optional: a
-   * preload from before.
+   * macOS: `windowGlass` lays Liquid Glass (macOS 26 and later) under the whole page, or takes it away; it resolves
+   * whether the glass is there (false before macOS 26, where the window's vibrancy shows instead). `windowActive` is
+   * whether the window is in front, and `reducedTransparency` the system's Reduce transparency, each heard again as it
+   * changes. Optional: a preload from before.
    */
   windowChrome: {
     place(): void;
     tint(color: string, height: number): void;
     onFullScreen(cb: (full: boolean) => void): () => void;
-    sidebarGlass?(width: number | null): Promise<boolean>;
+    windowGlass?(on: boolean): Promise<boolean>;
+    windowActive?(): Promise<boolean>;
+    onWindowActive?(cb: (active: boolean) => void): () => void;
     reducedTransparency?(): Promise<boolean>;
     onReducedTransparency?(cb: (on: boolean) => void): () => void;
   };

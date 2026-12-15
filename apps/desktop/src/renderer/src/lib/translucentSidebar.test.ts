@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The translucent sidebar (Settings › Appearance, macOS): on by default, off when turned off, and solid whatever the
- * switch says while the system's Reduce transparency is on. The old "Reduce transparency" switch's saved value is
- * forgotten.
+ * switch says while the system's Reduce transparency is on; behind another window it turns opaque in place. The old
+ * "Reduce transparency" switch's saved value is forgotten.
  */
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 let reduced = false;
 let tell: ((on: boolean) => void) | null = null;
+let tellActive: ((on: boolean) => void) | null = null;
 localStorage.setItem('appubot:glass-off', '0');
 vi.mock('./native', () => ({
   native: () => ({
@@ -19,6 +20,8 @@ vi.mock('./native', () => ({
     windowChrome: {
       reducedTransparency: async () => reduced,
       onReducedTransparency: (cb: (on: boolean) => void) => { tell = cb; return () => { tell = null; }; },
+      windowActive: async () => true,
+      onWindowActive: (cb: (on: boolean) => void) => { tellActive = cb; return () => { tellActive = null; }; },
     },
   }),
 }));
@@ -51,5 +54,13 @@ describe('translucent sidebar', () => {
     expect(html.dataset.glass).toBe('off');
     act(() => tell?.(false));
     expect(html.dataset.glass).toBe('on');
+  });
+
+  it('behind another window the glass turns opaque in place, and comes back in front', () => {
+    act(() => tellActive?.(false));
+    expect(html.dataset.inactive).toBe('');
+    expect(html.dataset.glass).toBe('on');
+    act(() => tellActive?.(true));
+    expect(html.dataset.inactive).toBeUndefined();
   });
 });

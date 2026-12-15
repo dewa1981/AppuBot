@@ -7,8 +7,10 @@ import { IS_MAC } from './platform';
 /*
  * Device-local appearance preferences (not synced to the gateway):
  *  - window translucency → CSS var --ab-glass-opacity on <html> (20–100%; unset = the theme's default)
- *  - the translucent sidebar (macOS's window only) → html[data-glass="on"]; on unless turned off ('0' saved), and off
- *    while the system's Reduce transparency is on
+ *  - the translucent sidebar (macOS's window only) → html[data-glass="on"]: the rail and the sidebar show the desktop
+ *    and the chat's top bar and composer float over it as glass (index.css); on unless turned off ('0' saved), and off
+ *    while the system's Reduce transparency is on. The window behind another → html[data-inactive]: all of it opaque,
+ *    in the same places
  *  - glass opacity: how solid menus and the chat box are (dialogs are solid, like Settings) → --ab-solid-boost (-1…1, tokens.css)
  *  - render math, the send shortcut and the clock style (12/24 hours, chat-core `setClockStyle`)
  *  - the empty chat's animated dithered background (features/chat/DitherBackground.tsx)
@@ -325,7 +327,11 @@ export function useAppearance(): void {
     let alive = true;
     void chrome.reducedTransparency?.().then((on) => { if (alive) set(on); }).catch(() => undefined);
     const off = chrome.onReducedTransparency?.(set);
-    return () => { alive = false; off?.(); };
+    const html = document.documentElement;
+    const active = (on: boolean): void => { if (on) delete html.dataset.inactive; else html.dataset.inactive = ''; };
+    void chrome.windowActive?.().then((on) => { if (alive) active(on); }).catch(() => undefined);
+    const offActive = chrome.onWindowActive?.(active);
+    return () => { alive = false; off?.(); offActive?.(); };
   }, []);
 }
 
