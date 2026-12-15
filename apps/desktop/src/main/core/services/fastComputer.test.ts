@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ComputerAction } from '@appubot/protocol';
 import type { ElementRow } from './computerBackend';
 import type { HeldWindow, WindowSeen } from './computer';
-import { JEV_MODEL, JEV_URL, JevError, askJev, buildOptions, fastDo, goalOf, matchStep, parseStep, phraseIn, refusal, roleWords, shortlist, valuesOf, type FastOption } from './fastComputer';
+import { parseDetail } from './computerHelpers';
+import { JEV_MODEL, JEV_URL, JevError, askJev, buildOptions, fastDo, goalOf, matchStep, parseStep, phraseIn, refusal, stepsInGoal, roleWords, shortlist, valuesOf, type FastOption } from './fastComputer';
 
 let n = 0;
 const row = (role: string, label: string, value = ''): ElementRow => ({ index: n, token: `s1:${n++}`, role, label, value });
@@ -173,11 +174,11 @@ describe('computer_do', () => {
 
   it('hands back without acting when Jev isn\'t sure', async () => {
     const w = held(base, changes);
-    const { f } = jev((opts) => [opts.find((x) => x.includes('"Add"'))!, 0.8]);
+    const { f } = jev((opts) => [opts.find((x) => x.includes('"Add"'))!, 0.45]);
     const r = await fastDo(w, { goal: 'add milk' }, o(f));
     expect(w.acts).toEqual([]);
     expect(r).toMatchObject({ ok: true, done: 0, finished: false, handBack: true });
-    expect(r.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 80%\)/);
+    expect(r.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 45%\)/);
     expect(r.text).toMatch(/computer_batch/);
   });
 
@@ -191,11 +192,11 @@ describe('computer_do', () => {
     expect(r).toMatchObject({ ok: true, done: 2, finished: true, handBack: false });
     expect(r.text).toMatch(/1\. type "milk" into the "New task" field \(as written\)/);
     expect(r.steps.every((x) => x.pickMs === 0)).toBe(true);
-    expect(lines[0]).toMatch(/^computer_do step 1: as written, act \d+ ms, settle \d+ ms$/);
+    expect(lines[0]).toMatch(/^computer_do step 1: as written, act \d+ ms, settle \d+ ms: type "milk" into the "New task" field$/);
   });
 
   it('clicks a link whose name is its title and its description, as the step names its title', async () => {
-    const links = [row('heading', 'Privacy and safety'), row('link', 'Data sharing and personalization Control how X personalizes content and collects and shares certain data.'), row('link', 'Ads preferences Manage your ads experience.')];
+    const links = [row('heading', 'Privacy and safety'), row('link', 'Data sharing and personalization Control how we personalize content and collects and shares certain data.'), row('link', 'Ads preferences Manage your ads experience.')];
     const w = held(links, (_a, st) => [...st.rows, row('heading', 'Personalization')]);
     const { f, bodies } = jev((opts) => [opts[0]!, 0.99]);
     const r = await fastDo(w, { steps: ['Click Data sharing and personalization'] }, o(f));
@@ -205,7 +206,7 @@ describe('computer_do', () => {
   });
 
   it('asks Jev when a step names more than one element, and takes its pick at 0.6 when the label holds the step\'s words', async () => {
-    const rows = [row('link', 'Data sharing and personalization Control how X personalizes content.'), row('link', 'Data sharing with business partners'), row('push button', 'Add')];
+    const rows = [row('link', 'Data sharing and personalization Control how we personalize content.'), row('link', 'Data sharing with business partners'), row('push button', 'Add')];
     const pickFirst = jev((opts) => [opts.find((x) => x.includes('personalization'))!, 0.62]);
     const w = held(rows, (_a, st) => [...st.rows, row('heading', 'Next')]);
     const r = await fastDo(w, { steps: ['click Data sharing'] }, o(pickFirst.f));
@@ -220,9 +221,10 @@ describe('computer_do', () => {
     expect(elsewhere.acts).toEqual([]);
     expect(wrong.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 90%\)/);
     expect(lines.at(-1)).toMatch(/^computer_do handed back after 0 of 1 steps: Not sure .* Step: "click Data sharing"\. Jev's top picks: click the "Add" button 90%, .+ \d+%\.$/);
-    const goal = held(rows);
+    // a goal handed over whole is Jev's to drive: its pick is done at 0.5
+    const goal = held(rows, (_a, st) => [...st.rows, row('heading', 'Next')]);
     await fastDo(goal, { goal: 'look at data sharing' }, o(pickFirst.f));
-    expect(goal.acts).toEqual([]);
+    expect(goal.acts).toEqual([{ type: 'click', element: rows[0]!.token }]);
   });
 
   it('waits for what an earlier step brings up before asking Jev about a step that names it', async () => {
@@ -256,6 +258,57 @@ describe('computer_do', () => {
     w.look = async () => { if (++looks === 2) shown = 'Saved Asha'; return seen(); };
     const r = await fastDo(w, { steps: ['click Submit'] }, o(jev((opts) => [opts[0]!, 0.99]).f));
     expect(r.text).toMatch(/It shows: Saved Asha/);
+  });
+
+  it('drives a goal handed over whole for up to 25 steps, stopping when it goes in circles or nothing changes twice', async () => {
+    const tabs = [row('page tab', 'One'), row('page tab', 'Two'), row('push button', 'Add')];
+    let k = 0;
+    const moving = held(tabs, (_a, st) => [...st.rows, row('label', `n${k++}`)]);
+    const flip = jev((opts, st) => [opts.find((x) => x.includes((st.number_of_steps_done as number) % 2 ? '"Two"' : '"One"'))!, 0.55]);
+    const r = await fastDo(moving, { goal: 'look through the tabs' }, o(flip.f));
+    expect(moving.acts).toHaveLength(4);
+    expect(r.text).toMatch(/Going in circles: "click the "One" tab" was done twice already/);
+    const still = held(tabs);
+    const lines: string[] = [];
+    const quiet = await fastDo(still, { goal: 'look at each tab' }, { ...o(jev((opts, st) => [opts.find((x) => x.includes((st.number_of_steps_done as number) ? '"Two"' : '"One"'))!, 0.9]).f), log: (l: string) => lines.push(l) });
+    expect(still.acts).toHaveLength(2);
+    expect(quiet.text).toMatch(/Nothing in the window changed after the last two steps/);
+    expect(lines.filter((l) => l.startsWith('computer_do step '))).toEqual([expect.stringMatching(/: click the "One" tab$/), expect.stringMatching(/: click the "Two" tab$/)]);
+    expect(lines.at(-1)).toMatch(/^computer_do handed back after 2 of its steps: .* Jev's top picks: click the "Two" tab 90%, /);
+  });
+
+  it('does a goal written as steps as written', async () => {
+    expect(stepsInGoal('click Privacy and safety, then click Data sharing and personalization')).toEqual(['click Privacy and safety', 'click Data sharing and personalization']);
+    expect(stepsInGoal('turn off personalized ads')).toBeUndefined();
+    const nav = [row('link', 'Privacy and safety'), row('link', 'Data sharing and personalization Control how we personalize content.')];
+    const w = held(nav, (_a, st) => [...st.rows, row('heading', 'Next')]);
+    const { f, bodies } = jev((opts) => [opts[0]!, 0.99]);
+    const r = await fastDo(w, { goal: 'click Privacy and safety, then click Data sharing and personalization' }, o(f));
+    expect(bodies).toHaveLength(0);
+    expect(w.acts).toEqual([{ type: 'click', element: nav[0]!.token }, { type: 'click', element: nav[1]!.token }]);
+    expect(r).toMatchObject({ done: 2, finished: true });
+  });
+
+  it('pastes long text on macOS and Windows, puts the clipboard back, and types into a field that took no paste', async () => {
+    const long = 'A long note that would take seconds to type one key at a time.';
+    const step = { steps: [`type "${long}" into Note`] };
+    const kinds = (acts: ComputerAction[]) => acts.map((x) => (x.type === 'clipboard' ? `clipboard ${parseDetail(x.detail).op} ${x.text ?? ''}`.trim() : x.type === 'hotkey' ? `hotkey ${x.key}` : x.type));
+    const mac = row('text field', 'Note');
+    let pasted = false;
+    const takes = held([mac], (x, st) => { if (x.type === 'hotkey') pasted = true; return pasted ? st.rows.map((r) => ({ ...r, value: long })) : null; });
+    const act = takes.act;
+    takes.act = async (x) => (x.type === 'clipboard' && parseDetail(x.detail).op === 'read' ? (await act(x), { ok: true, text: 'what the person copied' }) : act(x));
+    await fastDo(takes, step, { ...o(jev((opts) => [opts[0]!, 0.99]).f), os: 'darwin' });
+    expect(kinds(takes.acts)).toEqual(['clipboard read', `clipboard write ${long}`, 'click', 'hotkey cmd+v', 'clipboard write what the person copied']);
+    const win = row('edit', 'Note');
+    const refuses = held([win]);
+    await fastDo(refuses, step, { ...o(jev((opts) => [opts[0]!, 0.99]).f), os: 'win32' });
+    expect(kinds(refuses.acts)).toEqual(['clipboard read', `clipboard write ${long}`, 'click', 'hotkey ctrl+v', 'clipboard write', 'type']);
+    expect(refuses.acts.at(-1)).toEqual({ type: 'type', element: win.token, text: long });
+    const linux = row('entry', 'Note');
+    const typed = held([linux]);
+    await fastDo(typed, step, o(jev((opts) => [opts[0]!, 0.99]).f));
+    expect(typed.acts).toEqual([{ type: 'type', element: linux.token, text: long }]);
   });
 
   it('reads the steps the bot writes', () => {

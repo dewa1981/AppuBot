@@ -1029,7 +1029,7 @@ export class ComputerService {
           get seen() { return seen; },
           act: async (a) => {
             steps++;
-            const r = await this.step({ ...a, pid, windowId }, threadId, false, call, { patient: true });
+            const r = await this.step({ ...a, pid, windowId }, threadId, false, call, { patient: true, gapless: true });
             return { ok: r.ok, text: r.text };
           },
           settle: async (ms) => {
@@ -1525,9 +1525,10 @@ export class ComputerService {
    * window after it (see Look; a batch only looks at the end). `call`: the call's budget for waiting until the user
    * pauses (background mode). `o.patient`: a label that isn't in the window yet is waited for a moment (a batch's
    * later steps). `o.placed`: x/y are pixels of the window's newest snapshot already, not of the bot's picture.
+   * `o.gapless`: no pause after a step that doesn't look (the caller waits for the window to change itself).
    * Never throws: a failure comes back as `ok: false`.
    */
-  private async step(action: ComputerAction, threadId: string | undefined, look: false | Exclude<Look, 'none' | 'auto'>, call: { waited: number }, o: { patient?: boolean; placed?: boolean; rested?: Promise<unknown> } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string; ev: ComputerAction; opened?: Opened; waited?: boolean; lines?: number }> {
+  private async step(action: ComputerAction, threadId: string | undefined, look: false | Exclude<Look, 'none' | 'auto'>, call: { waited: number }, o: { patient?: boolean; placed?: boolean; rested?: Promise<unknown>; gapless?: boolean } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string; ev: ComputerAction; opened?: Opened; waited?: boolean; lines?: number }> {
     if (action.pid === undefined && action.windowId === undefined && action.app && !NOT_IN_A_WINDOW.has(action.type)) {
       try { action = await this.named(action); } catch (e) { return { ok: false, text: errMsg(e), ev: action }; }
     }
@@ -1675,7 +1676,7 @@ export class ComputerService {
             frame = back.frame;
             if (back.text) text = text && !/^(Clicked\.|ok|Typed\.?)$/i.test(text.trim()) ? `${text}\n${back.text}` : back.text;
           } catch (e) { text = `${text ? text + '\n' : ''}(screenshot failed: ${this.screenshotHint(errMsg(e))})`; }
-        } else if (!look) {
+        } else if (!look && !o.gapless) {
           const gap = STEP_GAP[action.type];
           if (gap) await this.hop('pause', () => sleep(this.settleMs ?? gap));
         }

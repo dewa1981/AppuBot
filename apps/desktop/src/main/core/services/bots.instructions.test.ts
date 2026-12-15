@@ -83,10 +83,11 @@ describe('the generated instructions', () => {
 
 
 describe('Fast computer use in the instructions', () => {
-  it('puts computer_do first for steps in one window, only for a bot with computer use while it is on', () => {
+  it('hands the whole goal in one window to computer_do, only for a bot with computer use while it is on', () => {
     const [withComputer, without] = [BOTS.find((b) => b.computerUse)!, BOTS.find((b) => !b.computerUse)!];
     const on = renderAgentInstructions(withComputer, { fastComputer: true });
-    expect(on).toMatch(/Fast computer use is on: for clicks, typing and keys in one window, use `computer_do` instead of `computer_batch`/);
+    expect(on).toMatch(/Fast computer use is on, so hand app work over whole: .*call `computer_do` once, straight away, with their whole goal/);
+    expect(on).toMatch(/when it says Done, reply from it without looking again; take over with `computer_batch` only from where it hands back/);
     expect(on.indexOf('computer_do')).toBeLessThan(on.indexOf('3. Check the result'));
     expect(renderAgentInstructions(withComputer)).not.toContain('computer_do');
     expect(renderAgentInstructions(without, { fastComputer: true })).not.toContain('computer_do');

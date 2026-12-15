@@ -4,7 +4,7 @@
  * as written, with no question asked. Otherwise what the window lists becomes a short list of things to do next
  * (click this, type that value into that field, press a key, or stop), and TypeSafe's Jev picks one, with a
  * probability for each; the step is done only when Jev is sure of it (SURE, or SURE_NAMED when its pick is what the
- * bot's next step names). Otherwise, and when a step changed nothing, would send, delete or pay without the bot's
+ * bot's next step names). A whole goal handed over (no steps) is Jev's to drive, each pick done at SURE_GOAL. Otherwise, and when a step changed nothing, would send, delete or pay without the bot's
  * steps naming it, or Jev can't be reached in time, the bot gets back what was done and where it stopped, and goes on
  * with its own computer tools. Only the window's text goes to Jev, never a picture, with the person's own key (the
  * Vault's `FAST_COMPUTER_KEY_ENV`).
@@ -20,8 +20,12 @@ export const JEV_MODEL = 'jev-1.14.0';
 export const SURE = 0.95;
 /** or at this much when Jev's pick is what the bot's next step names (the element its label holds, the text typed) */
 export const SURE_NAMED = 0.6;
+/** a goal handed over whole: Jev drives, and its top pick is done at this much */
+export const SURE_GOAL = 0.5;
 /** the most steps one call does */
-export const MAX_STEPS = 8;
+export const MAX_STEPS = 25;
+/** text this long goes in by the clipboard (macOS and Windows type a character at a time) */
+export const PASTE_MIN = 40;
 /** longer than this for one answer, and the bot goes on by itself */
 export const JEV_TIMEOUT_MS = 2000;
 /** after a step, how long the window has to show something new */
@@ -29,6 +33,9 @@ export const SETTLE_MS = 3000;
 /** options Jev chooses among: the ones whose labels share the most words with the goal (keys and stop always) */
 const SHORTLIST = 40;
 const SCREEN_TEXT_MAX = 300;
+/** after a click on a control that changes in place (a switch, a checkbox), which some lists don't show: a short wait */
+const IN_PLACE_MS = 600;
+const IN_PLACE = new Set(['check box', 'checkbox', 'toggle button', 'switch', 'radio button', 'check menu item', 'radio menu item']);
 /** before answering, the window must show nothing new for this long (at most REST_MS) */
 const REST_QUIET_MS = 500;
 const REST_MS = 2500;
@@ -218,6 +225,12 @@ export function parseStep(step: string | undefined): NamedStep | undefined {
   return undefined;
 }
 
+/** a goal written as steps ("click A, then click B"): its steps, when every one names what it does */
+export function stepsInGoal(goal: string | undefined): string[] | undefined {
+  const parts = (goal ?? '').split(/\s*(?:[;\n]|,?\s+(?:and\s+)?then\s+)\s*/i).map((x) => x.trim()).filter(Boolean);
+  return parts.length && parts.every((x) => parseStep(x)) ? parts : undefined;
+}
+
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** how a label holds a step's target: all of it, at its start, or as whole words inside it */
@@ -333,11 +346,36 @@ function actionOf(o: FastOption): ComputerAction {
 }
 
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
+const CLIPBOARD = (op: 'read' | 'write', text?: string): ComputerAction => ({ type: 'clipboard', detail: JSON.stringify({ op }), ...(text !== undefined ? { text } : {}) });
+
+/**
+ * Text into a field: long text on macOS and Windows goes in by the clipboard (click the field, paste), the person's
+ * clipboard text put back after; a field that shows nothing after the paste refused it, and gets the text typed.
+ */
+async function typeStep(w: HeldWindow, o: FastOption, os: string, log?: (line: string) => void): Promise<{ ok: boolean; text?: string }> {
+  const text = o.value ?? '';
+  if (os === 'linux' || text.length < PASTE_MIN || !o.token) return w.act(actionOf(o));
+  const had = await w.act(CLIPBOARD('read')).catch(() => ({ ok: false, text: undefined }));
+  if (!had.ok) return w.act(actionOf(o));
+  let pasted: { ok: boolean; text?: string } = { ok: false };
+  try {
+    if ((await w.act(CLIPBOARD('write', text))).ok && (await w.act({ type: 'click', element: o.token })).ok) {
+      pasted = await w.act({ type: 'hotkey', key: os === 'darwin' ? 'cmd+v' : 'ctrl+v' });
+    }
+  } finally { await w.act(CLIPBOARD('write', had.text ?? '')).catch(() => undefined); }
+  if (pasted.ok) {
+    const seen = await w.look().catch(() => undefined);
+    const field = seen?.rows.find((r) => clean(r.label) === o.label && roleWords(r.role) === o.role);
+    if (!field || clean(field.value)) return pasted;
+  }
+  log?.(`computer_do: "${o.label}" took no paste, typing it`);
+  return w.act(actionOf(o));
+}
 
 /**
  * Up to `maxSteps` steps in a held window: each written step that names one element (or a key) as written, the
- * others picked by Jev and done only when it is sure. Stops when the written steps are done or Jev says the goal is,
- * when Jev isn't sure, a step fails or changes nothing, Jev picks what was just done, a step would send,
+ * others picked by Jev and done only when it is sure enough. Stops when the written steps are done or Jev says the
+ * goal is, when Jev isn't sure, goes in circles, a step fails or changes nothing, Jev picks what was just done, a step would send,
  * delete or pay without being named, or Jev can't answer; the bot is told what was done and why it stopped.
  */
 export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os: string; fetch?: typeof fetch; timeoutMs?: number; settleMs?: number; log?: (line: string) => void }): Promise<FastResult> {
@@ -345,6 +383,8 @@ export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os:
   const values = valuesOf(p);
   const named = [goal, ...(p.steps ?? [])].join('\n');
   const max = Math.min(MAX_STEPS, Math.max(1, p.maxSteps ?? MAX_STEPS));
+  /** a goal handed over whole (no steps from the bot): Jev drives every step at SURE_GOAL */
+  const handover = !p.steps?.some((x) => x.trim());
   const steps: FastStep[] = [];
   const done: string[] = [];
   const lines: string[] = [];
@@ -352,7 +392,9 @@ export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os:
   let ok = true;
   let stop: string | undefined;
   let last: string | undefined;
-  const written = (p.steps ?? []).map((x) => x.trim()).filter(Boolean);
+  const written = handover ? stepsInGoal(p.goal) ?? [] : p.steps!.map((x) => x.trim()).filter(Boolean);
+  const times = new Map<string, number>();
+  let still = 0;
   /** the written steps done so far: a step is done when what was done is what it names */
   let cursor = 0;
   let picks = '';
@@ -372,6 +414,7 @@ export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os:
     }
     let prob = 1;
     let pickMs = 0;
+    const asked = !opt;
     if (!opt) {
       const byText = new Map<string, FastOption>();
       for (const x of shortlist(all, goal)) {
@@ -393,28 +436,32 @@ export async function fastDo(w: HeldWindow, p: FastParams, o: { key: string; os:
       opt = byText.get(answer.choice)!;
       prob = answer.p;
       picks = `${answer.choice} ${pct(answer.p)}${answer.next ? `, ${answer.next.choice} ${pct(answer.next.p)}` : ''}`;
-      if (answer.p < (step && fitsStep(opt, step) ? SURE_NAMED : SURE)) { stop = `Not sure of the next step (best guess: ${opt.text}, ${pct(answer.p)}).`; break; }
+      if (answer.p < (handover ? SURE_GOAL : step && fitsStep(opt, step) ? SURE_NAMED : SURE)) { stop = `Not sure of the next step (best guess: ${opt.text}, ${pct(answer.p)}).`; break; }
       if (opt.do === 'done') { finished = true; break; }
       if (opt.text === last) { stop = `Stuck: the next step would be "${opt.text}" again.`; break; }
+      if ((times.get(opt.text) ?? 0) >= 2) { stop = `Going in circles: "${opt.text}" was done twice already.`; break; }
     }
     const refused = refusal(opt, named);
     if (refused) { stop = `Stopped before "${opt.text}": ${refused}.`; break; }
     const t1 = performance.now();
-    const r = await w.act(actionOf(opt));
+    const r = opt.do === 'type' ? await typeStep(w, opt, o.os, o.log) : await w.act(actionOf(opt));
     const actMs = Math.round(performance.now() - t1);
     if (!r.ok) { ok = false; stop = `"${opt.text}" failed: ${r.text ?? 'failed'}`; break; }
     // typing changes what a field holds, not what the window lists (some lists never show it): the next pick goes on
     // from the same list, with the typing among the steps done, and no time spent watching the window
     const t2 = performance.now();
-    const { changed } = opt.do === 'type' ? { changed: true } : await w.settle(o.settleMs ?? SETTLE_MS);
+    const { changed } = opt.do === 'type' ? { changed: true } : await w.settle(o.settleMs ?? (IN_PLACE.has(opt.role ?? '') ? IN_PLACE_MS : SETTLE_MS));
     const settleMs = Math.round(performance.now() - t2);
     if (step && fitsStep(opt, step)) cursor++;
     last = opt.text;
+    times.set(opt.text, (times.get(opt.text) ?? 0) + 1);
     done.push(didWords(opt));
     steps.push({ did: opt.text, p: prob, pickMs, actMs, settleMs });
-    lines.push(`${steps.length}. ${opt.text} (${pickMs ? pct(prob) : 'as written'})`);
-    o.log?.(`computer_do step ${steps.length}: ${pickMs ? `jev ${pickMs} ms` : 'as written'}, act ${actMs} ms, settle ${settleMs} ms${pickMs ? ` (${pct(prob)})` : ''}`);
-    if (!changed) stop = `Nothing in the window changed after "${opt.text}".`;
+    lines.push(`${steps.length}. ${opt.text} (${asked ? pct(prob) : 'as written'})`);
+    o.log?.(`computer_do step ${steps.length}: ${asked ? `jev ${pickMs} ms` : 'as written'}, act ${actMs} ms, settle ${settleMs} ms${asked ? ` (${pct(prob)})` : ''}: ${opt.text}`);
+    // a goal handed over goes on once past a step that changed nothing (a switch some lists don't show); twice, it stops
+    still = changed ? 0 : still + 1;
+    if (still >= (handover ? 2 : 1)) stop = still > 1 ? `Nothing in the window changed after the last two steps.` : `Nothing in the window changed after "${opt.text}".`;
   }
   if (!finished && !stop) stop = `Did the most steps one call does (${max}).`;
   if (!finished) o.log?.(`computer_do handed back after ${steps.length} of ${written.length || 'its'} steps: ${stop} Step: "${written[cursor] ?? goal}".${picks ? ` Jev's top picks: ${picks}.` : ''}`);

@@ -173,6 +173,15 @@ const TASKS: Record<string, Task> = {
       && ev.some((e) => e.ev === 'result' && e.n === 1 && String(e.query).toLowerCase().includes('invoice 7'))
       && ev.some((e) => e.ev === 'open' && e.n === 64),
   },
+  switches: {
+    where: 'web', show: 'settings', ask: WEB + ' It shows its settings. In Privacy and safety, Data sharing and personalization, turn off "Personalized ads" and "Personalize based on places you have been", and leave the other switches as they are. Tell me when both are off.',
+    done: (ev) => ['Personalized ads', 'Personalize based on places you have been'].every((n) => ev.filter((e) => e.ev === 'switch' && e.name === n).at(-1)?.on === false),
+    wrong: (e) => e.ev === 'switch' && e.name !== 'Personalized ads' && e.name !== 'Personalize based on places you have been',
+  },
+  archive: {
+    where: 'web', show: 'settings', ask: WEB + ' It shows its settings. Go to Your account, then Download an archive of your data, and request an archive. Tell me when it is requested.',
+    done: (ev) => ev.some((e) => e.ev === 'archive'),
+  },
   type: {
     where: 'native', ask: NATIVE + ' Type "blue kite 42" into its text field, press Enter, then press its "Press" button once. Tell me when that is done.',
     done: (ev) => ev.some((e) => e.ev === 'text' && e.value === 'blue kite 42') && ev.some((e) => e.ev === 'enter') && ev.some((e) => e.ev === 'click'),

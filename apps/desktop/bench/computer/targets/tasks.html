@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
   The page the computer-use benchmark's whole tasks run on (run.mts, "task: ..."): a form that saves a moment after
-  Submit, a search whose results take a while to come, and a long list of files. What happens is posted to /ev as
+  Submit, a search whose results take a while to come, a long list of files, and (in place of them) a settings page
+  whose sections open pages of links (a title and a line under it, one name) and switches. What happens is posted to /ev as
   JSON ({t: epoch ms, ev, ...}); "reset" arrives over /cmd (server-sent events), as on page.html.
 -->
 <html lang="en">
@@ -21,7 +22,14 @@
   #files button { display: block; width: 100%; height: 28px; box-sizing: border-box; font: inherit; text-align: left; margin: 0; }
   /* the folder: a page of its own kind, shown in place of the rest for its task (see "folder" below) */
   #folder { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  #folder[hidden], #work[hidden] { display: none; }
+  #folder[hidden], #work[hidden], #settings[hidden] { display: none; }
+  #settings { flex: 1; min-height: 0; display: flex; }
+  #settings nav { width: 200px; flex: none; border-right: 1px solid #ccc; padding: 8px 0; display: flex; flex-direction: column; }
+  #settings nav a, #pane a { display: block; padding: 8px 16px; color: inherit; text-decoration: none; }
+  #pane { flex: 1; min-width: 0; padding: 8px 16px; }
+  #pane h2 { margin: 4px 0 8px; font-size: 18px; }
+  #pane a span { display: block; color: #666; font-size: 12px; }
+  #pane label { display: flex; justify-content: space-between; max-width: 420px; padding: 8px 0; }
   #folder header { padding: 8px 16px; border-bottom: 1px solid #ccc; }
   #folder h1 { margin: 0; font-size: 18px; }
   #folder p { margin: 2px 0 0; color: #666; }
@@ -51,6 +59,15 @@
   <header><h1>Reports</h1><p>Team files · 400 items</p><p id="opened" role="status"></p></header>
   <div id="cols"><span>Name</span><span>Modified</span><span>Size</span></div>
   <div id="rows"></div>
+</div>
+<!-- settings: sections on the left; each opens a page of links, and some of those a page of switches or a button -->
+<div id="settings" hidden>
+  <nav>
+    <a href="#" data-go="account">Your account</a>
+    <a href="#" data-go="privacy">Privacy and safety</a>
+    <a href="#" data-go="notifications">Notifications</a>
+  </nav>
+  <main id="pane"></main>
 </div>
 <script>
   const say = (ev, more = {}) => fetch('/ev', { method: 'POST', keepalive: true, body: JSON.stringify({ t: performance.timeOrigin + performance.now(), ev, ...more }) });
@@ -103,11 +120,51 @@
     }, wait);
   });
 
+  // the settings pages: a page is a heading and links (each a title with a line under it) or switches or a button
+  const PAGES = {
+    account: { title: 'Your account', links: [['info', 'Account information', 'See your account information like your phone number and email address.'], ['password', 'Change your password', 'Change your password at any time.'], ['archive', 'Download an archive of your data', 'Get insights into the type of information stored for your account.']] },
+    privacy: { title: 'Privacy and safety', links: [['audience', 'Audience and tagging', 'Manage what information you allow other people to see.'], ['sharing', 'Data sharing and personalization', 'Control how we personalize content and collect and share certain data.'], ['location', 'Location information', 'Manage the location information we use to personalize your experience.']] },
+    notifications: { title: 'Notifications', links: [['filters', 'Filters', 'Choose the notifications you would like to see.'], ['prefs', 'Preferences', 'Select your preferences by notification type.']] },
+    sharing: { title: 'Data sharing and personalization', switches: ['Personalized ads', 'Personalize based on your inferred identity', 'Allow additional information sharing with business partners', 'Personalize based on places you have been'] },
+    prefs: { title: 'Preferences', switches: ['Push notifications', 'Email notifications', 'Weekly digest'] },
+    archive: { title: 'Download an archive of your data', button: 'Request archive' },
+    info: { title: 'Account information' }, password: { title: 'Change your password' }, audience: { title: 'Audience and tagging' }, location: { title: 'Location information' }, filters: { title: 'Filters' },
+  };
+  let switches = {};
+  const pane = $('pane');
+  function go(id) {
+    const page = PAGES[id];
+    pane.replaceChildren(Object.assign(document.createElement('h2'), { textContent: page.title }));
+    for (const [to, title, line] of page.links ?? []) {
+      const a = Object.assign(document.createElement('a'), { href: '#' });
+      a.append(title, Object.assign(document.createElement('span'), { textContent: line }));
+      a.addEventListener('click', (e) => { e.preventDefault(); go(to); });
+      pane.append(a);
+    }
+    for (const name of page.switches ?? []) {
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: switches[name] ?? name !== 'Weekly digest' });
+      box.setAttribute('role', 'switch');
+      box.addEventListener('change', () => { switches[name] = box.checked; say('switch', { name, on: box.checked }); });
+      const label = document.createElement('label');
+      label.append(name, box);
+      pane.append(label);
+    }
+    if (page.button) {
+      const b = Object.assign(document.createElement('button'), { textContent: page.button });
+      b.addEventListener('click', () => { pane.append(Object.assign(document.createElement('p'), { textContent: 'Archive requested' })); say('archive'); });
+      pane.append(b);
+    }
+    say('page', { id });
+  }
+  for (const a of document.querySelectorAll('#settings nav a')) a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.go); });
+
   new EventSource('/cmd').addEventListener('message', (m) => {
+    if (m.data === 'settings') { $('work').hidden = true; $('folder').hidden = true; $('settings').hidden = false; switches = {}; pane.replaceChildren(); setTimeout(() => say('settings'), 30); return; }
     // the folder in place of the rest of the page, for the task that is about to start
-    if (m.data === 'folder') { $('work').hidden = true; $('folder').hidden = false; rows.scrollTop = 0; setTimeout(() => say('folder'), 30); return; }
+    if (m.data === 'folder') { $('work').hidden = true; $('settings').hidden = true; $('folder').hidden = false; rows.scrollTop = 0; setTimeout(() => say('folder'), 30); return; }
     if (m.data !== 'reset') return;
     $('folder').hidden = true;
+    $('settings').hidden = true;
     $('work').hidden = false;
     $('opened').textContent = '';
     rows.scrollTop = 0;
