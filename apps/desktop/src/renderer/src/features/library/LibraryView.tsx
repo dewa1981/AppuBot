@@ -162,6 +162,8 @@ export function LibraryView() {
   useEffect(() => { if (f.place.kind === 'workflow' && places.data && !placeWorkflow) go({ kind: 'all' }); }, [place, places.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const tileNaming = folders.naming?.where === 'tile' ? folders.naming.id : undefined;
   const tiles = failed === null && folders.list ? tilesFor(folders.list, f.place, query, tileNaming) : [];
+  /** the files wait for the folders too, so the folder tiles and the type chips never land above them and push them down */
+  const reading = items === null || (failed === null && folders.list === null);
 
   const ask = (g: number, filters: Filters, after?: string) => rpc('files.library', { ...paramsOf(filters), ...(after ? { cursor: after } : {}) }).then(
     (r) => {
@@ -350,7 +352,7 @@ export function LibraryView() {
   const pageDrop = sprung && dragging ? (f.place.kind === 'folder' ? { kind: 'folder', folderId: f.place.folderId } : f.place.kind === 'bot' ? { kind: 'bot', botId: f.place.botId } : null) : null;
 
   let body: ReactNode;
-  if (items === null) body = <Loading view={view} />;
+  if (reading) body = <Loading view={view} />;
   else if (failed !== null) {
     body = (
       <div role="alert">
@@ -402,7 +404,7 @@ export function LibraryView() {
               }} /> : null}
               <FilterMenu from={f.from} when={f.when} onFrom={(from) => set({ from })} onWhen={(when) => set({ when })} />
               <ViewSwitch view={view} onChange={setView} />
-              {order.length ? <button type="button" onClick={() => setSel({ ...NO_SELECTION, on: true })} className={HEADER_TEXT}>{t('library.select')}</button> : null}
+              {order.length || reading ? <button type="button" disabled={reading} onClick={() => setSel({ ...NO_SELECTION, on: true })} className={HEADER_TEXT}>{t('library.select')}</button> : null}
             </>
           )}
           panelClassName="flex-row"
@@ -427,8 +429,8 @@ export function LibraryView() {
               aria-busy={items === null || more || undefined}
             >
               <div ref={content} data-image-gallery data-drop={pageDrop ? JSON.stringify(pageDrop) : undefined} data-drop-name={pageDrop ? placeName : undefined} className={cn('relative min-h-full pt-[11px]', AREA)}>
-                {(tiles.length || ghost) && items !== null ? <FolderTiles folders={tiles} owners={f.place.kind === 'all'} ghost={ghost} onOpen={(x, then) => { go({ kind: 'folder', botId: x.botId, folderId: x.id }); then?.(); }} /> : null}
-                {counts && total > 0 && failed === null ? <div className="contents" inert={busy}><TypeChips counts={counts} total={total} type={f.type} onPick={(type) => { setSel(NO_SELECTION); set({ type }); }} /></div> : null}
+                {(tiles.length || ghost) && !reading ? <FolderTiles folders={tiles} owners={f.place.kind === 'all'} ghost={ghost} onOpen={(x, then) => { go({ kind: 'folder', botId: x.botId, folderId: x.id }); then?.(); }} /> : null}
+                {counts && total > 0 && failed === null && !reading ? <div className="contents" inert={busy}><TypeChips counts={counts} total={total} type={f.type} onPick={(type) => { setSel(NO_SELECTION); set({ type }); }} /></div> : null}
                 <PickerContext.Provider value={picker}><WorkflowPlace.Provider value={f.place.kind === 'workflow' ? f.place.workflowId : null}>{body}</WorkflowPlace.Provider></PickerContext.Provider>
                 {marquee.box ? <div aria-hidden className="pointer-events-none absolute z-10 rounded-[6px] border border-accent bg-accent-soft" style={{ left: marquee.box.left, top: marquee.box.top, width: marquee.box.right - marquee.box.left, height: marquee.box.bottom - marquee.box.top }} /> : null}
                 <div ref={end} aria-hidden className="h-px" />

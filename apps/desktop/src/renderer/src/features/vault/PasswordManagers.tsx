@@ -7,18 +7,25 @@ import { useCallback, useEffect, useState } from 'react';
 import { PASSWORD_MANAGER_NAMES, type PasswordManagerId, type PasswordManagerState } from '@appubot/protocol';
 import { Button, Dialog, Field, Input, Skeleton, cn } from '../../components/ui';
 import { call, confirm } from '../../lib/actions';
+import { activeComputer } from '../../lib/gateway';
 import { useT } from '../../lib/i18n';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsGroup } from '../settings/sections/shared';
 import { PasswordManagerMark } from '../settings/brandLogos';
 /** what each one's token field shows while empty: what it starts with, or the command that prints it */
 const PLACEHOLDER: Record<PasswordManagerId, string> = { onepassword: 'ops_…', bitwarden: 'bw unlock --raw' };
 
+/** each computer's last answer: a screen that opens again starts from it, so a row it adds (a bot's Vaults) is there at once */
+const lastManagers = new Map<string, PasswordManagerState[]>();
+
 /** The password managers as this computer has them (`null` until read), and a way to read them again. */
 export function usePasswordManagers(): [PasswordManagerState[] | null, () => Promise<void>] {
-  const [managers, setManagers] = useState<PasswordManagerState[] | null>(null);
+  const [managers, setManagers] = useState<PasswordManagerState[] | null>(() => lastManagers.get(activeComputer()) ?? null);
   const load = useCallback(async () => {
+    const from = activeComputer();
     const r = await call('vault.managers', {});
-    if (r) setManagers(r.managers);
+    if (!r) return;
+    lastManagers.set(from, r.managers);
+    setManagers(r.managers);
   }, []);
   useEffect(() => { void load(); }, [load]);
   return [managers, load];
