@@ -21,3 +21,14 @@ describe('work in the background', () => {
     expect(status.background).toBe(false);
   });
 });
+
+describe('fast computer use', () => {
+  it('is off for new settings and for saved ones from before it existed', () => {
+    expect(SettingsSchema.parse({}).computer.fast).toBe(false);
+    expect(SettingsSchema.parse({ computer: { enabled: true, background: false } }).computer.fast).toBe(false);
+  });
+
+  it('keeps a saved choice', () => {
+    expect(SettingsSchema.parse({ computer: { fast: true } }).computer.fast).toBe(true);
+  });
+});

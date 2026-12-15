@@ -883,4 +883,9 @@ export default {
   "prefs.keys.change": "Ubah tombol untuk {name}",
   "prefs.keys.system": "sistem",
   "prefs.kw.shareUsage": "privasi analitik telemetri penggunaan data pelacakan privacy analytics",
+  "prefs.kw.fastComputer": "cepat eksperimental kunci jev typesafe experimental quick key",
+  "prefs.computer.fast": "Penggunaan komputer cepat",
+  "prefs.computer.fast.desc": "Teks dari jendela tempatnya bekerja dikirim ke TypeSafe (Jev) untuk memilih setiap langkah. Tangkapan layar tidak dikirim.",
+  "prefs.computer.experimental": "Eksperimental",
+  "prefs.computer.fast.getKey": "Dapatkan kunci",
 } satisfies Translation<typeof en>;

@@ -54,6 +54,7 @@ const APPUBOT_TOOL_TITLES: Record<string, string> = {
   update_bot: 'Update a bot',
   read_bot_history: 'Read a bot’s chat',
   computer_batch: 'Use the app',
+  computer_do: 'Use the app',
   computer_screenshot: 'Look at the screen',
   computer_window: 'Look at a window',
   computer_click: 'Click',

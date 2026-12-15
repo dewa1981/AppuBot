@@ -40,8 +40,10 @@ export function SettingsGroup({ title, leading, action, children, className, bar
 }
 
 /** One title/description + control row inside a settings card. */
-export function SettingRow({ title, description, children, className, controlClassName }: {
+export function SettingRow({ title, badge, description, children, className, controlClassName }: {
   title: ReactNode; description?: ReactNode; children?: ReactNode; className?: string;
+  /** a small tag beside the title ("Experimental") */
+  badge?: ReactNode;
   /** the control's column: e.g. let a wide control shrink (its own labels truncating) rather than squeeze the title */
   controlClassName?: string;
 }) {
@@ -51,6 +53,7 @@ export function SettingRow({ title, description, children, className, controlCla
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-h-5 items-center gap-1.5">
             <h3 className={SETTINGS_ROW_TITLE}>{title}</h3>
+            {badge}
           </div>
           {description ? <p className={SETTINGS_ROW_DESCRIPTION}>{description}</p> : null}
         </div>

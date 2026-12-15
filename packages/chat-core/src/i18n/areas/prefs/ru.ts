@@ -952,4 +952,9 @@ export default {
   "prefs.keys.change": "Изменить клавиши: {name}",
   "prefs.keys.system": "система",
   "prefs.kw.shareUsage": "конфиденциальность аналитика телеметрия использование данные отслеживание privacy analytics",
+  "prefs.kw.fastComputer": "быстро эксперимент ключ jev typesafe experimental quick key",
+  "prefs.computer.fast": "Быстрое управление компьютером",
+  "prefs.computer.fast.desc": "Текст окна, в котором идёт работа, отправляется в TypeSafe (Jev), чтобы выбрать каждый шаг. Снимки экрана не отправляются.",
+  "prefs.computer.experimental": "Эксперимент",
+  "prefs.computer.fast.getKey": "Получить ключ",
 } satisfies Translation<typeof en>;

@@ -638,6 +638,7 @@ export function createHandlers(g: MockGateway): Handlers {
       if (frame) g.emit('computer.frame', frame);
       return { ok: true, done: p.steps.length, frame, text: `Did all ${p.steps.length} steps.` };
     },
+    'computer.do': () => ({ ok: true, done: 0, finished: false, handBack: true, text: 'Fast computer use isn’t in the preview.', steps: [] }),
     'computer.pause': () => putComputer({ paused: true, busy: false }),
     'computer.resume': () => putComputer({ paused: false }),
     'computer.setLiveView': (p) => putComputer({ liveView: p.enabled }),

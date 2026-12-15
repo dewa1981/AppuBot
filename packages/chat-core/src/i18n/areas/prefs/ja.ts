@@ -883,4 +883,9 @@ export default {
   "prefs.keys.change": "{name} のキーを変更",
   "prefs.keys.system": "システム",
   "prefs.kw.shareUsage": "プライバシー 分析 テレメトリ 利用状況 データ トラッキング privacy analytics",
+  "prefs.kw.fastComputer": "高速 試験的 キー jev typesafe experimental quick key",
+  "prefs.computer.fast": "高速コンピューター操作",
+  "prefs.computer.fast.desc": "作業中のウィンドウのテキストが、各ステップを選ぶために TypeSafe (Jev) に送られます。スクリーンショットは送られません。",
+  "prefs.computer.experimental": "試験的",
+  "prefs.computer.fast.getKey": "キーを取得",
 } satisfies Translation<typeof en>;

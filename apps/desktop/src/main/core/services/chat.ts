@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BACKUP_MODELS_MAX, CitationStream, FLOOR_TEXT, HOLD_GRACE_MS, HOLD_RECHECK_MS, approvalLevel, commandOfInput, levelAtLeast, neverAllowed, stripCitations, unreadStop, type ApprovalLevel } from '@appubot/protocol';
+import { BACKUP_MODELS_MAX, CitationStream, FAST_COMPUTER_KEY_ENV, FLOOR_TEXT, HOLD_GRACE_MS, HOLD_RECHECK_MS, approvalLevel, commandOfInput, levelAtLeast, neverAllowed, stripCitations, unreadStop, type ApprovalLevel } from '@appubot/protocol';
 import { AGENT_DEFAULT_EFFORT, DEFAULT_VARIANT_CHOICE_ID, applyDelta, claudePickStart, optionRowId, computerUseSupported, currentChat, effortSteps, fastModeSwitch, hasPermissionModes, reasoningSelect, withModelOption, freeModelsToTry, isFreeAgent, isRetiredModel, learntRetiredModels, nextFreeModel, noteRetiredModel, providerBase, retiredModelError, messagePreview, newId, setPart, threadActiveAt, ToolKind, type BackupModel, type BackupReason, type Bot, type Message, type MethodParams, type Part, type ClaudePickStart, type PermissionRequest, type Provider, type Thread, type ThreadFallback, type ThreadHold } from '@appubot/protocol';
 import { AGENT_IMAGE_TYPES, FollowUpsStream, agentDisplayName, approvalTitle, asksFirst, backupsOf, holdTime, isLiveTask, IMAGE_FIT_DIM, IMAGE_MAX_BASE64, IMAGE_SOURCE_MAX, cloudStateText, conversationPreface, failureKind, failureLine, fitPlan, fitsAgent, imageSize, isNothingNewRun, parseCleanup, parseMemoryChanges, providerLogin, reactionBack, splitFollowUps, transcriptText, withoutNoReply, type ProviderLoginKind } from '@appubot/chat-core';
 import { elicitationContent, permissionChoice, toOfferedMode } from '@appubot/agent-runtime';
@@ -1515,8 +1515,10 @@ export class ChatService {
     const appsKey = `${apps ? 'apps' : ''}\n${connectorsKey}`;
     // macOS, Windows and Linux (computerUseSupported): elsewhere the bridge offers no computer tools
     const computerUse = bot.computerUse && this.ctx.s.settings.get().computer.enabled && computerUseSupported(process.platform) && thread.task?.tools?.computer !== false;
+    // Fast computer use, on and with a key: the bridge offers computer_do (a change restarts the agent, like computer use)
+    const fastComputer = computerUse && this.ctx.s.settings.get().computer.fast && !!this.ctx.s.vault.keyFor(FAST_COMPUTER_KEY_ENV);
     // a change of logins (the team's setting, the bot's person) restarts the agent with its conversation resumed
-    const profileKey = createHash('sha256').update(`${computerUse}\n${scope}\n${renderAgentInstructions(bot, this.ctx.s.bots.instructionsOptions(bot))}`).digest('hex');
+    const profileKey = createHash('sha256').update(`${computerUse}${fastComputer ? ' fast' : ''}\n${scope}\n${renderAgentInstructions(bot, this.ctx.s.bots.instructionsOptions(bot))}`).digest('hex');
     // what the model's switches set in the agent's own settings (Claude Code's Thinking): it reads them when its
     // session starts, so a change restarts it, resuming the conversation
     const pickStart = this.pickStart(thread);
@@ -1555,6 +1557,7 @@ export class ChatService {
       botId: bot.id,
       botName: bot.name,
       computerUse,
+      fastComputer,
       browser: thread.task?.tools?.browser !== false,
       apps,
       connectors: !!connectorsKey,

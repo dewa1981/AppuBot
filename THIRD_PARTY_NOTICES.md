@@ -271,3 +271,7 @@ SOFTWARE.
 - `tux.svg`: Tux by Larry Ewing (lewing@isc.tamu.edu), made with The GIMP. Free to use and change if you credit Larry Ewing and The GIMP. Source: https://commons.wikimedia.org/wiki/File:Tux.svg
 - `apple.svg`, `app-store.svg`, `windows.svg`, `google-play.svg`: the Apple, App Store, Windows and Google Play logos, trademarks of Apple Inc., Microsoft Corporation and Google LLC, used only to say where AppuBot can be downloaded. Sources: https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg, https://commons.wikimedia.org/wiki/File:App_Store_(iOS).svg, https://commons.wikimedia.org/wiki/File:Windows_logo_-_2021.svg, https://commons.wikimedia.org/wiki/File:Google_Play_2022_icon.svg
 - `telegram.svg`: the Telegram logo, unchanged, from Telegram's own logo pack (https://telegram.org/tour/screenshots), shown beside the README's Telegram section only. It belongs to Telegram, and AppuBot doesn't represent Telegram.
+
+## Online services
+
+- Jev, by TypeSafe (https://typesafe.ai): Fast computer use (Settings › Computer use, experimental, off by default) sends the text of the window it works in to TypeSafe's Jev API with the person's own key, to choose each step; screenshots aren't sent. No TypeSafe code is part of AppuBot. Jev and TypeSafe are TypeSafe's names.

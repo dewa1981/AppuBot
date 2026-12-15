@@ -906,4 +906,9 @@ export default {
   "prefs.keys.change": "{name} की कुंजियाँ बदलें",
   "prefs.keys.system": "सिस्टम",
   "prefs.kw.shareUsage": "गोपनीयता एनालिटिक्स टेलीमेट्री उपयोग डेटा ट्रैकिंग privacy analytics",
+  "prefs.kw.fastComputer": "तेज़ प्रयोगात्मक कुंजी jev typesafe experimental quick key",
+  "prefs.computer.fast": "तेज़ कंप्यूटर इस्तेमाल",
+  "prefs.computer.fast.desc": "जिस विंडो में यह काम करता है, उसका टेक्स्ट हर कदम चुनने के लिए TypeSafe (Jev) को भेजा जाता है। स्क्रीनशॉट नहीं भेजे जाते।",
+  "prefs.computer.experimental": "प्रयोगात्मक",
+  "prefs.computer.fast.getKey": "कुंजी पाएँ",
 } satisfies Translation<typeof en>;

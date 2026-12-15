@@ -906,4 +906,9 @@ export default {
   "prefs.keys.change": "{name} tuşlarını değiştir",
   "prefs.keys.system": "sistem",
   "prefs.kw.shareUsage": "gizlilik analiz telemetri kullanım veri izleme privacy analytics",
+  "prefs.kw.fastComputer": "hızlı deneysel anahtar jev typesafe experimental quick key",
+  "prefs.computer.fast": "Hızlı bilgisayar kullanımı",
+  "prefs.computer.fast.desc": "Çalıştığı pencerenin metni her adımı seçmek için TypeSafe’e (Jev) gönderilir. Ekran görüntüleri gönderilmez.",
+  "prefs.computer.experimental": "Deneysel",
+  "prefs.computer.fast.getKey": "Anahtar al",
 } satisfies Translation<typeof en>;

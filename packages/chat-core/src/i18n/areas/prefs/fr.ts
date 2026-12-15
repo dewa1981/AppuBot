@@ -906,4 +906,9 @@ export default {
   "prefs.keys.change": "Changer les touches de {name}",
   "prefs.keys.system": "le système",
   "prefs.kw.shareUsage": "confidentialité analyse télémétrie utilisation données suivi privacy analytics",
+  "prefs.kw.fastComputer": "rapide expérimental clé jev typesafe experimental quick key",
+  "prefs.computer.fast": "Utilisation rapide de l’ordinateur",
+  "prefs.computer.fast.desc": "Le texte de la fenêtre où il travaille est envoyé à TypeSafe (Jev) pour choisir chaque étape. Aucune capture d’écran n’est envoyée.",
+  "prefs.computer.experimental": "Expérimental",
+  "prefs.computer.fast.getKey": "Obtenir une clé",
 } satisfies Translation<typeof en>;

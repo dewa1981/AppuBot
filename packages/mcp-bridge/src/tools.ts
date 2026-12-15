@@ -105,6 +105,24 @@ export const computerTools = {
   computer_clipboard_write: { description: 'Write text to the clipboard.', input: z.object({ text: z.string() }) },
 } as const;
 
+/** Fast computer use (Settings › Computer use, experimental; offered only while it is on and has a key) */
+export const fastComputerTools = {
+  computer_do: {
+    description:
+      'Fast computer use: does a short run of concrete steps in ONE app window by itself, each step picked from the window\'s element list in a fraction of a second, so a form or a menu path costs one call. ' +
+      'Give the steps in order, one short line each, naming controls as the window labels them (type "milk" into New task / press Enter / click Save), and the exact text to type in values; a goal also works, steps work better. ' +
+      'It acts only when it is sure, does at most 8 steps, and stops when the steps are done, when it isn\'t sure, when a step changes nothing, or before anything that sends, deletes or pays unless a step names it. ' +
+      'It answers in words (no picture): what it did and where it stopped; then go on with computer_batch. ' +
+      'Use it for concrete multi-step UI work in one window. Don\'t use it to read or judge what a window says, to work across windows, or for anything destructive the steps don\'t name.',
+    input: z.object({
+      ...optWin, app: named,
+      steps: z.array(z.string()).min(1).max(20).optional().describe('What to do, in order, one step a line, naming the controls as the window labels them'),
+      goal: z.string().optional().describe('Instead of steps: what should be done in the window'),
+      values: z.array(z.string()).max(20).optional().describe('The exact text to type, each value once (a name, an amount, a search)'),
+    }),
+  },
+} as const;
+
 /*
  * The bot's own browser: a Chromium of its own, apart from the user's windows, that keeps its sign-ins. Every step
  * answers with the page as it is after it (a snapshot: the page's elements as lines, each one the bot can act on with

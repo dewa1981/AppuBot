@@ -883,4 +883,9 @@ export default {
   "prefs.keys.change": "Đổi phím cho {name}",
   "prefs.keys.system": "hệ thống",
   "prefs.kw.shareUsage": "quyền riêng tư phân tích đo lường sử dụng dữ liệu theo dõi privacy analytics",
+  "prefs.kw.fastComputer": "nhanh thử nghiệm khóa jev typesafe experimental quick key",
+  "prefs.computer.fast": "Dùng máy tính nhanh",
+  "prefs.computer.fast.desc": "Văn bản của cửa sổ đang làm việc được gửi đến TypeSafe (Jev) để chọn từng bước. Ảnh chụp màn hình không được gửi.",
+  "prefs.computer.experimental": "Thử nghiệm",
+  "prefs.computer.fast.getKey": "Lấy khóa",
 } satisfies Translation<typeof en>;

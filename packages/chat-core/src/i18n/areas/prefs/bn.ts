@@ -906,4 +906,9 @@ export default {
   "prefs.keys.change": "{name}-এর কী বদলান",
   "prefs.keys.system": "সিস্টেম",
   "prefs.kw.shareUsage": "গোপনীয়তা বিশ্লেষণ টেলিমেট্রি ব্যবহার ডেটা ট্র্যাকিং privacy analytics",
+  "prefs.kw.fastComputer": "দ্রুত পরীক্ষামূলক কী jev typesafe experimental quick key",
+  "prefs.computer.fast": "দ্রুত কম্পিউটার ব্যবহার",
+  "prefs.computer.fast.desc": "যে উইন্ডোতে এটি কাজ করে, তার লেখা প্রতিটি ধাপ বাছতে TypeSafe (Jev)-এ পাঠানো হয়। স্ক্রিনশট পাঠানো হয় না।",
+  "prefs.computer.experimental": "পরীক্ষামূলক",
+  "prefs.computer.fast.getKey": "কী নিন",
 } satisfies Translation<typeof en>;

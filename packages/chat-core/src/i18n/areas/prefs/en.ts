@@ -985,4 +985,9 @@ export const en = {
   'prefs.keys.change': 'Change keys for {name}',
   'prefs.keys.system': 'the system',
   "prefs.kw.shareUsage": "privacy analytics telemetry usage data tracking",
+  "prefs.kw.fastComputer": "jev typesafe experimental quick speed key",
+  "prefs.computer.fast": "Fast computer use",
+  "prefs.computer.fast.desc": "Text from the window it works in is sent to TypeSafe (Jev) to choose each step. Screenshots aren’t sent.",
+  "prefs.computer.experimental": "Experimental",
+  "prefs.computer.fast.getKey": "Get a key",
 } as const;

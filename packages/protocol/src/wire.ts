@@ -796,6 +796,24 @@ export const Methods = {
     params: z.object({ steps: z.array(ComputerActionSchema).min(1).max(60), look: ComputerLook.default('window'), threadId: Id.optional() }),
     result: z.object({ ok: z.boolean(), done: z.number().int(), frame: ComputerFrameSchema.optional(), text: z.string().optional() }),
   },
+  /**
+   * Fast computer use (`Settings.computer.fast`, with a key in the Vault): steps in one window, each picked from what
+   * the window lists by TypeSafe's Jev and done only when it is sure, at most `maxSteps`. `steps` (what to do, in
+   * order) or `goal`; `values`: text to type. It hands back (`handBack`) with what it did and where it stopped when it
+   * isn't sure, a step changed nothing, a step would send, delete or pay without being named, or Jev can't be reached.
+   * No picture comes back.
+   */
+  'computer.do': {
+    params: z.object({
+      app: z.string().max(200).optional(), pid: z.number().int().optional(), windowId: z.number().int().optional(),
+      steps: z.array(z.string().max(500)).max(20).optional(), goal: z.string().max(2000).optional(), values: z.array(z.string().max(500)).max(20).optional(),
+      maxSteps: z.number().int().min(1).max(8).optional(), threadId: Id.optional(),
+    }),
+    result: z.object({
+      ok: z.boolean(), done: z.number().int(), finished: z.boolean(), handBack: z.boolean(), text: z.string(),
+      steps: z.array(z.object({ did: z.string(), p: z.number(), pickMs: z.number(), actMs: z.number(), settleMs: z.number() })),
+    }),
+  },
   'computer.pause': { params: Empty, result: ComputerStatusSchema },
   'computer.resume': { params: Empty, result: ComputerStatusSchema },
   'computer.setLiveView': { params: z.object({ enabled: z.boolean() }), result: ComputerStatusSchema },

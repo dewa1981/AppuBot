@@ -883,4 +883,9 @@ export default {
   "prefs.keys.change": "更改 {name} 的按键",
   "prefs.keys.system": "系统",
   "prefs.kw.shareUsage": "隐私 分析 遥测 使用情况 数据 跟踪 privacy analytics",
+  "prefs.kw.fastComputer": "快速 实验 密钥 jev typesafe experimental quick key",
+  "prefs.computer.fast": "快速使用电脑",
+  "prefs.computer.fast.desc": "它所在窗口中的文字会发送给 TypeSafe (Jev)，用于选择每一步。不会发送截图。",
+  "prefs.computer.experimental": "实验性",
+  "prefs.computer.fast.getKey": "获取密钥",
 } satisfies Translation<typeof en>;

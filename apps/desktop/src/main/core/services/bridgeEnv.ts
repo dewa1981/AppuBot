@@ -9,6 +9,8 @@ export interface BridgeOptions {
   botId: string;
   botName: string;
   computerUse: boolean;
+  /** Fast computer use is on and has a key: the bridge offers computer_do (`APPUBOT_FAST_COMPUTER=1`) */
+  fastComputer?: boolean;
   /** false: a side thread started without the browser; the bridge leaves its tools out (`APPUBOT_BROWSER=0`) */
   browser?: boolean;
   /** the bot may use connected apps (Composio): the bridge offers its apps tools */
@@ -59,6 +61,7 @@ export function buildBridgeServer(o: BridgeOptions): McpServerStdio {
       ...(o.connectors ? { APPUBOT_CONNECTORS: '1' } : {}),
       ...(o.cloud ? { APPUBOT_CLOUD: '1' } : {}),
       ...(o.macFiles ? { APPUBOT_MAC_FILES: o.macFiles } : {}),
+      ...(o.computerUse && o.fastComputer ? { APPUBOT_FAST_COMPUTER: '1' } : {}),
       ...(o.threads ? { APPUBOT_THREADS: '1' } : {}),
       ...(o.sideThread ? { APPUBOT_SIDE_THREAD: '1' } : {}),
     },

@@ -381,6 +381,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     entry('computer', () => WORK_IN_BACKGROUND_TITLE, 'prefs.kw.workInBackground'),
     entry('computer', key('prefs.computer.cursor'), 'prefs.kw.cursor'),
     entry('computer', key('prefs.computer.liveViewQuality'), 'prefs.kw.liveViewQuality'),
+    entry('computer', key('prefs.computer.fast'), 'prefs.kw.fastComputer'),
   ] : []),
   // "cloud" stays a keyword (people search for it), never a name
   entry('account', () => ACCOUNT_YOU_TITLE, 'prefs.kw.accountYou'),
