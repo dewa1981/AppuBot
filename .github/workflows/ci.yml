@@ -77,6 +77,7 @@ jobs:
             exit 0
           fi
           swift build -c release -q
+          test -f .build/release/libappubot-glass.dylib
 
   # the same on every OS, so once: types and the app's build
   build:
