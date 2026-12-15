@@ -46,7 +46,7 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 // the Node-API calls are Electron's own, found when it loads the module
-                .unsafeFlags(["-undefined", "dynamic_lookup"]),
+                .unsafeFlags(["-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup"]),
             ]
         ),
     ],
