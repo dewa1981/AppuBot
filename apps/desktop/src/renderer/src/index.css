@@ -20,6 +20,8 @@
   --animate-spin-stepped: spin 1.3s steps(26, end) infinite;
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  /* a spring (duration .4s, bounce .25) as a curve, played over 330ms, when it settles: a message landing in the chat */
+  --ease-spring: linear(0, 0.006 1.5%, 0.024 3%, 0.052 4.5%, 0.127 7.6%, 0.221 10.6%, 0.475 18.2%, 0.571 21.2%, 0.658 24.2%, 0.735 27.3%, 0.801 30.3%, 0.857 33.3%, 0.903 36.4%, 0.955 40.9%, 0.98 43.9%, 1.006 48.5%, 1.02 53%, 1.027 57.6%, 1.026 66.7%, 1);
   /* the standard curve (Tailwind's default): every fade and scale in the app's chrome */
   --ease-t3: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -64,15 +66,15 @@
    .ab-chip     a suggestion chip: rises in, each --ab-i × 40 ms after the one before
    .ab-dot      an unread or attention dot: pops in, a little past its size
    .ab-round-in the composer's round button as it changes (send as you start typing, the mic once it's sent): pops in
-   .chat-sent   your message landing: rises from its corner
-   .chat-reply  a reply arriving: fades up */
+   .chat-sent   your message landing: springs up from its corner as the chat moves up under it (Transcript.tsx)
+   .chat-reply  a reply arriving, and each new bubble of one: springs in from its side */
 @keyframes ab-pop-in { from { opacity: 0; transform: translateY(var(--ab-pop-from, -4px)) scale(.97); } }
 @keyframes ab-fade-in { from { opacity: 0; } }
 @keyframes ab-sheet-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 @keyframes ab-chip-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
 @keyframes ab-dot-in { from { transform: scale(0); } 60% { transform: scale(1.25); } to { transform: none; } }
-@keyframes ab-sent-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
-@keyframes ab-reply-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ab-sent-in { from { transform: translateY(14px) scale(.92); } }
+@keyframes ab-reply-in { from { transform: translate(var(--chat-in-x, -10px), 4px) scale(.95); } }
 @keyframes ab-round-in { from { opacity: 0; transform: scale(.6); } }
 .ab-pop { transform-origin: top center; animation: ab-pop-in 150ms var(--ease-out-quint) both; }
 .ab-pop[data-side="top"] { --ab-pop-from: 4px; transform-origin: bottom center; }
@@ -84,9 +86,10 @@
 .ab-sheet { animation: ab-sheet-in 240ms var(--ease-out-quint) both; }
 .ab-chip { animation: ab-chip-in 260ms var(--ease-out-quint) both; animation-delay: calc(var(--ab-i, 0) * 40ms); }
 .ab-dot { animation: ab-dot-in 320ms cubic-bezier(.3, 1.4, .6, 1) both; }
-.chat-sent { transform-origin: bottom right; animation: ab-sent-in 260ms var(--ease-out-quint) both; }
+.chat-sent { transform-origin: bottom right; animation: ab-sent-in 330ms var(--ease-spring) both, ab-fade-in 120ms ease-out both; }
 [dir="rtl"] .chat-sent { transform-origin: bottom left; }
-.chat-reply { animation: ab-reply-in 300ms var(--ease-out-quint) both; }
+.chat-reply { transform-origin: bottom left; animation: ab-reply-in 330ms var(--ease-spring) both, ab-fade-in 120ms ease-out both; }
+[dir="rtl"] .chat-reply { --chat-in-x: 10px; transform-origin: bottom right; }
 .ab-round-in { animation: ab-round-in 180ms var(--ease-out-quint) both; }
 /* the NEW line arriving: the word settles in from a touch smaller and soft, then its hairlines draw outward from it */
 @keyframes chat-new-word { from { opacity: 0; transform: scale(.9); filter: blur(2px); } }

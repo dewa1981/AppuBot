@@ -7,7 +7,7 @@
 // The desktop always shows the answers view now; with Settings › Appearance › Chat shows: Everything, the bot's work
 // reads as a trail above it (WorkTrail.tsx), and the reply under the trail stays exactly the same.
 // Adapted from Synara (MIT; see THIRD_PARTY_NOTICES.md).
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ownThread, stripCitations, stripMarkdown, unreadMark, type Bot, type Message, type Part } from '@appubot/protocol';
 import { BotAvatar, cn, contextMenu } from '../../components/ui';
 import { replyMenuItems } from './chatMenus';
@@ -102,11 +102,21 @@ export const REPLY_BUBBLE = 'chat-bubble-reply w-fit max-w-[58%] min-w-9 bg-agen
  * The bot's reply as a text message (answers-only view): a left-aligned bubble sized to its text, the user bubble's
  * shape and type on the bot's own fill. Wide code and tables take the bubble's full width and scroll inside it.
  */
-function ReplyBubble({ children, actions, spot = 'only', at }: { children: ReactNode; actions?: ReactNode; spot?: BubbleSpot; at?: number }) {
+/** A reply's row in the chat (Transcript.tsx Row): `mounted` once it has been drawn, and the bubbles it has shown (by part index). */
+export const ArrivingTurn = createContext<{ mounted: boolean; shown: Set<number>; rise?: () => void } | null>(null);
+
+function ReplyBubble({ children, actions, spot = 'only', at, index }: { children: ReactNode; actions?: ReactNode; spot?: BubbleSpot; at?: number; index: number }) {
   const themed = useMessagesTheme();
+  // a bubble that comes after its row was drawn (the reply landing as the bot finishes, or a message it sends along
+  // the way) springs in once (index.css .chat-reply); the same bubble drawn again once the reply settles doesn't
+  const turn = useContext(ArrivingTurn);
+  const [enter] = useState(() => !!turn?.mounted && !turn.shown.has(index));
+  useEffect(() => { turn?.shown.add(index); }, [turn, index]);
+  // the chat springs up to it as it lands
+  useLayoutEffect(() => { if (enter) turn?.rise?.(); }, [enter, turn]);
   // each bubble with its own hover actions on its right, centred on it
   return (
-    <div className="group/msg flex min-w-0 items-center justify-start gap-1.5">
+    <div className={cn('group/msg flex min-w-0 items-center justify-start gap-1.5', enter && 'chat-reply')}>
       {themed ? (
         // the theme's bubble: the run's last one carries the tail, a settled one its time
         <Bubble side="in" spot={spot} at={at} className="w-fit max-w-[88%]">{children}</Bubble>
@@ -128,7 +138,7 @@ function Block({ item, ctx }: { item: Indexed; ctx: Ctx }): ReactNode {
       if (!part.text.trim()) return null;
       const text = ctx.mentions ? linkMentions(part.text, ctx.mentions) : part.text;
       return ctx.bubble
-        ? <ReplyBubble spot={ctx.bubbleRun?.get(index)} at={ctx.stampAt} actions={ctx.bubbleActions?.(index, part.text)}><ChatMarkdown text={text} streaming={isLast} /></ReplyBubble>
+        ? <ReplyBubble spot={ctx.bubbleRun?.get(index)} at={ctx.stampAt} index={index} actions={ctx.bubbleActions?.(index, part.text)}><ChatMarkdown text={text} streaming={isLast} /></ReplyBubble>
         : <ChatMarkdown text={text} streaming={isLast} />;
     }
     case 'thought': return <ThoughtRow text={part.text} />;

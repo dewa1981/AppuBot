@@ -43,7 +43,7 @@ export function ScrollRail({ threadId, scroller, onGo }: { threadId: string; scr
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const rowList = el.firstElementChild;
+    const rowList = el.querySelector('.chat-transcript');
     let frame = 0;
     let relayout = false;
     /** each drawn tick's row top within the list: it moves only when the list changes, not as it scrolls */

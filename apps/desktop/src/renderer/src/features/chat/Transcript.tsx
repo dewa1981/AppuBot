@@ -15,7 +15,7 @@ import { connectionDropped, loadConversation } from '../../lib/actions';
 import { getState, mergeConversation, pushToast, rowKeyOf, ui, useStore } from '../../lib/store';
 import { markOnce } from '../../lib/perfMarks';
 import { useChatBackgroundOn, useMessagesTheme } from '../../lib/appearance';
-import { AgentTurn } from './AgentTurn';
+import { AgentTurn, ArrivingTurn } from './AgentTurn';
 import { UserMessage } from './UserMessage';
 import { RoutineFoldLine, RoutinePromptLine } from './RoutineLines';
 import type { BubbleSpot } from './Bubble';
@@ -50,7 +50,7 @@ const EMPTY: string[] = [];
 /** how far back from the chat's end a message still waiting for the bot can be: the reply being written and what was sent after it */
 const WAITING_TAIL = 12;
 
-/** A message you just sent from this Mac: the scroll glides to it. */
+/** A message you just sent from this Mac: the chat springs up to it. */
 const isLocalSend = (m: Message | undefined) => m?.role === 'user' && m.via === 'desktop';
 
 /** Where the conversation resumes: a quiet centred date and time, words alone (the hairlines either side went on 2026-11-17). */
@@ -78,8 +78,10 @@ export function NewDivider() {
   );
 }
 
-const Row = memo(function Row({ threadId, id, botName, cwd, separator, spot = null, isNew = false, arriving = false, notRead = false }: {
+const Row = memo(function Row({ threadId, id, botName, cwd, separator, spot = null, isNew = false, arriving = false, notRead = false, onRise }: {
   threadId: string; id: string; botName: string; cwd?: string; separator: string | null;
+  /** a reply's bubble landing under the chat's end: the chat springs up to it */
+  onRise?: () => void;
   /** a message of yours the bot never read (a Stop dropped it, or it was taken back) */
   notRead?: boolean;
   /** a message of yours: where it sits in a run of them (the run's bubbles sit 2px apart) */
@@ -91,6 +93,9 @@ const Row = memo(function Row({ threadId, id, botName, cwd, separator, spot = nu
 }) {
   const msg = useStore((s) => s.convo[threadId]?.byId[id]);
   const [enter] = useState(arriving);
+  // a reply's bubbles that come after its row is first drawn spring in as they come (AgentTurn.tsx ReplyBubble)
+  const [turn] = useState(() => ({ mounted: false, shown: new Set<number>(), rise: onRise }));
+  useEffect(() => { turn.mounted = true; }, [turn]);
   // a message of yours the bot hasn't read yet because it is still on the job before it (only the chat's last few can be)
   const waiting = useStore((s) => {
     const c = s.convo[threadId];
@@ -106,7 +111,7 @@ const Row = memo(function Row({ threadId, id, botName, cwd, separator, spot = nu
       {separator ? <Separator label={separator} /> : null}
       {isNew ? <NewDivider /> : null}
       <div data-message-id={id} className={cn('flex flex-col', msg.role === 'user' && (spot === 'first' || spot === 'middle' ? 'pb-0.5' : 'pb-3.5'), enter && (msg.role === 'user' ? 'chat-sent' : 'chat-reply'))}>
-        {msg.role === 'agent' ? <AgentTurn msg={msg} botName={botName} cwd={cwd} />
+        {msg.role === 'agent' ? <ArrivingTurn.Provider value={turn}><AgentTurn msg={msg} botName={botName} cwd={cwd} /></ArrivingTurn.Provider>
           : msg.via === 'routine' ? <RoutinePromptLine msg={msg} botName={botName} /> : <UserMessage msg={msg} botName={botName} waiting={waiting} notRead={notRead} spot={spot ?? undefined} />}
       </div>
     </>
@@ -145,8 +150,12 @@ const AT_END_PX = 1;
 const SHOW_JUMP_DELAY_MS = 150;
 /** Scroll events this soon after our own scrollTo are layout, not the reader. */
 const PROGRAMMATIC_SCROLL_MS = 200;
-/** the glide to a message you just sent; the message itself is there at once */
-export const SEND_GLIDE_MS = 160;
+/** the chat moving up under a message you just sent: the spring's length (index.css --ease-spring) */
+export const SEND_RISE_MS = 330;
+let springCurve: string | undefined;
+const spring = () => (springCurve ||= getComputedStyle(document.documentElement).getPropertyValue('--ease-spring').trim() || 'cubic-bezier(0.23, 1, 0.32, 1)');
+/** how far a rising row is still below its place (its `translate`, which leaves a bubble's own entrance on `transform` be) */
+const offsetY = (el: HTMLElement) => parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '') || 0;
 /** the glide to a message picked on the scroll rail */
 export const RAIL_GLIDE_MS = 320;
 
@@ -186,8 +195,9 @@ export function Transcript({ threadId, botName, cwd, footer }: {
   const content = useRef<HTMLDivElement>(null);
   /** stick to the end as content grows; only the reader's own gestures turn it off */
   const follow = useRef(true);
-  /** the first scroll after you send glides; streaming re-sticks stay instant */
-  const glideNext = useRef(false);
+  /** the next move to the end springs (a reply's bubble landing); streaming re-sticks stay instant */
+  const riseNext = useRef(false);
+  const onRise = useCallback(() => { if (follow.current) riseNext.current = true; }, []);
   const programmaticUntil = useRef(0);
   const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** where a wheel/key gesture started, checked once it has had a frame or two to move */
@@ -261,32 +271,60 @@ export function Transcript({ threadId, botName, cwd, footer }: {
     [foldSig, threadId, visible, separators],
   );
 
-  const glideFrame = useRef<number | null>(null);
+  /** where the chat's last row showed just before a message landed under it (one you sent, or a reply while the chat
+   * follows the end): the chat springs up from there (the rows drawn can slide too, so the scroll alone doesn't say) */
+  const riseFrom = useRef<{ id: string; top: number } | null>(null);
+  const drawn = useRef(visible);
+  if (drawn.current !== visible) {
+    const last = drawn.current[drawn.current.length - 1];
+    drawn.current = visible;
+    const k = known.current;
+    const byId = getState().convo[threadId]?.byId;
+    if (k && last && visible.slice(-2).some((id) => !k.has(id) && !k.has(rowKeyOf(id)) && (follow.current || isLocalSend(byId?.[id])))) {
+      const row = scroller.current?.querySelector(`[data-message-id="${CSS.escape(last)}"]`);
+      riseFrom.current = row ? { id: last, top: row.getBoundingClientRect().top } : null;
+    }
+  }
+
   const railFrame = useRef<number | null>(null);
+  /**
+   * The rows springing up under a message that landed, the scroll already at the end: a `translate` alone on each row
+   * that shows or comes into view as they move (the compositor runs them; moving the whole list would repaint every
+   * row drawn, all of a long chat once it has been scrolled through), the rows above staying where they are.
+   */
+  const rise = useRef<{ anims: Animation[]; row: HTMLElement } | null>(null);
   const toBottom = useCallback((smooth = false) => {
     const el = scroller.current;
     if (!el) return;
-    const now = performance.now();
-    // a glide under way keeps going to the end as it moves (rows still landing under the sent message)
     stopFrame(railFrame);
-    if (glideFrame.current !== null && !smooth) { programmaticUntil.current = Math.max(programmaticUntil.current, now + PROGRAMMATIC_SCROLL_MS); return; }
-    if (glideFrame.current !== null) cancelAnimationFrame(glideFrame.current);
-    glideFrame.current = null;
+    programmaticUntil.current = Math.max(programmaticUntil.current, performance.now() + PROGRAMMATIC_SCROLL_MS);
     const from = el.scrollTop;
-    if (!smooth || matchMedia('(prefers-reduced-motion: reduce)').matches || el.scrollHeight - el.clientHeight - from <= 1) {
-      programmaticUntil.current = now + PROGRAMMATIC_SCROLL_MS;
-      el.scrollTop = el.scrollHeight;
-      return;
+    el.scrollTop = el.scrollHeight;
+    const list = content.current;
+    if (!smooth) return;
+    const was = riseFrom.current;
+    riseFrom.current = null;
+    if (!list?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // from where the rows show now, a rise still under way included, so one landing mid-rise carries on from there
+    const at = rise.current ? offsetY(rise.current.row) : 0;
+    rise.current?.anims.forEach((a) => a.cancel());
+    rise.current = null;
+    const row = was && el.querySelector(`[data-message-id="${CSS.escape(was.id)}"]`);
+    const shift = Math.min(row ? was.top - row.getBoundingClientRect().top : el.scrollTop - from + at, el.clientHeight);
+    if (shift <= 1) return;
+    // from the end up to the first row that starts above what shows by `shift`: the gap above it never shows
+    const above = el.getBoundingClientRect().top - shift;
+    const moving: HTMLElement[] = [];
+    for (let n = list.lastElementChild as HTMLElement | null; n; n = n.previousElementSibling as HTMLElement | null) {
+      moving.push(n);
+      if (n.getBoundingClientRect().top <= above) break;
     }
-    programmaticUntil.current = now + SEND_GLIDE_MS + PROGRAMMATIC_SCROLL_MS;
-    const step = (t: number) => {
-      const p = Math.min(1, Math.max(0, (t - now) / SEND_GLIDE_MS));
-      el.scrollTop = from + (el.scrollHeight - el.clientHeight - from) * (1 - (1 - p) ** 3);
-      glideFrame.current = p < 1 ? requestAnimationFrame(step) : null;
-    };
-    glideFrame.current = requestAnimationFrame(step);
+    const anims = moving.map((n) => n.animate([{ translate: `0 ${shift}px` }, { translate: '0 0' }], { duration: SEND_RISE_MS, easing: spring() }));
+    const now = { anims, row: moving[0]! };
+    rise.current = now;
+    anims[0]!.onfinish = () => { if (rise.current === now) rise.current = null; };
   }, []);
-  useEffect(() => () => { if (glideFrame.current !== null) cancelAnimationFrame(glideFrame.current); stopFrame(railFrame); }, []);
+  useEffect(() => () => { rise.current?.anims.forEach((a) => a.cancel()); stopFrame(railFrame); }, []);
 
   const hideJump = useCallback(() => {
     clearTimeout(jumpTimer.current);
@@ -312,7 +350,7 @@ export function Transcript({ threadId, botName, cwd, footer }: {
   const detach = useCallback(() => {
     if (gestureFrame.current !== null) { cancelAnimationFrame(gestureFrame.current); gestureFrame.current = null; }
     stopFrame(railFrame);
-    glideNext.current = false;
+    riseNext.current = false;
     programmaticUntil.current = 0;
     const el = scroller.current;
     if (el && el.scrollHeight > el.clientHeight + 1) follow.current = false;
@@ -399,13 +437,14 @@ export function Transcript({ threadId, botName, cwd, footer }: {
   // keep the reading position when older messages are prepended; a message you send re-arms following
   useLayoutEffect(() => {
     const k = known.current;
+    let sent = false;
     if (k) {
       const byId = getState().convo[threadId]?.byId;
       // (the computer's copy taking a local one's row is the same message: no second re-arm)
       if (visible.some((id) => !k.has(id) && !k.has(rowKeyOf(id)) && isLocalSend(byId?.[id]))) {
         if (gestureFrame.current !== null) { cancelAnimationFrame(gestureFrame.current); gestureFrame.current = null; }
         gesture.current = null;
-        glideNext.current = true;
+        sent = true;
         resume(false);
       }
       visible.forEach((id) => k.add(id));
@@ -416,6 +455,11 @@ export function Transcript({ threadId, botName, cwd, footer }: {
       if (pos !== null) el.scrollTop += pos - anchor.current.pos;
       anchor.current = null;
     }
+    // a message landing at the end: the chat springs up to it before this frame is drawn (its size may not change)
+    if (riseFrom.current || sent) {
+      if (follow.current) toBottom(true);
+      riseFrom.current = null;
+    }
   });
 
   // growth (deltas, new rows, images) keeps the end in view while following
@@ -424,9 +468,9 @@ export function Transcript({ threadId, botName, cwd, footer }: {
     if (!el) return;
     const ro = new ResizeObserver(() => {
       if (!follow.current) return;
-      const glide = glideNext.current;
-      glideNext.current = false;
-      toBottom(glide);
+      const smooth = riseNext.current;
+      riseNext.current = false;
+      toBottom(smooth);
     });
     ro.observe(el);
     // the viewport shrinks too, e.g. when an approval docks onto the composer
@@ -689,31 +733,34 @@ export function Transcript({ threadId, botName, cwd, footer }: {
         className="h-full overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none] [scrollbar-gutter:stable]"
         style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
       >
-        <div ref={content} className="chat-column chat-transcript flex flex-col pt-4">
-          {loading ? <div className="flex justify-center py-10"><StatusOrb loading state="working" size={24} /></div> : null}
-          {failed ? (
-            <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
-              <span className="text-ui text-muted">{t('app.error.loadThread')}</span>
-              <Button size="sm" onClick={() => void loadConversation(threadId)}>{t('chat.failure.retry')}</Button>
-            </div>
-          ) : null}
-          <div ref={top} aria-hidden className="h-px shrink-0" />
-          {paging ? <div className="flex justify-center pb-3 text-muted"><Spinner size={14} /></div> : null}
-          {items.map((item, n) => (item.kind === 'message' ? (
-            <Row key={item.key} threadId={threadId} id={item.id} botName={botName} cwd={cwd} separator={separators[item.index] ?? null} spot={runs[item.index] ?? null} isNew={item.id === newFrom} notRead={notRead.has(item.id)} arriving={n >= items.length - 2 && !!known.current && !known.current.has(item.id) && !known.current.has(item.key)} />
-          ) : (
-            <div key={item.key} data-message-id={item.ids[0]}>
-              {separators[item.index] ? <Separator label={separators[item.index]!} /> : null}
-              <RoutineFoldLine fold={item}>
-                {() => item.ids.map((id) => <Row key={rowKeyOf(id)} threadId={threadId} id={id} botName={botName} cwd={cwd} separator={null} />)}
-              </RoutineFoldLine>
-            </div>
-          )))}
-          {/* 8px under the last bubble: a turn leaves 14px under itself (`pb-3.5`), so the row is pulled up into it */}
-          {footer ? <div className="-mt-1.5 px-1">{footer}</div> : null}
-          {/* room under the last turn: the resting gap (the list's bottom inset less the 20px the transcript
-              tucks under the floating composer) */}
-          <div aria-hidden className="h-11 shrink-0" />
+        {/* the list rising under a new message stays inside this, so its offset never adds to what the chat can scroll */}
+        <div className="[overflow-y:clip]">
+          <div ref={content} className="chat-column chat-transcript flex flex-col pt-4">
+            {loading ? <div className="flex justify-center py-10"><StatusOrb loading state="working" size={24} /></div> : null}
+            {failed ? (
+              <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
+                <span className="text-ui text-muted">{t('app.error.loadThread')}</span>
+                <Button size="sm" onClick={() => void loadConversation(threadId)}>{t('chat.failure.retry')}</Button>
+              </div>
+            ) : null}
+            <div ref={top} aria-hidden className="h-px shrink-0" />
+            {paging ? <div className="flex justify-center pb-3 text-muted"><Spinner size={14} /></div> : null}
+            {items.map((item, n) => (item.kind === 'message' ? (
+              <Row key={item.key} threadId={threadId} id={item.id} botName={botName} cwd={cwd} separator={separators[item.index] ?? null} spot={runs[item.index] ?? null} isNew={item.id === newFrom} notRead={notRead.has(item.id)} onRise={onRise} arriving={n >= items.length - 2 && !!known.current && !known.current.has(item.id) && !known.current.has(item.key)} />
+            ) : (
+              <div key={item.key} data-message-id={item.ids[0]}>
+                {separators[item.index] ? <Separator label={separators[item.index]!} /> : null}
+                <RoutineFoldLine fold={item}>
+                  {() => item.ids.map((id) => <Row key={rowKeyOf(id)} threadId={threadId} id={id} botName={botName} cwd={cwd} separator={null} />)}
+                </RoutineFoldLine>
+              </div>
+            )))}
+            {/* 8px under the last bubble: a turn leaves 14px under itself (`pb-3.5`), so the row is pulled up into it */}
+            {footer ? <div className="-mt-1.5 px-1">{footer}</div> : null}
+            {/* room under the last turn: the resting gap (the list's bottom inset less the 20px the transcript
+                tucks under the floating composer) */}
+            <div aria-hidden className="h-11 shrink-0" />
+          </div>
         </div>
       </div>
       <ScrollRail threadId={threadId} scroller={scroller} onGo={goTo} />
