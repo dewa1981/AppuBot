@@ -3,7 +3,7 @@
  * No I/O; unit-tested in normalize.test.ts.
  */
 import type { ContentBlock, SessionConfigOption, SessionUpdate, ToolCallContent, ToolCallUpdate } from '@agentclientprotocol/sdk';
-import { tidyModels, type Part, type SessionMode, type SessionModel, type SlashCommand, type ToolContent } from '@appubot/protocol';
+import { FAST_COMPUTER_TITLE, tidyModels, type Part, type SessionMode, type SessionModel, type SlashCommand, type ToolContent } from '@appubot/protocol';
 import type { ClaudeRateLimitInfo, TurnOp } from './types';
 
 export type ToolCallPart = Extract<Part, { type: 'tool_call' }>;
@@ -54,7 +54,7 @@ const APPUBOT_TOOL_TITLES: Record<string, string> = {
   update_bot: 'Update a bot',
   read_bot_history: 'Read a bot’s chat',
   computer_batch: 'Use the app',
-  computer_do: 'Use the app',
+  computer_do: FAST_COMPUTER_TITLE,
   computer_screenshot: 'Look at the screen',
   computer_window: 'Look at a window',
   computer_click: 'Click',

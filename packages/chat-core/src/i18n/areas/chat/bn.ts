@@ -413,4 +413,5 @@ export default {
   "chat.limit.dismiss": "বন্ধ করুন",
   "chat.hold.detailChannel": "এখনও শুরু হয়নি। {agent}-কে অন্য মডেলে সরান, অথবা {time} পর্যন্ত অপেক্ষা করুন।",
   "chat.hold.detailChannelLater": "এখনও শুরু হয়নি। {agent}-কে অন্য মডেলে সরান, অথবা সীমা শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
+  "chat.tool.fast": "দ্রুত",
 } satisfies Translation<typeof en>;

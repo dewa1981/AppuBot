@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CLOUD_PARAGRAPH, languageName, renderAgentInstructions, renderInstructionsPreface } from './bots';
+import { buildBridgeServer } from './bridgeEnv';
 import { BOTS } from './fixtures/instructionBots';
 import { THREADS_FIRST_RULE, renderThreadsGuide } from '@appubot/chat-core';
 
@@ -80,3 +81,21 @@ describe('the generated instructions', () => {
   });
 });
 
+
+describe('Fast computer use in the instructions', () => {
+  it('puts computer_do first for steps in one window, only for a bot with computer use while it is on', () => {
+    const [withComputer, without] = [BOTS.find((b) => b.computerUse)!, BOTS.find((b) => !b.computerUse)!];
+    const on = renderAgentInstructions(withComputer, { fastComputer: true });
+    expect(on).toMatch(/Fast computer use is on: for clicks, typing and keys in one window, use `computer_do` instead of `computer_batch`/);
+    expect(on.indexOf('computer_do')).toBeLessThan(on.indexOf('3. Check the result'));
+    expect(renderAgentInstructions(withComputer)).not.toContain('computer_do');
+    expect(renderAgentInstructions(without, { fastComputer: true })).not.toContain('computer_do');
+  });
+
+  it('reaches every agent\'s bridge as APPUBOT_FAST_COMPUTER, only with computer use', () => {
+    const base = { bridgePath: '/b.mjs', port: 1, token: 't', threadId: 'thr', botId: 'bot', botName: 'Ada' };
+    expect(buildBridgeServer({ ...base, computerUse: true, fastComputer: true }).env.APPUBOT_FAST_COMPUTER).toBe('1');
+    expect(buildBridgeServer({ ...base, computerUse: true }).env.APPUBOT_FAST_COMPUTER).toBeUndefined();
+    expect(buildBridgeServer({ ...base, computerUse: false, fastComputer: true }).env.APPUBOT_FAST_COMPUTER).toBeUndefined();
+  });
+});

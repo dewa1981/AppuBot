@@ -406,4 +406,5 @@ export default {
   "chat.limit.dismiss": "ปิด",
   "chat.hold.detailChannel": "ยังไม่เริ่ม ย้าย {agent} ไปใช้โมเดลอื่น หรือรอจนถึง {time}",
   "chat.hold.detailChannelLater": "ยังไม่เริ่ม ย้าย {agent} ไปใช้โมเดลอื่น หรือรอจนขีดจำกัดสิ้นสุด",
+  "chat.tool.fast": "เร็ว",
 } satisfies Translation<typeof en>;

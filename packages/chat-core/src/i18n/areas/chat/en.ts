@@ -415,4 +415,5 @@ export const en = {
   'chat.limit.dismiss': 'Dismiss',
   'chat.hold.detailChannel': 'Not started yet. Move {agent} to another model, or wait until {time}.',
   'chat.hold.detailChannelLater': 'Not started yet. Move {agent} to another model, or wait for the limit to end.',
+  'chat.tool.fast': 'Fast',
 } as const;

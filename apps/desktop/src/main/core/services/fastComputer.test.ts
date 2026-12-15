@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ComputerAction } from '@appubot/protocol';
 import type { ElementRow } from './computerBackend';
 import type { HeldWindow, WindowSeen } from './computer';
-import { JEV_MODEL, JEV_URL, JevError, askJev, buildOptions, fastDo, goalOf, refusal, roleWords, shortlist, valuesOf, type FastOption } from './fastComputer';
+import { JEV_MODEL, JEV_URL, JevError, askJev, buildOptions, fastDo, goalOf, isNamedStep, refusal, roleWords, shortlist, valuesOf, type FastOption } from './fastComputer';
 
 let n = 0;
 const row = (role: string, label: string, value = ''): ElementRow => ({ index: n, token: `s1:${n++}`, role, label, value });
@@ -136,6 +136,8 @@ function held(rows: ElementRow[], after: (a: ComputerAction, seen: WindowSeen) =
       next = null;
       return { seen, changed };
     },
+    look: async () => { if (next) { seen = { ...seen, rows: next }; next = null; } return seen; },
+    rest: async () => seen,
     stopped: () => undefined,
     time: (_hop, run) => run(),
   };
@@ -158,6 +160,9 @@ describe('computer_do', () => {
     expect(r).toMatchObject({ ok: true, done: 2, finished: true, handBack: false });
     expect(r.text).toMatch(/did 2 steps/);
     expect(r.text).toMatch(/Done/);
+    // what the window shows comes back, so the bot needn't look again; typing costs no wait for the window
+    expect(r.text).toMatch(/It shows: Tasks · 0 open/);
+    expect(r.steps[0]!.settleMs).toBeLessThan(20);
     expect(r.steps.map((s) => s.did)).toEqual(['type "milk" into the "New task" field', 'press Enter (submits or confirms what was typed)']);
     expect(r.steps.every((s) => s.pickMs >= 0 && s.actMs >= 0 && s.settleMs >= 0)).toBe(true);
     // what Jev reads: the steps as one goal, what was done so far, the window's text; never a picture
@@ -172,6 +177,30 @@ describe('computer_do', () => {
     expect(r).toMatchObject({ ok: true, done: 0, finished: false, handBack: true });
     expect(r.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 80%\)/);
     expect(r.text).toMatch(/computer_batch/);
+  });
+
+  it('does a step Jev is fairly sure of when it is the very step the bot wrote next', async () => {
+    const w = held(base, changes);
+    const { f } = jev((opts, st) => {
+      const done = st.number_of_steps_done as number;
+      return done === 0 ? [opts.find((x) => x.startsWith('type "milk" into the "New task" field'))!, 0.85] : [opts.find((x) => x.includes('"Add"'))!, 0.85];
+    });
+    const r = await fastDo(w, { steps: ['type "milk" into New task', 'press Enter'] }, o(f));
+    expect(w.acts).toEqual([{ type: 'type', element: base[0]!.token, text: 'milk' }]);
+    expect(r.text).toMatch(/Not sure of the next step \(best guess: click the "Add" button, 85%\)/);
+  });
+
+  it('knows the step the bot wrote next', () => {
+    const opts = buildOptions([row('entry', 'Email'), row('push button', 'Result 2 for quarterly 3'), row('push button', 'Open'), row('push button', 'Open')], ['ada@example.com'], 'linux');
+    const find = (s: string) => opts.find((x) => x.text.startsWith(s))!;
+    expect(isNamedStep(find('type "ada@example.com" into the "Email"'), 'type "ada@example.com" into Email', opts)).toBe(true);
+    expect(isNamedStep(find('type "ada@example.com" into the "Email"'), 'type "bob@example.com" into Email', opts)).toBe(false);
+    expect(isNamedStep(find('click the "Result 2'), 'click "Result 2 for quarterly 3"', opts)).toBe(true);
+    expect(isNamedStep(find('click the "Result 2'), 'type "quarterly 3" into Search', opts)).toBe(false);
+    expect(isNamedStep(find('click the "Open" button (1st'), 'click Open', opts)).toBe(false);
+    expect(isNamedStep(find('press Enter'), 'press Enter', opts)).toBe(true);
+    expect(isNamedStep(find('press Enter'), 'press Tab', opts)).toBe(false);
+    expect(isNamedStep(find('press Enter'), undefined, opts)).toBe(false);
   });
 
   it.each([[401, /Settings › Computer use/], [429, /rate limit/], [503, /couldn't be read/]])('falls back to the computer tools when Jev answers %i', async (code, says) => {

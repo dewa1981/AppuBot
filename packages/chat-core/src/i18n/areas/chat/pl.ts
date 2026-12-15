@@ -427,4 +427,5 @@ export default {
   "chat.limit.dismiss": "Zamknij",
   "chat.hold.detailChannel": "Jeszcze nie rozpoczęto. Przełącz {agent} na inny model lub poczekaj do {time}.",
   "chat.hold.detailChannelLater": "Jeszcze nie rozpoczęto. Przełącz {agent} na inny model lub poczekaj na koniec limitu.",
+  "chat.tool.fast": "Szybko",
 } satisfies Translation<typeof en>;

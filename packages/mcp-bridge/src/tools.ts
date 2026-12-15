@@ -105,11 +105,17 @@ export const computerTools = {
   computer_clipboard_write: { description: 'Write text to the clipboard.', input: z.object({ text: z.string() }) },
 } as const;
 
+/** computer_batch's description while computer_do is offered: concrete steps in one window go there instead */
+export function batchWithFast(description: string): string {
+  return 'computer_do is on: clicks, typing and keys in one window go to computer_do instead (the whole task\'s steps in one call, much faster). Use this for whatever computer_do hands back, and for scrolling, waiting, drags and steps aimed by pixels: '
+    + description.replace('The fast way to use an app, and the default for every action, even a single one: s', 'S');
+}
+
 /** Fast computer use (Settings › Computer use, experimental; offered only while it is on and has a key) */
 export const fastComputerTools = {
   computer_do: {
     description:
-      'Fast computer use: does a short run of concrete steps in ONE app window by itself, each step picked from the window\'s element list in a fraction of a second, so a form or a menu path costs one call. ' +
+      'The tool for clicks, typing and keys in ONE app window (use it instead of computer_batch for them): it does the steps by itself, each picked from the window\'s element list in a fraction of a second, waiting for the window between them, so a whole form, a search with the click on its result, or a menu path costs one call. Give the whole task\'s steps at once, including steps on what only shows up after an earlier one. ' +
       'Give the steps in order, one short line each, naming controls as the window labels them (type "milk" into New task / press Enter / click Save), and the exact text to type in values; a goal also works, steps work better. ' +
       'It acts only when it is sure, does at most 8 steps, and stops when the steps are done, when it isn\'t sure, when a step changes nothing, or before anything that sends, deletes or pays unless a step names it. ' +
       'It answers in words (no picture): what it did and where it stopped; then go on with computer_batch. ' +

@@ -15,7 +15,7 @@ import WebSocket from 'ws';
 import { z } from 'zod';
 import { GatewayClient } from '@appubot/client';
 import { MEMORY_LOAD_MAX, type BrowserAction, type ComputerAction, type ControlOp, type MethodResult } from '@appubot/protocol';
-import { appsTools, botTools, browserTools, computerTools, desktopTools, fastComputerTools, macFilesTools, userTools, vaultTools, type BatchStep } from './tools';
+import { appsTools, batchWithFast, botTools, browserTools, computerTools, desktopTools, fastComputerTools, macFilesTools, userTools, vaultTools, type BatchStep } from './tools';
 import { addConnectorTools } from './connectorTools';
 import { addThreadTools } from './threadTools';
 import { addDashboardTools } from './dashboardTools';
@@ -120,7 +120,7 @@ if (computerUse) {
   const meta = { 'anthropic/alwaysLoad': true };
   // pointer tools: a label, an element of the latest snapshot or a point of the window picture (where the bot's cursor is drawn)
   const tgt = (a: { pid: number; window_id: number; x?: number; y?: number; element?: string; label?: string }) => ({ pid: a.pid, windowId: a.window_id, x: a.x, y: a.y, element: a.element, label: a.label });
-  server.registerTool('computer_batch', { description: T.computer_batch.description, inputSchema: T.computer_batch.input.shape, _meta: meta }, async (a) => batch(a).catch(err));
+  server.registerTool('computer_batch', { description: fastComputer ? batchWithFast(T.computer_batch.description) : T.computer_batch.description, inputSchema: T.computer_batch.input.shape, _meta: meta }, async (a) => batch(a).catch(err));
   server.registerTool('computer_open_app', { description: T.computer_open_app.description, inputSchema: T.computer_open_app.input.shape, _meta: meta }, async (a) => act({ type: 'open_app', app: a.name ?? a.bundle_id, detail: JSON.stringify({ bundle_id: a.bundle_id, url: a.url }) }).catch(err));
   server.registerTool('computer_window', { description: T.computer_window.description, inputSchema: T.computer_window.input.shape, _meta: meta }, async (a) => act({ type: 'window', pid: a.pid, windowId: a.window_id, ...(a.app && a.pid === undefined ? { app: a.app } : {}), detail: JSON.stringify({ max_elements: a.max_elements, ...(a.changes ? { changes: true } : {}) }) }).catch(err));
   server.registerTool('computer_click', { description: T.computer_click.description, inputSchema: T.computer_click.input.shape, _meta: meta }, async (a) => act({ type: a.count === 2 ? 'double_click' : a.button === 'right' ? 'right_click' : 'click', ...tgt(a), front: a.front, detail: JSON.stringify({ button: a.button, count: a.count, modifiers: a.modifiers }) }, true, a.look).catch(err));

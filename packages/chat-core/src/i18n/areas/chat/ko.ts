@@ -406,4 +406,5 @@ export default {
   "chat.limit.dismiss": "닫기",
   "chat.hold.detailChannel": "아직 시작하지 않았습니다. {agent}을(를) 다른 모델로 옮기거나 {time}까지 기다리세요.",
   "chat.hold.detailChannelLater": "아직 시작하지 않았습니다. {agent}을(를) 다른 모델로 옮기거나 한도가 끝날 때까지 기다리세요.",
+  "chat.tool.fast": "빠름",
 } satisfies Translation<typeof en>;

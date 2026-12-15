@@ -17,7 +17,7 @@ import { DiffStat, ToolDetails, hasToolDetails } from './ToolDetails';
 import { t, tn, useT } from '../../lib/i18n';
 import { Trans } from '../../lib/Trans';
 import {
-  basename, editedFiles, rawCommand, failureInfo, isRunning, summarizeGroup, thoughtLine, toolIconKey, toolMeta, trailSentence,
+  basename, editedFiles, rawCommand, failureInfo, isFastComputerStep, isRunning, summarizeGroup, thoughtLine, toolIconKey, toolMeta, trailSentence,
   type Category, type ToolCallPart, type ToolIconKey, type ToolMeta,
 } from '@appubot/chat-core';
 import { copyText } from './copyImage';
@@ -135,6 +135,7 @@ export const ToolRow = memo(function ToolRow({ part, settled, interrupted, ended
       <div className="min-w-0 overflow-hidden">
         <p className={cn('truncate text-copy leading-5', TONE)}>
           <span><Sentence part={part} running={running} /></span>
+          {part.computer?.action && isFastComputerStep(part) ? <span> · {t('chat.tool.fast')}</span> : null}
           <MetaTail meta={meta} />
           {awaiting ? <span className="text-warning"> · {t('chat.tool.needsApproval')}</span> : null}
         </p>
@@ -173,6 +174,9 @@ export function ToolGroupRow({ tools, settled, liveTail, interrupted, endedAt, f
   let label: ReactNode;
   if (newest) label = newestFiles > 1 ? tn('chat.changes.edited', newestFiles) : <Sentence part={newest} running={isRunning(newest, settled)} />;
   else label = <>{summary.label}{summary.failed ? <>, <span className="text-danger">{t('chat.tool.failedCount', { count: summary.failed })}</span></> : null}</>;
+  // a run with Fast computer use in it says so (a live step only once it names its action: its title already does)
+  const fast = newest ? !!newest.computer?.action && isFastComputerStep(newest) : tools.some(isFastComputerStep);
+  if (fast) label = <>{label} · {t('chat.tool.fast')}</>;
   return (
     <div>
       <button

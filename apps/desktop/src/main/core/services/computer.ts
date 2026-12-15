@@ -30,11 +30,12 @@ export interface HeldWindow {
   readonly seen: WindowSeen;
   /** one step in the window (aimed at an element's token, or a key); a failure comes back as `ok: false` */
   act(a: ComputerAction): Promise<{ ok: boolean; text?: string }>;
-  /**
-   * After a step: the window once its list shows something new (`quick`: once it looks different at all, as after
-   * typing, which some lists never show), `ms` at most. `changed`: whether its list or its picture is new.
-   */
-  settle(ms: number, quick?: boolean): Promise<{ seen: WindowSeen; changed: boolean }>;
+  /** After a step: the window once its list shows something new, `ms` at most. `changed`: whether its list or its picture is new. */
+  settle(ms: number): Promise<{ seen: WindowSeen; changed: boolean }>;
+  /** the window read again now */
+  look(): Promise<WindowSeen>;
+  /** the window once it has stopped changing (a "Saving…" that turns to "Saved"): `quietMs` with nothing new, `ms` at most */
+  rest(quietMs: number, ms: number): Promise<WindowSeen>;
   /** why the work has to stop now (the person paused, or took control); undefined while it can go on */
   stopped(): string | undefined;
   /** a part of the call, timed for the log (computerTiming.ts) */
@@ -1020,7 +1021,8 @@ export class ComputerService {
           if (!snap.list) throw new RpcError('unavailable', 'This window lists none of its elements.');
           return { pid, windowId, app: snap.geometry.target.app ?? snap.list.app, title: snap.list.title, rows: snap.list.rows, shown: snap.list.shown };
         };
-        let cur = await this.snapshot(pid, windowId, o);
+        // the bot's own look a moment ago, when nothing can have changed the window since: no read of it again
+        let cur = (await this.kept(pid, windowId)) ?? (await this.snapshot(pid, windowId, o));
         let seen = seenOf(cur);
         const call = { waited: 0 };
         const held: HeldWindow = {
@@ -1030,15 +1032,32 @@ export class ComputerService {
             const r = await this.step({ ...a, pid, windowId }, threadId, false, call, { patient: true });
             return { ok: r.ok, text: r.text };
           },
-          settle: async (ms, quick) => {
+          settle: async (ms) => {
             const was = listShows(cur.list!);
             const pic = cur.shot.data;
             const same = (l: WindowList): boolean => listShows(l) === was;
-            let next = await this.hop('settle', () => this.news(pid, windowId, cur, o, ms, (l) => !!quick || !same(l)));
+            let next = await this.hop('settle', () => this.news(pid, windowId, cur, o, ms, (l) => !same(l)));
             if (next === cur && !backend.glance) next = await this.snapshot(pid, windowId, o);
             cur = next;
             seen = seenOf(next);
             return { seen, changed: !same(next.list!) || next.shot.data !== pic };
+          },
+          look: async () => {
+            cur = await this.snapshot(pid, windowId, o);
+            seen = seenOf(cur);
+            return seen;
+          },
+          rest: async (quietMs, ms) => {
+            const until = Date.now() + ms;
+            while (Date.now() < until) {
+              const was = listShows(cur.list!);
+              const next = await this.hop('settle', () => this.news(pid, windowId, cur, o, Math.min(quietMs, until - Date.now()), (l) => listShows(l) !== was));
+              const changed = listShows(next.list!) !== was;
+              cur = next;
+              seen = seenOf(next);
+              if (!changed) break;
+            }
+            return seen;
           },
           stopped: () => {
             if (this.isPaused()) return 'the user paused computer use';

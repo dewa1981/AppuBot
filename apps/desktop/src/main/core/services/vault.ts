@@ -9,7 +9,7 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ENV_NAME, VAULT_SECRETS, VaultContactSchema, cardBrand, computerUseSupported, newId, parsePasswordRef,
+  ENV_NAME, FAST_COMPUTER_KEY_ENV, VAULT_SECRETS, VaultContactSchema, cardBrand, computerUseSupported, newId, parsePasswordRef,
   type MethodParams, type MethodResult, type QuestionForm, type VaultContact, type VaultItem, type VaultKind, type VaultSecretField,
 } from '@appubot/protocol';
 import { VAULT_CONTACT_FIELDS, cleanFormValues, formEyebrow, formProblems, vaultAnswerText, vaultFormFields } from '@appubot/chat-core';
@@ -118,6 +118,7 @@ export class VaultService {
     this.write(scope, prev ? all.map((i) => (i.id === prev.id ? next : i)) : [...all, next]);
     // a key that changed (or moved to another name) leaves the bots' keys files: they ask for it again
     if (prev?.kind === 'apiKey' && (p.secrets?.key !== undefined || prev.envName !== next.envName)) this.dropKeyEverywhere(prev.envName!);
+    if (!scope && (next.envName === FAST_COMPUTER_KEY_ENV || prev?.envName === FAST_COMPUTER_KEY_ENV)) this.fastKeyChanged();
     return this.toWire(next);
   }
 
@@ -152,6 +153,7 @@ export class VaultService {
     if (!item) throw notFound('Vault item', id);
     this.write(scope, all.filter((i) => i.id !== id));
     if (item.kind === 'apiKey') this.dropKeyEverywhere(item.envName!);
+    if (!scope && item.envName === FAST_COMPUTER_KEY_ENV) this.fastKeyChanged();
     return { ok: true };
   }
 
@@ -420,6 +422,11 @@ export class VaultService {
   }
 
   /** A key taken out of the Vault leaves every bot's keys file too. */
+  /** Fast computer use's key came or went: the bots' instructions say whether computer_do is theirs */
+  private fastKeyChanged(): void {
+    try { this.ctx.s.bots.rescaffold(); } catch (e) { this.ctx.log.warn('vault: the bots’ instructions could not be rewritten', errMsg(e)); }
+  }
+
   private dropKeyEverywhere(envName: string): void {
     for (const bot of this.ctx.s.bots.list()) {
       const path = this.keysFile(bot.id);

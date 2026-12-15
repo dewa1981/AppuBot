@@ -7,12 +7,13 @@
  * model, how full the agent's context ended, and where the tools' time went (computerTiming.ts).
  *
  *   pnpm exec tsx bench/agent/run.mts <label> [--agent claude-code] [--model <id>] [--effort <id>] [--n 1]
- *                                            [--tasks form,search,...] [--fast] [--verbose]
+ *                                            [--tasks form,search,...] [--fast] [--fast-computer] [--verbose]
  *
  * Needs a desktop session (Linux: X11 with a window manager and the accessibility bus; see bench/computer), a browser
  * (CHROME_PATH, or one of the usual places), the bridge built (packages/mcp-bridge: pnpm build) and the agent's own
  * sign-in or API key. sharp for JPEG pictures: SHARP_DIR (see codec.mts). The bot works
- * on the screen: run it with APPUBOT_BROWSER=0 so it isn't offered its own browser for the page.
+ * on the screen: run it with APPUBOT_BROWSER=0 so it isn't offered its own browser for the page. --fast-computer turns
+ * Fast computer use on (computer_do) with the Jev key in JEV_API_KEY, and records each of its steps' times.
  * Results go to results/<label>-<platform>.json; report.mjs puts runs side by side.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -23,6 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { createAgentRuntime } from '@appubot/agent-runtime';
+import { FAST_COMPUTER_TITLE } from '@appubot/protocol';
 import { GatewayClient } from '@appubot/client';
 import { createCore } from '../../src/main/core/app';
 import type { CallTiming } from '../../src/main/core/services/computerTiming';
@@ -44,6 +46,8 @@ const MODEL = flag('model', '');
 const EFFORT = flag('effort', '');
 /** the bot's fast mode (where its model offers it) */
 const FAST = argv.includes('--fast');
+/** Fast computer use on, with the key in JEV_API_KEY: the bots get computer_do */
+const FAST_COMPUTER = argv.includes('--fast-computer');
 const ONLY = flag('tasks', '').split(',').filter(Boolean);
 const TIMEOUT_S = Number(flag('timeout', '420')) || 420;
 const verbose = argv.includes('--verbose');
@@ -190,6 +194,8 @@ interface Sample {
   /** each tool call: its title, when it began (ms after the ask) and how long it took */
   trail: { title: string; at: number; ms: number }[];
   hops: Record<string, number>; driver: Record<string, { n: number; ms: number }>; calls: number;
+  /** Fast computer use: each computer_do step's Jev, input and settle time, as the log has it */
+  fastSteps: string[];
   reply: string;
 }
 
@@ -197,8 +203,10 @@ async function main(): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), 'appubot-agent-bench-'));
   const logFile = join(root, 'core.log');
   const timings: CallTiming[] = [];
+  const fastLines: string[] = [];
   const write = (level: string) => (msg: string, meta?: unknown): void => {
     if (msg.startsWith('computer call ') && meta && typeof meta === 'object') timings.push(meta as CallTiming);
+    if (msg.startsWith('computer_do step ')) fastLines.push(msg);
     appendFileSync(logFile, new Date().toISOString() + ' ' + level + ' ' + msg + (meta === undefined ? '' : ' ' + JSON.stringify(meta)) + '\n');
     if (verbose && (level !== 'debug' || msg.startsWith('computer'))) console.log('    [' + level + '] ' + msg);
   };
@@ -226,7 +234,11 @@ async function main(): Promise<void> {
   const client = new GatewayClient({ baseUrl: 'http://127.0.0.1:' + core.gateway.port, token: core.ownerToken, device: { id: 'bench', name: 'agent bench', platform: 'desktop', appVersion: '0.0.0' }, WebSocketImpl: WebSocket as unknown as typeof globalThis.WebSocket, callTimeoutMs: 120_000 });
   await new Promise<void>((done, fail) => { client.onState((s, e) => { if (s === 'connected') done(); if (s === 'unauthorized') fail(new Error('unauthorized ' + String(e))); }); client.connect(); });
   // the bot's steps on screen, as on an AppuBot Cloud computer, with no card to approve its first step
-  await client.call('settings.update', { computer: { background: false, requireApprovalForFirstAction: false } } as never);
+  await client.call('settings.update', { computer: { background: false, requireApprovalForFirstAction: false, ...(FAST_COMPUTER ? { fast: true } : {}) } } as never);
+  if (FAST_COMPUTER) {
+    if (!process.env.JEV_API_KEY) throw new Error('--fast-computer needs JEV_API_KEY');
+    await client.call('vault.save', { kind: 'apiKey', name: 'Jev', envName: 'JEV_API_KEY', secrets: { key: process.env.JEV_API_KEY } } as never);
+  }
   client.on('permission.requested', (req: { id: string; options: { kind: string; optionId: string }[] }) => {
     const opt = req.options.find((o) => o.kind === 'allow_always') ?? req.options.find((o) => o.kind === 'allow_once') ?? req.options[0];
     if (opt) void client.call('permissions.respond', { id: req.id, optionId: opt.optionId } as never).catch(() => undefined);
@@ -264,6 +276,7 @@ async function main(): Promise<void> {
         await sleep(500);
         const from = page.events.length;
         const firstTiming = timings.length;
+        const firstFast = fastLines.length;
         const bot = await newBot('Bench ' + name + ' ' + (round + 1));
         const thread = await client.call('threads.create', { botId: bot.id } as never) as { id: string };
         const t0 = Date.now();
@@ -278,7 +291,7 @@ async function main(): Promise<void> {
         const calls = parts.filter((p) => p.type === 'tool_call');
         const toolMs = calls.reduce((s, p) => s + (p.endedAt && p.startedAt ? p.endedAt - p.startedAt : 0), 0);
         const tools: Record<string, number> = {};
-        for (const p of calls) { const k = (p.title ?? 'tool').replace(/^mcp__\w+__/, '').split(/[\s(:]/)[0]!; tools[k] = (tools[k] ?? 0) + 1; }
+        for (const p of calls) { const k = p.title === FAST_COMPUTER_TITLE ? 'computer_do' : (p.title ?? 'tool').replace(/^mcp__\w+__/, '').split(/[\s(:]/)[0]!; tools[k] = (tools[k] ?? 0) + 1; }
         // a model's turn ends with its tool calls (those started together are one turn) or its answer
         let turns = 1;
         let lastEnd = -1;
@@ -301,10 +314,11 @@ async function main(): Promise<void> {
           task: name, round, ok: task.done(events), wrong: events.filter((e) => task.wrong?.(e)).length, status: end.status, ...(end.error ? { error: end.error } : {}),
           wallMs, toolCalls: calls.length, computerCalls: calls.filter((p) => p.computer).length, toolMs, modelMs: Math.max(0, wallMs - toolMs), turns,
           ...(ctx ? { context: Number(ctx[1]) } : {}), ...(model ? { model: model[1] } : {}), tools,
-          trail: calls.map((p) => ({ title: p.title ?? '', at: (p.startedAt ?? t0) - t0, ms: p.endedAt && p.startedAt ? p.endedAt - p.startedAt : 0 })), hops, driver, calls: mine.length, reply: reply.slice(-300),
+          trail: calls.map((p) => ({ title: p.title ?? '', at: (p.startedAt ?? t0) - t0, ms: p.endedAt && p.startedAt ? p.endedAt - p.startedAt : 0 })), hops, driver, calls: mine.length, fastSteps: fastLines.slice(firstFast), reply: reply.slice(-300),
         };
         samples.push(s);
         console.log((s.ok ? 'OK  ' : 'FAIL') + ' ' + name.padEnd(7) + ' ' + (wallMs / 1000).toFixed(1).padStart(6) + ' s · ' + s.turns + ' turns · ' + s.toolCalls + ' tool calls (' + Object.entries(tools).map(([k, v]) => k + ' ' + v).join(', ') + ') · tools ' + (toolMs / 1000).toFixed(1) + ' s · model ' + (s.modelMs / 1000).toFixed(1) + ' s' + (s.context ? ' · context ' + s.context : '') + (s.wrong ? ' · wrong ' + s.wrong : '') + (end.status !== 'complete' ? ' · ' + end.status : ''));
+        for (const l of s.fastSteps) console.log('      ' + l);
         if (verbose) console.log('      hops ' + JSON.stringify(hops) + '\n      reply: ' + s.reply.replace(/\s+/g, ' ').slice(0, 200));
       }
     }
@@ -318,7 +332,7 @@ async function main(): Promise<void> {
   mkdirSync(out, { recursive: true });
   const file = join(out, label + '-' + os + '.json');
   writeFileSync(file, JSON.stringify({
-    label, when: new Date().toISOString(), agent: AGENT, model: MODEL || '(agent default)', effort: EFFORT || '(default)', fast: FAST, n: N,
+    label, when: new Date().toISOString(), agent: AGENT, model: MODEL || '(agent default)', effort: EFFORT || '(default)', fast: FAST, fastComputer: FAST_COMPUTER, n: N,
     machine: { platform: os, arch: arch(), release: release(), cpu: cpus()[0]?.model, cores: cpus().length }, backend: status.backend, samples,
   }, null, 1));
   console.log('results: ' + file + ' (core log ' + logFile + ')');

@@ -1487,6 +1487,8 @@ export type MachineAlerts = z.infer<typeof MachineAlertsSchema>;
 
 /** Fast computer use's key: the person's own TypeSafe key, kept in this computer's Vault under this name */
 export const FAST_COMPUTER_KEY_ENV = 'JEV_API_KEY';
+/** the chat's title for a computer_do call, which the chat marks as fast */
+export const FAST_COMPUTER_TITLE = 'Use the app fast';
 /** where a TypeSafe key is made */
 export const FAST_COMPUTER_KEY_URL = 'https://console.typesafe.ai/keys';
 
