@@ -152,7 +152,7 @@ export function SkillsPanel() {
                         <span className="min-w-0 flex-1 truncate font-mono text-ui font-medium text-fg">{k.name}</span>
                         <Badge tone={src.tone}>{tr(src.label)}</Badge>
                       </span>
-                      {k.description ? <span className="mt-0.5 line-clamp-2 block text-note leading-snug text-fg-2">{k.description}</span> : null}
+                      {k.description ? <span className="mt-0.5 line-clamp-2 text-note leading-snug text-fg-2">{k.description}</span> : null}
                       <span className="mt-0.5 block text-note text-muted">{tr('skills.updated', { time: ago(k.updatedAt, now) })}</span>
                     </span>
                   </button>
