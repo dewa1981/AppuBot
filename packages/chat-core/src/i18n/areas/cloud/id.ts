@@ -288,6 +288,7 @@ export default {
   'billing.ownComputer.desc': 'Bot milik Anda sendiri, berjalan 24/7 di cloud.',
   'billing.fromMonthly': 'Mulai {price} per bulan.',
   'billing.seePlans': 'Lihat paket',
+  'billing.choosePlan': 'Pilih paket',
   'billing.payments': 'Pembayaran',
   'billing.paymentMethod': 'Metode pembayaran',
   'billing.paymentMethod.desc': 'Ganti kartu yang ditagih untuk paket Anda',

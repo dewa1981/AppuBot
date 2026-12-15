@@ -338,6 +338,7 @@ export default {
   'billing.ownComputer.desc': 'بوتات خاصة بك، تعمل على مدار الساعة في السحابة.',
   'billing.fromMonthly': 'بدءًا من {price} شهريًا.',
   'billing.seePlans': 'عرض الخطط',
+  'billing.choosePlan': 'اختر خطة',
   'billing.payments': 'المدفوعات',
   'billing.paymentMethod': 'طريقة الدفع',
   'billing.paymentMethod.desc': 'غيّر البطاقة التي تُحتسب عليها خطتك',

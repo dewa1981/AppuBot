@@ -174,7 +174,7 @@ export function SeatsDialog({ view, t: entry, open, onClose }: { view: CloudAcco
             </p>
           ) : null}
           {!check.ok && seats > team.maxMembers ? (
-            <div><Button size="sm" variant="outline" onClick={() => { onClose(); ui.openBilling(); }}>{t('cloud.teams.changeInBilling')}</Button></div>
+            <div><Button size="sm" variant="outline" onClick={() => { onClose(); ui.openPlans({ kind: 'team', team: team.id }); }}>{t('cloud.teams.changeInBilling')}</Button></div>
           ) : null}
         </div>
       )}
@@ -605,7 +605,7 @@ export function InviteDialog({ view, t: entry, open, onClose }: { view: CloudAcc
           <div role="alert" className="flex items-center gap-2.5 rounded-card bg-warning-soft p-3 text-ui leading-5 text-warning">
             <Icon icon={AlertTriangle} size={15} className="shrink-0" />
             <span className="min-w-0 flex-1">{t('shared.workspace.full', { plan: planNow, count: seatsNow })}</span>
-            {seatsNow < CLOUD_SEATS_MAX ? <Button size="xs" variant="outline" className="shrink-0" onClick={() => { onClose(); ui.openBilling(); }}>{t('billing.changePlan')}</Button> : null}
+            {seatsNow < CLOUD_SEATS_MAX ? <Button size="xs" variant="outline" className="shrink-0" onClick={() => { onClose(); ui.openPlans({ kind: 'team', team: entry.team.id }); }}>{t('billing.changePlan')}</Button> : null}
             <Button size="xs" variant="primary" className="shrink-0" onClick={() => openSupport()}>{contactPill().button}</Button>
           </div>
         ) : short > 0 ? (
@@ -617,7 +617,7 @@ export function InviteDialog({ view, t: entry, open, onClose }: { view: CloudAcc
                 : tn('cloud.teams.short', short, { people: peopleText(all.length), left: free ? tn('cloud.teams.seatsCount', free) : t('cloud.teams.noSeats'), each: per ? ` (${t(interval === 'yearly' ? 'cloud.teams.eachYear' : 'cloud.teams.eachMonth', { price: per.display })})` : '' })}
             </div>
             {!check.ok ? (
-              <Button size="xs" variant="outline" className="shrink-0" onClick={() => { onClose(); ui.openBilling(); }}>{t('billing.changePlan')}</Button>
+              <Button size="xs" variant="outline" className="shrink-0" onClick={() => { onClose(); ui.openPlans({ kind: 'team', team: entry.team.id }); }}>{t('billing.changePlan')}</Button>
             ) : preview ? (
               <Button size="xs" variant="primary" className="shrink-0" loading={changing} onClick={() => void confirmSeats()}>{tn('cloud.teams.addSeatsN', short)}</Button>
             ) : (

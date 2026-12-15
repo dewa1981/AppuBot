@@ -298,6 +298,7 @@ export default {
   'billing.ownComputer.desc': 'Size ait botlar, bulutta 7/24 çalışır.',
   'billing.fromMonthly': 'Aylık {price} başlayan fiyatlarla.',
   'billing.seePlans': 'Planları gör',
+  'billing.choosePlan': 'Bir plan seçin',
   'billing.payments': 'Ödemeler',
   'billing.paymentMethod': 'Ödeme yöntemi',
   'billing.paymentMethod.desc': 'Planınızın ücretlendirildiği kartı değiştirin',

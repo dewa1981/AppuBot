@@ -298,6 +298,7 @@ export default {
   'billing.ownComputer.desc': 'Bots propios, funcionando 24/7 en la nube.',
   'billing.fromMonthly': 'Desde {price} al mes.',
   'billing.seePlans': 'Ver planes',
+  'billing.choosePlan': 'Elige un plan',
   'billing.payments': 'Pagos',
   'billing.paymentMethod': 'Método de pago',
   'billing.paymentMethod.desc': 'Cambia la tarjeta a la que se cobra tu plan',

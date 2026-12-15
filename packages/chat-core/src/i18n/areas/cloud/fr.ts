@@ -298,6 +298,7 @@ export default {
   'billing.ownComputer.desc': 'Vos propres bots, actifs 24 h/24, 7 j/7 dans le cloud.',
   'billing.fromMonthly': 'À partir de {price} par mois.',
   'billing.seePlans': 'Voir les forfaits',
+  'billing.choosePlan': 'Choisissez un forfait',
   'billing.payments': 'Paiements',
   'billing.paymentMethod': 'Moyen de paiement',
   'billing.paymentMethod.desc': 'Changez la carte débitée pour votre forfait',

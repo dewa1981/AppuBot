@@ -16,7 +16,7 @@ import { RELEASES } from '@appubot/chat-core';
 import { ALL_RELEASES_URL, openWhatsNew } from '../../features/whatsNew/WhatsNew';
 import { native } from '../../lib/native';
 import { helpMenuItems, problemReportMail } from './helpMenu';
-import { BILLING_PLANS_TITLE, settingAnchorId, teamInviteTarget } from '../../features/settings/nav';
+import { teamInviteTarget } from '../../features/settings/nav';
 import { accountMenuItems, accountPlan } from './accountMenu';
 import { PersonAvatar } from '../../features/cloud/CloudTeams';
 import { RAIL_TABS, pickRailTab, useRailTab, type RailTabItem } from './railTabs';
@@ -174,7 +174,7 @@ function AccountButton() {
   const shown = useStore((s) => s.settingsSection !== null || s.billingOpen);
   const upgrade = () => {
     paywallStart.kind = plan.upgrade ?? 'personal';
-    ui.openBilling(plan.name === t('nav.account.free') ? settingAnchorId(BILLING_PLANS_TITLE) : undefined);
+    ui.openPlans(plan.upgrade === 'work' ? { kind: 'auto', prefer: 'team' } : undefined);
   };
   const items = accountMenuItems({
     signedIn: !!view?.signedIn,

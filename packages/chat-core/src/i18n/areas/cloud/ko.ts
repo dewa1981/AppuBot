@@ -288,6 +288,7 @@ export default {
   'billing.ownComputer.desc': '나만의 봇이 클라우드에서 24시간 실행됩니다.',
   'billing.fromMonthly': '월 {price}부터.',
   'billing.seePlans': '요금제 보기',
+  'billing.choosePlan': '요금제 선택',
   'billing.payments': '결제',
   'billing.paymentMethod': '결제 수단',
   'billing.paymentMethod.desc': '요금제가 청구되는 카드 변경',

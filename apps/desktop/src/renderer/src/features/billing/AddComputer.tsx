@@ -8,7 +8,6 @@ import { expectAddedComputer, forgetAddedComputer } from '../cloud/addedComputer
 import { ServerSetupBody, ServerSetupFooter, useServerSetup } from '../cloud/AddServer';
 import { mayAddComputer } from '../cloud/cloudView';
 import { OfferCards, OfferCell, PlanCards, usePlanChoice } from '../cloud/Paywall';
-import { BILLING_PLANS_TITLE, settingAnchorId } from '../settings/nav';
 import { SettingsEmptyState } from '../settings/sections/shared';
 
 /**
@@ -57,7 +56,7 @@ export function AddComputerCards({ onClose, onServer }: { onClose: () => void; o
   const upgrade = () => {
     paywallStart.kind = 'personal';
     onClose();
-    ui.openBilling(settingAnchorId(BILLING_PLANS_TITLE));
+    ui.openPlans();
   };
   const serverCard = places.show ? (
     <OfferCell

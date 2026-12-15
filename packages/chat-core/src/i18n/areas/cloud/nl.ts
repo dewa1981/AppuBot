@@ -298,6 +298,7 @@ export default {
   'billing.ownComputer.desc': 'Je eigen bots, 24/7 actief in de cloud.',
   'billing.fromMonthly': 'Vanaf {price} per maand.',
   'billing.seePlans': 'Abonnementen bekijken',
+  'billing.choosePlan': 'Kies een abonnement',
   'billing.payments': 'Betalingen',
   'billing.paymentMethod': 'Betaalmethode',
   'billing.paymentMethod.desc': 'Wijzig de kaart waarop je abonnement wordt afgeschreven',

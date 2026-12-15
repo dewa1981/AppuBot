@@ -288,6 +288,7 @@ export default {
   'billing.ownComputer.desc': '你专属的机器人，在云端全天候运行。',
   'billing.fromMonthly': '每月 {price} 起。',
   'billing.seePlans': '查看套餐',
+  'billing.choosePlan': '选择套餐',
   'billing.payments': '付款',
   'billing.paymentMethod': '付款方式',
   'billing.paymentMethod.desc': '更改套餐扣费所用的银行卡',

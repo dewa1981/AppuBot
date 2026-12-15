@@ -288,6 +288,7 @@ export default {
   'billing.ownComputer.desc': 'Bot của riêng bạn, chạy 24/7 trên đám mây.',
   'billing.fromMonthly': 'Từ {price} một tháng.',
   'billing.seePlans': 'Xem các gói',
+  'billing.choosePlan': 'Chọn một gói',
   'billing.payments': 'Thanh toán',
   'billing.paymentMethod': 'Phương thức thanh toán',
   'billing.paymentMethod.desc': 'Đổi thẻ dùng để thanh toán gói của bạn',

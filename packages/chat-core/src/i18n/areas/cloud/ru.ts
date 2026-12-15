@@ -318,6 +318,7 @@ export default {
   'billing.ownComputer.desc': 'Ваши собственные боты, 24/7 в облаке.',
   'billing.fromMonthly': 'От {price} в месяц.',
   'billing.seePlans': 'Посмотреть планы',
+  'billing.choosePlan': 'Выберите план',
   'billing.payments': 'Платежи',
   'billing.paymentMethod': 'Способ оплаты',
   'billing.paymentMethod.desc': 'Смените карту, с которой оплачивается план',

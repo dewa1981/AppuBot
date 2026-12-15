@@ -363,6 +363,7 @@ export const en = {
   // a sentence after a description; {price} is money, like “$9”
   'billing.fromMonthly': 'From {price} a month.',
   'billing.seePlans': 'See plans',
+  'billing.choosePlan': 'Choose a plan',
   'billing.payments': 'Payments',
   'billing.paymentMethod': 'Payment method',
   'billing.paymentMethod.desc': 'Change the card your plan is charged to',

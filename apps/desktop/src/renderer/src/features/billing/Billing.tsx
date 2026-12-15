@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { CloudAccountView, CloudInterval, CloudPlanChangePreview, CloudPlanId, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
+import type { CloudAccountView, CloudPlanChangePreview, CloudPlanId, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, ownServers, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
-import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus, Trash2, Users, X } from '../../components/ui/icons';
+import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus, Trash2, Users } from '../../components/ui/icons';
 import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
 import { machineParams, t, useT } from '../../lib/i18n';
-import { getState, ui } from '../../lib/store';
-import { buyCloud, busyKey, cancelPlanChange, changePlan, openBilling, previewPlanChange, useCloud } from '../cloud/cloudAccount';
+import { getState, ui, type PlansTarget } from '../../lib/store';
+import { busyKey, cancelPlanChange, changePlan, openBilling, previewPlanChange, useCloud } from '../cloud/cloudAccount';
 import { CloudSignIn } from '../cloud/CloudSignIn';
 import { addComputer } from '../cloud/computers';
 import { InviteCard, SeatsDialog } from '../cloud/CloudTeams';
-import { PlanCards, usePlanChoice, type CurrentPlan } from '../cloud/Paywall';
 import { Band, CloudTile, LinkRow, MacTile, PlanCardBox, QuietLink, RowIcon, ServerTile, TeamTile, type Fact } from '../cloud/PlanParts';
 import { RemoveServerDialog } from '../cloud/RemoveServer';
 import {
-  cloudPhase, computerAsView, creditFact, extraComputers, hasPersonalPlan, mayAddComputer, ownComputerName, perText, phaseWords, planCard, planMove, planMoveLabel, planName, planStatus, seatsBreakdown, seatsFree,
-  teamAsView, teamCard, yearlySaving, type CloudPhase, type PaywallCard,
+  cloudPhase, computerAsView, creditFact, extraComputers, hasPersonalPlan, mayAddComputer, ownComputerName, perText, phaseWords, planCard, planName, planStatus, seatsBreakdown, seatsFree,
+  teamAsView, teamCard, yearlySaving, type CloudPhase,
 } from '../cloud/cloudView';
 import { exportOnlyText, teamComputerLong, yourComputerCap } from '../cloud/names';
 import { useCloudRefresh } from '../cloud/useCloudRefresh';
@@ -23,28 +22,21 @@ import { BILLING_PLAN_TITLE, BILLING_PLANS_TITLE, planCardTarget, settingAnchorI
 import { SectionLoading, SettingsEmptyState } from '../settings/sections/shared';
 
 /*
- * Billing, a popup of its own (`ui.openBilling`; Settings' Billing row, the rail's +, the promo card, Upgrade plan and the
- * command palette all open it), with the site's plan cards laid out as /pricing lays them out:
+ * Billing, a popup of its own (`ui.openBilling`; Settings' Billing row, the account menu, a computer's Plan row): the plans one
+ * has and their payments. Choosing a plan is the full-window Plans screen's (`ui.openPlans`, features/billing/Plans.tsx),
+ * which Billing opens in its place while it would hold nothing else.
  *  - invites waiting for this person on top, each a card with Decline / Join;
  *  - Your plan(s): a card per computer: the person's own ("Sarthak’s Cloud Computer"), each more of their own where the account lists them (its own
  *    plan, billing and Claude allowance; Add a computer beside the title while one more may be added) and each team's with a cloud tile (a team's in its colour), or Free
- *    on this Mac. A card has a status badge, one action (Change plan) and a ⋯ menu, a coloured band when something
+ *    on this Mac. A card has a status badge, one action (Change plan, opening the Plans screen on it) and a ⋯ menu, a coloured band when something
  *    needs the person (a failed payment: Update card; ending: Keep my plan; a downgrade waiting: Keep <plan>), and a
  *    strip of facts: price (a team's as base + extra seats), next charge, seats with a meter, the launch bonus with one;
- *  - on a plan of their own that can change, its plan cards are open under the list, the current one marked; a team's
- *    Change plan puts that team's cards there instead; picking one previews the change, then makes it;
- *  - no plan of their own: the plan cards (a team member gets one quiet row that opens them); on Free (no team) the
- *    plan cards come first and "Your plan · Free" under them;
+ *  - no live plan of their own: one row that opens the Plans screen;
  *  - Payments: payment method and invoices, both on Dodo's secure page. Cancel plan lives in each plan card's ⋯ menu.
  */
 
-/** which plan's cards are open under the list: the person's own, one more computer's of theirs (its id), or a team's (its id) */
-type Chooser = { kind: 'own' } | { kind: 'computer'; id: string } | { kind: 'team'; team: string } | null;
-
 /** what a plan change will do, asked before it's made */
-interface Pending { title: string; confirm: string; preview: CloudPlanChangePreview; run: () => Promise<unknown> }
-
-const scrollTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+export interface Pending { title: string; confirm: string; preview: CloudPlanChangePreview; run: () => Promise<unknown> }
 
 function Section({ id, title, action, children }: { id?: string; /** none for the plan cards leading the popup */ title?: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -288,56 +280,6 @@ function TeamPlanCard({ view, entry, onChange, onSeats }: { view: CloudAccountVi
   );
 }
 
-/** The cards for a plan being changed: opened from a card's Change plan. */
-function ChooserGroup({ view, chooser, onClose, onPending }: { view: CloudAccountView; chooser: NonNullable<Chooser>; /** absent while they are the own plan's cards, open by default */ onClose?: () => void; onPending: (p: Pending) => void }) {
-  const t = useT();
-  const sub = view.account?.subscription;
-  const entry = chooser.kind === 'team' ? (view.teams ?? []).find((x) => x.team.id === chooser.team) : undefined;
-  const seats = entry?.team.seats ?? entry?.team.used;
-  const extra = chooser.kind === 'computer' ? extraComputers(view).find((x) => x.id === chooser.id) : undefined;
-  const personal = chooser.kind === 'own' || chooser.kind === 'computer';
-  const current: CurrentPlan | undefined = chooser.kind === 'own' && sub ? { plan: sub.plan, interval: sub.interval }
-    : extra?.subscription ? { plan: extra.subscription.plan, interval: extra.subscription.interval }
-    : entry?.team.plan ? { plan: entry.team.plan, interval: entry.team.interval ?? 'monthly', ...(seats ? { seats } : {}) } : undefined;
-  const choice = usePlanChoice({ kind: personal ? 'personal' : 'work', ...(current ? { interval: current.interval } : {}), ...(seats ? { members: seats } : {}) });
-  const [asking, setAsking] = useState<string | null>(null);
-  const title = chooser.kind === 'own' ? t('billing.chooser.own') : extra ? t('billing.chooser.team', { team: extra.name }) : entry ? t('billing.chooser.team', { team: entry.team.name }) : t('billing.chooser.theTeam');
-  const used = entry?.team.used ?? 0;
-  const blocked = entry && choice.members < used ? t('billing.chooser.blocked', { people: peopleText(used), team: entry.team.name }) : undefined;
-
-  const pick = async (c: PaywallCard, interval: CloudInterval, members: number) => {
-    if (!current) { setAsking(c.id); await buyCloud(c.id, interval, members); setAsking(null); return; }
-    const team = entry?.team.id;
-    // whose plan changes: a team's, one more computer's of the person's own (its slot), or their first's
-    const on = team ?? (extra ? computerSlot(extra.id) : undefined);
-    const order = (team ? view.catalog?.work?.plans : view.catalog?.plans)?.map((p) => p.id) ?? [];
-    const move = planMove(order, current, { plan: c.id, interval, ...(team ? { seats: members } : {}) });
-    setAsking(c.id);
-    const preview = await previewPlanChange(c.id, interval, on, team ? members : undefined);
-    setAsking(null);
-    if (!preview) return;
-    const label = move === 'seats' ? t('billing.changeTo', { people: peopleText(members) }) : planMoveLabel(move, c.name, interval);
-    onPending({ title: t('billing.confirmTitle', { action: label }), confirm: label, preview, run: () => changePlan(c.id, interval, on, team ? members : undefined) });
-  };
-
-  return (
-    <Section id="billing-chooser" title={title} action={onClose ? <Button size="icon-sm" variant="ghost" icon={X} aria-label={t('billing.closePlans')} onClick={onClose} /> : null}>
-      {view.catalog ? (
-        <PlanCards
-          view={view}
-          choice={choice}
-          layout="site"
-          mode={personal ? 'personal' : chooser.kind === 'team' ? 'team' : 'buy'}
-          current={current}
-          blocked={blocked}
-          loadingId={asking}
-          onPick={(c, i, m) => void pick(c, i, m)}
-        />
-      ) : <SettingsEmptyState>{t('billing.plansOffline')}</SettingsEmptyState>}
-    </Section>
-  );
-}
-
 /** What the Billing popup shows: invites, the plans, the plan cards, payments and teams. */
 export function BillingView() {
   const t = useT();
@@ -345,11 +287,7 @@ export function BillingView() {
   const supported = useCloud((s) => s.supported);
   const busy = useCloud((s) => s.busy);
   const now = useNow();
-  const choice = usePlanChoice();
-  const [chooser, setChooser] = useState<Chooser>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [buying, setBuying] = useState<string | null>(null);
-  const [showPlans, setShowPlans] = useState(false);
   const [seatsFor, setSeatsFor] = useState<string | null>(null);
   const [removingServer, setRemovingServer] = useState<{ id: string; name: string } | null>(null);
   useCloudRefresh();
@@ -374,18 +312,9 @@ export function BillingView() {
   const seatsTeam = teams.find((x) => x.team.id === seatsFor);
   const extras = extraComputers(view);
   const addRefusedAt = useCloud((s) => s.addRefusedAt);
-  // a plan of their own that can change: its cards are open under it until another plan's are asked for
-  const own = personal ? planCard(view, phase, now) : null;
-  const changeable = live && !!own && !own.attention && phase !== 'ending';
-  const shown: Chooser = chooser ?? (changeable ? { kind: 'own' } : null);
   const cheapest = (view.catalog?.plans ?? []).map((p) => p.monthly).filter((p) => !!p).sort((a, b) => a!.amount - b!.amount)[0];
 
-  const open = (c: NonNullable<Chooser>) => { setChooser(c); scrollTo('billing-chooser'); };
-  const buy = async (c: PaywallCard, interval: CloudInterval, members: number) => {
-    setBuying(c.id);
-    await buyCloud(c.id, interval, choice.kind === 'work' ? members : undefined);
-    setBuying(null);
-  };
+  const open = (c: PlansTarget) => ui.openPlans(c);
   /** `on`: one more computer of the person's own (its slot and plan); absent, their first */
   const yearly = async (on?: { slot: string; plan: CloudPlanId }) => {
     const plan = on?.plan ?? sub?.plan;
@@ -397,13 +326,8 @@ export function BillingView() {
   const changing = Object.keys(busy).some((k) => k.startsWith('changePlan'));
   const confirm = async () => {
     if (!pending || changing) return;
-    if (await pending.run()) { setPending(null); setChooser(null); }
+    if (await pending.run()) setPending(null);
   };
-  // the person's own plan cards: always without a plan, behind one quiet row for someone already on a team
-  // signed out too: the plans are public, and picking one signs in first, then opens its checkout (`buyCloud`)
-  const plansOpen = !live && (!teams.length || showPlans);
-  // on Free (signed in, no plan of their own, no team) the plans lead and "Your plan · Free" follows them
-  const freeFirst = plansOpen && !personal && !teams.length;
 
   // the anchor the search and the switcher land on, whatever the group's title says
   const planGroup = (
@@ -453,19 +377,14 @@ export function BillingView() {
     </Section>
   ) : null;
 
-  const plansGroup = plansOpen ? (
-    <Section id={settingAnchorId(BILLING_PLANS_TITLE)} title={freeFirst ? undefined : personal ? t('billing.startAgain') : t('billing.getComputer')}>
-      {view.catalog ? (
-        <PlanCards view={view} choice={choice} layout="site" mode="buy" soldOut={phase === 'sold-out'} loadingId={busy.checkout ? buying : null} onPick={(c, i, m) => void buy(c, i, m)} />
-      ) : <SettingsEmptyState>{t('billing.plansOffline')}</SettingsEmptyState>}
-    </Section>
-  ) : view.signedIn && !live ? (
+  // no live plan of their own: the plans are a row away (signed out too: they are public, and picking one signs in first)
+  const plansGroup = !live ? (
     <div id={settingAnchorId(BILLING_PLANS_TITLE)} className="scroll-mt-24"><SettingsCard>
       <LinkRow
         lead={<CloudTile size={32} />}
-        title={t('billing.ownComputer')}
+        title={personal ? t('billing.startAgain') : t('billing.ownComputer')}
         description={cheapest ? `${t('billing.ownComputer.desc')} ${t('billing.fromMonthly', { price: cheapest.display })}` : t('billing.ownComputer.desc')}
-        action={<Button size="sm" variant="outline" onClick={() => setShowPlans(true)}>{t('billing.seePlans')}</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => open({ kind: 'auto' })}>{t('billing.seePlans')}</Button>}
       />
     </SettingsCard></div>
   ) : null;
@@ -474,19 +393,9 @@ export function BillingView() {
     <div className="space-y-8">
       {invites.length ? <div className="flex flex-col gap-2.5">{invites.map((i) => <InviteCard key={i.id} invite={i} />)}</div> : null}
 
-      {freeFirst ? plansGroup : planGroup}
+      {planGroup}
 
-      {shown && view.signedIn ? (
-        <ChooserGroup
-          key={shown.kind === 'team' ? shown.team : shown.kind === 'computer' ? computerSlot(shown.id) : shown.kind}
-          view={view}
-          chooser={shown}
-          {...(chooser && !(changeable && chooser.kind === 'own') ? { onClose: () => setChooser(null) } : {})}
-          onPending={setPending}
-        />
-      ) : null}
-
-      {freeFirst ? planGroup : plansGroup}
+      {plansGroup}
 
       {serversGroup}
 
@@ -544,7 +453,7 @@ export function BillingView() {
 }
 
 /** "$30 is charged now, less what's left of this period. From then on: $89 a month." / "It changes on 5 Dec. …" */
-function changeWords(p: CloudPlanChangePreview, now: number): string {
+export function changeWords(p: CloudPlanChangePreview, now: number): string {
   const when = p.when === 'immediate'
     ? (p.chargeNow ? t('billing.change.chargeNow', { amount: p.chargeNow.display }) : t('billing.change.now'))
     : t('billing.change.on', { date: shortDate(p.effectiveAt, now) });

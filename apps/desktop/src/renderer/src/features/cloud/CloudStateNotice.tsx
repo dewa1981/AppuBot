@@ -8,7 +8,6 @@ import { useCloudLink } from './cloudClient';
 import { cloudPhase } from './cloudView';
 import { useT } from '../../lib/i18n';
 import { exportOnlyText, onHoldText } from './names';
-import { BILLING_PLANS_TITLE, settingAnchorId } from '../settings/nav';
 
 /**
  * Which notice the cloud's chat shows now (null: none), so ThreadView can slot it with the others. Waking or
@@ -57,7 +56,7 @@ export function CloudStateNotice() {
     case 'paused':
       return (
         <NoticeCard tone="attention" icon={Server} title={t('shared.server.paused')}>
-          <Button size="sm" variant="primary" onClick={() => ui.openBilling(settingAnchorId(BILLING_PLANS_TITLE))}>{t('shared.server.plans')}</Button>
+          <Button size="sm" variant="primary" onClick={() => ui.openPlans()}>{t('shared.server.plans')}</Button>
         </NoticeCard>
       );
     case 'offline':
@@ -65,7 +64,7 @@ export function CloudStateNotice() {
     case 'export-only':
       return (
         <NoticeCard tone="attention" icon={CreditCard} title={t('cloud.stateNotice.ended')} detail={exportOnlyText()}>
-          <Button size="sm" variant="primary" onClick={() => ui.openBilling()}>{t('billing.seePlans')}</Button>
+          <Button size="sm" variant="primary" onClick={() => ui.openPlans()}>{t('billing.seePlans')}</Button>
         </NoticeCard>
       );
   }

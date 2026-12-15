@@ -318,6 +318,7 @@ export default {
   'billing.ownComputer.desc': 'Ваші власні боти, 24/7 у хмарі.',
   'billing.fromMonthly': 'Від {price} на місяць.',
   'billing.seePlans': 'Переглянути плани',
+  'billing.choosePlan': 'Оберіть план',
   'billing.payments': 'Платежі',
   'billing.paymentMethod': 'Спосіб оплати',
   'billing.paymentMethod.desc': 'Змініть картку, з якої оплачується план',

@@ -288,6 +288,7 @@ export default {
   'billing.ownComputer.desc': 'บอทของคุณเอง ทำงานตลอด 24/7 บนคลาวด์',
   'billing.fromMonthly': 'เริ่มต้น {price} ต่อเดือน',
   'billing.seePlans': 'ดูแพ็กเกจ',
+  'billing.choosePlan': 'เลือกแพ็กเกจ',
   'billing.payments': 'การชำระเงิน',
   'billing.paymentMethod': 'วิธีการชำระเงิน',
   'billing.paymentMethod.desc': 'เปลี่ยนบัตรที่ใช้เรียกเก็บเงินแพ็กเกจของคุณ',

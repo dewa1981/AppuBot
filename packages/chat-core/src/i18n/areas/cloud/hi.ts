@@ -298,6 +298,7 @@ export default {
   'billing.ownComputer.desc': 'आपके अपने बॉट, क्लाउड में 24/7 चलते हुए।',
   'billing.fromMonthly': '{price} प्रति माह से।',
   'billing.seePlans': 'प्लान देखें',
+  'billing.choosePlan': 'एक प्लान चुनें',
   'billing.payments': 'भुगतान',
   'billing.paymentMethod': 'भुगतान का तरीका',
   'billing.paymentMethod.desc': 'वह कार्ड बदलें जिससे आपके प्लान का शुल्क लिया जाता है',

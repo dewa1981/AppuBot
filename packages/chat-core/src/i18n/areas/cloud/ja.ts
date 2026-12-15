@@ -288,6 +288,7 @@ export default {
   'billing.ownComputer.desc': 'あなた専用のボットが、クラウドで24時間365日動作します。',
   'billing.fromMonthly': '月額{price}から。',
   'billing.seePlans': 'プランを見る',
+  'billing.choosePlan': 'プランを選ぶ',
   'billing.payments': '支払い',
   'billing.paymentMethod': '支払い方法',
   'billing.paymentMethod.desc': 'プランの請求先カードを変更',

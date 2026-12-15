@@ -29,6 +29,7 @@ describe('account pages', async () => {
   const { mockCloudView } = await import('../../../dev/mockCloud');
   const { AccountSection } = await import('./Account');
   const { BillingView: BillingSection } = await import('../../billing/Billing');
+  const { PlansBody, billingRoute } = await import('../../billing/Plans');
   const { TeamSection } = await import('./Team');
   const render = (state: MockCloudState, page: () => unknown): string => {
     Object.assign(cloudState, { view: mockCloudView(state), supported: true, busy: {} });
@@ -45,10 +46,11 @@ describe('account pages', async () => {
     });
   }
 
-  it('Billing: no plan shows the site-style cards, Free first, Pro highlighted, Max no longer offered', () => {
+  it('Billing: no plan opens the Plans screen, with the site-style cards, Free first, Pro highlighted, Max no longer offered', () => {
     // the mock keeps one team for the whole run: no plan and no team here
     Object.assign(cloudState, { view: { ...mockCloudView('no-plan'), teams: [] }, supported: true, busy: {} });
-    const free = renderToStaticMarkup(createElement(BillingSection));
+    expect(billingRoute(cloudState.view as never, { billingOpen: true, billingTarget: null, plans: null }).plans).toEqual({ kind: 'buy' });
+    const free = renderToStaticMarkup(createElement(PlansBody, { shown: { kind: 'buy' }, onDone: () => {} }));
     const order = ['Free plan', 'Starter plan', 'Pro plan', 'Ultra plan'].map((n) => free.indexOf(`aria-label="${n}"`));
     expect(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]!))).toBe(true);
     expect(free).not.toContain('aria-label="Max plan"');

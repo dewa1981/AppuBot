@@ -1,7 +1,6 @@
 import type { CloudAccountView } from '@appubot/protocol';
 import { computerNameSteps, computerOfSlot, computerSlot, ownServers, serverPlaces, serverSignal, serverSlot, serverState, type ServerCheck, type ServerSignal, type ServerState } from '@appubot/chat-core';
 import { ui } from '../../lib/store';
-import { BILLING_PLANS_TITLE, settingAnchorId } from '../settings/nav';
 import { paywallStart } from './cloudAccount';
 import { switchComputer } from './cloudClient';
 import { cloudPhase, cloudTargets, computerAsView, extraComputers, hasPersonalPlan, mayAddComputer, ownComputerName, type CloudTarget } from './cloudView';
@@ -130,8 +129,8 @@ export function addComputer(): void {
   ui.openModal({ kind: 'add-computer' });
 }
 
-/** Add a cloud computer: Billing's plan cards, on Personal. */
+/** Add a cloud computer: the Plans screen, on Personal. */
 export function addCloudComputer(): void {
   paywallStart.kind = 'personal';
-  ui.openBilling(settingAnchorId(BILLING_PLANS_TITLE));
+  ui.openPlans();
 }

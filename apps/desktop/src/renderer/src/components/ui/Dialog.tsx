@@ -21,9 +21,10 @@ export function useDialogOpen(): boolean {
 
 /**
  * A full-window screen that isn't a `Dialog` counts as one while it is up (the launch gift): what opens by itself
- * (What's new) waits for it, and global shortcuts stand down.
+ * (What's new) waits for it, and global shortcuts stand down. It answers whether the screen is the top one (a dialog
+ * opened over it takes Esc).
  */
-export function useModalPresence(open: boolean): void {
+export function useModalPresence(open: boolean): () => boolean {
   const id = useId();
   useEffect(() => {
     if (!open) return;
@@ -31,6 +32,7 @@ export function useModalPresence(open: boolean): void {
     changed();
     return () => { const i = stack.indexOf(id); if (i >= 0) stack.splice(i, 1); changed(); };
   }, [open, id]);
+  return () => stack[stack.length - 1] === id;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

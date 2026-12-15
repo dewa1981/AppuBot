@@ -298,6 +298,7 @@ export default {
   'billing.ownComputer.desc': 'আপনার নিজের বট, ক্লাউডে ২৪/৭ চলছে।',
   'billing.fromMonthly': 'মাসে {price} থেকে।',
   'billing.seePlans': 'প্ল্যান দেখুন',
+  'billing.choosePlan': 'একটি প্ল্যান বেছে নিন',
   'billing.payments': 'পেমেন্ট',
   'billing.paymentMethod': 'পেমেন্ট পদ্ধতি',
   'billing.paymentMethod.desc': 'যে কার্ডে আপনার প্ল্যানের চার্জ হয় সেটি বদলান',
