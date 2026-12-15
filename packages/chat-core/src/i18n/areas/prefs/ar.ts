@@ -1003,4 +1003,6 @@ export default {
   "prefs.computer.fast.desc": "يُرسل نص النافذة التي يعمل فيها إلى TypeSafe (Jev) لاختيار كل خطوة. لا تُرسل لقطات الشاشة.",
   "prefs.computer.experimental": "تجريبي",
   "prefs.computer.fast.getKey": "احصل على مفتاح",
+  "prefs.computer.quick": "أدوار سريعة",
+  "prefs.computer.quick.desc": "تفكر الروبوتات أقل وتستخدم الوضع السريع حيث يتوفر في نموذجها.",
 } satisfies Translation<typeof en>;

@@ -911,4 +911,6 @@ export default {
   "prefs.computer.fast.desc": "Çalıştığı pencerenin metni her adımı seçmek için TypeSafe’e (Jev) gönderilir. Ekran görüntüleri gönderilmez.",
   "prefs.computer.experimental": "Deneysel",
   "prefs.computer.fast.getKey": "Anahtar al",
+  "prefs.computer.quick": "Hızlı turlar",
+  "prefs.computer.quick.desc": "Botlar daha az düşünür ve modelleri destekliyorsa hızlı modu kullanır.",
 } satisfies Translation<typeof en>;

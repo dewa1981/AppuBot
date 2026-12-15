@@ -957,4 +957,6 @@ export default {
   "prefs.computer.fast.desc": "Текст окна, в котором идёт работа, отправляется в TypeSafe (Jev), чтобы выбрать каждый шаг. Снимки экрана не отправляются.",
   "prefs.computer.experimental": "Эксперимент",
   "prefs.computer.fast.getKey": "Получить ключ",
+  "prefs.computer.quick": "Быстрые ходы",
+  "prefs.computer.quick.desc": "Боты меньше размышляют и используют быстрый режим, если он есть у их модели.",
 } satisfies Translation<typeof en>;

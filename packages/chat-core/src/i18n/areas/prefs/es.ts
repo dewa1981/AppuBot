@@ -911,4 +911,6 @@ export default {
   "prefs.computer.fast.desc": "El texto de la ventana en la que trabaja se envía a TypeSafe (Jev) para elegir cada paso. No se envían capturas de pantalla.",
   "prefs.computer.experimental": "Experimental",
   "prefs.computer.fast.getKey": "Obtener una clave",
+  "prefs.computer.quick": "Turnos rápidos",
+  "prefs.computer.quick.desc": "Los bots piensan menos y usan el modo rápido donde su modelo lo tiene.",
 } satisfies Translation<typeof en>;

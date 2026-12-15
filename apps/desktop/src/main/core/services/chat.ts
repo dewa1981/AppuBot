@@ -1517,6 +1517,8 @@ export class ChatService {
     const computerUse = bot.computerUse && this.ctx.s.settings.get().computer.enabled && computerUseSupported(process.platform) && thread.task?.tools?.computer !== false;
     // Fast computer use, on and with a key: the bridge offers computer_do (a change restarts the agent, like computer use)
     const fastComputer = computerUse && this.ctx.s.settings.get().computer.fast && !!this.ctx.s.vault.keyFor(FAST_COMPUTER_KEY_ENV);
+    /** Quick turns: low effort and fast mode while Fast computer use is on and has its key */
+    const quick = fastComputer && this.ctx.s.settings.get().computer.quick;
     // a change of logins (the team's setting, the bot's person) restarts the agent with its conversation resumed
     const profileKey = createHash('sha256').update(`${computerUse}${fastComputer ? ' fast' : ''}\n${scope}\n${renderAgentInstructions(bot, this.ctx.s.bots.instructionsOptions(bot))}`).digest('hex');
     // what the model's switches set in the agent's own settings (Claude Code's Thinking): it reads them when its
@@ -1585,8 +1587,9 @@ export class ChatService {
       modelId: isRetiredModel(thread.modelId) || !thread.modelId ? undefined : this.route(thread.providerId, thread.modelId),
       // a member answering a group that picks an effort for everyone starts on that one
       // on a backup model: the backup's own effort, and no fast mode; a workflow step's chat: the effort it was made with (the step's model may name one)
-      effortId: this.ctx.s.groups?.effortFor(thread) ?? (thread.fallback || thread.workflow ? thread.effortId : bot.effort),
-      fast: thread.fallback ? false : bot.fast,
+      // Quick turns (Settings › Computer use, with Fast computer use on): a bot with computer use starts at low effort, in fast mode
+      effortId: this.ctx.s.groups?.effortFor(thread) ?? (thread.fallback || thread.workflow ? thread.effortId : quick ? 'low' : bot.effort),
+      fast: thread.fallback ? false : quick || bot.fast,
       ...(Object.keys(pickStart.settings).length ? { sessionSettings: pickStart.settings } : {}),
     };
     let info: SessionInfo | undefined;

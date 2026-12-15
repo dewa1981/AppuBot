@@ -888,4 +888,6 @@ export default {
   "prefs.computer.fast.desc": "Teks dari jendela tempatnya bekerja dikirim ke TypeSafe (Jev) untuk memilih setiap langkah. Tangkapan layar tidak dikirim.",
   "prefs.computer.experimental": "Eksperimental",
   "prefs.computer.fast.getKey": "Dapatkan kunci",
+  "prefs.computer.quick": "Giliran cepat",
+  "prefs.computer.quick.desc": "Bot berpikir lebih sedikit dan memakai mode cepat jika modelnya punya.",
 } satisfies Translation<typeof en>;

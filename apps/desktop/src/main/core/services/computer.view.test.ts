@@ -23,6 +23,15 @@ describe('what a bot has read of a window', () => {
     expect(listText(list([['AXButton', 'Save'], ['AXTextField', 'Name', 'Ada']]))).toBe('[0] Button "Save"\n[1] TextField "Name" = "Ada"');
   });
 
+  it('leaves out containers with no name of their own, in a whole list and in what changed', () => {
+    const rows: [string, string, string?][] = [['panel', '\ufffc\ufffc'], ['section', ''], ['AXGroup', ''], ['Pane', ''], ['section', 'Results'], ['panel', '', '3 items'], ['push button', 'Save']];
+    expect(listText(list(rows))).toBe('[4] section "Results"\n[5] panel = "3 items"\n[6] push button "Save"');
+    expect(listText(list(rows), true).split('\n')).toHaveLength(7);
+    const v = newView();
+    readWhole(v, list([['push button', 'Save']]), 300);
+    expect(readChanges(v, list([['push button', 'Save'], ['section', '\ufffc'], ['push button', 'Result 1']], 's2'))).toEqual(['+ [2] push button "Result 1"']);
+  });
+
   it('says only what is new, changed or gone, and keeps the numbers of the rest', () => {
     const v = newView();
     readWhole(v, list([['button', 'Save'], ['entry', 'Name', ''], ['button', 'Cancel']]), 300);
@@ -895,6 +904,19 @@ describe('an answer on its way', () => {
     const r = await core.services.computer.batch([{ type: 'wait', ...at, detail: '4000' }], 'auto', chat);
     expect(r.text).toContain('the whole list (5)');
     expect(Date.now() - t).toBeLessThan(1500);
+  });
+
+  it('ends a wait after a step once the window has changed and then stayed the same, and waits the whole time when it doesn\'t change', async () => {
+    await look();
+    let t = Date.now();
+    setTimeout(answer, 300);
+    const r = await core.services.computer.batch([{ type: 'click', ...at, label: 'Cancel' }, { type: 'wait', ...at, detail: '5000' }], 'none', chat);
+    expect(r.ok).toBe(true);
+    expect(Date.now() - t).toBeGreaterThanOrEqual(900);
+    expect(Date.now() - t).toBeLessThan(2500);
+    t = Date.now();
+    await core.services.computer.batch([{ type: 'click', ...at, label: 'Cancel' }, { type: 'wait', ...at, detail: '600' }], 'none', chat);
+    expect(Date.now() - t).toBeGreaterThanOrEqual(600);
   });
 
   it('waits the whole time when nothing changes', async () => {

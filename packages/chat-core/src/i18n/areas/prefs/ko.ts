@@ -888,4 +888,6 @@ export default {
   "prefs.computer.fast.desc": "작업 중인 창의 텍스트가 각 단계를 고르기 위해 TypeSafe(Jev)로 전송됩니다. 스크린샷은 전송되지 않습니다.",
   "prefs.computer.experimental": "실험 기능",
   "prefs.computer.fast.getKey": "키 받기",
+  "prefs.computer.quick": "빠른 턴",
+  "prefs.computer.quick.desc": "봇이 덜 생각하고, 모델이 지원하면 빠른 모드를 사용합니다.",
 } satisfies Translation<typeof en>;

@@ -59,6 +59,11 @@ export function ComputerUseSection() {
           <Switch label={t('prefs.computer.fast')} checked={c.fast} disabled={!c.enabled} onChange={(fast) => updateComputer(c, { fast })} />
         </SettingRow>
         {c.enabled && c.fast ? <FastKeyRow /> : null}
+        {c.enabled && c.fast ? (
+          <SettingRow title={t('prefs.computer.quick')} description={t('prefs.computer.quick.desc')}>
+            <Switch label={t('prefs.computer.quick')} checked={c.quick} onChange={(quick) => updateComputer(c, { quick })} />
+          </SettingRow>
+        ) : null}
       </SettingsGroup>
 
       {/* both only show while something needs fixing: a missing permission (granted in About), or no backend */}

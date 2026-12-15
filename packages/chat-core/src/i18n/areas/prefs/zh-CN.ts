@@ -888,4 +888,6 @@ export default {
   "prefs.computer.fast.desc": "它所在窗口中的文字会发送给 TypeSafe (Jev)，用于选择每一步。不会发送截图。",
   "prefs.computer.experimental": "实验性",
   "prefs.computer.fast.getKey": "获取密钥",
+  "prefs.computer.quick": "快速回合",
+  "prefs.computer.quick.desc": "机器人减少思考，并在模型支持时使用快速模式。",
 } satisfies Translation<typeof en>;

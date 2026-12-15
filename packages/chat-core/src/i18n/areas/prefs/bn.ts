@@ -911,4 +911,6 @@ export default {
   "prefs.computer.fast.desc": "যে উইন্ডোতে এটি কাজ করে, তার লেখা প্রতিটি ধাপ বাছতে TypeSafe (Jev)-এ পাঠানো হয়। স্ক্রিনশট পাঠানো হয় না।",
   "prefs.computer.experimental": "পরীক্ষামূলক",
   "prefs.computer.fast.getKey": "কী নিন",
+  "prefs.computer.quick": "দ্রুত পালা",
+  "prefs.computer.quick.desc": "বটগুলো কম ভাবে এবং যেখানে মডেলে আছে সেখানে দ্রুত মোড ব্যবহার করে।",
 } satisfies Translation<typeof en>;

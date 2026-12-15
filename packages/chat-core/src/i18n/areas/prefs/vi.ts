@@ -888,4 +888,6 @@ export default {
   "prefs.computer.fast.desc": "Văn bản của cửa sổ đang làm việc được gửi đến TypeSafe (Jev) để chọn từng bước. Ảnh chụp màn hình không được gửi.",
   "prefs.computer.experimental": "Thử nghiệm",
   "prefs.computer.fast.getKey": "Lấy khóa",
+  "prefs.computer.quick": "Lượt nhanh",
+  "prefs.computer.quick.desc": "Bot suy nghĩ ít hơn và dùng chế độ nhanh khi mô hình có.",
 } satisfies Translation<typeof en>;

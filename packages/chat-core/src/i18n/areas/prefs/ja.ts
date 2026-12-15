@@ -888,4 +888,6 @@ export default {
   "prefs.computer.fast.desc": "作業中のウィンドウのテキストが、各ステップを選ぶために TypeSafe (Jev) に送られます。スクリーンショットは送られません。",
   "prefs.computer.experimental": "試験的",
   "prefs.computer.fast.getKey": "キーを取得",
+  "prefs.computer.quick": "クイックターン",
+  "prefs.computer.quick.desc": "ボットは考える量を減らし、モデルが対応していれば高速モードを使います。",
 } satisfies Translation<typeof en>;

@@ -25,6 +25,8 @@ describe('work in the background', () => {
 describe('fast computer use', () => {
   it('is off for new settings and for saved ones from before it existed', () => {
     expect(SettingsSchema.parse({}).computer.fast).toBe(false);
+    expect(SettingsSchema.parse({}).computer.quick).toBe(false);
+    expect(SettingsSchema.parse({ computer: { fast: true } }).computer.quick).toBe(false);
     expect(SettingsSchema.parse({ computer: { enabled: true, background: false } }).computer.fast).toBe(false);
   });
 

@@ -911,4 +911,6 @@ export default {
   "prefs.computer.fast.desc": "जिस विंडो में यह काम करता है, उसका टेक्स्ट हर कदम चुनने के लिए TypeSafe (Jev) को भेजा जाता है। स्क्रीनशॉट नहीं भेजे जाते।",
   "prefs.computer.experimental": "प्रयोगात्मक",
   "prefs.computer.fast.getKey": "कुंजी पाएँ",
+  "prefs.computer.quick": "तेज़ बारी",
+  "prefs.computer.quick.desc": "बॉट कम सोचते हैं और जहाँ उनके मॉडल में हो, तेज़ मोड इस्तेमाल करते हैं।",
 } satisfies Translation<typeof en>;

@@ -85,6 +85,8 @@ export const SCREEN_WAIT_MS = 10 * 60_000;
 export const SCREEN_IDLE_MS = 90_000;
 const GATE_POLL_MS = 200;
 const PAUSE_POLL_MS = 200;
+/** a wait the bot asked for ends this long after the window last changed */
+const WAIT_QUIET_MS = 700;
 /** input read back within this of a borrowed step's own may be that step's (the readings and our clock differ a little) */
 const OWN_INPUT_SLACK_MS = 150;
 const USER_BUSY =
@@ -1224,6 +1226,24 @@ export class ComputerService {
   }
 
   /**
+   * A wait the bot asked for with no look before it (a batch's wait after a step): over once the window's picture has
+   * changed and then stayed the same for WAIT_QUIET_MS, else after `ms` as asked.
+   */
+  private async changeOrTime(pid: number, windowId: number, ms: number): Promise<void> {
+    const until = Date.now() + ms;
+    const glance = () => this.backend!.glance!({ pid, windowId, maxWidth: AGENT_DIM }).catch(() => undefined);
+    let pic = await glance();
+    let changedAt = 0;
+    while (Date.now() < until) {
+      if (pic === undefined) { await sleep(Math.max(0, until - Date.now())); return; }
+      await sleep(Math.min(WAIT_POLL_MS, Math.max(0, until - Date.now())));
+      const now = await glance();
+      if (now !== undefined && now !== pic) { pic = now; changedAt = Date.now(); }
+      else if (changedAt && Date.now() - changedAt >= WAIT_QUIET_MS) return;
+    }
+  }
+
+  /**
    * Snapshots of a window until one has what is waited for (`found` gives it), for `ms` at most; the last one comes
    * back either way. Reading a window's elements costs many times its picture, so between two snapshots the picture
    * is watched: the elements are read again once it has changed, or after a second (what is waited for may not show).
@@ -1588,7 +1608,7 @@ export class ComputerService {
           const was = listShows(had.snap.list);
           await this.hop('pause', () => this.news(action.pid!, action.windowId!, had.snap, { maxElements: had.maxElements, maxWidth: had.maxWidth }, ms, (list) => (v?.rows ? !asRead(v, list) : listShows(list) !== was)));
         }
-        else await this.hop('pause', () => sleep(ms));
+        else await this.hop('pause', () => (key && backend.glance ? this.changeOrTime(action.pid!, action.windowId!, ms) : sleep(ms)));
         if (look) frame = key ? await this.captureWindow(action.pid!, action.windowId!, threadId, action) : await this.capture(undefined, threadId, action);
       } else if (action.type === 'scroll' && until?.label !== undefined) {
         if (!key) throw new Error('Scrolling until something shows needs the window: give pid and window_id.');

@@ -7,7 +7,7 @@
  * model, how full the agent's context ended, and where the tools' time went (computerTiming.ts).
  *
  *   pnpm exec tsx bench/agent/run.mts <label> [--agent claude-code] [--model <id>] [--effort <id>] [--n 1]
- *                                            [--tasks form,search,...] [--fast] [--fast-computer] [--verbose]
+ *                                            [--tasks form,search,...] [--fast] [--fast-computer] [--quick] [--verbose]
  *
  * Needs a desktop session (Linux: X11 with a window manager and the accessibility bus; see bench/computer), a browser
  * (CHROME_PATH, or one of the usual places), the bridge built (packages/mcp-bridge: pnpm build) and the agent's own
@@ -48,6 +48,8 @@ const EFFORT = flag('effort', '');
 const FAST = argv.includes('--fast');
 /** Fast computer use on, with the key in JEV_API_KEY: the bots get computer_do */
 const FAST_COMPUTER = argv.includes('--fast-computer');
+/** with it, Quick turns: the bots start at low effort, in fast mode */
+const QUICK = argv.includes('--quick');
 const ONLY = flag('tasks', '').split(',').filter(Boolean);
 const TIMEOUT_S = Number(flag('timeout', '420')) || 420;
 const verbose = argv.includes('--verbose');
@@ -243,7 +245,7 @@ async function main(): Promise<void> {
   const client = new GatewayClient({ baseUrl: 'http://127.0.0.1:' + core.gateway.port, token: core.ownerToken, device: { id: 'bench', name: 'agent bench', platform: 'desktop', appVersion: '0.0.0' }, WebSocketImpl: WebSocket as unknown as typeof globalThis.WebSocket, callTimeoutMs: 120_000 });
   await new Promise<void>((done, fail) => { client.onState((s, e) => { if (s === 'connected') done(); if (s === 'unauthorized') fail(new Error('unauthorized ' + String(e))); }); client.connect(); });
   // the bot's steps on screen, as on an AppuBot Cloud computer, with no card to approve its first step
-  await client.call('settings.update', { computer: { background: false, requireApprovalForFirstAction: false, ...(FAST_COMPUTER ? { fast: true } : {}) } } as never);
+  await client.call('settings.update', { computer: { background: false, requireApprovalForFirstAction: false, ...(FAST_COMPUTER ? { fast: true } : {}), ...(QUICK ? { quick: true } : {}) } } as never);
   if (FAST_COMPUTER) {
     if (!process.env.JEV_API_KEY) throw new Error('--fast-computer needs JEV_API_KEY');
     await client.call('vault.save', { kind: 'apiKey', name: 'Jev', envName: 'JEV_API_KEY', secrets: { key: process.env.JEV_API_KEY } } as never);
@@ -341,7 +343,7 @@ async function main(): Promise<void> {
   mkdirSync(out, { recursive: true });
   const file = join(out, label + '-' + os + '.json');
   writeFileSync(file, JSON.stringify({
-    label, when: new Date().toISOString(), agent: AGENT, model: MODEL || '(agent default)', effort: EFFORT || '(default)', fast: FAST, fastComputer: FAST_COMPUTER, n: N,
+    label, when: new Date().toISOString(), agent: AGENT, model: MODEL || '(agent default)', effort: EFFORT || '(default)', fast: FAST, fastComputer: FAST_COMPUTER, quick: QUICK, n: N,
     machine: { platform: os, arch: arch(), release: release(), cpu: cpus()[0]?.model, cores: cpus().length }, backend: status.backend, samples,
   }, null, 1));
   console.log('results: ' + file + ' (core log ' + logFile + ')');

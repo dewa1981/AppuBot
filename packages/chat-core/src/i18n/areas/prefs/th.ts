@@ -888,4 +888,6 @@ export default {
   "prefs.computer.fast.desc": "ข้อความจากหน้าต่างที่ทำงานอยู่จะถูกส่งไปยัง TypeSafe (Jev) เพื่อเลือกแต่ละขั้นตอน ไม่มีการส่งภาพหน้าจอ",
   "prefs.computer.experimental": "ทดลอง",
   "prefs.computer.fast.getKey": "รับคีย์",
+  "prefs.computer.quick": "เทิร์นด่วน",
+  "prefs.computer.quick.desc": "บอตคิดน้อยลงและใช้โหมดเร็วเมื่อโมเดลรองรับ",
 } satisfies Translation<typeof en>;

@@ -990,4 +990,6 @@ export const en = {
   "prefs.computer.fast.desc": "Text from the window it works in is sent to TypeSafe (Jev) to choose each step. Screenshots aren’t sent.",
   "prefs.computer.experimental": "Experimental",
   "prefs.computer.fast.getKey": "Get a key",
+  "prefs.computer.quick": "Quick turns",
+  "prefs.computer.quick.desc": "Bots think less and use fast mode where their model has it.",
 } as const;
