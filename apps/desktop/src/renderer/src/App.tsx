@@ -10,6 +10,7 @@ import { useGatewayBoot } from './lib/boot';
 import { useThemeSync } from './lib/theme';
 import { watchThisMac } from './lib/thisMac';
 import { watchWindowChrome } from './lib/windowChrome';
+import { watchAway } from './lib/away';
 import { useQuitPrompt } from './lib/quit';
 import { useAppearance } from './lib/appearance';
 import { useI18n } from './lib/i18n';
@@ -82,6 +83,7 @@ export default function App() {
   useEffect(() => (isSideView() ? undefined : watchAnalytics()), []);
   useEffect(() => (hydrated && !isSideView() ? watchUsageNotice() : undefined), [hydrated]);
   useEffect(() => (isSideView() ? undefined : watchWindowChrome()), []);
+  useEffect(() => (isSideView() ? undefined : watchAway()), []);
   // a computer off screen with a bot waiting for the person: the rail marks it (from this Mac's first hello on)
   useEffect(() => (hydrated && !isSideView() ? watchAttention() : undefined), [hydrated]);
   useEffect(() => (hydrated && !isSideView() ? watchAddedComputer() : undefined), [hydrated]);

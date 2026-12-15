@@ -535,6 +535,8 @@ button.gen-q-row:focus-visible { outline: 2px solid var(--ab-ring); outline-offs
 /* a group's tile: its members on a slowly turning shape, each bot kept upright (components/layout/Sidebar GroupTile) */
 @keyframes ab-orbit { to { transform: rotate(360deg); } }
 @keyframes ab-orbit-upright { to { transform: rotate(-360deg); } }
+/* loops that run only for looks hold still while the window is away (lib/away.ts) or they are out of sight */
+:is(:root[data-away] .ab-idle-loop, .ab-idle-loop[data-off]), :is(:root[data-away] .ab-idle-loop, .ab-idle-loop[data-off]) * { animation-play-state: paused !important; }
 
 /* side threads' marks (components/layout/ThreadList.tsx StatusMark): waiting on you pulses a halo, blocked the same in
    grey, queued breathes, failed nudges once as it lands, done draws its check */

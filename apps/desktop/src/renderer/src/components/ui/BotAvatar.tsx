@@ -31,6 +31,7 @@ import {
   characterKey, chiefBadgeSvg, motionSeed, type BotAct, type BotFaceSink, type BotFaceView, type BotFigure, type BotMood, type BotWork,
 } from '@appubot/chat-core';
 import { useStore } from '../../lib/store';
+import { isAway } from '../../lib/away';
 import { LATE_ACT_MS, useBotActs } from '../../lib/botActs';
 import { useCharacterPhoto } from '../../lib/characterPhotos';
 import { BOT_MOTION_CSS, BOT_MOTION_VARS, botVariety } from './botAvatarMotion';
@@ -47,7 +48,19 @@ if (typeof document !== 'undefined' && !document.getElementById('ab-bot-motion')
 }
 
 /* The face's frame loop, one for the window (chat-core botTicker), and each avatar's place in it. */
-const faces = typeof requestAnimationFrame === 'undefined' ? null : botTicker((cb) => requestAnimationFrame(cb), () => performance.now());
+/* ...whose frames wait while the window is away (lib/away.ts): a face mid-motion carries on when it comes back */
+function faceFrame(cb: (now: number) => void): void {
+  if (!isAway()) { requestAnimationFrame(cb); return; }
+  const back = () => {
+    if (isAway()) return;
+    window.removeEventListener('focus', back);
+    document.removeEventListener('visibilitychange', back);
+    requestAnimationFrame(cb);
+  };
+  window.addEventListener('focus', back);
+  document.addEventListener('visibilitychange', back);
+}
+const faces = typeof requestAnimationFrame === 'undefined' ? null : botTicker(faceFrame, () => performance.now());
 const sinks = new WeakMap<HTMLElement, BotFaceSink>();
 
 /* Looking at the pointer: one listener for every resting avatar that can see it. Each frame the pointer moved, every
@@ -114,7 +127,7 @@ function useGlance(ref: RefObject<HTMLSpanElement | null>, glance: readonly [num
    there). Resting moments (chat-core BOT_MOMENTS): one shared timer now and then has one resting avatar on screen
    blink or glance aside (its rig's moment), a short motion that then stops; after a quiet while (BOT_IDLE.yawn) a moment
    is sometimes a yawn or a stretch. After a long quiet (BOT_IDLE.doze) every avatar dozes, and the next input wakes
-   them with a hop. None of it while the window is hidden or motion is reduced, so resting bots cost nothing between
+   them with a hop. None of it while the window is hidden or away (lib/away.ts) or motion is reduced, so resting bots cost nothing between
    moments. */
 const seen = new Set<HTMLElement>();
 const watchedEls = new Set<HTMLElement>();
@@ -172,7 +185,7 @@ function onInput(): void {
 const INPUTS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
 
 function moment(): void {
-  if (document.visibilityState !== 'visible' || calm?.matches) return;
+  if (document.visibilityState !== 'visible' || isAway() || calm?.matches) return;
   const quiet = Date.now() - lastInput;
   if (!dozing && quiet >= BOT_IDLE.doze) {
     dozing = true;

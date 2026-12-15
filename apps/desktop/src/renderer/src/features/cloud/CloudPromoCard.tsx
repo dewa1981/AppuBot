@@ -11,7 +11,8 @@
  * and a dismissal for good saved by an older version (`appubot.cloudPromoDismissed`) is ignored. Mock:
  * `?cloud=signed-out` (or any state without a plan of one's own).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useOffscreenPause } from '../../lib/away';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Bot } from '@appubot/protocol';
 import { CLOUD_PROMO_SNOOZE_MS, cloudPromo, cloudPromoCta, cloudPromoFrom, cloudPromoShows, trialDaysOf, trialPriceOf } from '@appubot/chat-core';
@@ -49,9 +50,11 @@ export function Scene({ cheer }: { cheer: number }) {
   const riders: { bot: Rider; size: number }[] = third && second
     ? [{ bot: second, size: 38 }, { bot: lead, size: 46 }, { bot: third, size: 38 }]
     : second ? [{ bot: lead, size: 48 }, { bot: second, size: 40 }] : [{ bot: lead, size: 52 }];
+  const sky = useRef<HTMLSpanElement>(null);
+  useOffscreenPause(sky);
   return (
     // the scene fades into the card at its foot, so the cloud never ends on a hard line
-    <span aria-hidden className="relative block h-[96px] w-full overflow-hidden [mask-image:linear-gradient(to_bottom,#000_58%,transparent)]">
+    <span ref={sky} aria-hidden className="ab-idle-loop relative block h-[96px] w-full overflow-hidden [mask-image:linear-gradient(to_bottom,#000_58%,transparent)]">
       {STARS.map(([x, y, w, at], i) => (
         <span key={i} className="cp-star absolute rounded-full bg-fg" style={{ left: `${x}%`, top: y, width: w, height: w, animationDelay: `-${at}s` }} />
       ))}

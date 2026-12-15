@@ -8,7 +8,18 @@ import { getState, useStore } from '../../lib/store';
 import { t, useT } from '../../lib/i18n';
 import { answerStart, currentTick, questionLine, tickPitch, tickWidth } from './railTicks';
 
-const rowOf = (root: HTMLElement | null, id: string) => root?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`) ?? null;
+/**
+ * The rows drawn in the transcript's list (its direct children: every row, a routine run's fold by its first message),
+ * by message id. A walk over the rows, never a search of the whole page, which grows with everything drawn.
+ */
+function drawnRows(list: Element | null): Map<string, HTMLElement> {
+  const rows = new Map<string, HTMLElement>();
+  for (const el of list?.children ?? []) {
+    const id = (el as HTMLElement).dataset?.messageId;
+    if (id && !rows.has(id)) rows.set(id, el as HTMLElement);
+  }
+  return rows;
+}
 
 /** `onGo` takes the chat to a message. */
 export function ScrollRail({ threadId, scroller, onGo }: { threadId: string; scroller: RefObject<HTMLDivElement | null>; onGo: (id: string) => void }) {
@@ -32,24 +43,43 @@ export function ScrollRail({ threadId, scroller, onGo }: { threadId: string; scr
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    const rowList = el.firstElementChild;
     let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const drawn = sent.filter((id) => rowOf(el, id));
-      setShown((cur) => (cur.length === drawn.length && cur.every((id, i) => id === drawn[i]) ? cur : drawn));
+    let relayout = false;
+    /** each drawn tick's row top within the list: it moves only when the list changes, not as it scrolls */
+    let offsets: number[] = [];
+    const place = () => {
       const view = el.getBoundingClientRect();
-      setCurrent(currentTick(drawn.map((id) => rowOf(el, id)!.getBoundingClientRect().top), view.top, view.height));
-      setHeight(view.height);
-      setScrolls(el.scrollHeight > el.clientHeight + 1);
+      const top = rowList?.getBoundingClientRect().top ?? view.top;
+      setCurrent(currentTick(offsets.map((o) => o + top), view.top, view.height));
     };
-    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
-    measure();
-    el.addEventListener('scroll', soon, { passive: true });
-    window.addEventListener('resize', soon);
-    const grow = new ResizeObserver(soon);
-    if (el.firstElementChild) grow.observe(el.firstElementChild);
-    return () => { el.removeEventListener('scroll', soon); window.removeEventListener('resize', soon); grow.disconnect(); if (frame) cancelAnimationFrame(frame); };
+    const layout = () => {
+      const rows = drawnRows(rowList);
+      const drawn = sent.filter((id) => rows.has(id));
+      setShown((cur) => (cur.length === drawn.length && cur.every((id, i) => id === drawn[i]) ? cur : drawn));
+      const top = rowList?.getBoundingClientRect().top ?? 0;
+      offsets = drawn.map((id) => rows.get(id)!.getBoundingClientRect().top - top);
+      setHeight(el.getBoundingClientRect().height);
+      setScrolls(el.scrollHeight > el.clientHeight + 1);
+      place();
+    };
+    const run = () => { frame = 0; if (relayout) { relayout = false; layout(); } else place(); };
+    // scrolling only moves the view over the rows; the list growing (a streamed word, older rows drawn) or the window
+    // resizing moves the rows
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(run); };
+    const onLayout = () => { relayout = true; onScroll(); };
+    layout();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onLayout);
+    const grow = new ResizeObserver(onLayout);
+    if (rowList) grow.observe(rowList);
+    return () => { el.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onLayout); grow.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, [scroller, sent]);
+  /** each tick's words for its label (your messages don't change once sent), read once for the ticks drawn */
+  const questions = useMemo(() => {
+    const byId = getState().convo[threadId]?.byId;
+    return new Map(shown.map((id) => [id, byId?.[id] ? questionLine(byId[id]!) : '']));
+  }, [threadId, shown]);
 
   if (shown.length < 2 || !scrolls) return null;
   const pitch = tickPitch(shown.length, height);
@@ -71,7 +101,7 @@ export function ScrollRail({ threadId, scroller, onGo }: { threadId: string; scr
               type="button"
               tabIndex={i === current ? 0 : -1}
               aria-current={i === current || undefined}
-              aria-label={preview(threadId, id).question || t('chat.rail.label')}
+              aria-label={questions.get(id) || t('chat.rail.label')}
               onMouseEnter={() => setHovered(i)}
               onFocus={() => setHovered(i)}
               onBlur={() => setHovered(null)}
@@ -111,8 +141,9 @@ export function ScrollRail({ threadId, scroller, onGo }: { threadId: string; scr
 /** What a tick's card says: your message, and the start of the answer to it. */
 function preview(threadId: string, id: string): { question: string; answer: string } {
   const c = getState().convo[threadId];
-  if (!c) return { question: '', answer: '' };
-  const messages = c.ids.map((x) => c.byId[x]!).filter(Boolean);
-  const at = messages.findIndex((m) => m.id === id);
-  return at < 0 ? { question: '', answer: '' } : { question: questionLine(messages[at]!), answer: answerStart(messages, at) };
+  const m = c?.byId[id];
+  if (!c || !m) return { question: '', answer: '' };
+  const at = c.ids.lastIndexOf(id);
+  const after = c.ids.slice(at + 1).map((x) => c.byId[x]!).filter(Boolean);
+  return { question: questionLine(m), answer: answerStart([m, ...after], 0) };
 }

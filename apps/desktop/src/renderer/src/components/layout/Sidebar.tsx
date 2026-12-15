@@ -11,6 +11,7 @@ import { exportBot } from '../../features/bots/botFileActions';
 import { call, deleteBot, duplicateBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
 import { localGateway, serverHas } from '../../lib/gateway';
 import { shortcut } from '../../lib/platform';
+import { useOffscreenPause } from '../../lib/away';
 import { commandLabel } from '../../lib/keys';
 import { SIDEBAR_WIDTH, getState, pushToast, setState, threadFor, ui, useStore } from '../../lib/store';
 import { useWorkKind, useWorkMood } from '../../lib/workMood';
@@ -152,6 +153,8 @@ function openAway(where: Where, bot: Bot, main: Thread | undefined): void {
  * size, too small for a shape) lays every member in a row, each next one over the one before.
  */
 export function GroupTile({ members, size = AVATAR, bare = false }: { members: Bot[]; size?: number; bare?: boolean }) {
+  const tile = useRef<HTMLSpanElement>(null);
+  useOffscreenPause(tile, !bare && members.length > 1);
   if (!members.length) return <span className="grid shrink-0 place-items-center text-muted" style={{ width: size, height: size }}><Icon icon={Users} size={Math.round(size * 0.5)} /></span>;
   if (!bare) {
     const shown = members.slice(0, GROUP_TILE_MAX);
@@ -159,7 +162,7 @@ export function GroupTile({ members, size = AVATAR, bare = false }: { members: B
     const spin = shown.length > 1;
     const turn = `${GROUP_TILE_TURN_S}s linear infinite`;
     return (
-      <span aria-hidden className={cn('relative block shrink-0', spin && 'motion-reduce:!animate-none')} style={{ width: size, height: size, ...(spin ? { animation: `ab-orbit ${turn}` } : {}) }}>
+      <span ref={tile} aria-hidden className={cn('relative block shrink-0', spin && 'ab-idle-loop motion-reduce:!animate-none')} style={{ width: size, height: size, ...(spin ? { animation: `ab-orbit ${turn}` } : {}) }}>
         {shown.map((b, k) => (
           <span key={b.id} className="absolute grid place-items-center" style={{ left: points[k]!.x - avatar / 2, top: points[k]!.y - avatar / 2, width: avatar, height: avatar }}>
             <span className={cn('grid place-items-center', spin && 'motion-reduce:!animate-none')} style={spin ? { animation: `ab-orbit-upright ${turn}` } : undefined}>
