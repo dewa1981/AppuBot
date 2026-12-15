@@ -40,6 +40,8 @@ let package = Package(
         .target(
             name: "appubot-glass",
             path: "Sources/appubot-glass",
+            // no headers of its own to export: Electron finds napi_register_module_v1 by name
+            publicHeadersPath: ".",
             cSettings: [.unsafeFlags(["-fobjc-arc"])],
             linkerSettings: [
                 .linkedFramework("AppKit"),
