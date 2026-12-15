@@ -495,6 +495,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       hideClose
+      instant
       label={tr('nav.palette.label')}
       className="mt-[10vh] max-h-[min(420px,calc(100vh-48px))] w-[min(640px,calc(100vw-48px))] self-start"
       bodyClassName="flex flex-col overflow-hidden p-0!"

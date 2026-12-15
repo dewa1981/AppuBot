@@ -41,4 +41,9 @@ describe('instant surfaces', () => {
       expect(text, f).not.toMatch(/animate-\[pop-in|backdrop-blur|from 'motion\/react'|AnimatePresence/);
     }
   });
+
+  it('opens the command palette, a shortcut used many times a day, in one frame with no entrance', () => {
+    expect(read('components/layout/QuickSwitcher.tsx')).toMatch(/<Dialog[^>]*\binstant\b/);
+    expect(read('components/ui/Dialog.tsx')).toMatch(/!instant && 'ab-scrim'[\s\S]*!instant && 'ab-sheet'/);
+  });
 });

@@ -60,9 +60,11 @@ export interface DialogProps {
   headerAction?: ReactNode;
   /** the dialog's name for screen readers when it shows no title (the command palette) */
   label?: string;
+  /** on screen in the frame it opens, with no entrance: what a shortcut opens many times a day (the command palette) */
+  instant?: boolean;
 }
 
-function Panel({ onClose, title, description, children, footer, size = 'md', className, bodyClassName, hideClose, headerAction, label }: Omit<DialogProps, 'open'>) {
+function Panel({ onClose, title, description, children, footer, size = 'md', className, bodyClassName, hideClose, headerAction, label, instant }: Omit<DialogProps, 'open'>) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const [scroller, edges] = useScrollEdges();
@@ -102,7 +104,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-      <div className={cn('ab-scrim absolute inset-0', MODAL_BACKDROP)} onMouseDown={onClose} />
+      <div className={cn(!instant && 'ab-scrim', 'absolute inset-0', MODAL_BACKDROP)} onMouseDown={onClose} />
       <div
         ref={ref}
         role="dialog"
@@ -112,7 +114,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
         aria-label={title ? undefined : label}
         aria-describedby={description ? `${id}-description` : undefined}
         tabIndex={-1}
-        className={cn(MODAL_SURFACE, 'ab-sheet no-drag relative flex max-h-[calc(100vh-48px)] flex-col overflow-hidden outline-none', sizes[size], className)}
+        className={cn(MODAL_SURFACE, !instant && 'ab-sheet', 'no-drag relative flex max-h-[calc(100vh-48px)] flex-col overflow-hidden outline-none', sizes[size], className)}
       >
         {title || !hideClose ? (
           // Settings' page header, a step down: the title in the system face, semibold, its line under it
