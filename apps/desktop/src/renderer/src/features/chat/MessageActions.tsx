@@ -15,7 +15,7 @@ import { messageInfo, type InfoSource } from '@appubot/chat-core';
 import { useT } from '../../lib/i18n';
 
 /** shows while its group is hovered, one of its buttons has focus, or a picker/menu of it is open */
-export const HOVER_ACTIONS = 'opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100';
+export const HOVER_ACTIONS = 'opacity-0 transition-opacity duration-150 group-hover/msg:opacity-100 focus-within:opacity-100 ab-within data-expanded:opacity-100';
 
 const fullTime = (t: number) =>
   new Date(t).toLocaleString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...clockHours() });

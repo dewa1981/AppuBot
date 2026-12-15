@@ -276,7 +276,7 @@ function ThreadRow({ t, state, side, nested, renaming, onRename, onRenamed, away
     },
   });
   return (
-    <div className="group/thread relative" onContextMenu={contextMenu(items)}>
+    <div className="group/thread ab-within relative" onContextMenu={contextMenu(items)}>
       <button
         type="button"
         aria-current={state.onScreen || undefined}
@@ -294,7 +294,7 @@ function ThreadRow({ t, state, side, nested, renaming, onRename, onRenamed, away
         >
           {title}
         </span>
-        <span className="flex shrink-0 items-center text-note tabular-nums text-muted/80 transition-opacity group-focus-within/thread:opacity-0 group-hover/thread:opacity-0 group-has-[[aria-expanded=true]]/thread:opacity-0">
+        <span className="flex shrink-0 items-center text-note tabular-nums text-muted/80 transition-opacity group-focus-within/thread:opacity-0 group-hover/thread:opacity-0 group-data-expanded/thread:opacity-0">
           {side ? (
             <>
               <SideCount count={side.under} />
@@ -303,7 +303,7 @@ function ThreadRow({ t, state, side, nested, renaming, onRename, onRenamed, away
           ) : t.held ? <LimitChip held={t.held} /> : markOf(state) ? <StatusMark mark={markOf(state)} /> : timeAgo(threadActiveAt(t))}
         </span>
       </button>
-      <span className="pointer-events-none absolute top-1/2 end-1 flex -translate-y-1/2 opacity-0 transition-opacity group-hover/thread:pointer-events-auto group-hover/thread:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100">
+      <span className="pointer-events-none absolute top-1/2 end-1 flex -translate-y-1/2 opacity-0 transition-opacity group-hover/thread:pointer-events-auto group-hover/thread:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 ab-within data-expanded:opacity-100">
         <Menu
           trigger={(p) => <Button {...p} size="icon-xs" variant="plain" icon={MoreHorizontal} aria-label={tr('sidebar.actions', { name: title })} data-thread-actions className="size-[22px]" />}
           items={items}

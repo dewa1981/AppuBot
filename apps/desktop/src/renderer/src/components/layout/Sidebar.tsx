@@ -67,7 +67,7 @@ const ROW_MARK = 15;
 const TILE_UNREAD = 'ab-dot absolute -end-px -bottom-px size-[13px] rounded-full bg-unread ring-2 ring-[var(--ab-coat-solid,var(--ab-bg))]';
 const ROW_ON = 'bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_4%,transparent)]';
 /** under the pointer or holding keyboard focus: a lighter wash than the chosen row's, faded in over 120ms */
-const ROW_HOVER = 'transition-[background-color] duration-[120ms] ease-[var(--ease-t3)] motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] has-[:focus-visible]:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]';
+const ROW_HOVER = 'transition-[background-color] duration-[120ms] ease-[var(--ease-t3)] motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] ab-within data-focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]';
 const ROW_BUTTON = 'ab-press squircle no-drag relative flex min-w-0 flex-1 items-center gap-2.5 rounded-row px-2 py-[11px] text-start outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
 const ROW_NAME = 'min-w-0 truncate text-lead leading-[18px] font-semibold tracking-ui text-fg';
 const ROW_PREVIEW = 'truncate text-ui leading-[17px]';
@@ -78,7 +78,7 @@ const PREVIEW_INK = 'text-[color-mix(in_srgb,var(--ab-fg)_66%,transparent)]';
  * holds keyboard focus; it fades, so the name never moves. No fill behind it: hovered it only darkens, and keyboard
  * focus draws a ring.
  */
-const CHEVRON = 'ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
+const CHEVRON = 'ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-data-focus-visible/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
 export const STRIP_BUTTON = 'ab-press ab-pill squircle no-drag relative grid size-[35px] shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
 
 /** a row being dragged: lifted off the list, solid in the chosen row's tone, following the pointer; held, it doesn't shrink */
@@ -215,7 +215,7 @@ function GroupRow({ group, selected, members: theirs, where }: { group: Group; s
   return (
     <div
       onContextMenu={contextMenu(items)}
-      className={cn('group/row squircle relative flex w-full items-center rounded-row', !selected && ROW_HOVER)}
+      className={cn('group/row ab-within squircle relative flex w-full items-center rounded-row', !selected && ROW_HOVER)}
     >
       {selected ? <RowWash /> : null}
       <OutTip where={where}>
@@ -341,7 +341,7 @@ function BotRow({ bot, latest, main, selected, unread, presence, expanded, onTog
     <div
       onContextMenu={contextMenu(menu)}
       className={cn(
-        'group/row squircle relative flex w-full items-center rounded-row [anchor-scope:--bot-chevron]',
+        'group/row ab-within squircle relative flex w-full items-center rounded-row [anchor-scope:--bot-chevron]',
         !(selected && (!expanded || mainOnScreen)) && ROW_HOVER,
       )}
     >
@@ -521,7 +521,7 @@ function FolderSection({ name, count, folded, onToggle, rows, handle, children }
           <Icon icon={Folder} size={16} className="shrink-0 text-muted" />
           <span dir="auto" className="min-w-0 truncate text-ui font-semibold tracking-ui text-fg-2">{name}</span>
           {folded && count ? <span className="shrink-0 text-note tabular-nums text-muted/80">{count}</span> : null}
-          <Icon icon={ChevronDown} size={14} className={cn('shrink-0 text-muted opacity-0 transition-[opacity,transform] duration-200 group-hover/folder:opacity-100 group-has-[:focus-visible]/folder:opacity-100 motion-reduce:transition-none', folded && '-rotate-90 opacity-100 rtl:rotate-90')} />
+          <Icon icon={ChevronDown} size={14} className={cn('shrink-0 text-muted opacity-0 transition-[opacity,transform] duration-200 group-hover/folder:opacity-100 group-data-focus-visible/folder:opacity-100 motion-reduce:transition-none', folded && '-rotate-90 opacity-100 rtl:rotate-90')} />
         </button>
         <RowMenuButton label={t('sidebar.actions', { name })} items={items} />
       </div>

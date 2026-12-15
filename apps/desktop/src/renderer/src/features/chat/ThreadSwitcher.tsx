@@ -63,8 +63,8 @@ export function ThreadRow({ t, active, onScreen, unread, waiting, now, renaming,
       data-thread-row={t.id}
       onMouseMove={onHover}
       className={cn(
-        'group/thread relative rounded-row',
-        onScreen ? 'bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]' : active ? 'bg-[color-mix(in_srgb,var(--ab-fg)_4.5%,transparent)]' : !renaming && 'transition-[background-color] duration-[120ms] ease-[var(--ease-t3)] motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] has-[:focus-visible]:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]',
+        'group/thread ab-within relative rounded-row',
+        onScreen ? 'bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]' : active ? 'bg-[color-mix(in_srgb,var(--ab-fg)_4.5%,transparent)]' : !renaming && 'transition-[background-color] duration-[120ms] ease-[var(--ease-t3)] motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] data-focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]',
       )}
     >
       {renaming ? (
@@ -97,7 +97,7 @@ export function ThreadRow({ t, active, onScreen, unread, waiting, now, renaming,
               <span className={cn('min-w-0 truncate text-copy', unread ? 'font-semibold text-fg' : 'text-fg')}>{threadTitle(t)}</span>
               <span className="min-w-1 flex-1" />
               {/* where it stands and when: the hover actions take this place, so all of it gives way to them */}
-              <span className="flex shrink-0 items-center gap-1.5 transition-opacity group-hover/thread:opacity-0 group-has-[:focus-visible]/thread:opacity-0">
+              <span className="flex shrink-0 items-center gap-1.5 transition-opacity group-hover/thread:opacity-0 group-data-focus-visible/thread:opacity-0">
                 {side ? (
                   <>
                     <SideCount count={side.under} />
@@ -124,7 +124,7 @@ export function ThreadRow({ t, active, onScreen, unread, waiting, now, renaming,
             </span>
           </button>
           {/* hover actions sit over the time */}
-          <span className="pointer-events-none absolute top-1 end-1 flex items-center gap-px opacity-0 transition-opacity group-hover/thread:pointer-events-auto group-hover/thread:opacity-100 group-has-[:focus-visible]/thread:pointer-events-auto group-has-[:focus-visible]/thread:opacity-100">
+          <span className="pointer-events-none absolute top-1 end-1 flex items-center gap-px opacity-0 transition-opacity group-hover/thread:pointer-events-auto group-hover/thread:opacity-100 group-data-focus-visible/thread:pointer-events-auto group-data-focus-visible/thread:opacity-100">
             {side?.live ? (
               <Tooltip label={tr('composer.stop')}>
                 <Button size="icon-xs" variant="plain" icon={Square} aria-label={tr('composer.stop')} tabIndex={tabbable ? 0 : -1} onClick={() => void call('threads.task', { id: t.id, action: 'stop' }, { errorTitle: tr('composer.stopFailed') })} />

@@ -9,8 +9,11 @@ import { TooltipHost } from './components/ui/Tooltip';
 import './index.css';
 import { markOnce } from './lib/perfMarks';
 import { applyLanguage, i18nReady } from './lib/i18n';
+import { watchWithin } from './lib/withinMarks';
 
 markOnce('appubot:bundle-evaluated');
+// rows and bars that show while a menu inside is open or a control inside has keyboard focus (lib/withinMarks.ts)
+watchWithin();
 
 // every bot shape and motion on one page (`?view=avatars`): dev and mock builds only, never the app's own
 const AvatarGallery = import.meta.env.DEV || import.meta.env.VITE_APPUBOT_MOCK === '1' ? lazy(() => import('./dev/AvatarGallery')) : null;
