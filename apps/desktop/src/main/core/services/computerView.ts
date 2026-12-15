@@ -120,6 +120,17 @@ export function readChanges(view: WindowView, list: WindowList): string[] | null
 }
 
 /** Does the window show this text anywhere (an element's label or value, or its static text)? Case aside. */
+/** What a window shows in its element list, to tell whether it changed: its rows and its text, not their numbers. */
+export function listShows(list: WindowList): string {
+  return list.rows.map((r) => `${r.role}\t${r.label}\t${r.value}`).join('\n') + '\n' + list.shown;
+}
+
+/** The window's list is still exactly as the bot last read it: every row, and the text it shows. */
+export function asRead(view: WindowView, list: WindowList): boolean {
+  const rows = view.rows;
+  return !!rows && rows.length === list.rows.length && list.shown === view.shown && list.rows.every((r, i) => r.role === rows[i]!.role && r.label === rows[i]!.label && r.value === rows[i]!.value);
+}
+
 export function showsText(list: WindowList, text: string): boolean {
   const want = text.trim().toLowerCase();
   if (!want) return false;

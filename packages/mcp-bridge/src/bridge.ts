@@ -98,9 +98,12 @@ function stepAction(st: BatchStep, pid: number | undefined, windowId: number | u
   }
 }
 
-async function batch(a: { pid?: number; window_id?: number; steps: BatchStep[]; look: 'auto' | 'changes' | 'window' | 'elements' | 'picture' | 'none' }): Promise<ToolResult> {
+async function batch(a: { pid?: number; window_id?: number; app?: string; steps: BatchStep[]; look: 'auto' | 'changes' | 'window' | 'elements' | 'picture' | 'none' }): Promise<ToolResult> {
   await waitConnected();
   const steps = a.steps.map((st) => stepAction(st, st.do === 'open_app' ? undefined : a.pid, st.do === 'open_app' ? undefined : a.window_id));
+  // a window named instead of given: the first step finds it, the later ones stay in it
+  const first = steps[0];
+  if (a.app && a.pid === undefined && a.window_id === undefined && first && first.type !== 'open_app') first.app = a.app;
   const r = await client.call('computer.batch', { steps, look: a.look, threadId: threadId || undefined });
   const out: ToolResult = { content: [{ type: 'text', text: r.text || (r.ok ? 'ok' : 'failed') }] };
   if (r.frame) out.content.push({ type: 'image', data: r.frame.data, mimeType: r.frame.mimeType });
@@ -116,7 +119,7 @@ if (computerUse) {
   const tgt = (a: { pid: number; window_id: number; x?: number; y?: number; element?: string; label?: string }) => ({ pid: a.pid, windowId: a.window_id, x: a.x, y: a.y, element: a.element, label: a.label });
   server.registerTool('computer_batch', { description: T.computer_batch.description, inputSchema: T.computer_batch.input.shape, _meta: meta }, async (a) => batch(a).catch(err));
   server.registerTool('computer_open_app', { description: T.computer_open_app.description, inputSchema: T.computer_open_app.input.shape, _meta: meta }, async (a) => act({ type: 'open_app', app: a.name ?? a.bundle_id, detail: JSON.stringify({ bundle_id: a.bundle_id, url: a.url }) }).catch(err));
-  server.registerTool('computer_window', { description: T.computer_window.description, inputSchema: T.computer_window.input.shape, _meta: meta }, async (a) => act({ type: 'window', pid: a.pid, windowId: a.window_id, detail: JSON.stringify({ max_elements: a.max_elements, ...(a.changes ? { changes: true } : {}) }) }).catch(err));
+  server.registerTool('computer_window', { description: T.computer_window.description, inputSchema: T.computer_window.input.shape, _meta: meta }, async (a) => act({ type: 'window', pid: a.pid, windowId: a.window_id, ...(a.app && a.pid === undefined ? { app: a.app } : {}), detail: JSON.stringify({ max_elements: a.max_elements, ...(a.changes ? { changes: true } : {}) }) }).catch(err));
   server.registerTool('computer_click', { description: T.computer_click.description, inputSchema: T.computer_click.input.shape, _meta: meta }, async (a) => act({ type: a.count === 2 ? 'double_click' : a.button === 'right' ? 'right_click' : 'click', ...tgt(a), front: a.front, detail: JSON.stringify({ button: a.button, count: a.count, modifiers: a.modifiers }) }, true, a.look).catch(err));
   server.registerTool('computer_type', { description: T.computer_type.description, inputSchema: T.computer_type.input.shape, _meta: meta }, async (a) => act({ type: 'type', text: a.text, pid: a.pid, windowId: a.window_id, element: a.element, label: a.label, front: a.front }, true, a.look).catch(err));
   server.registerTool('computer_key', { description: T.computer_key.description, inputSchema: T.computer_key.input.shape, _meta: meta }, async (a) => act({ type: 'key', key: [...a.modifiers, a.key].join('+'), pid: a.pid, windowId: a.window_id, front: a.front }, true, a.look).catch(err));

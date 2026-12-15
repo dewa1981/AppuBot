@@ -10,15 +10,17 @@ import type { HelperTransport } from './nativeHelper';
 import { AgentCursorController } from './agentCursor';
 import { linuxSessionProblem } from './inputRecorder';
 import { ScreenControlHolder, type ControlHolder } from './screenControl';
-import type { Borrow, ComputerBackend, Opened, Perms, ScreenInfo, Shot, WindowGeometry, WindowSnapshot } from './computerBackend';
+import type { Borrow, ComputerBackend, Opened, Perms, ScreenInfo, Shot, WindowGeometry, WindowList, WindowSnapshot } from './computerBackend';
 import { CuaBackend, NOTHING_LISTED, findLabel, isWeb, labelBeyond, listsNothing, numbered, numberedLike, someLabels } from './cuaBackend';
 import { AGENT_DIM, AGENT_JPEG, AGENT_QUALITY, FOLLOW_DIM, KEYBOARD, LABEL_WAIT_MS, NEEDS_WINDOW, NEEDS_WINDOW_HINT, POINTER_TYPES, SETTLE, SCROLL_GAP_MS, SCROLL_LAG_MS, SCROLL_LAG_STEP_MS, SCROLL_REST_MS, SCROLL_STILL_MS, SCROLL_WATCH_MS, STEP_GAP, UI_SHOT, WAIT_FOR_MAX_MS, WEB_PLACES_MS, WAIT_FOR_MS, WAIT_POLL_MS, WAIT_WALK_MS, masked, parseDetail, summarizeAction } from './computerHelpers';
-import { follow, newView, readChanges, readWhole, showsText, type WindowView } from './computerView';
+import { asRead, follow, newView, readChanges, readWhole, listShows, showsText, type WindowView } from './computerView';
 import { NativeHelperBackend } from './nativeHelperBackend';
+import { CallTimer, timingLine, type CallTiming, type Hop } from './computerTiming';
 export type { Perms, ScreenInfo, Shot, Rect, WindowGeometry, WindowSnapshot, ActOptions, Borrow, UserPlace, Opened, ComputerBackend } from './computerBackend';
 export { NEEDS_WINDOW_HINT, parseDetail, cuaModifier, pngSize, summarizeAction, AGENT_DIM, isBrowserApp, isWebArea, isPressable, launchArgs, findRunningApp } from './computerHelpers';
 export { shownText, isWeb, findLabel, CuaBackend } from './cuaBackend';
 export { NativeHelperBackend } from './nativeHelperBackend';
+export { timingLine, type CallTiming } from './computerTiming';
 
 /* ===================================================================== service */
 
@@ -34,6 +36,12 @@ const SETTINGS_URLS = {
  */
 export const QUIET_MS = 1500;
 
+/** Actions that aren't aimed at a window: `app` on them names an app, never a window (see ComputerService.named) */
+const NOT_IN_A_WINDOW = new Set<ComputerAction['type']>(['open_app', 'focus_window', 'screenshot', 'clipboard', 'other']);
+/** a step that sends something off (an Enter, a click): what it brings may take a moment to show */
+const submits = (a: ComputerAction): boolean => a.type === 'click' || a.type === 'double_click' || (a.type === 'key' && /(^|\+)(enter|return)$/i.test(a.key ?? ''));
+/** how long a look after such a step that shows nothing new yet waits for something to (see lookBack) */
+const QUIET_WAIT_MS = 1500;
 /** Steps that press what they land on: the purchase gate looks at these */
 const PRESSES = new Set<ComputerAction['type']>(['click', 'double_click']);
 /** How far (in the snapshot's pixels) from a labelled control a click at a point still counts as pressing it */
@@ -128,6 +136,8 @@ export class ComputerService {
   /** overrides FOLLOW_DIM and LABEL_WAIT_MS (tests, the bench) */
   followDim: number | null = null;
   labelWaitMs: number | null = null;
+  /** overrides QUIET_WAIT_MS (tests) */
+  quietWaitMs: number | null = null;
   private helperT: HelperTransport | null | undefined;
   /** overrides every SETTLE time (tests) */
   settleMs: number | null = null;
@@ -160,6 +170,10 @@ export class ComputerService {
   screenIdleMs: number | null = null;
   controlWaitMs: number | null = null;
   screenWaitMs: number | null = null;
+  /** where the call going on spends its time (one at a time: calls hold the mutex) */
+  private timer: CallTimer | null = null;
+  /** the newest calls' timings, newest last */
+  private readonly timings: CallTiming[] = [];
 
   constructor(private ctx: CoreCtx, readonly own?: OwnScreen) {
     this.cursor = new AgentCursorController(ctx);
@@ -171,6 +185,29 @@ export class ComputerService {
   }
 
   private get codec(): ImageCodec | undefined { return this.ctx.deps.imageCodec; }
+
+  /** Where the newest computer calls spent their time (newest last). */
+  recentTimings(): CallTiming[] { return [...this.timings]; }
+
+  /** A part of the call going on, timed (see computerTiming.ts). */
+  private hop<T>(hop: Hop, run: () => Promise<T>): Promise<T> { return this.timer ? this.timer.time(hop, run) : run(); }
+
+  /** A call has the computer: its clock starts, with how long it waited for it. */
+  private startTiming(kind: string, since: number): void {
+    this.timer = new CallTimer(kind);
+    this.timer.waited(performance.now() - since);
+  }
+
+  /** The call is over: its timing goes to the log and the newest timings. */
+  private endTiming(steps: number): void {
+    const timer = this.timer;
+    this.timer = null;
+    if (!timer) return;
+    const t = timer.done(steps);
+    this.timings.push(t);
+    if (this.timings.length > 50) this.timings.shift();
+    this.ctx.log.info('computer call ' + timingLine(t), t);
+  }
   /** how Cua is loaded: for a bot's own screen, its own (bound to that display) */
   private get importCua(): CoreDeps['importCua'] { return this.own ? this.own.importCua : this.ctx.deps.importCua; }
   private get cfg() { return this.ctx.s.settings.get().computer; }
@@ -229,6 +266,7 @@ export class ComputerService {
     const candidates = this.ctx.deps.computerBackends?.(this.own?.botId) ?? (!computerUseSupported(process.platform) ? [] : !mac ? [
       new CuaBackend({
         log: this.ctx.log,
+        onCall: (name, ms) => this.timer?.call(name, ms),
         defaultDim: () => AGENT_DIM,
         // Wayland: Cua knows only the pointer it moved itself there, so the user's isn't put back after a borrowed step
         restorePointer: process.platform !== 'linux' || !linuxSessionProblem(process.env),
@@ -237,6 +275,7 @@ export class ComputerService {
     ] : [
       new CuaBackend({
         log: this.ctx.log,
+        onCall: (name, ms) => this.timer?.call(name, ms),
         requestPermissions: this.ctx.deps.requestCuaPermissions,
         defaultDim: () => AGENT_DIM,
         raise: async (pid, windowId) => {
@@ -252,13 +291,16 @@ export class ComputerService {
         streamFrame: async (windowId, maxDim, settled) => {
           const h = this.helper();
           if (!h) throw new Error('no native helper');
-          const r = await h.request<{ image_base64: string; width: number; height: number }>('window_stream_frame', { window_id: windowId, max_dimension: maxDim, quality: AGENT_QUALITY, ...(settled ? { settled: true } : {}) }, 5000);
+          const t = performance.now();
+          const r = await h.request<{ image_base64: string; width: number; height: number }>('window_stream_frame', { window_id: windowId, max_dimension: maxDim, quality: AGENT_QUALITY, ...(settled ? { settled: true } : {}) }, 5000)
+            .finally(() => this.timer?.call('helper:window_stream_frame', performance.now() - t));
           return { data: r.image_base64, width: r.width, height: r.height };
         },
         helper: async (cmd, params, timeoutMs) => {
           const h = this.helper();
           if (!h) throw new Error('no native helper');
-          return h.request(cmd, params, timeoutMs ?? 5000);
+          const t = performance.now();
+          return h.request(cmd, params, timeoutMs ?? 5000).finally(() => this.timer?.call('helper:' + cmd, performance.now() - t));
         },
         frontApp: async () => {
           const h = this.helper();
@@ -495,7 +537,7 @@ export class ComputerService {
     let width = maxWidth ?? AGENT_DIM;
     // Cua: keep the agent's coordinate space stable - UI screenshots reuse the last agent size.
     if (!action && b instanceof CuaBackend && b.currentDim()) width = b.currentDim();
-    const shot = await b.screenshot({ maxWidth: width, quality: AGENT_JPEG });
+    const shot = await this.hop('picture', () => b.screenshot({ maxWidth: width, quality: AGENT_JPEG }));
     return this.toFrame(shot, threadId, action, undefined);
   }
 
@@ -601,9 +643,11 @@ export class ComputerService {
    * After an input, before the picture: the window is given time to react. Where the backend can watch the window
    * (macOS), that is until it has stopped changing; otherwise, and at most, the action's fixed time.
    */
-  private async settled(at: { pid: number; windowId: number } | undefined, ms: number): Promise<void> {
-    if (ms > 0 && at && this.backend?.settle && (await this.backend.settle({ ...at, capMs: ms }).catch(() => false))) return;
-    await sleep(ms);
+  private settled(at: { pid: number; windowId: number } | undefined, ms: number): Promise<void> {
+    return this.hop('settle', async () => {
+      if (ms > 0 && at && this.backend?.settle && (await this.backend.settle({ ...at, capMs: ms }).catch(() => false))) return;
+      await sleep(ms);
+    });
   }
 
   /** Live-view frame of an app window after the agent acted on it (does not disturb its element tokens). */
@@ -611,7 +655,7 @@ export class ComputerService {
     const b = this.backend!;
     if (!b.windowShot) return this.capture(undefined, threadId, action);
     const key = `${pid}:${windowId}`;
-    const { shot, target } = await b.windowShot({ pid, windowId, maxWidth: this.followWidth(key) });
+    const { shot, target } = await this.hop('picture', () => b.windowShot!({ pid, windowId, maxWidth: this.followWidth(key) }));
     // the window may have moved since the snapshot: aim (and draw the cursor) where it is now
     const g = this.windows.get(key);
     if (g && target.bounds && Math.abs(shot.width * g.shotHeight - shot.height * g.shotWidth) <= 2 * Math.max(g.shotWidth, g.shotHeight)) this.moveGeometry(g, target.bounds);
@@ -668,8 +712,10 @@ export class ComputerService {
 
   private forAgent(shot: Shot): Shot {
     if (shot.mimeType !== 'image/png' || !this.codec) return shot;
+    const codec = this.codec;
     try {
-      const jpg = this.codec.encode(shot.data, { maxDim: Math.max(shot.width, shot.height), quality: AGENT_QUALITY });
+      const encode = () => codec.encode(shot.data, { maxDim: Math.max(shot.width, shot.height), quality: AGENT_QUALITY });
+      const jpg = this.timer ? this.timer.timeSync('encode', encode) : encode();
       // never a different size: the bot aims at pixels of this picture
       return jpg && jpg.width === shot.width && jpg.height === shot.height && jpg.data.length < shot.data.length ? { ...shot, ...jpg } : shot;
     } catch (e) {
@@ -753,14 +799,17 @@ export class ComputerService {
     this.ensureUsable();
     const refused = await this.purchaseGate([action], threadId);
     if (refused) return { ok: false, text: refused };
+    const since = performance.now();
     const waited = await this.gate(threadId);
     return this.mutex.run(async () => {
       this.call++;
       this.setBusy(true, threadId);
+      this.startTiming(action.type, since);
       try {
         const { ok, frame, text } = await this.step(action, threadId, look === 'none' ? false : look === 'auto' ? 'changes' : look ?? 'picture', { waited: 0 });
         return { ok, frame, text: ComputerService.withLine(this.withNote(text, threadId), waited) };
       } finally {
+        this.endTiming(1);
         this.usedScreen(threadId);
         this.setBusy(false);
       }
@@ -864,10 +913,12 @@ export class ComputerService {
     this.ensureUsable();
     const refused = await this.purchaseGate(steps, threadId);
     if (refused) return { ok: false, done: 0, text: refused };
+    const since = performance.now();
     const waited = await this.gate(threadId);
     return this.mutex.run(async () => {
       this.call++;
       this.setBusy(true, threadId);
+      this.startTiming('batch', since);
       const log: string[] = [];
       let done = 0;
       let ok = true;
@@ -893,7 +944,7 @@ export class ComputerService {
           if (!r.ok) { ok = false; log.push(`${i + 1}. ${summarizeAction(r.ev)}: FAILED: ${r.text ?? 'failed'}`); break; }
           done++;
           if (r.opened?.windowId !== undefined) at = { pid: r.opened.pid, windowId: r.opened.windowId };
-          else if (a.pid !== undefined && a.windowId !== undefined) at = { pid: a.pid, windowId: a.windowId };
+          else if (r.ev.pid !== undefined && r.ev.windowId !== undefined) at = { pid: r.ev.pid, windowId: r.ev.windowId };
           const said = r.opened ? `pid ${r.opened.pid}${r.opened.windowId !== undefined ? `, window_id ${r.opened.windowId}` : ' (no window on screen yet)'}` : r.text && !/^(Clicked\.|ok|Typed\.?)$/i.test(r.text.trim()) ? truncate(r.text.trim(), 300) : '';
           log.push(`${i + 1}. ${summarizeAction(r.ev)}${step.label ? ` on "${step.label}"` : ''}${said ? `: ${said}` : ''}`);
         }
@@ -905,7 +956,7 @@ export class ComputerService {
           const settle = last && !(at && this.touched.get(`${at.pid}:${at.windowId}`) === 'read') ? SETTLE[last.type] : undefined;
           if (settle !== undefined) await this.settled(at, this.settleMs ?? settle);
           try {
-            ({ frame, text } = await this.lookBack(look, at, threadId, last));
+            ({ frame, text } = await this.lookBack(look, at, threadId, last, false, ok && !!last && submits(last)));
           } catch (e) {
             log.push(`(could not look at the result: ${this.screenshotHint(errMsg(e))})`);
           }
@@ -913,6 +964,7 @@ export class ComputerService {
         const head = ok ? `Did all ${done} steps.` : `Did ${done} of ${steps.length} steps; the rest were skipped.`;
         return { ok, done, frame, text: ComputerService.withLine(this.withNote([head, ...log, ...(text ? ['', text] : [])].join('\n'), threadId), waited) };
       } finally {
+        this.endTiming(steps.length);
         this.usedScreen(threadId);
         this.setBusy(false);
       }
@@ -936,7 +988,7 @@ export class ComputerService {
     const views = [...(this.views.get(key)?.values() ?? [])];
     const maxElements = o.maxElements ?? Math.max(300, ...views.map((v) => (v.rows ? v.maxElements : 0)));
     const maxWidth = o.maxWidth ?? AGENT_DIM;
-    const read = await this.backend!.windowSnapshot!({ pid, windowId, maxElements, maxWidth, ...(o.timeoutMs ? { timeoutMs: o.timeoutMs } : {}) });
+    const read = await this.hop('look', () => this.backend!.windowSnapshot!({ pid, windowId, maxElements, maxWidth, ...(o.timeoutMs ? { timeoutMs: o.timeoutMs } : {}) }));
     // a window that lists nothing of what it shows: the bot is told with the list, before it aims at a label
     const snap = listsNothing(read.geometry) ? { ...read, text: `${read.text}\n${NOTHING_LISTED}` } : read;
     this.windows.set(key, snap.geometry);
@@ -961,7 +1013,8 @@ export class ComputerService {
     const listed = Math.max(300, ...[...(this.views.get(key)?.values() ?? [])].map((v) => (v.rows ? v.maxElements : 0)));
     if (!had || had.maxWidth !== AGENT_DIM || had.maxElements < listed || this.moved.has(key) || !this.backend?.unchanged) return undefined;
     const { snap } = had;
-    const same = await this.backend.unchanged({ pid, windowId, maxWidth: had.maxWidth, picture: snap.shot.data, bounds: snap.geometry.target.bounds }).catch(() => false);
+    const backend = this.backend;
+    const same = await this.hop('picture', () => backend.unchanged!({ pid, windowId, maxWidth: had.maxWidth, picture: snap.shot.data, bounds: snap.geometry.target.bounds })).catch(() => false);
     return same ? snap : undefined;
   }
 
@@ -977,7 +1030,7 @@ export class ComputerService {
    * What goes back to the bot after it acted (see Look), for the window it worked in, else a picture of the screen.
    * A backend without window snapshots only has pictures to give.
    */
-  private async lookBack(mode: Exclude<Look, 'none'>, at: { pid: number; windowId: number } | undefined, threadId: string | undefined, action: ComputerAction | undefined, full = false): Promise<{ frame?: ComputerFrame; text?: string }> {
+  private async lookBack(mode: Exclude<Look, 'none'>, at: { pid: number; windowId: number } | undefined, threadId: string | undefined, action: ComputerAction | undefined, full = false, answered = false): Promise<{ frame?: ComputerFrame; text?: string }> {
     if (!at) return mode === 'elements' ? {} : { frame: await this.capture(undefined, threadId, action) };
     if (mode === 'picture' || !this.backend?.windowSnapshot) return { frame: await this.captureWindow(at.pid, at.windowId, threadId, action) };
     const key = `${at.pid}:${at.windowId}`;
@@ -989,7 +1042,14 @@ export class ComputerService {
     // the walk a wait for something to show just ended on is this look (nothing went to the window since)
     // (in this same call, and not for computer_window's own look, which is asked for because the bot wants a new one)
     const had0 = this.recent.get(key);
-    const snap = had0 && !full && had0.call === this.call && had0.maxElements === o.maxElements && had0.maxWidth === o.maxWidth ? had0.snap : await this.snapshot(at.pid, at.windowId, o);
+    let snap = had0 && !full && had0.call === this.call && had0.maxElements === o.maxElements && had0.maxWidth === o.maxWidth ? had0.snap : await this.snapshot(at.pid, at.windowId, o);
+    // `answered`: the step before was an Enter or a click that went out. When it changed nothing the bot can read yet, an
+    // answer is usually on its way (a search, a save), so the window is watched a moment longer for it instead of the
+    // bot spending a turn on a wait
+    if (answered && !full && snap.list && asRead(v, snap.list)) {
+      const now = snap;
+      snap = await this.hop('wait', () => this.news(at.pid, at.windowId, now, o, this.quietWaitMs ?? QUIET_WAIT_MS, (list) => !asRead(v, list)));
+    }
     const had = v.picture;
     const ev: ComputerAction = { type: 'window', pid: at.pid, windowId: at.windowId, app: snap.geometry.target.app };
     const frame = this.toFrame(snap.shot, threadId, ev, snap.geometry.target);
@@ -1034,6 +1094,29 @@ export class ComputerService {
     if (hit) return until.gone ? `"${what}" was gone after ${secs} s.` : `"${what}" showed after ${secs} s.`;
     throw new Error(until.gone ? `"${what}" was still there after ${secs} s.`
       : `"${what}" did not show within ${secs} s.${until.label !== undefined ? ` Labels there: ${someLabels(snap.geometry, until.label)}` : ''}`);
+  }
+
+  /**
+   * The window once its elements show something new (`fresh` says), `ms` at most, else the newest read: its picture is
+   * watched, and its elements read again only when that changed, so a window that stays as it was costs pictures, not
+   * reads. (A browser draws a page's change before its list of elements has it: a picture that changed while the list
+   * didn't is watched on.)
+   */
+  private async news(pid: number, windowId: number, snap: WindowSnapshot, o: { maxElements?: number; maxWidth?: number }, ms: number, fresh: (list: WindowList) => boolean): Promise<WindowSnapshot> {
+    if (!this.backend?.glance || !snap.list) { await sleep(ms); return snap; }
+    const until = Date.now() + ms;
+    let pic = snap.shot.data;
+    for (;;) {
+      const now = await this.backend.glance({ pid, windowId, maxWidth: o.maxWidth ?? AGENT_DIM }).catch(() => undefined);
+      if (now === undefined) { await sleep(Math.max(0, until - Date.now())); return snap; }
+      if (now !== pic) {
+        pic = now;
+        snap = await this.snapshot(pid, windowId, o);
+        if (snap.list && fresh(snap.list)) return snap;
+      }
+      if (Date.now() >= until) return snap;
+      await sleep(Math.min(WAIT_POLL_MS, Math.max(0, until - Date.now())));
+    }
   }
 
   /**
@@ -1282,13 +1365,14 @@ export class ComputerService {
    * changed since). A label that is further along a list or a page (see labelBeyond) is scrolled into view first, the
    * way a scroll_to step would (`scrolled` hears of it).
    */
-  private async resolveElement(a: ComputerAction, key: string | undefined, threadId: string | undefined, patient: boolean, call: { waited: number }, scrolled: () => void): Promise<ComputerAction> {
+  private async resolveElement(a: ComputerAction, key: string | undefined, threadId: string | undefined, patient: boolean, call: { waited: number }, scrolled: () => void, fresh = false): Promise<ComputerAction> {
     if (a.pid === undefined || a.windowId === undefined || !key) throw new Error('Aiming by label or element number needs the window: give pid and window_id.');
     // after a scroll the window's elements are somewhere else than its last snapshot has them
     const movedAt = this.moved.get(key);
     // a bot goes by its own looks at the window this turn: with none (a first step aimed by label, a new turn), the
     // snapshot at hand is an earlier turn's or another bot's, of a window that may have moved on since
-    const mine = !threadId || !!this.views.get(key)?.has(threadId);
+    // (`fresh`: a read in this same call, of the window as the steps before left it, is as good)
+    const mine = !threadId || fresh || !!this.views.get(key)?.has(threadId);
     if (!mine) this.view(threadId, key);
     const known = movedAt === undefined && mine ? this.windows.get(key) : undefined;
     // a page that was just scrolled: the browser needs a moment before it has the new places (see WEB_PLACES_MS)
@@ -1340,6 +1424,9 @@ export class ComputerService {
    * Never throws: a failure comes back as `ok: false`.
    */
   private async step(action: ComputerAction, threadId: string | undefined, look: false | Exclude<Look, 'none' | 'auto'>, call: { waited: number }, o: { patient?: boolean; placed?: boolean; rested?: Promise<unknown> } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string; ev: ComputerAction; opened?: Opened; waited?: boolean; lines?: number }> {
+    if (action.pid === undefined && action.windowId === undefined && action.app && !NOT_IN_A_WINDOW.has(action.type)) {
+      try { action = await this.named(action); } catch (e) { return { ok: false, text: errMsg(e), ev: action }; }
+    }
     const d = parseDetail(action.detail);
     const key = action.pid !== undefined && action.windowId !== undefined ? `${action.pid}:${action.windowId}` : undefined;
     let ev: ComputerAction = action;
@@ -1380,25 +1467,38 @@ export class ComputerService {
         if (!key) throw new Error('Waiting for something to show needs the window: give pid and window_id.');
         if (!backend.windowSnapshot) throw new Error(`This ${machineName(process.platform)}'s computer-use backend cannot read a window's elements: wait a fixed time instead.`);
         const ms = Math.min(WAIT_FOR_MAX_MS, Math.max(0, Number(d.ms ?? WAIT_FOR_MS) || WAIT_FOR_MS));
-        text = await this.waitFor(action.pid!, action.windowId!, until, ms, threadId);
+        text = await this.hop('wait', () => this.waitFor(action.pid!, action.windowId!, until, ms, threadId));
         waited = true;
         if (look) ({ frame, text } = await this.lookBack(look === 'picture' ? 'changes' : look, { pid: action.pid!, windowId: action.windowId! }, threadId, action).then((r) => ({ frame: r.frame, text: r.text ? `${text}\n${r.text}` : text })));
       } else if (action.type === 'wait') {
+        const ms = Math.min(15_000, Math.max(0, Number(d.value ?? d.ms ?? 1000) || 1000));
         // the window may change meanwhile: its snapshot before the wait is not what a look after it shows
+        const had = key ? this.recent.get(key) : undefined;
         if (key) this.recent.delete(key);
-        await sleep(Math.min(15_000, Math.max(0, Number(d.value ?? d.ms ?? 1000) || 1000)));
+        // a pause right after a look (the bot waits for what that look didn't have yet): it ends as soon as the window's
+        // elements show something new, and that read is the look after it
+        if (had?.snap.list && backend.windowSnapshot) {
+          // new to the bot: what its own last read of the window didn't have (else, what the look before the wait didn't)
+          const v = this.views.get(key!)?.get(threadId ?? '');
+          const was = listShows(had.snap.list);
+          await this.hop('pause', () => this.news(action.pid!, action.windowId!, had.snap, { maxElements: had.maxElements, maxWidth: had.maxWidth }, ms, (list) => (v?.rows ? !asRead(v, list) : listShows(list) !== was)));
+        }
+        else await this.hop('pause', () => sleep(ms));
         if (look) frame = key ? await this.captureWindow(action.pid!, action.windowId!, threadId, action) : await this.capture(undefined, threadId, action);
       } else if (action.type === 'scroll' && until?.label !== undefined) {
         if (!key) throw new Error('Scrolling until something shows needs the window: give pid and window_id.');
         if (!backend.windowSnapshot) throw new Error(`This ${machineName(process.platform)}'s computer-use backend cannot read a window's elements: scroll and look instead.`);
         const pic = this.views.get(key)?.get(threadId ?? '')?.picture ?? (this.windows.get(key) && { width: this.windows.get(key)!.shotWidth, height: this.windows.get(key)!.shotHeight });
         const where = action.x !== undefined && action.y !== undefined && pic ? { x: action.x / (pic.width || 1), y: action.y / (pic.height || 1) } : undefined;
-        text = await this.scrollTo(action, d, until.label, where, threadId, call);
+        const label = until.label;
+        text = await this.hop('wait', () => this.scrollTo(action, d, label, where, threadId, call));
         waited = true;
         if (look) ({ frame, text } = await this.lookBack(look, { pid: action.pid!, windowId: action.windowId! }, threadId, action).then((r) => ({ frame: r.frame, text: r.text ? `${text}\n${r.text}` : text })));
       } else {
         // background mode: the user keeps working meanwhile, so the bot's window stays where it is (see borrowScreen)
         const bg = !!threadId && this.background;
+        // a read of the window in this same call (a scroll_to's last one): what the window is after the steps before
+        const fresh = !!key && this.recent.get(key)?.call === this.call;
         if (key) this.recent.delete(key);
         // x/y from the bot are pixels of the newest picture it has of the window, which after a step is a smaller one
         // than the snapshot its elements are placed in: the same point of the window in the snapshot's pixels
@@ -1416,7 +1516,7 @@ export class ComputerService {
         // a label further along a list was scrolled into view for this step: the bot hears of it
         let broughtUp = false;
         const aimed = action.label;
-        if (action.label !== undefined || (action.element !== undefined && /^\d+$/.test(action.element))) ev = action = await this.resolveElement(action, key, threadId, !!o.patient, call, () => { broughtUp = true; });
+        if (action.label !== undefined || (action.element !== undefined && /^\d+$/.test(action.element))) ev = action = await this.resolveElement(action, key, threadId, !!o.patient, call, () => { broughtUp = true; }, fresh);
         // bots act on app windows only; whole-screen pointer events would move the user's own mouse
         if (threadId && NEEDS_WINDOW.has(action.type) && !key && !action.element) throw new Error(NEEDS_WINDOW_HINT);
         // typing and keys with no window go to the app in front, which is the user's own in background mode
@@ -1441,7 +1541,7 @@ export class ComputerService {
         try {
           const borrow: Borrow | undefined = bg ? <T>(send: () => Promise<T>) => this.borrowScreen(threadId!, g?.target.app ?? action.app, send, call) : undefined;
           if (key) this.touched.set(key, 'input');
-          const r = await backend.act(action, { desktop: !threadId, web, pt: loc.global, front: !!threadId && !bg, ...(borrow ? { borrow } : {}), ...(threadId && this.onScreenOnly ? { real: true } : {}), ...(o.rested ? { rested: o.rested } : {}) });
+          const r = await this.hop('input', () => backend.act(action, { desktop: !threadId, web, pt: loc.global, front: !!threadId && !bg, ...(borrow ? { borrow } : {}), ...(threadId && this.onScreenOnly ? { real: true } : {}), ...(o.rested ? { rested: o.rested } : {}) }));
           text = broughtUp ? `Scrolled until "${aimed}" showed. ${r.text ?? ''}`.trim() : r.text || undefined;
           opened = r.opened;
           lines = r.lines;
@@ -1467,13 +1567,13 @@ export class ComputerService {
         if (settle !== undefined && look) {
           await this.settled(key ? { pid: action.pid!, windowId: action.windowId! } : undefined, this.settleMs ?? settle);
           try {
-            const back = await this.lookBack(look, key ? { pid: action.pid!, windowId: action.windowId! } : undefined, threadId, ev);
+            const back = await this.lookBack(look, key ? { pid: action.pid!, windowId: action.windowId! } : undefined, threadId, ev, false, submits(ev));
             frame = back.frame;
             if (back.text) text = text && !/^(Clicked\.|ok|Typed\.?)$/i.test(text.trim()) ? `${text}\n${back.text}` : back.text;
           } catch (e) { text = `${text ? text + '\n' : ''}(screenshot failed: ${this.screenshotHint(errMsg(e))})`; }
         } else if (!look) {
           const gap = STEP_GAP[action.type];
-          if (gap) await sleep(this.settleMs ?? gap);
+          if (gap) await this.hop('pause', () => sleep(this.settleMs ?? gap));
         }
       }
       this.ctx.bus.emit('computer.action', { threadId, action: masked(ev), ts: Date.now(), ok: true, summary: summarizeAction(ev, t), ...(point ? { point } : {}), ...(key ? { target: { pid: action.pid!, windowId: action.windowId! } } : {}) });
@@ -1483,6 +1583,18 @@ export class ComputerService {
       this.ctx.bus.emit('computer.action', { threadId, action: masked(ev), ts: Date.now(), ok: false, summary: msg.slice(0, 300) });
       return { ok: false, text: msg, ev };
     }
+  }
+
+  /**
+   * A window the bot named (`app`: its title or its app's name) instead of giving its pid and window_id: the window on
+   * screen that name means, so a bot can go to work in a window without listing the windows first.
+   */
+  private async named(a: ComputerAction): Promise<ComputerAction> {
+    const backend = this.ensureUsable();
+    if (!backend.findWindow) throw new Error('Give the window\'s pid and window_id (computer_list_windows lists them).');
+    const w = await backend.findWindow(a.app!);
+    if (!w) throw new Error(`No window called "${a.app}" is on the screen. computer_list_windows lists the windows that are, with their pid and window_id.`);
+    return { ...a, pid: w.pid, windowId: w.windowId };
   }
 
   /** A bot's own screen going to sleep (its display stops): its backend ends, and `init` starts it again on the next use. */

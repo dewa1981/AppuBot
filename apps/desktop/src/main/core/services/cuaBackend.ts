@@ -232,9 +232,23 @@ export function someLabels(g: WindowGeometry, label: string): string {
   return [...near, ...labels.filter((l) => !near.includes(l))].slice(0, 25).map((l) => `"${truncate(l, 40)}"`).join(', ');
 }
 
-interface CuaWindowInfo { pid?: number; window_id?: number; layer?: number; z_index?: number | null; is_on_screen?: boolean; title?: string; bounds?: { x: number; y: number; width: number; height: number } }
+interface CuaWindowInfo { pid?: number; window_id?: number; layer?: number; z_index?: number | null; is_on_screen?: boolean; title?: string; app_name?: string; owner_name?: string; bundle_id?: string; bounds?: { x: number; y: number; width: number; height: number } }
 interface CuaToolResult { text: string; images: { mimeType: string; dataBase64: string }[]; isError: boolean; structuredJson?: string; errorCode?: string }
 interface CuaDriverLike { callTool(name: string, args: string): Promise<CuaToolResult>; shutdown(): Promise<void> }
+
+/**
+ * The window a name means: its whole title, else its app's whole name, else a title or app name that has the name in
+ * it (on Windows and Linux an app is named by its process, "google-chrome", "msedge.exe": the name is also matched
+ * with spaces and dashes alike and without ".exe"). Among equals, the frontmost.
+ */
+export function pickWindow<T extends { title?: string; app?: string; z_index?: number | null }>(windows: T[], name: string): T | undefined {
+  const norm = (s: string | undefined): string => (s ?? '').toLowerCase().replace(/\.exe$/, '').replace(/[\s_-]+/g, ' ').trim();
+  const n = norm(name);
+  if (!n) return undefined;
+  const front = [...windows].sort((a, b) => (b.z_index ?? 0) - (a.z_index ?? 0));
+  return front.find((w) => norm(w.title) === n) ?? front.find((w) => norm(w.app) === n)
+    ?? front.find((w) => norm(w.title).includes(n)) ?? front.find((w) => norm(w.app).includes(n));
+}
 
 /** Input that changes what a window shows (Windows: it ends what the bot's last look at the window stands for). */
 const WINDOW_INPUT = new Set<ComputerAction['type']>(['click', 'double_click', 'right_click', 'drag', 'type', 'key', 'hotkey', 'scroll']);
@@ -282,6 +296,8 @@ export class CuaBackend implements ComputerBackend {
     restorePointer?: boolean;
     /** the OS (default: this one) */
     os?: string;
+    /** each driver call as it ends: its name and how long it took (ms) */
+    onCall?: (name: string, ms: number) => void;
   }) {
     this.os = opts.os ?? process.platform;
     // X11 only: on Wayland (where the pointer can't be put back either) Cua's own ladder stays
@@ -347,7 +363,12 @@ export class CuaBackend implements ComputerBackend {
     if (this.os !== 'darwin' && Date.now() - this.lastCall > 60_000) await this.hideCuaCursor();
     this.lastCall = Date.now();
     const clean = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined));
-    const r = await this.driver.callTool(name, JSON.stringify(clean));
+    const t = performance.now();
+    const r = await this.driver.callTool(name, JSON.stringify(clean)).finally(() => {
+      const ms = performance.now() - t;
+      this.opts.onCall?.(name, ms);
+      this.opts.log.debug(`cua ${name}${clean.include_accessibility_tree === false ? ' (picture only)' : ''} ${Math.round(ms)} ms`);
+    });
     if (r.isError) throw Object.assign(new Error(r.text || `${name} failed`), { code: r.errorCode });
     return r;
   }
@@ -461,6 +482,15 @@ export class CuaBackend implements ComputerBackend {
     this.listed = null;
   }
 
+  async findWindow(name: string): Promise<{ pid: number; windowId: number; app?: string; title?: string } | undefined> {
+    const r = await this.call('list_windows', { on_screen_only: true });
+    const windows = (this.structured<{ windows?: CuaWindowInfo[] }>(r)?.windows ?? [])
+      .filter((w) => w.pid !== undefined && w.window_id !== undefined && (w.layer ?? 0) === 0 && w.is_on_screen !== false && (w.bounds?.width ?? 0) > 1 && (w.bounds?.height ?? 0) > 1)
+      .filter((w) => !(w.pid === process.pid && w.title === AGENT_CURSOR_TITLE));
+    const hit = pickWindow(windows.map((w) => ({ ...w, app: w.app_name ?? w.owner_name ?? w.bundle_id })), name);
+    return hit ? { pid: hit.pid!, windowId: hit.window_id!, ...(hit.app ? { app: hit.app } : {}), ...(hit.title ? { title: hit.title } : {}) } : undefined;
+  }
+
   async isFront(pid: number, windowId: number): Promise<boolean> {
     // macOS: the app itself says (see MacRoutes.isFront); the window list only where the helper can't
     const front = await this.mac?.isFront(pid, windowId);
@@ -487,8 +517,7 @@ export class CuaBackend implements ComputerBackend {
   async windowAtPoint(pt: { x: number; y: number }): Promise<{ app?: string; title?: string } | undefined> {
     const w = await this.windowAt(pt).catch(() => undefined);
     if (!w) return undefined;
-    const named = w as CuaWindowInfo & { app_name?: string; owner_name?: string; bundle_id?: string };
-    const app = named.app_name ?? named.owner_name ?? named.bundle_id;
+    const app = w.app_name ?? w.owner_name ?? w.bundle_id;
     return { ...(app ? { app } : {}), ...(w.title ? { title: w.title } : {}) };
   }
 

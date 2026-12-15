@@ -164,6 +164,7 @@ const backend: ComputerBackend = {
     return { shot: { data: win.pic, mimeType: 'image/png', width, height }, target: { pid, windowId, bounds: { x: 0, y: 0, width: win.w, height: win.h } } };
   },
   glance: async () => { win.glances++; return win.pic; },
+  findWindow: async (name) => (name === 'Doc' ? { pid: at.pid, windowId: at.windowId, app: 'Notes', title: 'Doc' } : undefined),
   unchanged: async ({ picture, bounds }) => { win.glances++; return picture === win.pic && bounds.width === win.w && bounds.height === win.h; },
   showAgain: async () => { if (!win.covered) return false; win.shows++; showed(); return true; },
   raise: async () => { win.raises++; win.front = true; win.read = undefined; win.onRaise?.(); },
@@ -850,5 +851,89 @@ describe('after a scroll', () => {
     expect(acted.slice(1).map((a) => [a.x, a.y])).toEqual([[300, 340], [300, 400]]);
     // one fresh walk, for the first of them
     expect(win.walks).toBe(walks + 1);
+  });
+});
+
+describe('an answer on its way', () => {
+  const answer = (): void => { win.els = [...form(), { role: 'button', label: 'Result 1', x: 200, y: 300 }]; win.pic = 'with results'; };
+
+  it('watches the window a moment after an Enter that changed nothing yet, and that read is the look', async () => {
+    await look();
+    const t = Date.now();
+    setTimeout(answer, 300);
+    const r = await core.services.computer.batch([{ type: 'key', ...at, key: 'enter' }], 'auto', chat);
+    expect(r.ok).toBe(true);
+    // (a new row: the whole list comes back)
+    expect(r.text).toContain('the whole list (5)');
+    expect(Date.now() - t).toBeLessThan(1200);
+  });
+
+  it('costs pictures, not reads, when the window stays as it was', async () => {
+    await look();
+    core.services.computer.quietWaitMs = 200;
+    const walks = win.walks;
+    const r = await core.services.computer.batch([{ type: 'click', ...at, label: 'Cancel' }], 'auto', chat).finally(() => { core.services.computer.quietWaitMs = null; });
+    expect(r.text).toContain('Its elements are as you last read them.');
+    // the look at the end, and no more
+    expect(win.walks).toBe(walks + 1);
+    expect(win.glances).toBeGreaterThan(1);
+  });
+
+  it('does not wait after a step that failed', async () => {
+    await look();
+    core.services.computer.labelWaitMs = 100;
+    const t = Date.now();
+    const r = await core.services.computer.batch([{ type: 'click', ...at, label: 'Missing' }], 'auto', chat).finally(() => { core.services.computer.labelWaitMs = 1500; });
+    expect(r.ok).toBe(false);
+    expect(Date.now() - t).toBeLessThan(1000);
+  });
+
+  it('ends a fixed wait after a look once the window shows something new', async () => {
+    await look();
+    const t = Date.now();
+    setTimeout(answer, 200);
+    const r = await core.services.computer.batch([{ type: 'wait', ...at, detail: '4000' }], 'auto', chat);
+    expect(r.text).toContain('the whole list (5)');
+    expect(Date.now() - t).toBeLessThan(1500);
+  });
+
+  it('waits the whole time when nothing changes', async () => {
+    await look();
+    const t = Date.now();
+    const r = await core.services.computer.batch([{ type: 'wait', ...at, detail: '400' }], 'auto', chat);
+    expect(r.ok).toBe(true);
+    expect(Date.now() - t).toBeGreaterThanOrEqual(400);
+  });
+
+  it('finds a window by its name for a step that gives no pid or window id', async () => {
+    await look();
+    acted.length = 0;
+    const r = await core.services.computer.batch([{ type: 'click', app: 'Doc', label: 'Submit' }, { type: 'click', label: 'Cancel' }], 'none', chat);
+    expect(r).toMatchObject({ ok: true, done: 2 });
+    expect(acted.map((a) => [a.pid, a.windowId])).toEqual([[at.pid, at.windowId], [at.pid, at.windowId]]);
+    const none = await core.services.computer.batch([{ type: 'click', app: 'Calculator', label: 'Submit' }], 'none', chat);
+    expect(none.ok).toBe(false);
+    expect(none.text).toContain('No window called "Calculator"');
+  });
+});
+
+describe('a batch that starts without a look', () => {
+  const scrollTo = (label: string): ComputerAction => ({ type: 'scroll', detail: JSON.stringify({ until: { label } }) });
+
+  it("aims a later step by the read a scroll_to before it just made, not by reading the window again", async () => {
+    win.els = rows();
+    const alone = await core.services.computer.batch([{ ...scrollTo('Row 150'), ...at }], 'none', chat);
+    expect(alone.ok).toBe(true);
+    const scrollReads = win.walks;
+    // the same in a window the bot hasn't read either, with a click on the row after it
+    at = { pid: at.pid + 1000, windowId: at.windowId + 1000 };
+    win.els = rows();
+    win.walks = 0;
+    acted.length = 0;
+    const r = await core.services.computer.batch([{ ...scrollTo('Row 150'), ...at }, { type: 'click', label: 'Row 150' }], 'none', chat);
+    expect(r).toMatchObject({ ok: true, done: 2 });
+    expect(acted.at(-1)).toMatchObject({ type: 'click', x: 300, y: win.els[150]!.y });
+    // the scroll's reads, and none for the click
+    expect(win.walks).toBe(scrollReads);
   });
 });

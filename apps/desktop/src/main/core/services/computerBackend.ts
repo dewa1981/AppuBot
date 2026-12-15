@@ -117,6 +117,11 @@ export interface ComputerBackend {
   restacked?(): void;
   /** Note where the user is (pointer, app in front) before a borrowed step, to put them back after it. */
   userPlace?(): Promise<UserPlace>;
+  /**
+   * A window on screen by its name: its title, or its app's name (a bot names the window it was asked to work in,
+   * instead of listing the windows first). The frontmost of the best matches; undefined when none matches.
+   */
+  findWindow?(name: string): Promise<{ pid: number; windowId: number; app?: string; title?: string } | undefined>;
   /** The topmost window at a global screen point, named (teach mode says where a click landed). */
   windowAtPoint?(pt: { x: number; y: number }): Promise<{ app?: string; title?: string } | undefined>;
   /**
