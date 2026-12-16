@@ -11,10 +11,13 @@ class FakeHelper implements HeyAppuHelper {
   copied = 0;
   listeners: Array<(e: HelperEvent) => void> = [];
   constructor(private readonly frames: FakeFrames, private readonly clock: FakeClock, public reply: (r: SendRequest) => Partial<SendResult> = () => ({})) {}
-  async startTap() {}
+  streams: Array<Parameters<HeyAppuHelper['startStream']>[0]> = [];
+  taps = 0;
+  stopped = 0;
+  async startTap() { this.taps++; }
   async stopTap() {}
-  async startStream() {}
-  async stopStream() {}
+  async startStream(target: Parameters<HeyAppuHelper['startStream']>[0]) { this.streams.push(target); }
+  async stopStream() { this.stopped++; }
   async elements() { return { id: 'x', app: { pid: 1, name: 'x' }, rows: [] }; }
   async send(r: SendRequest): Promise<SendResult> {
     this.sent.push(r);
@@ -51,7 +54,9 @@ const instant: MatchInstant = (text, ctx) => {
   return null;
 };
 
-function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}) {
+type Resolve = NonNullable<ConstructorParameters<typeof HeyAppuSession>[0]['resolvePrivate']>;
+
+function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}, resolvePrivate?: Resolve) {
   const clock = new FakeClock();
   const frames = new FakeFrames(clock);
   frames.frames[0] = frameOf(1, clock.now() - 10);
@@ -69,7 +74,7 @@ function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings>
   const session = new HeyAppuSession({
     clock, platform: 'mac', settings: () => s, helper, frames, elements: new FakeElements(), gate,
     models: { resolve: async () => ({ planners: [model], decider }) },
-    createParser: fakeParser, matchInstant: instant, lease,
+    createParser: fakeParser, matchInstant: instant, lease, ...(resolvePrivate ? { resolvePrivate } : {}),
     emit: (event: string, payload: unknown) => { if (event === 'heyAppu.state') states.push(payload as HeyAppuState); else safety.push(payload as HeyAppuSafety); },
     sleep: (_ms, signal) => new Promise<void>((done) => { fireCountdown = done; signal.addEventListener('abort', () => done(), { once: true }); }),
   });
@@ -237,5 +242,49 @@ describe('the Hey Appu session', () => {
     await h.session.idle;
     expect(h.helper.sent).toHaveLength(0);
     expect(h.last()).toMatchObject({ status: 'paused', paused: { reason: 'took-over' }, result: { status: 'stopped' } });
+  });
+
+  it('starts the stream and the stop keys for a run, and stops them when nothing is left to run', async () => {
+    const h = setup(['say "hi"\n'], { seeAppu: true });
+    h.session.start('hello', 'typed');
+    await h.session.idle;
+    expect(h.helper.streams).toEqual([{ seeAppu: true }]);
+    expect(h.helper.taps).toBe(1);
+    expect(h.helper.stopped).toBe(1);
+  });
+
+  it('binds a Private run to its one app, and says plainly when the app is not there', async () => {
+    const app = { pid: 77, startedAt: 5, name: 'Notes', bundleId: 'com.apple.Notes' };
+    const ok = setup(['done\n'], { privateApp: 'com.apple.Notes' }, async () => ({ ok: true, app }));
+    ok.session.start('tidy this note', 'typed');
+    await ok.session.idle;
+    expect(ok.helper.streams).toEqual([{ seeAppu: false, private: app }]);
+    for (const [reason, message] of [['not-running', 'Open Notes first.'], ['ambiguous', 'More than one Notes is open.'], ['no-window', 'Notes has no window.']] as const) {
+      const h = setup(['done\n'], { privateApp: '/Applications/Notes.app' }, async () => ({ ok: false, reason }));
+      h.session.start('tidy this note', 'typed');
+      await h.session.idle;
+      expect(h.last().result).toEqual({ status: 'failed', message });
+      expect(h.helper.streams).toEqual([]);
+      expect(h.model.requests).toHaveLength(0);
+    }
+    const none = setup(['done\n'], { privateApp: 'com.apple.Notes' });
+    none.session.start('tidy this note', 'typed');
+    await none.session.idle;
+    expect(none.last().result?.status).toBe('failed');
+  });
+
+  it('keeps a run in the mode it started in, whatever comes in while it runs', async () => {
+    const h = setup(['click 200 100\nclick 300 100\ndone\n'], { mode: 'dry-run', driveAllowed: true });
+    let release!: () => void;
+    h.gate.hold = new Promise((done) => { release = done; });
+    h.session.start('click twice', 'typed');
+    await tick();
+    expect(h.session.mode('drive').mode).toBe('dry-run');
+    release();
+    h.gate.hold = undefined;
+    await h.session.idle;
+    expect(h.helper.sent).toHaveLength(0);
+    expect(h.last().result?.status).toBe('done');
+    expect(h.session.get().mode).toBe('drive');
   });
 });

@@ -6,7 +6,7 @@
  */
 import {
   HEY_APPU_LIMITS, heyAppuActs, heyAppuGuideAllows, heyAppuIdle,
-  type ApprovalLevel, type HeyAppuCommand, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
+  type ApprovalLevel, type HeyAppuAppRef, type HeyAppuCommand, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
   type HeyAppuGateReason, type HeyAppuLine, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
   type HeyAppuRunStatus, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuStatus, type HeyAppuStep, type HeyAppuVerdict,
 } from '@appubot/protocol';
@@ -36,6 +36,8 @@ export interface SessionParts {
   lease: ActorLease;
   cursor?: CursorPort;
   draw?: DrawPort;
+  /** Private mode's one app (`settings.heyAppu.privateApp`, a bundle id or path) as it runs now (private.ts) */
+  resolvePrivate?(setting: string): Promise<{ ok: true; app: HeyAppuAppRef } | { ok: false; reason: 'not-running' | 'ambiguous' | 'no-window' }>;
   /** give a request to a bot (route.ts); absent: hand-offs fail plainly */
   handoff?(text: string, to: string | undefined, signal: AbortSignal): Promise<{ botId: string; threadId: string }>;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
@@ -240,7 +242,20 @@ export class HeyAppuSession {
     const { parts } = this;
     const task = this.tasks.add(req.text, req.origin === 'outside' ? 'model' : 'person', true);
     this.set({ tasks: this.tasks.list() });
-    const frame = parts.frames.latest();
+    const settings = parts.settings();
+    let only: HeyAppuAppRef | undefined;
+    if (settings.privateApp) {
+      const setting = settings.privateApp;
+      const name = (setting.includes('/') ? setting.split('/').filter(Boolean).pop()?.replace(/\.app$/i, '') : setting.split('.').pop()) || setting;
+      const got = parts.resolvePrivate ? await parts.resolvePrivate(settings.privateApp) : undefined;
+      if (!got) return { status: 'failed', message: "Private mode isn't ready on this computer." };
+      if (!got.ok) return { status: 'failed', message: got.reason === 'ambiguous' ? `More than one ${name} is open.` : got.reason === 'no-window' ? `${name} has no window.` : `Open ${name} first.` };
+      only = got.app;
+    }
+    await parts.helper.startTap(settings.tolerance);
+    await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
+    if (run.ctl.signal.aborted) return { status: 'stopped' };
+    const frame = parts.frames.latest() ?? await parts.frames.after(0, 1_000, run.ctl.signal);
     const instant = parts.matchInstant(req.text, {
       platform: parts.platform,
       ...(req.pointer && frame ? { pointer: { x: Math.round((req.pointer.x - frame.meta.origin.x) / frame.meta.scale), y: Math.round((req.pointer.y - frame.meta.origin.y) / frame.meta.scale) } } : {}),
@@ -324,7 +339,8 @@ export class HeyAppuSession {
     });
     this.parts.cursor?.state(status === 'error' ? 'error' : status === 'done' ? 'done' : 'idle');
     const next = this.queue.shift();
-    if (next) this.idle = this.begin(next);
+    if (next) { this.idle = this.begin(next); return; }
+    if (!this.run) await Promise.all([this.parts.helper.stopStream(), this.parts.helper.stopTap()]).catch(() => undefined);
   }
 
   /* ---------- one line on its way to the computer ---------- */
