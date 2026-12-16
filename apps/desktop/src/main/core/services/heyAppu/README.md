@@ -57,6 +57,7 @@ flowchart LR
 | `keys.ts` | Key names, aliases and chords per system | P `HeyAppuKey`, `HEY_APPU_MODIFIERS` | 1 |
 | `instant.ts` | `MatchInstant`: whole utterances that need no model, in English and Hindi | `contracts.ts` `InstantContext` | 1 |
 | `links.ts` | `open` targets: apps, folders, http(s), mailto; other schemes refused | – | 1 |
+| `notches.ts` | How far a scroll goes: a notch is one wheel click (about 10 pt on a Mac, three lines elsewhere); spoken amounts are steps of about 120 frame pixels | – | 1 |
 | `stopWords.ts` | Whole-utterance stop words in about ten languages | – | 9 |
 | `gate/index.ts` | `Gate`: rules → fast path → risk → floors; the re-check before sending | `contracts.ts` `Gate`, `GateContext`, `Decider` | 2 |
 | `gate/deny.ts`, `gate/denyWindows.ts` | Dangerous shell text typed anywhere, Windows' own families; linear time up to `denyChars` | P/approvals.ts `neverAllowed` | 2 |
