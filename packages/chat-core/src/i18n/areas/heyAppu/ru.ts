@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Модели',
   'heyAppu.settings.planner': 'Планировщик',
   'heyAppu.settings.fastCheck': 'Быстрые проверки',
+  'heyAppu.settings.slow': 'Медленно',
+  'heyAppu.settings.unsupported': 'Не работает с Hey Appu',
   'heyAppu.settings.shortcuts': 'Сочетания клавиш',
   'heyAppu.settings.talkKey': 'Удерживайте, чтобы говорить',
   'heyAppu.settings.openKey': 'Написать Appu',
@@ -61,4 +63,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Скажите Appu: «scroll down».',
   'heyAppu.setup.worked': 'Готово. Appu прокрутил за вас.',
   'heyAppu.setup.seeScreen': 'Позволяет Appu видеть экран. Кадры уходят выбранной модели, только пока Appu работает для вас.',
+  'heyAppu.consent.ask': 'Отправлять экран в {company}?',
+  'heyAppu.consent.notNow': 'Не сейчас',
 } satisfies Translation<typeof en>;

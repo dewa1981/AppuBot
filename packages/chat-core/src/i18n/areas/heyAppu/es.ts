@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Modelos',
   'heyAppu.settings.planner': 'Planificador',
   'heyAppu.settings.fastCheck': 'Comprobaciones rápidas',
+  'heyAppu.settings.slow': 'Lento',
+  'heyAppu.settings.unsupported': 'No funciona con Hey Appu',
   'heyAppu.settings.shortcuts': 'Atajos',
   'heyAppu.settings.talkKey': 'Mantén para hablar',
   'heyAppu.settings.openKey': 'Escribir a Appu',
@@ -61,4 +63,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Pide a Appu: «scroll down».',
   'heyAppu.setup.worked': 'Listo. Appu se desplazó por ti.',
   'heyAppu.setup.seeScreen': 'Permite que Appu vea la pantalla. Las imágenes van al modelo que elijas solo mientras Appu trabaja para ti.',
+  'heyAppu.consent.ask': '¿Enviar la pantalla a {company}?',
+  'heyAppu.consent.notNow': 'Ahora no',
 } satisfies Translation<typeof en>;

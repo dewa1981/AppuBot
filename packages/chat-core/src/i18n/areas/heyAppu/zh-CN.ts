@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': '模型',
   'heyAppu.settings.planner': '规划模型',
   'heyAppu.settings.fastCheck': '快速检查',
+  'heyAppu.settings.slow': '慢',
+  'heyAppu.settings.unsupported': '无法用于 Hey Appu',
   'heyAppu.settings.shortcuts': '快捷键',
   'heyAppu.settings.talkKey': '按住说话',
   'heyAppu.settings.openKey': '给 Appu 打字',
@@ -61,4 +63,6 @@ export default {
   'heyAppu.setup.tryNoKey': '对 Appu 说“scroll down”。',
   'heyAppu.setup.worked': '好了。Appu 已帮你滚动。',
   'heyAppu.setup.seeScreen': '让 Appu 看到屏幕。只有在 Appu 为你工作时，画面才会发送给你选择的模型。',
+  'heyAppu.consent.ask': '要把屏幕发送给 {company} 吗？',
+  'heyAppu.consent.notNow': '以后再说',
 } satisfies Translation<typeof en>;

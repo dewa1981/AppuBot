@@ -3,9 +3,9 @@
 // with the ask box.
 import { heyAppuIdle, type HeyAppuState, type HeyAppuStep } from '@appubot/protocol';
 
-export type HeyAppuScene = 'idle' | 'listening' | 'heard' | 'thinking' | 'working' | 'fallback' | 'asking' | 'answer' | 'paused' | 'held' | 'handed' | 'done' | 'stuck' | 'stopped';
+export type HeyAppuScene = 'idle' | 'listening' | 'heard' | 'thinking' | 'working' | 'fallback' | 'asking' | 'consent' | 'answer' | 'paused' | 'held' | 'handed' | 'done' | 'stuck' | 'stopped';
 
-const SCENES: readonly HeyAppuScene[] = ['idle', 'listening', 'heard', 'thinking', 'working', 'fallback', 'asking', 'answer', 'paused', 'held', 'handed', 'done', 'stuck', 'stopped'];
+const SCENES: readonly HeyAppuScene[] = ['idle', 'listening', 'heard', 'thinking', 'working', 'fallback', 'asking', 'consent', 'answer', 'paused', 'held', 'handed', 'done', 'stuck', 'stopped'];
 
 const step = (n: number, label: string, verb: string, state: HeyAppuStep['state']): HeyAppuStep => ({ cmdId: `demo_${n}`, label, verb, state, at: 0 });
 
@@ -33,6 +33,7 @@ export function heyAppuDemo(scene: HeyAppuScene | null): HeyAppuState | null {
       steps: [step(0, 'Click “Message”', 'click', 'done'), step(1, 'Type “Running ten minutes late”', 'type', 'done'), step(2, 'Click “Send”', 'click', 'asking')],
       confirm: { confirmId: 'demo_confirm', cmdId: 'demo_2', summary: 'Click “Send”', reason: 'risky-name', countdownS: 10, startedAt: now },
     };
+    case 'consent': return { ...base, status: 'asking', screenTo: undefined, request: request('Find flights to Goa for next Friday'), consent: { company: 'Anthropic' } };
     case 'answer': return {
       ...base, status: 'answer', request: request('What’s the total on this invoice?'),
       answer: { text: 'The total is **₹4,250**, with ₹250 off for the coupon.\n\n- Subtotal ₹4,500\n- Due on 2 January' },

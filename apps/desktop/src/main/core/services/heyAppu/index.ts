@@ -23,6 +23,7 @@ import { MacHeyAppuHelper } from './helper';
 import { matchInstant } from './instant';
 import { resolvePrivateApp, type RunningApps } from './private';
 import { HeyAppuSession } from './session';
+import { HeyAppuLive } from './live/call';
 
 export interface HeyAppuParts {
   /** this computer's helper (`runHeyAppu` picks it per system); with `runningApps`, Private mode can find its app */
@@ -119,6 +120,8 @@ function helperFor(ctx: CoreCtx, clock: Clock): { helper: HeyAppuHelper & Partia
 export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => void {
   let close: (() => void) | undefined;
   const put = (): void => {
+    ctx.s.heyAppuLive?.dispose();
+    ctx.s.heyAppuLive = undefined;
     ctx.s.heyAppu?.dispose();
     ctx.s.heyAppu = undefined;
     close?.();
@@ -132,6 +135,7 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => voi
       if (!got) return;
       close = got.close;
       ctx.s.heyAppu = createHeyAppu(ctx, { helper: got.helper, platform: got.platform, clock, models: models(), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
+      ctx.s.heyAppuLive = new HeyAppuLive({ session: ctx.s.heyAppu, calls: ctx.s.liveCall, platform: got.platform, ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}), log: ctx.log });
     } else if (!on && ctx.s.heyAppu) {
       put();
     }

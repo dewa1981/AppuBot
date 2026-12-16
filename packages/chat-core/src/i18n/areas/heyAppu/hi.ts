@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'मॉडल',
   'heyAppu.settings.planner': 'प्लानर',
   'heyAppu.settings.fastCheck': 'तेज़ जाँच',
+  'heyAppu.settings.slow': 'धीमा',
+  'heyAppu.settings.unsupported': 'Hey Appu के साथ काम नहीं करता',
   'heyAppu.settings.shortcuts': 'शॉर्टकट',
   'heyAppu.settings.talkKey': 'बोलने के लिए दबाए रखें',
   'heyAppu.settings.openKey': 'Appu को लिखें',
@@ -61,4 +63,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Appu से कहें “नीचे स्क्रॉल करो”।',
   'heyAppu.setup.worked': 'बस इतना ही। Appu ने आपके लिए स्क्रॉल किया।',
   'heyAppu.setup.seeScreen': 'Appu को स्क्रीन देखने देता है। फ़्रेम सिर्फ़ तब आपके चुने मॉडल को जाते हैं जब Appu आपके लिए काम कर रहा हो।',
+  'heyAppu.consent.ask': 'स्क्रीन {company} को भेजें?',
+  'heyAppu.consent.notNow': 'अभी नहीं',
 } satisfies Translation<typeof en>;

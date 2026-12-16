@@ -4,8 +4,8 @@
 // companies the screen has gone to. Turning it on opens its first run (HeyAppuSetup.tsx) until that is done. This
 // Mac's own settings (`settings.heyAppu`); the page shows only once Hey Appu is on, or in the browser preview with
 // `?heyappu=on`.
-import { useEffect, useState } from 'react';
-import { HEY_APPU_LIMITS, type HeyAppuMode, type HeyAppuModelPick, type HeyAppuSettings, type HeyAppuTolerance } from '@appubot/protocol';
+import { useCallback, useEffect, useState } from 'react';
+import { HEY_APPU_LIMITS, heyAppuPickSupport, type HeyAppuMode, type HeyAppuModelPick, type HeyAppuSettings, type HeyAppuTolerance } from '@appubot/protocol';
 import { Button, Select, SettingsSegmented, Switch } from '../../../components/ui';
 import { PLATFORM } from '../../../lib/platform';
 import { native } from '../../../lib/native';
@@ -41,10 +41,18 @@ const TOLERANCE_LABEL = { sensitive: 'heyAppu.settings.tolerance.sensitive', sta
 const COUNTDOWNS = Array.from({ length: HEY_APPU_LIMITS.countdownMaxS - HEY_APPU_LIMITS.countdownMinS + 1 }, (_, i) => HEY_APPU_LIMITS.countdownMinS + i);
 const CONTROL = 'w-full @min-[440px]:w-auto';
 
-/** A model row: chat's picker, its "Automatic" row while none is picked. `levels`: false keeps no level (Fast checks run without thinking). */
-function ModelRow({ title, pick, levels, onPick }: { title: string; pick: HeyAppuModelPick | undefined; levels: boolean; onPick: (p: HeyAppuModelPick | undefined) => void }) {
+/**
+ * A model row: chat's picker, its "Automatic" row while none is picked. `levels`: false keeps no level (Fast checks run
+ * without thinking). `use`: what the model is for; a model with no fast path for it is greyed out, a slow planner tagged.
+ */
+function ModelRow({ title, pick, levels, use, onPick }: { title: string; pick: HeyAppuModelPick | undefined; levels: boolean; use: 'planner' | 'fastCheck'; onPick: (p: HeyAppuModelPick | undefined) => void }) {
   const t = useT();
   const fallback = useStore((s) => s.settings?.defaultProviderId ?? 'claude-code');
+  const rowNote = useCallback((providerId: string, modelId: string) => {
+    const support = heyAppuPickSupport(providerId, modelId);
+    if (use === 'fastCheck') return support.fastCheck ? undefined : { off: t('heyAppu.settings.unsupported') };
+    return support.planner === 'none' ? { off: t('heyAppu.settings.unsupported') } : support.planner === 'slow' ? { tag: t('heyAppu.settings.slow') } : undefined;
+  }, [use, t]);
   return (
     <SettingRow title={title} controlClassName={CONTROL}>
       <ModelPicker
@@ -57,6 +65,7 @@ function ModelRow({ title, pick, levels, onPick }: { title: string; pick: HeyApp
         effort={levels ? pick?.effort ?? '' : ''}
         efforts={pick && levels ? undefined : []}
         unset={{ label: t('prefs.voice.automatic'), on: !pick, onReset: () => onPick(undefined) }}
+        rowNote={rowNote}
         onChange={(n) => {
           const providerId = n.providerId ?? pick?.providerId ?? fallback;
           const moved = providerId !== pick?.providerId;
@@ -169,8 +178,8 @@ export function HeyAppuSection() {
       ) : null}
 
       <SettingsGroup title={t('heyAppu.settings.models')}>
-        <ModelRow title={t('heyAppu.settings.planner')} pick={h.planner} levels onPick={(planner) => update({ planner })} />
-        <ModelRow title={t('heyAppu.settings.fastCheck')} pick={h.fastCheck} levels={false} onPick={(fastCheck) => update({ fastCheck })} />
+        <ModelRow title={t('heyAppu.settings.planner')} pick={h.planner} levels use="planner" onPick={(planner) => update({ planner })} />
+        <ModelRow title={t('heyAppu.settings.fastCheck')} pick={h.fastCheck} levels={false} use="fastCheck" onPick={(fastCheck) => update({ fastCheck })} />
       </SettingsGroup>
 
       <ShortcutsGroup h={h} keys={keys} />

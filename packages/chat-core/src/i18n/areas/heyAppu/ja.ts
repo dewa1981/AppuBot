@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'モデル',
   'heyAppu.settings.planner': 'プランナー',
   'heyAppu.settings.fastCheck': '高速チェック',
+  'heyAppu.settings.slow': '遅い',
+  'heyAppu.settings.unsupported': 'Hey Appu では使えません',
   'heyAppu.settings.shortcuts': 'ショートカット',
   'heyAppu.settings.talkKey': '長押しで話す',
   'heyAppu.settings.openKey': 'Appu に入力',
@@ -61,4 +63,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Appu に「scroll down」と言ってください。',
   'heyAppu.setup.worked': 'これで完了です。Appu がスクロールしました。',
   'heyAppu.setup.seeScreen': 'Appu が画面を見られるようにします。画像は Appu が作業している間だけ、選んだモデルに送られます。',
+  'heyAppu.consent.ask': '画面を {company} に送りますか？',
+  'heyAppu.consent.notNow': '後で',
 } satisfies Translation<typeof en>;
