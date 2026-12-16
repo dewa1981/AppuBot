@@ -1,0 +1,506 @@
+/**
+ * Hey Appu's session: one request at a time, the rest queued; the stop generation, so a line made before a stop never
+ * posts; command ids remembered so a repeat runs once; the stop checked again right before every send; the mode a run
+ * starts in, clamped to what Settings allows; the confirm pill; and the computer held for the run (`ActorLease`), so a
+ * bot and Hey Appu never act at once. Instant commands run here; anything else goes to the planner loop.
+ */
+import {
+  HEY_APPU_LIMITS, heyAppuActs, heyAppuGuideAllows, heyAppuIdle,
+  type ApprovalLevel, type HeyAppuCommand, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
+  type HeyAppuGateReason, type HeyAppuLine, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
+  type HeyAppuRunStatus, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuStatus, type HeyAppuStep, type HeyAppuVerdict,
+} from '@appubot/protocol';
+import type {
+  ActorLease, Clock, CreateLineParser, CursorPort, DrawPort, ElementStore, FocusReport, Frame, FrameStore, Gate, HelperEvent, HeyAppuHelper,
+  MatchInstant, ModelChoice, ModelResolver,
+} from './contracts';
+import { errorText, runMessage, stepLabel } from './messages';
+import { runPlanner, type LineOutcome, type PlannerResult } from './planner';
+import { TaskList } from './tasks';
+
+export interface SessionParts {
+  clock: Clock;
+  platform: HeyAppuPlatform;
+  settings(): HeyAppuSettings;
+  /** the approval level Hey Appu runs at (Ask asks before each acting line) */
+  level?(): ApprovalLevel;
+  emit(event: 'heyAppu.state', payload: HeyAppuState): void;
+  emit(event: 'heyAppu.safety', payload: HeyAppuSafety): void;
+  helper: HeyAppuHelper;
+  frames: FrameStore;
+  elements: ElementStore;
+  gate: Gate;
+  models: ModelResolver;
+  createParser: CreateLineParser;
+  matchInstant: MatchInstant;
+  lease: ActorLease;
+  cursor?: CursorPort;
+  draw?: DrawPort;
+  /** give a request to a bot (route.ts); absent: hand-offs fail plainly */
+  handoff?(text: string, to: string | undefined, signal: AbortSignal): Promise<{ botId: string; threadId: string }>;
+  sleep?(ms: number, signal: AbortSignal): Promise<void>;
+}
+
+export type StartResult = { status: 'started' | 'queued' | 'busy'; runId?: string };
+
+interface Request { text: string; origin: HeyAppuRequestOrigin; pointer?: HeyAppuPoint; at: number; runId: string }
+
+interface Run {
+  id: string;
+  request: string;
+  gen: number;
+  mode: HeyAppuMode;
+  ctl: AbortController;
+  release?: () => void;
+  steps: HeyAppuStep[];
+  typedLine: string;
+  previous?: HeyAppuLine;
+  choice?: ModelChoice;
+}
+
+/** queued requests beyond the one running */
+const QUEUE = 3;
+/** step chips the island keeps */
+const STEPS = 12;
+
+/** A gate reason in plain words, for the planner's feedback and the confirm pill. */
+export const GATE_WORDS: Record<HeyAppuGateReason, string> = {
+  'shell-danger': 'it types a dangerous command', 'windows-danger': 'it types a dangerous Windows command', 'agent-unchecked': 'it starts an agent with its checks off',
+  'link-scheme': 'that kind of link is not allowed', 'global-shortcut': 'system-wide shortcuts do nothing in Background', 'private-shortcut': 'system shortcuts are off in Private mode',
+  guide: 'Guide only shows', mode: 'this mode does not allow it', 'never-allowed': 'it is never allowed', 'stale-target': 'what was there has changed since the screenshot',
+  'stale-element': 'that element changed', 'off-target': 'it is outside the app', 'frames-held': 'the screen cannot be checked for password fields',
+  'agent-launch': 'it starts an agent', multiline: 'it types several lines', 'chord-delete': 'it deletes', 'chord-quit': 'it quits or closes', 'chord-send': 'it sends',
+  'chord-run': 'it runs a command', 'typed-line': 'the typed line needs a look', 'risky-name': 'the button looks risky', 'risky-dialog': 'the dialog looks risky',
+  'unknown-focus': "what has focus isn't known", 'tab-then-press': 'it presses what Tab moved to', risk: 'it looks risky', 'no-answer': 'the safety check did not answer',
+  purchase: 'it may buy something', 'approval-level': 'your approval level asks first', 'draft-send': 'it may send a draft', 'drive-first': 'first step with your real mouse and keyboard',
+  'fast-path': 'plain typing', 'low-risk': 'low risk', 'no-effect': 'it changes nothing',
+};
+
+/** A frame pixel to a screen point, on the frame's display. */
+const toPoint = (f: Frame, x: number, y: number): HeyAppuPoint => ({ x: Math.round(f.meta.origin.x + x * f.meta.scale), y: Math.round(f.meta.origin.y + y * f.meta.scale) });
+const centre = (el: HeyAppuElement): { x: number; y: number } => ({ x: el.x + el.w / 2, y: el.y + el.h / 2 });
+
+/** Where a line lands, in frame pixels (pointer and element lines). */
+function landing(line: HeyAppuLine, element: HeyAppuElement | undefined): { at?: { x: number; y: number }; to?: { x: number; y: number } } {
+  switch (line.verb) {
+    case 'move': case 'click': case 'double': case 'scroll': case 'point': return { at: { x: line.x, y: line.y } };
+    case 'drag': return { at: line.from, to: line.to };
+    case 'elPress': case 'elType': case 'elFocus': case 'elPoint': return element ? { at: centre(element) } : {};
+    default: return {};
+  }
+}
+
+const defaultSleep = (ms: number, signal: AbortSignal): Promise<void> => new Promise((done) => {
+  if (signal.aborted || ms <= 0) { done(); return; }
+  const t = setTimeout(finish, ms);
+  function finish(): void { clearTimeout(t); signal.removeEventListener('abort', finish); done(); }
+  signal.addEventListener('abort', finish, { once: true });
+});
+
+export class HeyAppuSession {
+  private st: HeyAppuState;
+  private nextMode?: HeyAppuMode;
+  private gen = 0;
+  private runs = 0;
+  private run: Run | undefined;
+  private queue: Request[] = [];
+  private readonly tasks = new TaskList();
+  /** command ids already taken, newest last (`dedupWindow`) */
+  private readonly ids: string[] = [];
+  private readonly idSet = new Set<string>();
+  private held = new Set<string>();
+  private focus?: FocusReport;
+  private confirming?: { confirm: HeyAppuConfirm; answer: (allow: boolean | 'stopped') => void };
+  private lastScroll?: { line: HeyAppuLine; at: number };
+  private feedback: HeyAppuDrawFeedback[] = [];
+  private readonly off: () => void;
+  private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+  /** the run going on, finished (tests wait on it) */
+  idle: Promise<void> = Promise.resolve();
+
+  constructor(private readonly parts: SessionParts) {
+    const s = parts.settings();
+    this.st = heyAppuIdle(s.enabled, this.clampMode(s.mode));
+    this.sleep = parts.sleep ?? defaultSleep;
+    this.off = parts.helper.on((e) => this.helperEvent(e));
+  }
+
+  dispose(): void { this.stop(true); this.off(); }
+
+  get(): HeyAppuState {
+    const s = this.parts.settings();
+    return { ...this.st, enabled: s.enabled, ...(this.run ? {} : { mode: this.clampMode(this.nextMode ?? s.mode) }) };
+  }
+
+  /** The island opened or the talk key went down: open the planner's connection before the request comes. */
+  async warm(): Promise<void> {
+    const choice = await this.parts.models.resolve();
+    await choice.planners[0]?.warm();
+  }
+
+  listen(phase: 'start' | 'partial' | 'end', text?: string): void {
+    if (this.run) return;
+    if (phase === 'start') this.set({ status: 'listening', heard: '', result: undefined, answer: undefined, instant: undefined });
+    else if (phase === 'partial') this.set({ heard: (text ?? '').slice(0, 2_000) });
+    else if (this.st.status === 'listening') this.set({ status: 'idle', heard: undefined });
+  }
+
+  /** A request: it runs now, waits behind the one running, or is refused when the queue is full. */
+  start(text: string, origin: HeyAppuRequestOrigin, pointer?: HeyAppuPoint): StartResult {
+    const req: Request = { text: text.slice(0, HEY_APPU_LIMITS.typedLineChars), origin, ...(pointer ? { pointer } : {}), at: this.parts.clock.now(), runId: `ha${Date.now().toString(36)}${(++this.runs).toString(36)}` };
+    if (this.run) {
+      if (this.queue.length >= QUEUE) return { status: 'busy' };
+      this.queue.push(req);
+      return { status: 'queued', runId: req.runId };
+    }
+    this.idle = this.begin(req);
+    return { status: 'started', runId: req.runId };
+  }
+
+  /** Stop the run (and with `all`, the queue too). Nothing made before the stop posts after it. */
+  stop(all = false): void {
+    this.gen++;
+    if (all) this.queue = [];
+    this.confirming?.answer('stopped');
+    this.run?.ctl.abort();
+    void this.parts.helper.release(this.gen).catch(() => undefined);
+    this.parts.cursor?.state('idle');
+    if (!this.run && all) this.set({ status: 'paused' });
+  }
+
+  confirm(confirmId: string, allow: boolean): void {
+    if (this.confirming?.confirm.confirmId === confirmId) this.confirming.answer(allow);
+  }
+
+  /** The mode for the next run (a run's mode never changes while it runs). */
+  mode(mode: HeyAppuMode): HeyAppuState {
+    this.nextMode = this.clampMode(mode);
+    if (!this.run) this.set({ mode: this.nextMode });
+    return this.get();
+  }
+
+  drawn(feedback: HeyAppuDrawFeedback): void {
+    this.feedback.push(feedback);
+    if (this.feedback.length > 8) this.feedback.shift();
+  }
+
+  /** Drive only when Settings allows it; otherwise Background. */
+  private clampMode(mode: HeyAppuMode): HeyAppuMode {
+    return mode === 'drive' && !this.parts.settings().driveAllowed ? 'background' : mode;
+  }
+
+  private set(patch: Partial<HeyAppuState>): void {
+    const next = { ...this.st, ...patch } as HeyAppuState & Record<string, unknown>;
+    for (const k of Object.keys(patch)) if ((patch as Record<string, unknown>)[k] === undefined) delete next[k];
+    this.st = next;
+    this.parts.emit('heyAppu.state', this.get());
+  }
+
+  private helperEvent(e: HelperEvent): void {
+    switch (e.kind) {
+      case 'escape': if (this.run || e.count === 2) this.stop(e.count === 2); return;
+      case 'takeover':
+        if (this.run?.mode === 'drive') { this.stop(); this.set({ paused: { reason: 'took-over' } }); }
+        return;
+      case 'frame': this.parts.frames.push(e.frame); return;
+      case 'focus': this.focus = e.report; return;
+      default: return;
+    }
+  }
+
+  /* ---------- a run ---------- */
+
+  private async begin(req: Request): Promise<void> {
+    const settings = this.parts.settings();
+    const mode = this.clampMode(this.nextMode ?? settings.mode);
+    const run: Run = { id: req.runId, request: req.text, gen: this.gen, mode, ctl: new AbortController(), steps: [], typedLine: '' };
+    this.run = run;
+    this.held.clear();
+    this.set({
+      status: 'thinking', mode, runId: run.id, request: { text: req.text, origin: req.origin, at: req.at }, heard: undefined, instant: undefined,
+      steps: [], confirm: undefined, answer: undefined, handoff: undefined, paused: undefined, result: undefined,
+    });
+    this.parts.cursor?.state('thinking');
+    let result: PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string };
+    try {
+      result = await this.go(run, req);
+    } catch (e) {
+      result = { status: 'failed', message: runMessage('failed', errorText(e)) };
+    }
+    if (run.ctl.signal.aborted && result.status !== 'handed-off') result = { status: 'stopped' };
+    await this.finish(run, result);
+  }
+
+  private async go(run: Run, req: Request): Promise<PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string }> {
+    const { parts } = this;
+    const task = this.tasks.add(req.text, req.origin === 'outside' ? 'model' : 'person', true);
+    this.set({ tasks: this.tasks.list() });
+    const frame = parts.frames.latest();
+    const instant = parts.matchInstant(req.text, {
+      platform: parts.platform,
+      ...(req.pointer && frame ? { pointer: { x: Math.round((req.pointer.x - frame.meta.origin.x) / frame.meta.scale), y: Math.round((req.pointer.y - frame.meta.origin.y) / frame.meta.scale) } } : {}),
+      ...(frame ? { frame: { width: frame.meta.width, height: frame.meta.height } } : {}),
+      ...(this.lastScroll && parts.clock.now() - this.lastScroll.at < HEY_APPU_LIMITS.scrollRepeatMs ? { lastScroll: this.lastScroll } : {}),
+      now: parts.clock.now(),
+    });
+    if (instant?.kind === 'stop') { this.tasks.stop([task.id]); return { status: 'stopped' }; }
+    if (instant?.kind === 'refused') return { status: 'denied', message: runMessage('denied', instant.reason) };
+    const acting = run.mode !== 'guide' && run.mode !== 'dry-run';
+    if (acting) {
+      const got = parts.lease.acquire({ kind: 'heyAppu', name: 'Hey Appu' });
+      if (!got.ok) return { status: 'busy', message: runMessage('busy', got.holder.name) };
+      run.release = got.release;
+    }
+    if (instant?.kind === 'lines') {
+      this.set({ status: 'working', instant: instant.chip });
+      if (!frame) return { status: 'failed', message: runMessage('failed', 'no picture of the screen yet') };
+      for (const [index, line] of instant.lines.entries()) {
+        const cmd: HeyAppuCommand = { id: `${run.id}.0.${index}`, runId: run.id, turn: 0, index, line, raw: line.verb, origin: 'instant', frameSeq: frame.meta.seq };
+        const out = await this.dispatch(run, cmd, frame);
+        if (out.kind === 'sent' && line.verb === 'scroll') this.lastScroll = { line, at: parts.clock.now() };
+        if (out.kind === 'denied') return { status: 'denied', message: runMessage('denied', out.reason) };
+        if (out.kind === 'declined') return { status: 'denied', message: 'You said no.' };
+        if (out.kind === 'refused') return { status: 'failed', message: runMessage('failed', out.refusal) };
+        if (out.kind === 'failed') return { status: 'failed', message: runMessage('failed', out.message) };
+        if (out.kind === 'skipped') return { status: 'stopped' };
+      }
+      return { status: 'done' };
+    }
+    const choice = await parts.models.resolve();
+    run.choice = choice;
+    const agreed = new Set(parts.settings().consent.map((c) => c.company));
+    const planners = choice.planners.filter((p) => agreed.has(p.company));
+    if (!planners.length) {
+      const who = choice.planners[0]?.company;
+      return { status: 'failed', message: who ? `Allow ${who} to see the screen in Settings first.` : 'Pick a model for Hey Appu in Settings.' };
+    }
+    this.set({ screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
+    const limits = parts.settings().limits;
+    return runPlanner({
+      clock: parts.clock, createParser: parts.createParser, frames: parts.frames, elements: parts.elements,
+      dispatch: (cmd, f) => this.dispatch(run, cmd, f),
+      held: () => [...this.held],
+      target: () => { const t = parts.frames.latest() && this.focus?.app; return t ? { name: t.name } : undefined; },
+      sleep: this.sleep,
+      events: {
+        thinking: () => { this.set({ status: 'thinking' }); parts.cursor?.state('thinking'); },
+        say: (text) => this.set({ answer: { text, spoken: parts.settings().speak } }),
+        tasks: () => this.set({ tasks: this.tasks.list() }),
+        held: (on) => this.set(on ? { status: 'paused', paused: { reason: 'frames-held' } } : { status: 'working', paused: undefined }),
+        fallback: (label) => this.set({ fallback: label }),
+      },
+    }, {
+      runId: run.id, request: req.text, mode: run.mode, platform: parts.platform,
+      limits: {
+        turns: limits?.turns ?? (run.mode === 'drive' ? HEY_APPU_LIMITS.driveTurns : HEY_APPU_LIMITS.turns),
+        ms: (limits?.seconds ?? HEY_APPU_LIMITS.runSeconds) * 1000,
+      },
+      planners, decider: choice.decider, tasks: this.tasks, signal: run.ctl.signal,
+    });
+  }
+
+  private async finish(run: Run, result: { status: HeyAppuRunStatus; message?: string; answer?: string }): Promise<void> {
+    await this.parts.helper.release(this.gen).catch(() => undefined);
+    this.held.clear();
+    run.release?.();
+    const task = this.tasks.active();
+    if (task) { if (result.status === 'done' || result.status === 'answered') this.tasks.done(task.id); else this.tasks.stop([task.id]); }
+    const status: HeyAppuStatus = result.status === 'done' ? 'done'
+      : result.status === 'answered' || result.status === 'asked' ? 'answer'
+      : result.status === 'handed-off' ? 'handed-off'
+      : result.status === 'stopped' ? (this.st.paused ? 'paused' : 'idle')
+      : 'error';
+    this.run = undefined;
+    const message = result.message ?? runMessage(result.status);
+    this.set({
+      status, confirm: undefined, tasks: this.tasks.list(),
+      result: { status: result.status, ...(message ? { message } : {}) },
+      ...(result.answer ? { answer: { text: result.answer, spoken: this.parts.settings().speak } } : {}),
+    });
+    this.parts.cursor?.state(status === 'error' ? 'error' : status === 'done' ? 'done' : 'idle');
+    const next = this.queue.shift();
+    if (next) this.idle = this.begin(next);
+  }
+
+  /* ---------- one line on its way to the computer ---------- */
+
+  private step(run: Run, cmd: HeyAppuCommand, state: HeyAppuStep['state']): void {
+    const at = this.parts.clock.now();
+    const i = run.steps.findIndex((s) => s.cmdId === cmd.id);
+    if (i >= 0) run.steps[i] = { ...run.steps[i]!, state, at };
+    else run.steps.push({ cmdId: cmd.id, label: stepLabel(cmd.line, cmd.element), verb: cmd.line.verb, state, at });
+    if (run.steps.length > STEPS) run.steps.splice(0, run.steps.length - STEPS);
+    this.set({ steps: [...run.steps] });
+  }
+
+  private safety(event: HeyAppuSafety): void {
+    this.parts.emit('heyAppu.safety', event);
+    this.parts.cursor?.safety(event);
+  }
+
+  /** A command id seen before is dropped; ids are remembered for the last `dedupWindow`. */
+  private fresh(id: string): boolean {
+    if (this.idSet.has(id)) return false;
+    this.ids.push(id);
+    this.idSet.add(id);
+    if (this.ids.length > HEY_APPU_LIMITS.dedupWindow) this.idSet.delete(this.ids.shift()!);
+    return true;
+  }
+
+  private stopped(run: Run): boolean { return run.gen !== this.gen || run.ctl.signal.aborted; }
+
+  /** The mode, the gate, the confirm pill, the stop check, then the send. */
+  async dispatch(run: Run, cmd: HeyAppuCommand, frame: Frame): Promise<LineOutcome> {
+    const { parts } = this;
+    if (!this.fresh(cmd.id)) return { kind: 'skipped' };
+    this.step(run, cmd, 'planned');
+    if (this.stopped(run)) { this.step(run, cmd, 'skipped'); return { kind: 'skipped' }; }
+    const { line } = cmd;
+    if (run.mode === 'guide' && !heyAppuGuideAllows(line)) {
+      this.step(run, cmd, 'denied');
+      return { kind: 'denied', reason: GATE_WORDS.guide };
+    }
+    const land = landing(line, cmd.element);
+    const target = land.at ? toPoint(frame, land.at.x, land.at.y) : undefined;
+    const table = cmd.frameSeq !== undefined ? await parts.elements.forFrame(cmd.frameSeq, 0, run.ctl.signal).catch(() => undefined) : undefined;
+    let verdict: HeyAppuVerdict = { cmdId: cmd.id, outcome: 'allow', reason: 'no-effect' };
+    let asked = false;
+    if (heyAppuActs(line)) {
+      this.step(run, cmd, 'checking');
+      this.safety({ cmdId: cmd.id, phase: 'started', ...(target ? { target } : {}) });
+      try {
+        verdict = await parts.gate.check(cmd, this.gateContext(run, frame, table));
+      } catch {
+        verdict = { cmdId: cmd.id, outcome: 'confirm', reason: 'no-answer' };
+      }
+      if (verdict.outcome === 'deny') {
+        this.safety({ cmdId: cmd.id, phase: 'finished', verdict, withdrawn: true });
+        this.step(run, cmd, 'denied');
+        return { kind: 'denied', reason: GATE_WORDS[verdict.reason] };
+      }
+      if (verdict.outcome === 'confirm') {
+        if (this.stopped(run)) { this.step(run, cmd, 'skipped'); return { kind: 'skipped' }; }
+        this.step(run, cmd, 'asking');
+        const answer = await this.ask(run, cmd, verdict, target);
+        if (answer === 'stopped' || this.stopped(run)) {
+          this.safety({ cmdId: cmd.id, phase: 'finished', verdict, withdrawn: true });
+          this.step(run, cmd, 'skipped');
+          return { kind: 'skipped' };
+        }
+        if (!answer) {
+          this.safety({ cmdId: cmd.id, phase: 'finished', verdict, withdrawn: true });
+          this.step(run, cmd, 'denied');
+          return { kind: 'declined' };
+        }
+        asked = true;
+      }
+    }
+    if (this.stopped(run)) { this.step(run, cmd, 'skipped'); return { kind: 'skipped' }; }
+    if (heyAppuActs(line)) {
+      const again = parts.gate.recheck(cmd, verdict, this.gateContext(run, frame, table));
+      if (again.outcome === 'deny' || (again.outcome === 'confirm' && !asked)) {
+        this.safety({ cmdId: cmd.id, phase: 'finished', verdict: again, withdrawn: true });
+        this.step(run, cmd, 'denied');
+        return { kind: 'denied', reason: GATE_WORDS[again.reason] };
+      }
+      this.safety({ cmdId: cmd.id, phase: 'finished', verdict: again });
+    }
+    this.step(run, cmd, 'running');
+    this.set({ status: 'working' });
+    parts.cursor?.state('working');
+    const out = await this.send(run, cmd, frame, land, table, verdict);
+    this.step(run, cmd, out.kind === 'sent' ? 'done' : out.kind === 'skipped' ? 'skipped' : 'failed');
+    if (out.kind === 'sent') this.track(run, line);
+    run.previous = line;
+    return out;
+  }
+
+  private gateContext(run: Run, frame: Frame, table: HeyAppuElementTable | undefined) {
+    const s = this.parts.settings();
+    return {
+      mode: run.mode, platform: this.parts.platform, confirmations: s.confirmations, level: this.parts.level?.() ?? 'auto',
+      held: [...this.held], ...(this.focus ? { focus: this.focus } : {}), frame: frame.meta, ...(table ? { table } : {}),
+      typedLine: run.typedLine, ...(run.previous ? { previous: run.previous } : {}),
+      request: run.request, images: [{ mime: 'image/jpeg' as const, data: Buffer.from((this.parts.frames.latest() ?? frame).jpeg).toString('base64') }],
+      decider: run.choice?.decider ?? { name: 'none', decide: async () => [] }, signal: run.ctl.signal,
+    };
+  }
+
+  /** The confirm pill: the person's Yes or No, No when its time runs out, 'stopped' on a stop. */
+  private ask(run: Run, cmd: HeyAppuCommand, verdict: HeyAppuVerdict, target: HeyAppuPoint | undefined): Promise<boolean | 'stopped'> {
+    const countdownS = this.parts.settings().countdownS;
+    const confirm: HeyAppuConfirm = {
+      confirmId: `${cmd.id}.c`, cmdId: cmd.id, summary: stepLabel(cmd.line, cmd.element).slice(0, 200), reason: verdict.reason, countdownS,
+      startedAt: this.parts.clock.now(), ...(target ? { target } : {}),
+    };
+    this.parts.cursor?.state('waiting');
+    return new Promise((done) => {
+      const timer = new AbortController();
+      const answer = (allow: boolean | 'stopped'): void => {
+        if (this.confirming?.confirm !== confirm) return;
+        this.confirming = undefined;
+        timer.abort();
+        this.set({ confirm: undefined, status: 'working' });
+        done(allow);
+      };
+      this.confirming = { confirm, answer };
+      this.set({ status: 'asking', confirm });
+      void this.sleep(countdownS * 1000, timer.signal).then(() => answer(false));
+      if (this.stopped(run)) answer('stopped');
+    });
+  }
+
+  /** What the line does: posted by the helper, drawn, copied, handed to a bot, or (dry run) only recorded. */
+  private async send(run: Run, cmd: HeyAppuCommand, frame: Frame, land: ReturnType<typeof landing>, table: HeyAppuElementTable | undefined, verdict: HeyAppuVerdict): Promise<LineOutcome> {
+    const { parts } = this;
+    const { line } = cmd;
+    const now = (): number => parts.clock.now();
+    if (run.mode === 'dry-run') return { kind: 'sent', at: now() };
+    switch (line.verb) {
+      case 'point': case 'elPoint': case 'draw':
+        if (parts.draw) {
+          const drawing = line.verb === 'draw' ? line.drawing
+            : line.verb === 'point' ? { shape: 'label' as const, at: { x: line.x, y: line.y }, text: line.label || '•' }
+            : { shape: 'label' as const, at: { el: line.el }, text: line.label || '•' };
+          parts.draw.show({ op: 'add', id: cmd.id, drawing, displayId: frame.meta.displayId, runId: run.id });
+        }
+        return { kind: 'sent', at: now() };
+      case 'copy': {
+        const image = await parts.frames.crop(parts.frames.latest() ?? frame, line.rect, false);
+        await parts.helper.copyImage(new Uint8Array(Buffer.from(image.data, 'base64')));
+        return { kind: 'sent', at: now() };
+      }
+      case 'handoff': {
+        if (!parts.handoff) return { kind: 'failed', message: "handing to a bot isn't ready yet" };
+        const to = await parts.handoff(line.text, line.to, run.ctl.signal);
+        this.set({ handoff: to });
+        return { kind: 'handed-off' };
+      }
+      default: {
+        if (this.stopped(run)) return { kind: 'skipped' };
+        const res = await parts.helper.send({
+          cmd, mode: run.mode, gen: run.gen,
+          ...(table ? { app: table.app } : this.focus ? { app: this.focus.app } : {}),
+          ...(land.at ? { at: toPoint(frame, land.at.x, land.at.y) } : {}),
+          ...(land.to ? { to: toPoint(frame, land.to.x, land.to.y) } : {}),
+          ...(cmd.element ? { element: cmd.element } : {}),
+          ...(verdict.reason === 'fast-path' ? { axOnly: true } : {}),
+        });
+        if (res.ok) return { kind: 'sent', at: res.at };
+        if (res.refused === 'stopped') return { kind: 'skipped' };
+        if (res.refused) return { kind: 'refused', refusal: res.refused };
+        return { kind: 'failed', message: 'the computer did not take the step' };
+      }
+    }
+  }
+
+  /** Held keys and the typed line, from what was actually sent. */
+  private track(run: Run, line: HeyAppuLine): void {
+    if (line.verb === 'hold') this.held.add(line.key === 'mouse' ? `mouse ${line.button ?? 'left'}` : line.key);
+    else if (line.verb === 'release') {
+      if (line.key === 'all') this.held.clear();
+      else this.held.delete(line.key === 'mouse' ? `mouse ${line.button ?? 'left'}` : line.key);
+    } else if (line.verb === 'type' || line.verb === 'elType') run.typedLine = (run.typedLine + line.text).slice(-HEY_APPU_LIMITS.typedLineChars);
+    else if (line.verb === 'press' && (line.keys.at(-1) === 'return' || line.keys.at(-1) === 'enter')) run.typedLine = '';
+  }
+}

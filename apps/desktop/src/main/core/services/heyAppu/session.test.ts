@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import { HeyAppuSettingsSchema, type HeyAppuCommand, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuVerdict } from '@appubot/protocol';
+import { ActorLeaseHolder } from '../actorLease';
+import type { Gate, HelperEvent, HeyAppuHelper, MatchInstant, SendRequest, SendResult } from './contracts';
+import { FakeClock, FakeDecider, FakeElements, FakeFrames, ScriptedPlanner, fakeParser, frameOf, type ScriptedReply } from './fakes';
+import { HeyAppuSession } from './session';
+
+class FakeHelper implements HeyAppuHelper {
+  sent: SendRequest[] = [];
+  released: number[] = [];
+  copied = 0;
+  listeners: Array<(e: HelperEvent) => void> = [];
+  constructor(private readonly frames: FakeFrames, private readonly clock: FakeClock, public reply: (r: SendRequest) => Partial<SendResult> = () => ({})) {}
+  async startTap() {}
+  async stopTap() {}
+  async startStream() {}
+  async stopStream() {}
+  async elements() { return { id: 'x', app: { pid: 1, name: 'x' }, rows: [] }; }
+  async send(r: SendRequest): Promise<SendResult> {
+    this.sent.push(r);
+    this.clock.t += 20;
+    const at = this.clock.now();
+    this.clock.t += 50;
+    this.frames.next(true);
+    return { ok: true, route: 'ax', at, ...this.reply(r) };
+  }
+  async release(gen: number) { this.released.push(gen); }
+  async copyImage() { this.copied++; }
+  on(l: (e: HelperEvent) => void) { this.listeners.push(l); return () => { this.listeners = this.listeners.filter((x) => x !== l); }; }
+  fire(e: HelperEvent) { for (const l of this.listeners) l(e); }
+}
+
+/** a gate that allows everything unless told otherwise per raw line; `wait` holds its answer until released */
+class FakeGate implements Gate {
+  checked: string[] = [];
+  verdicts: Record<string, HeyAppuVerdict['outcome']> = {};
+  hold?: Promise<void>;
+  async check(cmd: HeyAppuCommand): Promise<HeyAppuVerdict> {
+    this.checked.push(cmd.raw);
+    if (this.hold) await this.hold;
+    const outcome = this.verdicts[cmd.raw] ?? 'allow';
+    return { cmdId: cmd.id, outcome, reason: outcome === 'allow' ? 'low-risk' : outcome === 'deny' ? 'shell-danger' : 'chord-send' };
+  }
+  recheck(_cmd: HeyAppuCommand, v: HeyAppuVerdict): HeyAppuVerdict { return v; }
+}
+
+const instant: MatchInstant = (text, ctx) => {
+  if (text === 'stop') return { kind: 'stop' };
+  if (text === 'scroll down') return { kind: 'lines', lines: [{ verb: 'scroll', x: ctx.pointer?.x ?? 0, y: ctx.pointer?.y ?? 0, dx: 0, dy: 3 }], chip: 'Scroll down' };
+  if (text === 'open javascript:x') return { kind: 'refused', reason: 'that kind of link is not allowed' };
+  return null;
+};
+
+function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}) {
+  const clock = new FakeClock();
+  const frames = new FakeFrames(clock);
+  frames.frames[0] = frameOf(1, clock.now() - 10);
+  frames.frames[0].meta.origin = { x: 100, y: 50 };
+  frames.frames[0].meta.scale = 0.5;
+  const helper = new FakeHelper(frames, clock);
+  const gate = new FakeGate();
+  const model = new ScriptedPlanner(replies, 'haiku', 'Haiku', 'Anthropic');
+  const decider = new FakeDecider({ stepDone: [0.9] });
+  const lease = new ActorLeaseHolder(90_000, () => clock.now());
+  const states: HeyAppuState[] = [];
+  const safety: HeyAppuSafety[] = [];
+  let fireCountdown: (() => void) | undefined;
+  const s = HeyAppuSettingsSchema.parse({ enabled: true, consent: [{ company: 'Anthropic', at: 1 }], ...settings });
+  const session = new HeyAppuSession({
+    clock, platform: 'mac', settings: () => s, helper, frames, elements: new FakeElements(), gate,
+    models: { resolve: async () => ({ planners: [model], decider }) },
+    createParser: fakeParser, matchInstant: instant, lease,
+    emit: (event: string, payload: unknown) => { if (event === 'heyAppu.state') states.push(payload as HeyAppuState); else safety.push(payload as HeyAppuSafety); },
+    sleep: (_ms, signal) => new Promise<void>((done) => { fireCountdown = done; signal.addEventListener('abort', () => done(), { once: true }); }),
+  });
+  return { clock, frames, helper, gate, model, lease, states, safety, session, settings: s, countdown: () => fireCountdown?.(), last: () => session.get() };
+}
+
+const tick = (): Promise<void> => new Promise((done) => setTimeout(done, 5));
+
+describe('the Hey Appu session', () => {
+  it('runs a request through the gate to the helper, in screen points, and ends done', async () => {
+    const h = setup(['click 200 100\npress #3\ndone "Searched"\n']);
+    expect(h.session.start('search for goa', 'typed')).toMatchObject({ status: 'started' });
+    await h.session.idle;
+    expect(h.last()).toMatchObject({ status: 'done', result: { status: 'done' }, screenTo: 'Anthropic' });
+    expect(h.helper.sent.map((r) => r.cmd.raw)).toEqual(['click 200 100', 'press #3']);
+    expect(h.helper.sent[0]).toMatchObject({ mode: 'background', gen: 0, at: { x: 200, y: 100 } });
+    expect(h.helper.sent[1]).toMatchObject({ element: { n: 3 }, app: { name: 'Safari' } });
+    expect(h.gate.checked).toEqual(['click 200 100', 'press #3']);
+    expect(h.last().steps.map((s) => [s.label, s.state])).toEqual([['Click', 'done'], ['Press "Search"', 'done']]);
+    expect(h.last().tasks.at(-1)).toMatchObject({ title: 'search for goa', state: 'done', origin: 'person' });
+    expect(h.safety.filter((e) => e.phase === 'started')).toHaveLength(2);
+    expect(h.helper.released).toEqual([0]);
+    expect(h.lease.holder()).toBeUndefined();
+  });
+
+  it('queues a request while one runs, refuses past the queue, and runs the queue in order', async () => {
+    const h = setup(['say "one"\n', 'say "two"\n']);
+    expect(h.session.start('first', 'typed').status).toBe('started');
+    expect(h.session.start('second', 'typed').status).toBe('queued');
+    h.session.start('third', 'typed');
+    h.session.start('fourth', 'typed');
+    expect(h.session.start('fifth', 'typed').status).toBe('busy');
+    await h.session.idle;
+    await tick();
+    await h.session.idle;
+    expect(h.model.requests.map((r) => r.text.split('\n')[0])).toEqual(['Request: first', 'Request: second', 'Request: third', 'Request: fourth']);
+  });
+
+  it('stops: a line checked before the stop never posts, and Esc twice clears the queue', async () => {
+    const h = setup(['click 200 100\nclick 300 100\n']);
+    let release!: () => void;
+    h.gate.hold = new Promise((done) => { release = done; });
+    h.session.start('click it', 'typed');
+    h.session.start('then this', 'typed');
+    await tick();
+    expect(h.gate.checked).toEqual(['click 200 100']);
+    h.helper.fire({ kind: 'escape', count: 2, at: 0 });
+    release();
+    await h.session.idle;
+    expect(h.helper.sent).toHaveLength(0);
+    expect(h.last()).toMatchObject({ result: { status: 'stopped' } });
+    expect(h.last().steps.at(-1)).toMatchObject({ label: 'Click', state: 'skipped' });
+    expect(h.model.requests).toHaveLength(1);
+    expect(h.helper.released.at(-1)).toBe(1);
+  });
+
+  it('drops a command id it has already taken', async () => {
+    const h = setup(['wait 1\n']);
+    const dispatch = (h.session as unknown as { dispatch: (...a: unknown[]) => Promise<{ kind: string }> }).dispatch.bind(h.session);
+    const run = { id: 'r', request: 'x', gen: 0, mode: 'background', ctl: new AbortController(), steps: [], typedLine: '' };
+    const cmd = { id: 'same', runId: 'r', turn: 1, index: 0, line: { verb: 'click', x: 1, y: 1, button: 'left', count: 1 }, raw: 'click 1 1', origin: 'outside' };
+    expect((await dispatch(run, cmd, h.frames.latest())).kind).toBe('sent');
+    expect((await dispatch(run, cmd, h.frames.latest())).kind).toBe('skipped');
+    expect(h.helper.sent).toHaveLength(1);
+  });
+
+  it('asks with the confirm pill: Yes sends, No ends the run, and time running out is No', async () => {
+    const yes = setup(['press #4\ndone\n']);
+    yes.gate.verdicts['press #4'] = 'confirm';
+    yes.session.start('send it', 'typed');
+    await tick();
+    expect(yes.last()).toMatchObject({ status: 'asking', confirm: { summary: 'Press "Send"', reason: 'chord-send', countdownS: 3 } });
+    yes.session.confirm(yes.last().confirm!.confirmId, true);
+    await yes.session.idle;
+    expect(yes.helper.sent).toHaveLength(1);
+    expect(yes.last().result?.status).toBe('done');
+
+    const no = setup(['press #4\n']);
+    no.gate.verdicts['press #4'] = 'confirm';
+    no.session.start('send it', 'typed');
+    await tick();
+    no.session.confirm(no.last().confirm!.confirmId, false);
+    await no.session.idle;
+    expect(no.helper.sent).toHaveLength(0);
+    expect(no.last()).toMatchObject({ status: 'error', result: { status: 'denied', message: 'You said no.' } });
+
+    const late = setup(['press #4\n']);
+    late.gate.verdicts['press #4'] = 'confirm';
+    late.session.start('send it', 'typed');
+    await tick();
+    late.countdown();
+    await late.session.idle;
+    expect(late.helper.sent).toHaveLength(0);
+    expect(late.last().result?.status).toBe('denied');
+  });
+
+  it('keeps modes: Drive only when allowed, Guide refuses acting lines before the gate, dry run posts nothing', async () => {
+    const drive = setup(['say "hi"\n']);
+    expect(drive.session.mode('drive').mode).toBe('background');
+    const allowed = setup(['say "hi"\n'], { driveAllowed: true });
+    expect(allowed.session.mode('drive').mode).toBe('drive');
+
+    const guide = setup(['click 200 100\npoint 400 40 "Search"\n'], { mode: 'guide' });
+    guide.session.start('where is search', 'typed');
+    await guide.session.idle;
+    expect(guide.gate.checked).toEqual([]);
+    expect(guide.helper.sent).toHaveLength(0);
+    expect(guide.last()).toMatchObject({ mode: 'guide', result: { status: 'answered' } });
+
+    const dry = setup(['click 200 100\ndone\n'], { mode: 'dry-run' });
+    dry.lease.acquire({ kind: 'bot', name: 'Ada', threadId: 't1' });
+    dry.session.start('click it', 'typed');
+    await dry.session.idle;
+    expect(dry.gate.checked).toEqual(['click 200 100']);
+    expect(dry.helper.sent).toHaveLength(0);
+    expect(dry.last().result?.status).toBe('done');
+  });
+
+  it('tells the person who is acting when a bot holds the computer, and holds it against bots while it runs', async () => {
+    const h = setup(['click 200 100\ndone\n']);
+    h.lease.acquire({ kind: 'bot', name: 'Ada', threadId: 't1' });
+    h.session.start('click it', 'typed');
+    await h.session.idle;
+    expect(h.last()).toMatchObject({ status: 'error', result: { status: 'busy', message: 'Ada is using the computer.' } });
+    h.lease.turnEnded('t1');
+    let release!: () => void;
+    h.gate.hold = new Promise((done) => { release = done; });
+    h.session.start('click it', 'typed');
+    await tick();
+    expect(h.lease.acquire({ kind: 'bot', name: 'Ada', threadId: 't1' })).toMatchObject({ ok: false, holder: { name: 'Hey Appu' } });
+    release();
+    await h.session.idle;
+    expect(h.lease.acquire({ kind: 'bot', name: 'Ada', threadId: 't1' }).ok).toBe(true);
+  });
+
+  it('runs instant commands with no model, at the pointer, and a stop word stops', async () => {
+    const h = setup();
+    h.session.start('scroll down', 'voice', { x: 300, y: 150 });
+    await h.session.idle;
+    expect(h.model.requests).toHaveLength(0);
+    expect(h.helper.sent[0]).toMatchObject({ cmd: { origin: 'instant', line: { verb: 'scroll', x: 400, y: 200, dy: 3 } }, at: { x: 300, y: 150 } });
+    expect(h.last()).toMatchObject({ status: 'done', instant: 'Scroll down' });
+    h.session.start('open javascript:x', 'typed');
+    await h.session.idle;
+    expect(h.last().result).toMatchObject({ status: 'denied', message: 'Not allowed: that kind of link is not allowed' });
+    h.session.start('stop', 'voice');
+    await h.session.idle;
+    expect(h.last().result?.status).toBe('stopped');
+  });
+
+  it('never sends the screen to a company the person has not agreed to', async () => {
+    const h = setup(['done\n'], { consent: [] });
+    h.session.start('what is this', 'typed');
+    await h.session.idle;
+    expect(h.model.requests).toHaveLength(0);
+    expect(h.last().result).toMatchObject({ status: 'failed', message: 'Allow Anthropic to see the screen in Settings first.' });
+  });
+
+  it('pauses Drive when the person takes over', async () => {
+    const h = setup(['click 200 100\n'], { mode: 'drive', driveAllowed: true });
+    let release!: () => void;
+    h.gate.hold = new Promise((done) => { release = done; });
+    h.session.start('click it', 'typed');
+    await tick();
+    h.helper.fire({ kind: 'takeover', input: 'mouse', at: 0 });
+    release();
+    await h.session.idle;
+    expect(h.helper.sent).toHaveLength(0);
+    expect(h.last()).toMatchObject({ status: 'paused', paused: { reason: 'took-over' }, result: { status: 'stopped' } });
+  });
+});

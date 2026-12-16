@@ -16,6 +16,7 @@ import { AGENT_DIM, AGENT_JPEG, AGENT_QUALITY, FOLLOW_DIM, KEYBOARD, LABEL_WAIT_
 import { asRead, follow, newView, readChanges, readWhole, listShows, showsText, type WindowView } from './computerView';
 import { NativeHelperBackend } from './nativeHelperBackend';
 import { CallTimer, timingLine, type CallTiming, type Hop } from './computerTiming';
+import { ActorLeaseHolder } from './actorLease';
 export type { Perms, ScreenInfo, Shot, Rect, WindowGeometry, WindowSnapshot, ActOptions, Borrow, UserPlace, Opened, ComputerBackend } from './computerBackend';
 export { NEEDS_WINDOW_HINT, parseDetail, cuaModifier, pngSize, summarizeAction, AGENT_DIM, isBrowserApp, isWebArea, isPressable, launchArgs, findRunningApp } from './computerHelpers';
 export { shownText, isWeb, findLabel, CuaBackend } from './cuaBackend';
@@ -168,6 +169,8 @@ export class ComputerService {
   private gateStops = new Map<string, () => void>();
   /** your AppuBot computer: the thread whose bot has the screen, and when it last used it (bots take turns: gate) */
   private lease: { threadId: string; lastAt: number } | null = null;
+  /** who acts on this computer, Hey Appu or the bots: a bot's call is refused while Hey Appu runs (and the other way) */
+  readonly actors = new ActorLeaseHolder(SCREEN_IDLE_MS);
   /** overrides SCREEN_IDLE_MS, CONTROL_WAIT_MS and SCREEN_WAIT_MS (tests) */
   screenIdleMs: number | null = null;
   controlWaitMs: number | null = null;
@@ -350,6 +353,7 @@ export class ComputerService {
         this.gateStops.get(e.threadId)?.();
         // its turn on the screen is over: the next bot may have it
         if (this.lease?.threadId === e.threadId) { this.lease = null; this.emitStatus(); }
+        this.actors.turnEnded(e.threadId);
         if (this.activeThreadId !== e.threadId) return;
         this.activeThreadId = undefined;
         this.emitStatus();
@@ -449,6 +453,10 @@ export class ComputerService {
     } finally {
       this.gateStops.delete(threadId);
       if (this.waits.delete(threadId)) this.emitStatus();
+    }
+    if (!this.own) {
+      const got = this.actors.acquire({ kind: 'bot', name: this.botName(threadId), threadId });
+      if (!got.ok) throw new RpcError('screen_busy', `${got.holder.name} is using the computer. Try again in a while.`);
     }
     if (this.onScreenOnly && !this.own) {
       const fresh = this.lease?.threadId !== threadId;

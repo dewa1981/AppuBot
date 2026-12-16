@@ -5,9 +5,9 @@ import { buildHandlers, checkRole } from '../../handlers';
 
 const METHODS = Object.keys(Methods).filter((m) => m.startsWith('heyAppu.')) as MethodName[];
 
-function handlersWith(heyAppu: object) {
+function handlersWith(heyAppu: object, session?: object) {
   const settings = SettingsSchema.parse({ heyAppu });
-  return buildHandlers({ s: { settings: { get: () => settings } } } as unknown as CoreCtx);
+  return buildHandlers({ s: { settings: { get: () => settings }, heyAppu: session } } as unknown as CoreCtx);
 }
 
 describe('Hey Appu on the gateway', () => {
@@ -27,5 +27,23 @@ describe('Hey Appu on the gateway', () => {
     expect(() => off['heyAppu.start']({ text: 'scroll down', origin: 'typed' }, { role: 'owner', deviceId: 'desktop' })).toThrow(/off/);
     const on = handlersWith({ enabled: true, mode: 'guide' });
     expect(await on['heyAppu.get']({}, { role: 'owner', deviceId: 'desktop' })).toMatchObject({ enabled: true, mode: 'guide', status: 'idle' });
+  });
+
+  it('goes to the session once it runs and Hey Appu is on', async () => {
+    const calls: unknown[][] = [];
+    const session = {
+      get: () => ({ ...heyAppuIdle(true), status: 'working' }),
+      start: (...a: unknown[]) => { calls.push(['start', ...a]); return { status: 'started', runId: 'r1' }; },
+      stop: (...a: unknown[]) => { calls.push(['stop', ...a]); },
+    };
+    const cx = { role: 'owner' as const, deviceId: 'desktop' };
+    const on = handlersWith({ enabled: true }, session);
+    expect(await on['heyAppu.get']({}, cx)).toMatchObject({ status: 'working' });
+    expect(await on['heyAppu.start']({ text: 'scroll down', origin: 'typed' }, cx)).toEqual({ status: 'started', runId: 'r1' });
+    expect(await on['heyAppu.stop']({ all: true }, cx)).toEqual({ ok: true });
+    expect(calls).toEqual([['start', 'scroll down', 'typed', undefined], ['stop', true]]);
+    const off = handlersWith({ enabled: false }, session);
+    expect(() => off['heyAppu.start']({ text: 'scroll down', origin: 'typed' }, cx)).toThrow(/off/);
+    expect(await off['heyAppu.get']({}, cx)).toEqual(heyAppuIdle(false));
   });
 });

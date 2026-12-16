@@ -8,6 +8,7 @@ import { t } from './i18n';
 import { controlKey, type Watcher } from './services/liveView';
 import { setTheme } from './services/themes';
 import { encodeOggOpus } from './audio/opus';
+import type { HeyAppuSession } from './services/heyAppu/session';
 
 export interface CallCtx {
   role: Role;
@@ -207,6 +208,11 @@ const heyAppuOff = (): never => { throw new RpcError('unavailable', 'Hey Appu is
 
 export function buildHandlers(ctx: CoreCtx): Handlers {
   const s = ctx.s;
+  /** the running session, or a refusal while Hey Appu is off */
+  const heyAppu = (): HeyAppuSession => {
+    if (!s.settings.get().heyAppu?.enabled || !s.heyAppu) heyAppuOff();
+    return s.heyAppu!;
+  };
   /**
    * Which cloud computer a `cloudAccount.*` call is about, in the one word the service takes: a team's id, one more
    * computer of the person's own by its slot (chat-core `computerSlot`), or a server's (`serverSlot`); nothing for their first.
@@ -466,19 +472,19 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       const view = cx.conn ? s.screens.watchedBy(cx.conn.id)?.view : undefined;
       return (view ?? s.liveView).input(p, cx.conn?.id, legacy);
     },
-    // Hey Appu (services/heyAppu/): at rest and refusing until its session runs
+    // Hey Appu (services/heyAppu/): at rest, and refusing while it is off or its session isn't running
     'heyAppu.get': () => {
       const h = s.settings.get().heyAppu ?? HEY_APPU_SETTINGS_DEFAULTS;
-      return heyAppuIdle(h.enabled, h.mode);
+      return h.enabled && s.heyAppu ? s.heyAppu.get() : heyAppuIdle(h.enabled, h.mode);
     },
-    'heyAppu.warm': heyAppuOff,
-    'heyAppu.listen': heyAppuOff,
-    'heyAppu.start': heyAppuOff,
-    'heyAppu.stop': heyAppuOff,
-    'heyAppu.confirm': heyAppuOff,
-    'heyAppu.mode': heyAppuOff,
-    'heyAppu.insert': heyAppuOff,
-    'heyAppu.drawn': heyAppuOff,
+    'heyAppu.warm': async () => { await heyAppu().warm(); return { ok: true as const }; },
+    'heyAppu.listen': (p) => { heyAppu().listen(p.phase, p.text); return { ok: true as const }; },
+    'heyAppu.start': (p) => heyAppu().start(p.text, p.origin, p.pointer),
+    'heyAppu.stop': (p) => { heyAppu().stop(p.all); return { ok: true as const }; },
+    'heyAppu.confirm': (p) => { heyAppu().confirm(p.confirmId, p.allow); return { ok: true as const }; },
+    'heyAppu.mode': (p) => heyAppu().mode(p.mode),
+    'heyAppu.insert': () => { heyAppu(); throw new RpcError('unavailable', "Insert isn't ready yet"); },
+    'heyAppu.drawn': (p) => { heyAppu().drawn(p); return { ok: true as const }; },
     // a bot's own browser (services/browser/botBrowser.ts): its steps, and a device watching it or taking control
     'browser.act': (p, cx) => {
       const threadId = cx.agent?.threadId ?? p.threadId;
