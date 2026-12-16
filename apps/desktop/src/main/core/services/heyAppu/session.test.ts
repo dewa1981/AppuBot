@@ -56,7 +56,7 @@ const instant: MatchInstant = (text, ctx) => {
 
 type Resolve = NonNullable<ConstructorParameters<typeof HeyAppuSession>[0]['resolvePrivate']>;
 
-function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}, resolvePrivate?: Resolve) {
+function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}, resolvePrivate?: Resolve, needsConsent?: string[]) {
   const clock = new FakeClock();
   const frames = new FakeFrames(clock);
   frames.frames[0] = frameOf(1, clock.now() - 10);
@@ -74,8 +74,8 @@ function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings>
   const s = HeyAppuSettingsSchema.parse({ enabled: true, consent: [{ company: 'Anthropic', at: 1 }], ...settings });
   const session = new HeyAppuSession({
     clock, platform: 'mac', settings: () => s, helper, frames, elements: new FakeElements(), gate,
-    models: { resolve: async () => ({ planners: [model], decider }) },
-    createParser: fakeParser, matchInstant: instant, lease, ...(resolvePrivate ? { resolvePrivate } : {}), draw: { show: (e) => drawn.push(e) },
+    models: { resolve: async () => ({ planners: [model], decider, ...(needsConsent ? { needsConsent: needsConsent.filter((c) => !s.consent.some((x) => x.company === c)) } : {}) }) },
+    createParser: fakeParser, matchInstant: instant, lease, ...(resolvePrivate ? { resolvePrivate } : {}), draw: { show: (e) => drawn.push(e) }, agree: (company) => s.consent.push({ company, at: 1 }),
     emit: (event: string, payload: unknown) => { if (event === 'heyAppu.state') states.push(payload as HeyAppuState); else safety.push(payload as HeyAppuSafety); },
     sleep: (_ms, signal) => new Promise<void>((done) => { fireCountdown = done; signal.addEventListener('abort', () => done(), { once: true }); }),
   });
@@ -228,12 +228,37 @@ describe('the Hey Appu session', () => {
     expect(h.last().result?.status).toBe('stopped');
   });
 
-  it('never sends the screen to a company the person has not agreed to', async () => {
-    const h = setup(['done\n'], { consent: [] });
+  it('asks about a fast-check company the resolver left out, and runs without it on Not now', async () => {
+    const h = setup(['done\n'], {}, undefined, ['OpenAI']);
     h.session.start('what is this', 'typed');
+    await until(() => h.last().status === 'asking');
+    expect(h.last().consent).toEqual({ company: 'OpenAI' });
+    h.session.consent('OpenAI', false);
+    await h.session.idle;
+    expect(h.model.requests).toHaveLength(1);
+    expect(h.last().result?.status).toBe('done');
+    expect(h.settings.consent.map((c) => c.company)).toEqual(['Anthropic']);
+  });
+
+  it('asks before the screen first goes to a company, and sends nothing until the person agrees', async () => {
+    const h = setup(['done\n', 'done\n'], { consent: [] });
+    h.session.start('what is this', 'typed');
+    await until(() => h.last().status === 'asking');
+    expect(h.last().consent).toEqual({ company: 'Anthropic' });
+    h.session.consent('Anthropic', false);
     await h.session.idle;
     expect(h.model.requests).toHaveLength(0);
-    expect(h.last().result).toMatchObject({ status: 'failed', message: 'Allow Anthropic to see the screen in Settings first.' });
+    expect(h.last()).toMatchObject({ result: { status: 'denied', message: 'You said no.' } });
+    expect(h.last().consent).toBeUndefined();
+    h.session.start('what is this', 'typed');
+    await until(() => h.last().status === 'asking');
+    h.session.consent('Someone else', true);
+    expect(h.last().status).toBe('asking');
+    h.session.consent('Anthropic', true);
+    await h.session.idle;
+    expect(h.settings.consent.map((c) => c.company)).toEqual(['Anthropic']);
+    expect(h.model.requests).toHaveLength(1);
+    expect(h.last().result?.status).toBe('done');
   });
 
   it('pauses Drive when the person takes over', async () => {

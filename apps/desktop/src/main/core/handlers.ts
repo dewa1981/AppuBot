@@ -482,6 +482,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'heyAppu.start': (p) => heyAppu().start(p.text, p.origin, p.pointer),
     'heyAppu.stop': (p) => { heyAppu().stop(p.all); return { ok: true as const }; },
     'heyAppu.confirm': (p) => { heyAppu().confirm(p.confirmId, p.allow); return { ok: true as const }; },
+    'heyAppu.consent': (p) => { heyAppu().consent(p.company, p.allow); return { ok: true as const }; },
     'heyAppu.mode': (p) => heyAppu().mode(p.mode),
     'heyAppu.insert': () => { heyAppu(); throw new RpcError('unavailable', "Insert isn't ready yet"); },
     'heyAppu.drawn': (p) => { heyAppu().drawn(p); return { ok: true as const }; },

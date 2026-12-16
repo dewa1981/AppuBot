@@ -98,7 +98,7 @@ describe('Settings › Hey Appu', () => {
 
 describe('Hey Appu on the wire', () => {
   it('has its methods and events, and an idle state that parses', () => {
-    for (const m of ['heyAppu.get', 'heyAppu.warm', 'heyAppu.listen', 'heyAppu.start', 'heyAppu.stop', 'heyAppu.confirm', 'heyAppu.mode', 'heyAppu.insert', 'heyAppu.drawn']) expect(m in Methods).toBe(true);
+    for (const m of ['heyAppu.get', 'heyAppu.warm', 'heyAppu.listen', 'heyAppu.start', 'heyAppu.stop', 'heyAppu.confirm', 'heyAppu.consent', 'heyAppu.mode', 'heyAppu.insert', 'heyAppu.drawn']) expect(m in Methods).toBe(true);
     for (const e of ['heyAppu.state', 'heyAppu.safety', 'heyAppu.draw']) expect(e in Events).toBe(true);
     expect(HeyAppuStateSchema.parse(heyAppuIdle(false))).toEqual(heyAppuIdle(false));
     expect(Methods['heyAppu.start'].params.safeParse({ text: '', origin: 'typed' }).success).toBe(false);

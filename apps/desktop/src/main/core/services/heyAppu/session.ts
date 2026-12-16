@@ -39,6 +39,8 @@ export interface SessionParts {
   draw?: DrawPort;
   /** Private mode's one app (`settings.heyAppu.privateApp`, a bundle id or path) as it runs now (private.ts) */
   resolvePrivate?(setting: string): Promise<{ ok: true; app: HeyAppuAppRef } | { ok: false; reason: 'not-running' | 'ambiguous' | 'no-window' }>;
+  /** the person agreed that this company may receive the screen: add it to `settings.heyAppu.consent` */
+  agree?(company: string): void;
   /** give a request to a bot (route.ts); absent: hand-offs fail plainly */
   handoff?(text: string, to: string | undefined, signal: AbortSignal): Promise<{ botId: string; threadId: string }>;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
@@ -65,6 +67,8 @@ interface Run {
 const QUEUE = 3;
 /** step chips the island keeps */
 const STEPS = 12;
+/** the company of a model on this computer (a local server): the screen doesn't leave it, so nothing to agree to */
+const ON_THIS_COMPUTER = 'This computer';
 /** the longest a confirm pill waits for the person, whatever the island does */
 const CONFIRM_CAP_MS = 60_000;
 
@@ -116,6 +120,7 @@ export class HeyAppuSession {
   private held = new Set<string>();
   private focus?: FocusReport;
   private confirming?: { confirm: HeyAppuConfirm; answer: (allow: boolean | 'stopped') => void };
+  private consenting?: { company: string; answer: (allow: boolean | 'stopped') => void };
   private lastScroll?: { line: HeyAppuLine; at: number };
   private feedback: HeyAppuDrawFeedback[] = [];
   private readonly off: () => void;
@@ -172,6 +177,7 @@ export class HeyAppuSession {
     this.gen++;
     if (all) this.queue = [];
     this.confirming?.answer('stopped');
+    this.consenting?.answer('stopped');
     this.run?.ctl.abort();
     void this.parts.helper.release(this.gen).catch(() => undefined);
     this.parts.cursor?.state('idle');
@@ -180,6 +186,28 @@ export class HeyAppuSession {
 
   confirm(confirmId: string, allow: boolean): void {
     if (this.confirming?.confirm.confirmId === confirmId) this.confirming.answer(allow);
+  }
+
+  /** The person's answer to `state.consent`. */
+  consent(company: string, allow: boolean): void {
+    if (this.consenting?.company === company) this.consenting.answer(allow);
+  }
+
+  /** Ask whether `company` may receive the screen; no countdown, and a stop answers. */
+  private askConsent(run: Run, company: string): Promise<boolean | 'stopped'> {
+    return new Promise((done) => {
+      const answer = (allow: boolean | 'stopped'): void => {
+        if (this.consenting?.answer !== answer) return;
+        this.consenting = undefined;
+        if (allow === true) this.parts.agree?.(company);
+        this.set({ consent: undefined, status: 'thinking' });
+        done(allow);
+      };
+      this.consenting = { company, answer };
+      this.set({ status: 'asking', consent: { company } });
+      this.parts.cursor?.state('waiting');
+      if (this.stopped(run)) answer('stopped');
+    });
   }
 
   /** The mode for the next run (a run's mode never changes while it runs). */
@@ -246,7 +274,7 @@ export class HeyAppuSession {
     this.held.clear();
     this.set({
       status: 'thinking', mode, runId: run.id, request: { text: req.text, origin: req.origin, at: req.at }, heard: undefined, instant: undefined,
-      steps: [], confirm: undefined, answer: undefined, handoff: undefined, paused: undefined, result: undefined,
+      steps: [], confirm: undefined, consent: undefined, answer: undefined, handoff: undefined, paused: undefined, result: undefined,
     });
     this.parts.cursor?.state('thinking');
     let result: PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string };
@@ -307,14 +335,19 @@ export class HeyAppuSession {
       }
       return { status: 'done' };
     }
-    const choice = await parts.models.resolve();
-    run.choice = choice;
-    const agreed = new Set(parts.settings().consent.map((c) => c.company));
-    const planners = choice.planners.filter((p) => agreed.has(p.company));
-    if (!planners.length) {
-      const who = choice.planners[0]?.company;
-      return { status: 'failed', message: who ? `Allow ${who} to see the screen in Settings first.` : 'Pick a model for Hey Appu in Settings.' };
+    const agreed = (company: string): boolean => company === ON_THIS_COMPUTER || parts.settings().consent.some((c) => c.company === company);
+    let choice = await parts.models.resolve();
+    const ask = [...new Set([...(choice.needsConsent ?? []), ...choice.planners.map((p) => p.company)])].filter((c) => !agreed(c));
+    let allowed = false;
+    for (const company of ask) {
+      const allow = await this.askConsent(run, company);
+      if (allow === 'stopped') return { status: 'stopped' };
+      allowed ||= allow;
     }
+    if (allowed) choice = await parts.models.resolve();
+    run.choice = choice;
+    const planners = choice.planners.filter((p) => agreed(p.company));
+    if (!planners.length) return ask.length ? { status: 'denied', message: 'You said no.' } : { status: 'failed', message: 'Pick a model for Hey Appu in Settings.' };
     this.set({ screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
     const limits = parts.settings().limits;
     return runPlanner({
@@ -355,7 +388,7 @@ export class HeyAppuSession {
     this.run = undefined;
     const message = result.message ?? runMessage(result.status);
     this.set({
-      status, confirm: undefined, tasks: this.tasks.list(),
+      status, confirm: undefined, consent: undefined, tasks: this.tasks.list(),
       result: { status: result.status, ...(message ? { message } : {}) },
       ...(result.answer ? { answer: { text: result.answer, spoken: this.parts.settings().speak } } : {}),
     });

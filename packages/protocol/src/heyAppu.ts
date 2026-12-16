@@ -623,6 +623,8 @@ export const HeyAppuStateSchema = z.object({
   handoff: z.object({ botId: z.string().max(64), threadId: z.string().max(64) }).optional(),
   paused: z.object({ reason: HeyAppuPauseReason, by: z.string().max(80).optional() }).optional(),
   result: z.object({ status: HeyAppuRunStatus, message: z.string().max(300).optional() }).optional(),
+  /** the run waits for the person to agree that this company may receive the screen (status `asking`) */
+  consent: z.object({ company: z.string().min(1).max(60) }).optional(),
   fallback: z.string().max(40).optional(),
   screenTo: z.string().max(60).optional(),
   voiceLocal: z.boolean(),
@@ -744,6 +746,8 @@ const Ok = z.object({ ok: z.literal(true) });
  *   points, for "click"). One that comes while a run is going is queued, or answered `busy`.
  * - `heyAppu.stop`: stop the run (`all`: the queue too, as Esc twice does).
  * - `heyAppu.confirm`: the person's answer to the confirm pill.
+ * - `heyAppu.consent`: the person's answer to `state.consent`: Allow adds the company to `settings.heyAppu.consent` and
+ *   the run goes on; Not now ends it.
  * - `heyAppu.mode`: the mode for the next run (Drive only when allowed; a run's mode never changes mid-run).
  * - `heyAppu.insert`: type a run's answer where the person is, through the gate.
  * - `heyAppu.drawn`: what the person did to drawings.
@@ -758,6 +762,7 @@ export const HeyAppuMethods = {
   },
   'heyAppu.stop': { params: z.object({ all: z.boolean().optional() }), result: Ok },
   'heyAppu.confirm': { params: z.object({ confirmId: z.string().min(1).max(64), allow: z.boolean() }), result: Ok },
+  'heyAppu.consent': { params: z.object({ company: z.string().min(1).max(60), allow: z.boolean() }), result: Ok },
   'heyAppu.mode': { params: z.object({ mode: HeyAppuMode }), result: HeyAppuStateSchema },
   'heyAppu.insert': { params: z.object({ runId: RunId }), result: Ok },
   'heyAppu.drawn': { params: HeyAppuDrawFeedbackSchema, result: Ok },

@@ -163,6 +163,8 @@ export interface ModelChoice {
   decider: Decider;
   /** shown once per session when the run isn't on the person's own pick */
   fallback?: string;
+  /** companies whose models were left out because the person hasn't agreed they may receive the screen */
+  needsConsent?: readonly string[];
 }
 export interface ModelResolver { resolve(): Promise<ModelChoice> }
 
