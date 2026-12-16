@@ -471,7 +471,8 @@ func barMove(_ area: AXUIElement, vertical: Bool, lines: Double) -> BarMove? {
     return BarMove(bar: bar, from: now, to: min(1, max(0, now + lines * scrollLinePoints / Double(content - shown))))
 }
 
-/// window_scroll {pid, window_id, x, y, dx?, dy?, route?}: lines, dy > 0 scrolls down and dx > 0 right. `route`:
+/// window_scroll {pid, window_id, x, y, dx?, dy?, route?, clicks?}: lines, dy > 0 scrolls down and dx > 0 right. With
+/// `clicks`, the wheel route posts one line-unit event per line, as a mouse wheel's clicks. `route`:
 /// "scroll_bar" (the scroll area's bar is moved), "wheel" (one wheel event posted to the process), or "auto": the
 /// bar when the area at the point has one that can be set, else the wheel.
 func cmdWindowScroll(_ p: Params) throws -> Any {
@@ -506,14 +507,32 @@ func cmdWindowScroll(_ p: Params) throws -> Any {
     }
     if route == "scroll_bar" { throw HelperError("unsupported", "nothing at that point scrolls through a scroll bar") }
     guard ProcessInput.canAim else { throw HelperError("unsupported", "this macOS takes no wheel events for one window") }
-    // one wheel event, in points: the same distance the scroll bar route moves
-    guard let e = CGEvent(scrollWheelEvent2Source: ProcessInput.source, units: .pixel, wheelCount: 2,
-                          wheel1: Int32((-dy * scrollLinePoints).rounded()), wheel2: Int32((-dx * scrollLinePoints).rounded()), wheel3: 0) else {
-        throw HelperError.failed("could not create scroll event")
+    if try p.bool("clicks") ?? false {
+        // one line-unit wheel event per line, as a mouse wheel's clicks
+        let steps = Int(max(abs(dx), abs(dy)).rounded())
+        let sx = dx > 0 ? 1 : dx < 0 ? -1 : 0, sy = dy > 0 ? 1 : dy < 0 ? -1 : 0
+        let nx = Int(abs(dx).rounded()), ny = Int(abs(dy).rounded())
+        for i in 0..<steps {
+            guard let e = CGEvent(scrollWheelEvent2Source: ProcessInput.source, units: .line, wheelCount: 2,
+                                  wheel1: Int32(i < ny ? -sy : 0), wheel2: Int32(i < nx ? -sx : 0), wheel3: 0) else {
+                throw HelperError.failed("could not create scroll event")
+            }
+            e.location = pt
+            ProcessInput.aim(e, window: win.id, at: pt, bounds: win.bounds)
+            ProcessInput.post(e, to: win.pid)
+            if i < steps - 1 { sleepMs(15) }
+        }
+        r["units"] = "lines"
+    } else {
+        // one wheel event, in points: the same distance the scroll bar route moves
+        guard let e = CGEvent(scrollWheelEvent2Source: ProcessInput.source, units: .pixel, wheelCount: 2,
+                              wheel1: Int32((-dy * scrollLinePoints).rounded()), wheel2: Int32((-dx * scrollLinePoints).rounded()), wheel3: 0) else {
+            throw HelperError.failed("could not create scroll event")
+        }
+        e.location = pt
+        ProcessInput.aim(e, window: win.id, at: pt, bounds: win.bounds)
+        ProcessInput.post(e, to: win.pid)
     }
-    e.location = pt
-    ProcessInput.aim(e, window: win.id, at: pt, bounds: win.bounds)
-    ProcessInput.post(e, to: win.pid)
     r["route"] = "process_events"
     r["transport"] = ProcessInput.transport
     return r

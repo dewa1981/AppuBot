@@ -105,7 +105,7 @@ final class HeyAppuSender: @unchecked Sendable {
                 _ = try cmdDrag(Params(["from": ["x": points[0].x, "y": points[0].y], "to": ["x": points[1].x, "y": points[1].y], "button": button]))
             default:
                 let dx = try lp.double("dx") ?? 0, dy = try lp.double("dy") ?? 0
-                _ = try cmdScroll(Params(["x": points[0].x, "y": points[0].y, "dx": dx, "dy": dy, "lines": true]))
+                _ = try cmdScroll(Params(["x": points[0].x, "y": points[0].y, "dx": dx, "dy": dy, "lines": true, "clicks": true]))
             }
             return ["route": "real", "at": t]
         }
@@ -122,7 +122,9 @@ final class HeyAppuSender: @unchecked Sendable {
             let r: [String: Any]
             if verb == "scroll" {
                 let dx = try lp.double("dx") ?? 0, dy = try lp.double("dy") ?? 0
-                r = try asSent(cmdWindowScroll(Params(["pid": Int(app.pid), "window_id": Int(win.id), "x": pt.x, "y": pt.y, "dx": dx, "dy": dy])))
+                let route = ProcessInput.canAim ? "wheel" : "scroll_bar"
+                r = try asSent(cmdWindowScroll(Params(["pid": Int(app.pid), "window_id": Int(win.id), "x": pt.x, "y": pt.y,
+                                                       "dx": dx, "dy": dy, "route": route, "clicks": true])))
             } else {
                 let given = try lp.int("count") ?? 1
                 let count = verb == "double" ? 2 : given

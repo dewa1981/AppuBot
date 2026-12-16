@@ -266,6 +266,39 @@ final class LiveTests: XCTestCase {
         XCTAssertNotNil(fixture.wait(3, from: mark) { $0["ev"] as? String == "text" && $0["value"] as? String == "final" })
     }
 
+    // MARK: - scrolling
+
+    /// Where the list ends up after a scroll line, in points (the last report once it has settled).
+    func scrolled(_ list: Lines, _ line: [String: Any], mode: String, id: String) throws -> Int {
+        let mark = list.count
+        let r = try request("ha_send", ["id": id, "gen": 0, "mode": mode, "app": ["pid": Int(list.pid)], "line": line])
+        XCTAssertEqual(r["ok"] as? Bool, true, "\(r)")
+        Thread.sleep(forTimeInterval: 0.8)
+        return list.all(from: mark).last { $0["ev"] as? String == "scroll" }?["pos"] as? Int ?? -1
+    }
+
+    func testOneNotchIsOneWheelClick() throws {
+        guard let bin = ProcessInfo.processInfo.environment["FIXTURE_BIN"] else { return }
+        let place = (x: 760.0, y: 120.0, w: 420.0, h: 420.0)
+        let list = try Lines(bin, ["target", "\(place.x)", "\(place.y)", "\(place.w)", "\(place.h)"])
+        extra.append(list)
+        XCTAssertNotNil(list.wait(5) { $0["ev"] as? String == "ready" })
+        list.write("front")
+        Thread.sleep(forTimeInterval: 0.8)
+        let at: [String: Any] = ["x": place.x + place.w / 2, "y": place.y + 28 + 112 + (place.h - 28 - 128) / 2]
+        for mode in ["drive", "background"] {
+            list.write("reset")
+            Thread.sleep(forTimeInterval: 0.4)
+            let one = try scrolled(list, ["verb": "scroll", "at": at, "dx": 0, "dy": 1], mode: mode, id: "\(mode)-1")
+            let four = try scrolled(list, ["verb": "scroll", "at": at, "dx": 0, "dy": 3], mode: mode, id: "\(mode)-3")
+            print("heyappu-measure \(mode): one wheel click moved \(one) points, four moved \(four)")
+            XCTAssertGreaterThan(one, 0, "\(mode): one notch scrolled the list down")
+            XCTAssertGreaterThan(four, one, "\(mode): three more notches scrolled further")
+            let back = try scrolled(list, ["verb": "scroll", "at": at, "dx": 0, "dy": -4], mode: mode, id: "\(mode)-back")
+            XCTAssertLessThan(back, four, "\(mode): negative notches scroll back up")
+        }
+    }
+
     // MARK: - Private mode
 
     func testPrivateFramesShowOnlyTheSharedApp() throws {
