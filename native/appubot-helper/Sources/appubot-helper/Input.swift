@@ -61,8 +61,9 @@ func postMouse(_ type: CGEventType, _ pt: CGPoint, _ button: CGMouseButton, clic
     let types = mouseTypes(button)
     let held = "button:\(button.rawValue)"
     if type == types.down {
+        // a button still down when it has to be let go goes up where it went down, not over whatever it was dragged onto
         Held.down(held) {
-            guard let up = CGEvent(mouseEventSource: eventSource, mouseType: types.up, mouseCursorPosition: currentCursor(), mouseButton: button) else { return }
+            guard let up = CGEvent(mouseEventSource: eventSource, mouseType: types.up, mouseCursorPosition: pt, mouseButton: button) else { return }
             sendEvent(up, to: nil)
         }
     } else if type == types.up {

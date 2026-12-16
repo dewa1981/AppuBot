@@ -14,8 +14,12 @@ let package = Package(
         .library(name: "appubot-glass", type: .dynamic, targets: ["appubot-glass"]),
     ],
     targets: [
+        // Hey Appu's rules for the helper with no system calls in them (the tap's decisions, the change gate, the
+        // password-field verdicts, Private mode's crop, the element table): unit tested on any machine
+        .target(name: "HeyAppuCore", path: "Sources/HeyAppuCore"),
         .executableTarget(
             name: "appubot-helper",
+            dependencies: ["HeyAppuCore"],
             path: "Sources/appubot-helper",
             linkerSettings: [
                 .linkedFramework("AppKit"),
@@ -24,6 +28,7 @@ let package = Package(
                 .linkedFramework("ScreenCaptureKit"),
                 .linkedFramework("VideoToolbox"),
                 .linkedFramework("CoreMedia"),
+                .linkedFramework("Carbon"),
             ]
         ),
         .executableTarget(
@@ -49,6 +54,10 @@ let package = Package(
                 .unsafeFlags(["-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup"]),
             ]
         ),
+        .testTarget(name: "HeyAppuCoreTests", dependencies: ["HeyAppuCore"], path: "Tests/HeyAppuCoreTests"),
+        // the built helper against the bench's fixture window, on a Mac with Accessibility and Screen Recording
+        // (HELPER_BIN and FIXTURE_BIN name them; skipped without)
+        .testTarget(name: "HeyAppuLiveTests", path: "Tests/HeyAppuLiveTests"),
     ],
     swiftLanguageVersions: [.v5]
 )
