@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Modeller',
   'heyAppu.settings.planner': 'Planlayıcı',
   'heyAppu.settings.fastCheck': 'Hızlı kontroller',
+  'heyAppu.settings.slow': 'Yavaş',
+  'heyAppu.settings.unsupported': 'Hey Appu ile çalışmaz',
   'heyAppu.settings.shortcuts': 'Kısayollar',
   'heyAppu.settings.talkKey': 'Konuşmak için basılı tut',
   'heyAppu.settings.openKey': 'Appu’ya yaz',

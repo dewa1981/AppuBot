@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'النماذج',
   'heyAppu.settings.planner': 'المخطِّط',
   'heyAppu.settings.fastCheck': 'فحوص سريعة',
+  'heyAppu.settings.slow': 'بطيء',
+  'heyAppu.settings.unsupported': 'لا يعمل مع Hey Appu',
   'heyAppu.settings.shortcuts': 'الاختصارات',
   'heyAppu.settings.talkKey': 'اضغط مطولًا للتحدث',
   'heyAppu.settings.openKey': 'اكتب إلى Appu',

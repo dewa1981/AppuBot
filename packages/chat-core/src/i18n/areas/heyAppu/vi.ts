@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Mô hình',
   'heyAppu.settings.planner': 'Bộ lập kế hoạch',
   'heyAppu.settings.fastCheck': 'Kiểm tra nhanh',
+  'heyAppu.settings.slow': 'Chậm',
+  'heyAppu.settings.unsupported': 'Không dùng được với Hey Appu',
   'heyAppu.settings.shortcuts': 'Phím tắt',
   'heyAppu.settings.talkKey': 'Giữ để nói',
   'heyAppu.settings.openKey': 'Nhắn cho Appu',

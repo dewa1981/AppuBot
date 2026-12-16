@@ -754,7 +754,7 @@ export const FIELD_TRIGGER = cn(FIELD_CLASS, 'field-trigger ab-pill flex h-9 w-f
 export function ModelPicker({
   context, providerId, modelId, effort, onChange, models: ownModels, efforts: ownEfforts, fast, fastAvailable = false, modelOptions, contextSize,
   allowAgentSwitch = true, variant = context === 'thread' ? 'chrome' : 'field', side = context === 'thread' ? 'top' : 'bottom',
-  align = context === 'thread' ? 'end' : 'start', label = t('agents.model.label'), className, unset, toDefault,
+  align = context === 'thread' ? 'end' : 'start', label = t('agents.model.label'), className, unset, toDefault, rowNote,
 }: {
   /**
    * A choice of "no pick here" above every agent's models (a group's "Each bot's own"): `on` while nothing is picked,
@@ -766,6 +766,8 @@ export function ModelPicker({
    * `on` while the bot follows it already; choosing it otherwise calls `onPick`.
    */
   toDefault?: { on: boolean; providerId: string; modelId: string; effort: string; onPick: () => void };
+  /** a model row's note for this picker's use: `off` greys it out (the reason is its tooltip), `tag` sits beside its name */
+  rowNote?: (providerId: string, modelId: string) => { off?: string; tag?: string } | undefined;
   /** the running thread (composer), a bot's defaults (editor) or new bots' (Settings): only the latter two offer "Default" (no model picked) */
   context: 'thread' | 'bot' | 'defaults';
   providerId: string;
@@ -867,10 +869,11 @@ export function ModelPicker({
       // a signed-out agent stays open in the rail with its models marked; picking one starts its sign-in (`signIn`)
       canOpenProviderSetup: true,
       listSignedOutModels: true,
+      ...(rowNote ? { getModelDisabledReason: (id: string, slug: string) => rowNote(id, slug)?.off ?? null } : {}),
     };
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickerInput` reads exactly these
-  const input = useMemo(() => (open ? pickerInput() : null), [open, agents, catalogs, providerId, activeModels, listModel, favorites]);
+  const input = useMemo(() => (open ? pickerInput() : null), [open, agents, catalogs, providerId, activeModels, listModel, favorites, rowNote]);
   const list = useMemo(() => (input ? buildModelPickerList({ ...input, ...view, searchQuery: query }) : null), [input, view, query]);
   const searching = !!list?.isSearching;
   const entryOf = (id: string) => input?.instanceEntries.find((e) => e.instanceId === id);
@@ -1411,7 +1414,7 @@ export function ModelPicker({
                   >
                     {mixed && rowAgent ? <AgentMark agent={rowAgent} all={providers} size={15} inRow /> : null}
                     <span
-                      className={cn('min-w-0 truncate', model ? 'text-fg' : 'flex-1 text-fg-2', cur && 'font-medium', (lim?.tone === 'out' || (r.kind === 'model' && (r.unavailable || r.signedOut))) && 'opacity-60')}
+                      className={cn('min-w-0 truncate', model ? 'text-fg' : 'flex-1 text-fg-2', cur && 'font-medium', (lim?.tone === 'out' || (r.kind === 'model' && (r.unavailable || r.signedOut || r.disabledReason))) && 'opacity-60')}
                       onPointerEnter={(e) => { const el = e.currentTarget; el.title = el.scrollWidth > el.clientWidth ? name : ''; }}
                     >
                       {name}
@@ -1424,6 +1427,7 @@ export function ModelPicker({
                         {model.subProvider ? <span className="min-w-0 shrink truncate text-note text-muted">{model.subProvider}</span> : null}
                         {r.kind === 'model' && r.showNewBadge ? <span className="shrink-0 rounded-[4px] bg-[color-mix(in_srgb,var(--ab-accent)_16%,transparent)] px-1 text-[10px] leading-[14px] font-semibold tracking-wide text-accent uppercase">{tr('chat.transcript.new')}</span> : null}
                         {r.kind === 'model' && r.unavailable ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{tr('prefs.computer.unavailable')}</span> : null}
+                        {r.kind === 'model' && !r.disabledReason && rowNote?.(r.model.instanceId, r.model.slug)?.tag ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{rowNote(r.model.instanceId, r.model.slug)!.tag}</span> : null}
                         {r.kind === 'model' && r.signedOut ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{tr('agents.model.signedOut')}</span> : null}
                       </span>
                     ) : null}

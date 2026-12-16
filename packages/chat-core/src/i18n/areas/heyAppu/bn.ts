@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'মডেল',
   'heyAppu.settings.planner': 'পরিকল্পক',
   'heyAppu.settings.fastCheck': 'দ্রুত যাচাই',
+  'heyAppu.settings.slow': 'ধীর',
+  'heyAppu.settings.unsupported': 'Hey Appu-এর সাথে কাজ করে না',
   'heyAppu.settings.shortcuts': 'শর্টকাট',
   'heyAppu.settings.talkKey': 'কথা বলতে চেপে ধরুন',
   'heyAppu.settings.openKey': 'Appu-কে লিখুন',

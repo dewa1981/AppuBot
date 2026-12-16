@@ -45,6 +45,8 @@ export const en = {
   'heyAppu.settings.models': 'Models',
   'heyAppu.settings.planner': 'Planner',
   'heyAppu.settings.fastCheck': 'Fast checks',
+  'heyAppu.settings.slow': 'Slow',
+  'heyAppu.settings.unsupported': 'Doesn’t work with Hey Appu',
   'heyAppu.settings.shortcuts': 'Shortcuts',
   'heyAppu.settings.talkKey': 'Hold to talk',
   'heyAppu.settings.openKey': 'Type to Appu',

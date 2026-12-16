@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Модели',
   'heyAppu.settings.planner': 'Планировщик',
   'heyAppu.settings.fastCheck': 'Быстрые проверки',
+  'heyAppu.settings.slow': 'Медленно',
+  'heyAppu.settings.unsupported': 'Не работает с Hey Appu',
   'heyAppu.settings.shortcuts': 'Сочетания клавиш',
   'heyAppu.settings.talkKey': 'Удерживайте, чтобы говорить',
   'heyAppu.settings.openKey': 'Написать Appu',

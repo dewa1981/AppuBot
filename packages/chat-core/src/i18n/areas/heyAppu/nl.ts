@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Modellen',
   'heyAppu.settings.planner': 'Planner',
   'heyAppu.settings.fastCheck': 'Snelle controles',
+  'heyAppu.settings.slow': 'Traag',
+  'heyAppu.settings.unsupported': 'Werkt niet met Hey Appu',
   'heyAppu.settings.shortcuts': 'Sneltoetsen',
   'heyAppu.settings.talkKey': 'Ingedrukt houden om te praten',
   'heyAppu.settings.openKey': 'Typ naar Appu',

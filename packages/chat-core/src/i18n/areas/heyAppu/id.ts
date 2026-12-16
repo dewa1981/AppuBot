@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Model',
   'heyAppu.settings.planner': 'Perencana',
   'heyAppu.settings.fastCheck': 'Pemeriksaan cepat',
+  'heyAppu.settings.slow': 'Lambat',
+  'heyAppu.settings.unsupported': 'Tidak berfungsi dengan Hey Appu',
   'heyAppu.settings.shortcuts': 'Pintasan',
   'heyAppu.settings.talkKey': 'Tahan untuk bicara',
   'heyAppu.settings.openKey': 'Ketik ke Appu',

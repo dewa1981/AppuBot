@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Modèles',
   'heyAppu.settings.planner': 'Planificateur',
   'heyAppu.settings.fastCheck': 'Vérifications rapides',
+  'heyAppu.settings.slow': 'Lent',
+  'heyAppu.settings.unsupported': 'Ne fonctionne pas avec Hey Appu',
   'heyAppu.settings.shortcuts': 'Raccourcis',
   'heyAppu.settings.talkKey': 'Maintenir pour parler',
   'heyAppu.settings.openKey': 'Écrire à Appu',

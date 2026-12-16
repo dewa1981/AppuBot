@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'モデル',
   'heyAppu.settings.planner': 'プランナー',
   'heyAppu.settings.fastCheck': '高速チェック',
+  'heyAppu.settings.slow': '遅い',
+  'heyAppu.settings.unsupported': 'Hey Appu では使えません',
   'heyAppu.settings.shortcuts': 'ショートカット',
   'heyAppu.settings.talkKey': '長押しで話す',
   'heyAppu.settings.openKey': 'Appu に入力',

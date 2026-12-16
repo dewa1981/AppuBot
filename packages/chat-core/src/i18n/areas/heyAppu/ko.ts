@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': '모델',
   'heyAppu.settings.planner': '플래너',
   'heyAppu.settings.fastCheck': '빠른 확인',
+  'heyAppu.settings.slow': '느림',
+  'heyAppu.settings.unsupported': 'Hey Appu에서 사용할 수 없음',
   'heyAppu.settings.shortcuts': '단축키',
   'heyAppu.settings.talkKey': '누르고 말하기',
   'heyAppu.settings.openKey': 'Appu에게 입력',
