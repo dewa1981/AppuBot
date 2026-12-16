@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Appu’ya “scroll down” de.',
   'heyAppu.setup.worked': 'İşte bu kadar. Appu senin için kaydırdı.',
   'heyAppu.setup.seeScreen': 'Appu’nun ekranı görmesini sağlar. Görüntüler yalnızca Appu senin için çalışırken seçtiğin modele gider.',
+  'heyAppu.consent.ask': 'Ekran {company} şirketine gönderilsin mi?',
+  'heyAppu.consent.notNow': 'Şimdi değil',
 } satisfies Translation<typeof en>;

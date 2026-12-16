@@ -8,7 +8,7 @@ import { heyAppuIdle, type HeyAppuState, type HeyAppuStep } from '@appubot/proto
 import type { Handlers } from './mockHandlers';
 import type { MockGateway } from './MockGateway';
 
-type HeyAppuHandlers = Pick<Handlers, 'heyAppu.get' | 'heyAppu.warm' | 'heyAppu.listen' | 'heyAppu.start' | 'heyAppu.stop' | 'heyAppu.confirm' | 'heyAppu.consent' | 'heyAppu.mode' | 'heyAppu.insert' | 'heyAppu.drawn'>;
+type HeyAppuHandlers = Pick<Handlers, 'heyAppu.get' | 'heyAppu.warm' | 'heyAppu.listen' | 'heyAppu.start' | 'heyAppu.stop' | 'heyAppu.confirm' | 'heyAppu.consent' | 'heyAppu.mode' | 'heyAppu.insert' | 'heyAppu.drawn' | 'heyAppu.live.start' | 'heyAppu.live.event' | 'heyAppu.live.next' | 'heyAppu.live.stop'>;
 
 const forcedOn = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('heyappu') === 'on';
 const OK = { ok: true as const };
@@ -92,5 +92,9 @@ export function createHeyAppuHandlers(g: MockGateway): HeyAppuHandlers {
     'heyAppu.mode': (p) => { off(); set({ mode: p.mode }); return { ...state }; },
     'heyAppu.insert': () => { off(); return OK; },
     'heyAppu.drawn': () => { off(); return OK; },
+    'heyAppu.live.start': () => { off(); throw new Error('Live mode needs a real call'); },
+    'heyAppu.live.event': () => { off(); return OK; },
+    'heyAppu.live.next': () => { off(); return { events: [] }; },
+    'heyAppu.live.stop': () => { off(); return OK; },
   };
 }

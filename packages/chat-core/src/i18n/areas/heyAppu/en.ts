@@ -62,4 +62,6 @@ export const en = {
   'heyAppu.setup.tryNoKey': 'Say “scroll down” to Appu.',
   'heyAppu.setup.worked': 'That’s it. Appu scrolled for you.',
   'heyAppu.setup.seeScreen': 'Lets Appu see the screen. Frames go to the model you pick only while Appu works for you.',
+  'heyAppu.consent.ask': 'Send the screen to {company}?',
+  'heyAppu.consent.notNow': 'Not now',
 } as const;

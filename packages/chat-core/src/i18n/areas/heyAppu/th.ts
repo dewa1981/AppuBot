@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'บอก Appu ว่า “scroll down”',
   'heyAppu.setup.worked': 'เรียบร้อย Appu เลื่อนให้คุณแล้ว',
   'heyAppu.setup.seeScreen': 'ให้ Appu เห็นหน้าจอ ภาพจะส่งไปยังโมเดลที่คุณเลือกเฉพาะตอนที่ Appu ทำงานให้คุณเท่านั้น',
+  'heyAppu.consent.ask': 'ส่งหน้าจอไปที่ {company} ไหม',
+  'heyAppu.consent.notNow': 'ไม่ใช่ตอนนี้',
 } satisfies Translation<typeof en>;
