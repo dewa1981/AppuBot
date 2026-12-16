@@ -14,6 +14,7 @@ Everything here stays off until `settings.heyAppu.enabled`.
 | The interfaces between the modules below (parser, instant matcher, gate, decider, planner models, helper port, frame and element stores, cursor and draw ports, the actor lease, the router) | `contracts.ts` |
 | A scripted session for building the island without a computer to act on (`?heyappu=on`) | `apps/desktop/src/renderer/src/dev/mockHeyAppu.ts` |
 | The offline bench (instant scroll, a planned search, an answer, with injected model and speech delays) | `apps/desktop/bench/heyappu/run.mts` |
+| The real-model bench (the app's prompt, planner and grammar on three recorded screens; first action p50/p95) | `apps/desktop/bench/heyappu/live.mts` |
 | The fixture window (search field, Send with a confirmation, Archive, a menu, a popover with a password field) | `apps/desktop/bench/computer/targets/mac_target.swift`, role `heyappu` |
 
 The gateway's `heyAppu.*` methods answer from `handlers.ts` and refuse until the session runs. They are for this
