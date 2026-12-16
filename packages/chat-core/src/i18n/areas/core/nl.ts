@@ -311,10 +311,4 @@ export default {
   "sidebar.hold.limit": "Limiet",
   "sidebar.hold.line": "Wacht op limiet · {time}",
   "sidebar.hold.lineLater": "Wacht op limiet",
-  "general.privacy": "Privacy",
-  "general.shareUsage": "Anoniem gebruik delen",
-  "general.shareUsage.desc": "Nooit je berichten of bestanden",
-  "usage.notice.title": "AppuBot deelt anoniem gebruik",
-  "usage.notice.body": "Nooit je berichten of bestanden. Zet het uit in Instellingen.",
-  "usage.notice.ok": "Begrepen",
 } satisfies Translation<typeof en>;

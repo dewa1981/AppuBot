@@ -1,68 +1,61 @@
 /**
  * The web app's own analytics client (appu.bot/app; the desktop app's goes through main): chat-core's
- * `AnalyticsClient` with its id in this browser's localStorage, app `web`. Sends nothing until the computer on screen
- * says sharing is on (`consent`), nothing at all without a key (`VITE_POSTHOG_KEY`, given to the release build only),
- * and turning it off forgets the id. Signed in, events are the account's.
+ * `AnalyticsClient` with its ids in this browser's localStorage, app `web`. Always on and cookieless; a build without
+ * a Client ID (`VITE_DATABUDDY_CLIENT_ID`, given to the release build only) sends nothing. The site's tracker on the
+ * same origin keeps its visitor id in localStorage (`did`): the first use takes it as this browser's id, so a visit to
+ * the site and the web app are one visitor. Signed in, events are the account's.
  */
-import { AnalyticsClient, type AnalyticsEvent, type AnalyticsKey } from '@appubot/chat-core/analytics';
-import { POSTHOG } from '@appubot/protocol';
+import { AnalyticsClient, type AnalyticsEvent, type AnalyticsFeature, type AnalyticsKey, ANALYTICS_FEATURES } from '@appubot/chat-core/analytics';
 import type { AnalyticsBridge } from '../../../preload/api';
 
 const KEY = (k: AnalyticsKey) => `appubot:analytics:${k}`;
+/** the site tracker's visitor id */
+const SITE_ID = 'did';
+const WINDOW_EVENTS = new Set<string>(['bot_created', 'onboarding_completed', 'channel_connected', 'app_connected', 'checkout_started']);
+
 const storage = {
   get: (k: AnalyticsKey) => { try { return localStorage.getItem(KEY(k)); } catch { return null; } },
   set: (k: AnalyticsKey, v: string) => { try { localStorage.setItem(KEY(k), v); } catch { /* no storage */ } },
   remove: (k: AnalyticsKey) => { try { localStorage.removeItem(KEY(k)); } catch { /* no storage */ } },
 };
 
-export function webAnalytics(version: string, key: string | undefined = import.meta.env.VITE_POSTHOG_KEY): AnalyticsBridge & { activity(): void } {
-  let plan: string | undefined;
-  let team: string | undefined;
-  let signedIn: { id: string; plan?: string; team?: string } | null = null;
-  const identify = () => {
-    if (!signedIn) return;
-    client.identify(signedIn.id, { plan: signedIn.plan ?? 'free', is_team: !!signedIn.team });
-    client.setWorkspace(signedIn.team ?? null);
-  };
+/** this browser's id from the site's visit, when it has none yet */
+function seedFromSite(): void {
+  try {
+    const did = localStorage.getItem(SITE_ID);
+    if (did && /^[\w-]{8,128}$/.test(did) && !storage.get('id')) storage.set('id', did);
+  } catch { /* no storage */ }
+}
+
+export function webAnalytics(clientId: string | undefined = import.meta.env.VITE_DATABUDDY_CLIENT_ID): AnalyticsBridge {
+  seedFromSite();
+  let pending: Record<string, unknown> | null = null;
   const client = new AnalyticsClient({
-    key: key || undefined,
-    host: POSTHOG.host,
+    clientId: clientId || undefined,
     app: 'web',
     storage,
-    // nothing before the computer's own setting is known
-    enabled: false,
-    superProps: () => ({
-      platform: 'web', app_version: version, locale: navigator.language, plan: plan ?? 'free', is_team: !!team,
-      signed_in: !!storage.get('account'),
-    }),
     // the last batch may go as the page closes
     fetch: (url, init) => fetch(url, { ...init, keepalive: true }),
-    stackPlatform: 'web:javascript',
   });
   client.start();
-  document.addEventListener('visibilitychange', () => {
-    client.setInFront(document.visibilityState === 'visible');
-    if (document.visibilityState === 'hidden') void client.flush();
-  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void client.flush(); });
   return {
-    track: (event, props) => client.track(event as AnalyticsEvent, props as never),
-    person: (props) => client.setPerson(props as never),
+    track: (event, props) => { if (WINDOW_EVENTS.has(event)) client.track(event as AnalyticsEvent, props as never); },
+    featureUsed: (feature) => { if ((ANALYTICS_FEATURES as readonly string[]).includes(feature)) client.featureUsed(feature as AnalyticsFeature); },
+    traits: (props) => {
+      if (client.profileId) client.setTraits(props as never);
+      else pending = props;
+    },
     error: (e) => {
       const err = new Error(String(e.message ?? ''));
       if (e.name) err.name = e.name;
       err.stack = e.stack ?? '';
       client.captureException(err);
     },
-    consent: (on) => {
-      client.setEnabled(on);
-      if (!on) { storage.remove('id'); storage.remove('account'); } else identify();
-    },
     account: (a) => {
-      plan = a?.plan;
-      team = a?.team;
-      signedIn = a;
-      if (a) identify(); else client.signOut();
+      if (!a) { client.signOut(); return; }
+      client.identify(a.id, { group: a.group, ...(pending ? { traits: pending as never } : {}) });
+      pending = null;
     },
-    activity: () => client.noteActivity(),
   };
 }

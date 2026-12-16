@@ -7,7 +7,7 @@
 // (no Codex, an old one, signed out, switched off) voice mode runs on this computer's own speech instead
 // (`useVoiceConversation.ts`).
 import type { LiveCallEvent, LiveCallStatus } from '@appubot/protocol';
-import { sentShown, showSending, trackMessage, unsentShown, loadConversation } from '../../lib/actions';
+import { sentShown, showSending, unsentShown, loadConversation } from '../../lib/actions';
 import { errorMessage, rpc } from '../../lib/gateway';
 import { onLiveCallEvent } from '../../lib/events';
 import { getState, mergeConversation, setState, touchConversation, ui } from '../../lib/store';
@@ -166,7 +166,6 @@ export class LiveSession {
     let res: Awaited<ReturnType<typeof rpc<'chat.send'>>>;
     try {
       res = await rpc('chat.send', { botId: this.botId, threadId: threadId ?? undefined, text, ...(shown ? { clientId: shown.localId } : {}) });
-      trackMessage({ in_group: false, voice: true });
     } catch (e) {
       if (shown) unsentShown(shown);
       throw e;

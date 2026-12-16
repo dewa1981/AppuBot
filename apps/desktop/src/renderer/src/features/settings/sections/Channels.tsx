@@ -641,11 +641,11 @@ function BotChannels({ bot, telegram, messengers, first, open, toggle }: {
   const add = async (kind: Kind) => {
     if (kind === 'telegram') {
       const made = await call('channels.add', { botId: bot.id }, { errorTitle: t('prefs.channels.connectFailed') });
-      if (made) { setState((s) => ({ channels: upsertBy(s.channels, made, byId) })); if (!open.has(made.id)) toggle(made.id); track('channel_added', { channel: 'telegram' }); }
+      if (made) { setState((s) => ({ channels: upsertBy(s.channels, made, byId) })); if (!open.has(made.id)) toggle(made.id); track('channel_connected', { channel: 'telegram' }); }
       return;
     }
     const made = await call('messengers.add', { kind, botId: bot.id }, { errorTitle: t('prefs.channels.connectFailed') });
-    if (made) { setState((s) => ({ messengers: upsertBy(s.messengers, made, byId) })); if (!open.has(made.id)) toggle(made.id); track('channel_added', { channel: kind }); }
+    if (made) { setState((s) => ({ messengers: upsertBy(s.messengers, made, byId) })); if (!open.has(made.id)) toggle(made.id); track('channel_connected', { channel: kind }); }
     // iMessage: choosing it is the click that opens Photon's sign-in
     if (made && kind === 'imessage') void startImessageSignIn(made.id);
   };

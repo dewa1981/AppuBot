@@ -905,7 +905,6 @@ export default {
   "prefs.keys.changeable": "बदलने के लिए क्लिक करें",
   "prefs.keys.change": "{name} की कुंजियाँ बदलें",
   "prefs.keys.system": "सिस्टम",
-  "prefs.kw.shareUsage": "गोपनीयता एनालिटिक्स टेलीमेट्री उपयोग डेटा ट्रैकिंग privacy analytics",
   "prefs.computer.quick": "तेज़ बारी",
   "prefs.kw.quickTurns": "तेज़ बारी quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "बॉट कम सोचते हैं और जहाँ उनके मॉडल में हो, तेज़ मोड इस्तेमाल करते हैं।",

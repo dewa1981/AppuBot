@@ -10,6 +10,7 @@ import { getState, selectSelectedBot, selectSelectedThread, useStore } from '../
 import { isLocalId } from '../../lib/outbox';
 import { activeComputer } from '../../lib/gateway';
 import { remember } from '../../lib/remembered';
+import { featureUsed } from '../../lib/analytics';
 import { MEMORY_CAP_LABEL, memoryStats } from '@appubot/chat-core';
 import { MarkdownEditor } from '../../components/ui/MarkdownEditor';
 import { tn, useT } from '../../lib/i18n';
@@ -103,6 +104,7 @@ export function MemoryPanel() {
     queue(async () => {
       const from = activeComputer();
       const res = await call('bots.memory.set', { id, memory: value }, { errorTitle: t('memory.saveFailed') });
+      if (res) featureUsed('memory');
       if (res && from === 'cloud') remember(memoryKey(id), { memory: value, path: (getState().remembered[memoryKey(id)]?.value as KeptMemory | undefined)?.path ?? '' }, from);
       if (res && shown.current === id) setSaved(value);
     });

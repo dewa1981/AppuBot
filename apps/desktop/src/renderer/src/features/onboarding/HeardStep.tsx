@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import type { EventProps } from '@appubot/chat-core/analytics';
+import type { ProfileTraits } from '@appubot/chat-core/analytics';
 import { BotAvatar, Button } from '../../components/ui';
-import { setPerson, track } from '../../lib/analytics';
+import { setTraits } from '../../lib/analytics';
 import { useT } from '../../lib/i18n';
 import { APPU_ORANGE } from './art';
 import { StepShell } from './StepShell';
 
-type HeardFrom = NonNullable<EventProps<'onboarding_step'>['heard_from']>;
+type HeardFrom = NonNullable<ProfileTraits['heard_from']>;
 
 /** the answers, brands by their own names */
 const CHOICES: { id: HeardFrom; label: string | null }[] = [
@@ -23,7 +23,7 @@ const CHOICES: { id: HeardFrom; label: string | null }[] = [
  * One optional question: where the person heard of AppuBot (kept on them as `heard_from`, so a payment can be traced
  * to where it came from). A pick goes straight on; Skip goes on without.
  */
-export function HeardStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
+export function HeardStep({ onNext, onSkip = onNext, onBack }: { onNext: () => void; onSkip?: () => void; onBack: () => void }) {
   const t = useT();
   const [cheer, setCheer] = useState(0);
   useEffect(() => {
@@ -31,12 +31,7 @@ export function HeardStep({ onNext, onBack }: { onNext: () => void; onBack: () =
     return () => clearTimeout(timer);
   }, []);
   const pick = (id: HeardFrom) => {
-    setPerson({ heard_from: id });
-    track('onboarding_step', { step: 'heard', action: 'done', heard_from: id });
-    onNext();
-  };
-  const skip = () => {
-    track('onboarding_step', { step: 'heard', action: 'skipped' });
+    setTraits({ heard_from: id });
     onNext();
   };
   return (
@@ -45,7 +40,7 @@ export function HeardStep({ onNext, onBack }: { onNext: () => void; onBack: () =
       title={t('onboarding.heard.title')}
       width="sm"
       onBack={onBack}
-      secondary={{ title: t('onboarding.skip'), onClick: skip }}
+      secondary={{ title: t('onboarding.skip'), onClick: onSkip }}
     >
       <div className="flex flex-wrap justify-center gap-2">
         {CHOICES.map((c, i) => (

@@ -13,7 +13,7 @@ import { ROW_PICKER, Row } from '../bots/BotPanel';
 import { skillKey } from '../skills/SkillsPanel';
 import { botsWithSkill, skillSheetState } from './marketplaceStore';
 import { Art, useSkillLook } from './CardArt';
-import { track } from '../../lib/analytics';
+import { featureUsed } from '../../lib/analytics';
 
 /** a computer from before `skills.install` answers this */
 export const tooOld = (e: unknown): boolean => (e instanceof GatewayError && e.code === 'unknown_method') || /unknown[_ ]method/i.test(e instanceof Error ? e.message : '');
@@ -48,7 +48,7 @@ export function SkillSheet({ slug, onClose }: { slug: string | null; onClose: ()
     try {
       const k = await rpc('skills.install', { botId: bot.id, slug: skill.slug });
       setState((s) => ({ skills: upsertBy(s.skills, k, skillKey) }));
-      track('marketplace_added', { kind: 'skill', slug: skill.slug });
+      featureUsed('marketplace');
       pushToast({ title: t('marketplace.added', { name: bot.name }), level: 'success' });
       onClose();
     } catch (e) {

@@ -882,7 +882,6 @@ export default {
   "prefs.keys.changeable": "点击更改",
   "prefs.keys.change": "更改 {name} 的按键",
   "prefs.keys.system": "系统",
-  "prefs.kw.shareUsage": "隐私 分析 遥测 使用情况 数据 跟踪 privacy analytics",
   "prefs.computer.quick": "快速回合",
   "prefs.kw.quickTurns": "快速回合 quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "机器人减少思考，并在模型支持时使用快速模式。",

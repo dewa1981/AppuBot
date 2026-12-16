@@ -21,7 +21,7 @@ import { t } from '../i18n';
 /** files of the data folder that never go in an export: secrets, this computer's own identity and pairings, scratch */
 export const EXCLUDED_DATA_FILES: ReadonlySet<string> = new Set([
   'agent-keys.json', 'vault.json', 'connect.json', 'apps.json', 'connectors.json', 'devices.json', 'grants-seen.json', 'sent-ids.json', 'model-endpoints.json',
-  'cloud-state.json', 'cloud-wake.json', 'cloud.json', 'login-item.json', 'analytics-id', 'analytics-version', 'analytics-account', 'analytics-installed', 'update-attempt.json',
+  'cloud-state.json', 'cloud-wake.json', 'cloud.json', 'login-item.json', 'analytics-version', 'update-attempt.json',
   'version-policy.json', 'provider-choices.json', 'model-catalog.json', 'provider-updates.json', 'acp-registry.json', 'agent-auth.json',
   // Slack and Discord tokens, the MCP keys, password managers' links, the backups' password, this computer's account
   // and its links to other computers
@@ -31,6 +31,8 @@ export const EXCLUDED_DATA_FILES: ReadonlySet<string> = new Set([
 /** folders of the data folder left out: what AppuBot can download or make again, and what is secret */
 export const EXCLUDED_DATA_DIRS: ReadonlySet<string> = new Set([
   'vault-keys', 'logs', 'agents', 'agent-tmp', 'agent-homes', 'agent-probe', 'character-studio', 'profiles', 'voice-models', 'npm', 'uv', 'electron',
+  // this computer's own analytics ids
+  'analytics',
   // WhatsApp's linked-device sign-in, the bots' browsers (their cookies and saved logins, and the downloaded Chromium),
   // a team's members' own homes with their agents' logins, agents' login links, the live call's scratch and the backups
   'whatsapp', 'browsers', 'members', 'login-links', 'live-call', 'backups', 'before-restore', 'restore-staging',

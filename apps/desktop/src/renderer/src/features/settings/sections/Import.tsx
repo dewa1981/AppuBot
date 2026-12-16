@@ -21,6 +21,7 @@ import { ImportLogo } from '../importLogos';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, SettingsGroup } from './shared';
 import { t, tn, useT } from '../../../lib/i18n';
 import { trackBotMade } from '../../../lib/actions';
+import { featureUsed } from '../../../lib/analytics';
 
 // the eight every computer takes (one from before 2026-11-18 refuses the newer ones)
 const SHAPES = BOT_SHAPES_V1;
@@ -115,7 +116,8 @@ export function ImportSection() {
       const name = importName(bot.name, taken);
       taken.push(name);
       const made: Bot = await rpc('bots.create', { name, job: bot.job, instructions: bot.instructions, providerId, modeId: LEVEL_MODE_ID.ask, ...lookFor(i) });
-      trackBotMade(made, 'import');
+      trackBotMade('import');
+      featureUsed('import');
       if (bot.memory.length) {
         setRow(i, { status: 'running', step: t('prefs.import.step.memory') });
         await rpc('bots.memory.set', { id: made.id, memory: importMemoryText(name, bot.memory, new Date().toISOString().slice(0, 10)) })

@@ -474,7 +474,6 @@ export class MessengersService {
       await tr.sendText(msg.place, `⚠️ ${e.message}`);
       return;
     }
-    this.ctx.s.analytics?.channelMessage(m.kind === 'slack' || m.kind === 'discord' || m.kind === 'whatsapp' || m.kind === 'imessage' ? m.kind : 'other', { attachments: attachments.length, agent: this.ctx.s.threads.get(threadId)?.providerId });
     this.turns.set(agentMessageId, { runnerId: id, place: msg.place, threadId, who: msg.user.id });
     tr.working(msg.place, true);
   }

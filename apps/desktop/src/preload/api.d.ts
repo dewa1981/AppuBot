@@ -12,12 +12,14 @@ export interface GlanceShape { notchWidth: number; notchHeight: number; band: nu
 /** The window's side of usage analytics (`AppuBotDesktopApi.analytics`). */
 export interface AnalyticsBridge {
   track(event: string, props?: Record<string, unknown>): void;
-  /** a person property (`heard_from`) */
-  person(props: Record<string, unknown>): void;
+  /** a feature used (`feature_used`, once a day) */
+  featureUsed(feature: string): void;
+  /** profile traits (`heard_from`) */
+  traits(props: Record<string, unknown>): void;
   /** an error the window caught */
   error(e: { name?: string; message?: string; stack?: string }): void;
-  consent?(on: boolean): void;
-  account?(a: { id: string; plan?: string; team?: string } | null): void;
+  /** the signed-in account and the one paying for it (the web build's; main reads this Mac's own) */
+  account?(a: { id: string; group: string } | null): void;
 }
 
 /** Shape of `window.appubot` exposed by the preload script. Renderer talks to the gateway over WebSocket like any other client. */
@@ -140,10 +142,9 @@ export interface AppuBotDesktopApi {
    */
   usedApp?(): void;
   /**
-   * Anonymous usage analytics (chat-core `analytics`): main's `AnalyticsService` sends them for the window, so they
-   * are this app's whichever computer is on screen; the web build has a client of its own. Only catalog events leave.
-   * `consent` and `account`: the web build's (main reads this Mac's settings and account itself). Absent from a main
-   * process older than the window.
+   * Usage analytics (chat-core `analytics`): main's `AnalyticsService` sends them for the window, so they are this
+   * app's whichever computer is on screen; the web build has a client of its own. Only catalog events leave. `account`:
+   * the web build's (main reads this Mac's account itself). Absent from a main process older than the window.
    */
   analytics?: AnalyticsBridge;
   relaunch(): void;

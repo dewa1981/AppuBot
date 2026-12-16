@@ -14,7 +14,7 @@ import { TaskCheck } from '../../components/rare/TaskCheck';
 import { t, useT } from '../../lib/i18n';
 import { Trans } from '../../lib/Trans';
 
-type Nav = { onNext: () => void; onBack: () => void };
+type Nav = { onNext: () => void; onSkip?: () => void; onBack: () => void };
 type Key = 'accessibility' | 'screenRecording' | 'notifications' | 'microphone';
 type MicAccess = 'granted' | 'denied' | 'not-asked' | 'unknown';
 
@@ -59,7 +59,7 @@ export function PermissionsStep(nav: Nav) {
   return COMPUTER_PERMISSIONS ? <MacPermissions {...nav} /> : <OtherPermissions {...nav} />;
 }
 
-function MacPermissions({ onNext, onBack }: Nav) {
+function MacPermissions({ onNext, onSkip = onNext, onBack }: Nav) {
   const t = useT();
   const perms = useStore((s) => s.computer?.permissions);
   const notify = useNotificationAccess();
@@ -127,7 +127,7 @@ function MacPermissions({ onNext, onBack }: Nav) {
       width="lg"
       onBack={onBack}
       primary={{ title: t('onboarding.continue'), disabled: !required, onClick: onNext }}
-      secondary={!required ? { title: t('onboarding.skipForNow'), onClick: onNext } : undefined}
+      secondary={!required ? { title: t('onboarding.skipForNow'), onClick: onSkip } : undefined}
     >
       <div className="grid grid-cols-1 items-start gap-5 min-[880px]:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">

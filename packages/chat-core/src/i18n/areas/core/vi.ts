@@ -310,10 +310,4 @@ export default {
   "sidebar.hold.limit": "Giới hạn",
   "sidebar.hold.line": "Đang chờ giới hạn · {time}",
   "sidebar.hold.lineLater": "Đang chờ giới hạn",
-  "general.privacy": "Quyền riêng tư",
-  "general.shareUsage": "Chia sẻ dữ liệu sử dụng ẩn danh",
-  "general.shareUsage.desc": "Không bao giờ gồm tin nhắn hay tệp của bạn",
-  "usage.notice.title": "AppuBot chia sẻ dữ liệu sử dụng ẩn danh",
-  "usage.notice.body": "Không bao giờ gồm tin nhắn hay tệp của bạn. Tắt trong Cài đặt.",
-  "usage.notice.ok": "Đã hiểu",
 } satisfies Translation<typeof en>;

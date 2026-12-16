@@ -882,7 +882,6 @@ export default {
   "prefs.keys.changeable": "클릭해서 변경",
   "prefs.keys.change": "{name} 키 바꾸기",
   "prefs.keys.system": "시스템",
-  "prefs.kw.shareUsage": "개인정보 분석 원격측정 사용 데이터 추적 privacy analytics",
   "prefs.computer.quick": "빠른 턴",
   "prefs.kw.quickTurns": "빠른 턴 quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "봇이 덜 생각하고, 모델이 지원하면 빠른 모드를 사용합니다.",

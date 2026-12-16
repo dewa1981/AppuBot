@@ -311,10 +311,4 @@ export default {
   "sidebar.hold.limit": "Limit",
   "sidebar.hold.line": "Wartet auf Limit · {time}",
   "sidebar.hold.lineLater": "Wartet auf Limit",
-  "general.privacy": "Datenschutz",
-  "general.shareUsage": "Anonyme Nutzung teilen",
-  "general.shareUsage.desc": "Nie deine Nachrichten oder Dateien",
-  "usage.notice.title": "AppuBot teilt anonyme Nutzungsdaten",
-  "usage.notice.body": "Nie deine Nachrichten oder Dateien. In den Einstellungen abschaltbar.",
-  "usage.notice.ok": "Verstanden",
 } satisfies Translation<typeof en>;

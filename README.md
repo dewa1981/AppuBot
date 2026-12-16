@@ -284,7 +284,7 @@ WhatsApp, Slack, Discord and iMessage are under **Add channel** too, and each an
 - **Watch and take over.** A bot's cursor moves on your screen in the window it's working in. Stop it any time.
 - **Your data stays with you.** Your bots, their files and everything they see stay on your computer. What leaves is what a bot sends to its AI provider, as when you use that AI yourself.
 - **No AppuBot account, no one in the middle.** The app's gateway answers your own computer and the phones you pair. A phone away from home reaches it through a relay that passes only end-to-end encrypted data it can't read.
-- **Anonymous usage counts only:** which features get used and app errors, never your messages, files, names or paths. Turn it off in Settings › General › Privacy. Builds you make from this code send none.
+- **Usage counts, never your content:** which features and AI models get used, how tasks go, token totals and app errors, sent to Databuddy without cookies and tied to your AppuBot account when you sign in. Never your messages, files, names, emails or paths. Builds you make from this code send none.
 - **Saved logins are locked away** in the app's vault, and a bot asks before it uses one.
 - **Code you can read.** Everything the app does is in this repository.
 
@@ -349,7 +349,7 @@ Yes. It's made for the Mac first, with Windows and Linux versions too, computer 
 <details>
 <summary><b>Where does my data go?</b></summary>
 <br>
-It stays on your computer. What leaves is what a bot sends to its AI provider, such as Anthropic or OpenAI, just like when you use that AI yourself, and anonymous usage counts: which features get used, never your messages, files or names. Builds you make from this code send none.
+It stays on your computer. What leaves is what a bot sends to its AI provider, such as Anthropic or OpenAI, just like when you use that AI yourself, and usage counts: which features and models get used, never your messages, files, names or emails. Builds you make from this code send none.
 </details>
 
 <details>

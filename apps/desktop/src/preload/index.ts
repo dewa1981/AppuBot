@@ -76,7 +76,8 @@ const api: AppuBotDesktopApi = {
   usedApp: () => { ipcRenderer.send('appubot:usedApp'); },
   analytics: {
     track: (event, props) => ipcRenderer.send('appubot:analytics', { op: 'track', event, props }),
-    person: (props) => ipcRenderer.send('appubot:analytics', { op: 'person', props }),
+    featureUsed: (feature) => ipcRenderer.send('appubot:analytics', { op: 'feature', feature }),
+    traits: (props) => ipcRenderer.send('appubot:analytics', { op: 'traits', props }),
     error: (e) => ipcRenderer.send('appubot:analytics', { op: 'error', error: { name: e.name, message: e.message, stack: e.stack } }),
   },
   relaunch: () => ipcRenderer.send('appubot:relaunch'),

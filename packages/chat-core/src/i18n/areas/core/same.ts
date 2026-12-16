@@ -4,7 +4,4 @@ import type { LocaleCode } from '../../locales';
  * Keys whose text is rightly the English word for word in a language (a name, a loanword the language uses as it is),
  * which the check for English left untranslated would otherwise flag. Keep it short: most strings translate.
  */
-export const same: Partial<Record<LocaleCode, string[]>> = {
-  it: ['general.privacy'],
-  nl: ['general.privacy'],
-};
+export const same: Partial<Record<LocaleCode, string[]>> = {};

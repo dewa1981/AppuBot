@@ -973,6 +973,7 @@ export class BotBrowsers {
   /** A bot's step (`browser.act`). */
   async act(botId: string, threadId: string | undefined, a: BrowserAction): Promise<BrowserActResult> {
     if (a.do === 'handoff') return this.handoff(botId, threadId, a.reason, a.url);
+    this.ctx.s.analytics?.featureUsed('browser');
     return this.get(botId).act(a);
   }
 

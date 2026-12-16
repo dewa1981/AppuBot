@@ -1,42 +1,36 @@
 /**
- * What the window's analytics follow as they change: the person's choice (Settings › General › Privacy, the setting of
- * the computer on screen in the web build) and who is signed in. Only the web build's client needs them; main reads
- * this Mac's own. Also the window's uncaught errors, in both.
+ * What the window's analytics follow as they change: who is signed in and the account paying for them (only the web
+ * build's client needs it; main reads this Mac's own), the pages whose use is looking at them, and the window's uncaught
+ * errors.
  */
+import type { AnalyticsFeature } from '@appubot/chat-core/analytics';
 import { useCloud } from '../features/cloud/cloudAccount';
-import { featureOpened, watchErrors } from './analytics';
+import { featureUsed, watchErrors } from './analytics';
 import { native } from './native';
-import { useStore } from './store';
+import { type MainPage, useStore } from './store';
+
+/** the pages that are a feature of their own just by being looked at */
+const PAGE_FEATURE: Partial<Record<MainPage, AnalyticsFeature>> = { dashboard: 'dashboard', library: 'library' };
 
 export function watchAnalytics(): () => void {
   const offErrors = watchErrors();
-  // the screens used, once a session each
-  const offFeatures = useStore.subscribe((s, prev) => {
-    if (s.mainPage && s.mainPage !== prev.mainPage) featureOpened(s.mainPage);
-    if (s.settingsSection && !prev.settingsSection) featureOpened('settings');
-    if (s.selectedGroupId && !prev.selectedGroupId) featureOpened('groups');
+  const offPages = useStore.subscribe((s, prev) => {
+    const feature = s.mainPage && s.mainPage !== prev.mainPage ? PAGE_FEATURE[s.mainPage] : undefined;
+    if (feature) featureUsed(feature);
   });
   const bridge = native().analytics;
-  if (!bridge?.consent && !bridge?.account) return () => { offErrors(); offFeatures(); };
-  let consent: boolean | undefined;
-  let account = '';
+  if (!bridge?.account) return () => { offErrors(); offPages(); };
+  let account: string | null = null;
   const sync = () => {
-    const settings = useStore.getState().settings;
-    if (settings) {
-      const on = settings.usageSharing?.on !== false;
-      if (on !== consent) { consent = on; bridge.consent?.(on); }
-    }
     const view = useCloud.getState().view;
     const acct = view?.signedIn ? view.account : undefined;
-    const team = view?.teams?.[0]?.team.id;
-    const key = acct ? `${acct.id}|${acct.plan ?? ''}|${team ?? ''}` : '';
-    if (key !== account && (acct || account)) {
-      account = key;
-      bridge.account?.(acct ? { id: acct.id, ...(acct.plan ? { plan: acct.plan } : {}), ...(team ? { team } : {}) } : null);
-    }
+    const group = view?.teams?.[0]?.team.id ?? acct?.id;
+    const key = acct ? `${acct.id}|${group}` : '';
+    if (key === account || (!acct && !view)) return;
+    account = key;
+    bridge.account?.(acct ? { id: acct.id, group: group! } : null);
   };
   sync();
-  const offStore = useStore.subscribe(sync);
   const offCloud = useCloud.subscribe(sync);
-  return () => { offErrors(); offFeatures(); offStore(); offCloud(); };
+  return () => { offErrors(); offPages(); offCloud(); };
 }

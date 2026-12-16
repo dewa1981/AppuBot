@@ -882,7 +882,6 @@ export default {
   "prefs.keys.changeable": "คลิกเพื่อเปลี่ยน",
   "prefs.keys.change": "เปลี่ยนปุ่มของ {name}",
   "prefs.keys.system": "ระบบ",
-  "prefs.kw.shareUsage": "ความเป็นส่วนตัว วิเคราะห์ เทเลเมทรี การใช้งาน ข้อมูล ติดตาม privacy analytics",
   "prefs.computer.quick": "เทิร์นด่วน",
   "prefs.kw.quickTurns": "เทิร์นด่วน quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "บอตคิดน้อยลงและใช้โหมดเร็วเมื่อโมเดลรองรับ",

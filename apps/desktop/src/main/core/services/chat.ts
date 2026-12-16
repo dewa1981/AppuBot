@@ -1456,7 +1456,6 @@ export class ChatService {
     this.ctx.log.info(`starting the agent of thread ${threadId} failed`, errMsg(e));
     if (!thread) return;
     this.ctx.s.threads.update(threadId, { startError: { message: errMsg(e) || 'The agent did not start', providerId: thread.providerId, at: Date.now() } }, false);
-    this.ctx.s.analytics?.startFailed(thread.providerId, errMsg(e));
   }
 
   /**

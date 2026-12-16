@@ -882,7 +882,6 @@ export default {
   "prefs.keys.changeable": "Klik untuk mengubah",
   "prefs.keys.change": "Ubah tombol untuk {name}",
   "prefs.keys.system": "sistem",
-  "prefs.kw.shareUsage": "privasi analitik telemetri penggunaan data pelacakan privacy analytics",
   "prefs.computer.quick": "Giliran cepat",
   "prefs.kw.quickTurns": "Giliran cepat quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Bot berpikir lebih sedikit dan memakai mode cepat jika modelnya punya.",

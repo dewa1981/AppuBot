@@ -905,7 +905,6 @@ export default {
   "prefs.keys.changeable": "বদলাতে ক্লিক করুন",
   "prefs.keys.change": "{name}-এর কী বদলান",
   "prefs.keys.system": "সিস্টেম",
-  "prefs.kw.shareUsage": "গোপনীয়তা বিশ্লেষণ টেলিমেট্রি ব্যবহার ডেটা ট্র্যাকিং privacy analytics",
   "prefs.computer.quick": "দ্রুত পালা",
   "prefs.kw.quickTurns": "দ্রুত পালা quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "বটগুলো কম ভাবে এবং যেখানে মডেলে আছে সেখানে দ্রুত মোড ব্যবহার করে।",

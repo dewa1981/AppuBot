@@ -18,7 +18,7 @@ const MOCK_WIDTH = 420;
  * and get it done; watch its computer's screen live and take over; it keeps working while you're away. Stepped with
  * Next or the arrow keys; dots at the top; Skip on the right. Then the demo bot.
  */
-export function TourStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
+export function TourStep({ onNext, onSkip = onNext, onBack }: { onNext: () => void; onSkip?: () => void; onBack: () => void }) {
   const t = useT();
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
@@ -46,7 +46,7 @@ export function TourStep({ onNext, onBack }: { onNext: () => void; onBack: () =>
       <TopBar
         onBack={() => go(index - 1)}
         center={<PageDots index={index} count={SLIDES.length} />}
-        right={last ? undefined : <QuietButton title={t('onboarding.skip')} onClick={onNext} />}
+        right={last ? undefined : <QuietButton title={t('onboarding.skip')} onClick={onSkip} />}
       />
       <div className="flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-10">
         <AnimatePresence mode="wait" custom={dir} initial={false}>

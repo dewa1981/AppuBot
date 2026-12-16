@@ -145,16 +145,16 @@ export function registerIpc(core: Core): void {
   ipcMain.handle('appubot:atComputer', () => core.ctx.s.notifications.atComputer());
   // typing or clicking in the window counts as using AppuBot (a downloaded update waits), whichever computer is on
   // screen: this Mac's gateway hears nothing of what is sent to an AppuBot computer
-  ipcMain.on('appubot:usedApp', () => { core.ctx.s.appUpdate.noteActivity(); core.ctx.s.analytics.activity(); });
-  // the window's analytics: catalog events only (AnalyticsService checks each), this app's own whichever computer is on screen
-  ipcMain.on('appubot:analytics', (_e, m: { op?: string; event?: unknown; props?: unknown; error?: { name?: unknown; message?: unknown; stack?: unknown } }) => {
+  ipcMain.on('appubot:usedApp', () => core.ctx.s.appUpdate.noteActivity());
+  // the window's analytics: the person's own catalog events and features only (AnalyticsService checks each), this
+  // app's own whichever computer is on screen
+  ipcMain.on('appubot:analytics', (_e, m: { op?: string; event?: unknown; feature?: unknown; props?: unknown; error?: { name?: unknown; message?: unknown; stack?: unknown } }) => {
     const props = m?.props && typeof m.props === 'object' ? m.props as Record<string, unknown> : undefined;
     if (m?.op === 'track' && typeof m.event === 'string') core.ctx.s.analytics.trackFromWindow(m.event, props);
-    else if (m?.op === 'person' && props) core.ctx.s.analytics.setPerson(props);
+    else if (m?.op === 'feature' && typeof m.feature === 'string') core.ctx.s.analytics.featureFromWindow(m.feature);
+    else if (m?.op === 'traits' && props) core.ctx.s.analytics.setTraits(props);
     else if (m?.op === 'error' && m.error) core.ctx.s.analytics.windowError({ name: String(m.error.name ?? ''), message: String(m.error.message ?? ''), stack: String(m.error.stack ?? '') });
   });
-  app.on('browser-window-focus', () => core.ctx.s.analytics.activity());
-  app.on('browser-window-blur', () => { if (!BrowserWindow.getFocusedWindow()) core.ctx.s.analytics.activity(false); });
   ipcMain.handle('appubot:openExternal', (_e, url: string) => openExternalSafe(String(url)));
   // an agent's sign-in on your AppuBot computer, finished in this computer's browser: its return is caught here
   ipcMain.handle('appubot:authRelay', (_e, req: AuthRelayRequest) => catchAuthReturn({ url: String(req?.url), port: Number(req?.port), path: String(req?.path) }, openExternalSafe));

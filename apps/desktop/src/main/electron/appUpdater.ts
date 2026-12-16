@@ -8,7 +8,6 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { app } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import { POSTHOG } from '@appubot/protocol';
 import type { AppUpdaterEvent, AppUpdaterHost } from '../core/services/appUpdate';
 import type { Logger } from '../core/util';
 import { INSTALL_GIVE_UP_MS } from '../core/services/updateRestart';
@@ -20,9 +19,9 @@ import { markQuitting, unmarkQuitting } from './window';
  */
 export { VERSION_POLICY_URL };
 
-/** Usage analytics (core/services/analytics.ts): our releases only, the one build given the PostHog key (protocol `POSTHOG`). */
-const POSTHOG_KEY: string | undefined = import.meta.env.MAIN_VITE_POSTHOG_KEY;
-export const ANALYTICS = POSTHOG_KEY ? { key: POSTHOG_KEY, host: POSTHOG.host } : undefined;
+/** Usage analytics (core/services/analytics.ts): our releases only, the one build given Databuddy's Client ID. */
+const DATABUDDY_CLIENT_ID: string | undefined = import.meta.env.MAIN_VITE_DATABUDDY_CLIENT_ID;
+export const ANALYTICS = DATABUDDY_CLIENT_ID ? { clientId: DATABUDDY_CLIENT_ID } : undefined;
 
 /**
  * Undefined where the build can't update itself: not packaged, no `app-update.yml` (built without a `publish` config),

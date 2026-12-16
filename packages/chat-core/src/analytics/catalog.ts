@@ -1,17 +1,21 @@
 /**
- * The one list of usage analytics every AppuBot app sends (desktop, phone, the site, the web app, the backend and
- * cloud computers), so the same name means the same thing everywhere and no app can send anything else. Each event
- * names the properties it may carry and what kind of value each is; `cleanEvent` drops anything outside that, so a
- * message, a name, an email, a file path or a URL a bot visits can never ride along.
+ * The one list of usage analytics every AppuBot app sends to Databuddy (the site, the web app, desktop, the phone,
+ * cloud computers and the backend), so the same name means the same thing everywhere and no app can send anything
+ * else. Each event names the properties it may carry and what kind of value each is; `cleanEvent` drops anything
+ * outside that, so a message, a name, an email, a file name or a URL a bot visits can never ride along.
  *
  * Kinds: a fixed list of words, `bool`, `count` (a whole number from 0), `seconds`, `usd`, `version` (1.2.3 or a
- * date version), `slug` (a short lower-case id from our own catalogues: an app, a Marketplace item, a plan),
+ * date version), `slug` (a short lower-case id from our own catalogues: an app, a plan), `model` (an AI model's id),
  * `domain` (a referrer's site, host only), `path` (a public page path on the site) and `tag` (a short UTM value).
+ *
+ * Who sends what, so nothing is counted twice: the site its own visitors' clicks; the apps what the person does and
+ * what their bots do on that device (with the daily rollups `usage_daily` and `feature_used`); the backend alone
+ * everything about money (`provider` on each), from the payment providers' signed webhooks.
  */
 
-export type PropKind = 'bool' | 'count' | 'seconds' | 'usd' | 'version' | 'slug' | 'domain' | 'path' | 'tag' | readonly string[];
+export type PropKind = 'bool' | 'count' | 'seconds' | 'usd' | 'version' | 'slug' | 'model' | 'domain' | 'path' | 'tag' | readonly string[];
 
-/** where an event comes from */
+/** where an event comes from (Databuddy's `source` on every event) */
 export const ANALYTICS_APPS = ['desktop', 'phone', 'site', 'web', 'backend', 'cloud'] as const;
 export type AnalyticsApp = (typeof ANALYTICS_APPS)[number];
 
@@ -25,92 +29,74 @@ export const ANALYTICS_AGENTS = [
 ] as const;
 export type AnalyticsAgent = (typeof ANALYTICS_AGENTS)[number];
 
-/** the screens `feature_opened` counts, once a session each */
+/** what `feature_used` counts: once a feature, an account and a UTC day */
 export const ANALYTICS_FEATURES = [
-  'workflows', 'routines', 'planning', 'library', 'usage', 'dashboard', 'marketplace', 'apps', 'search', 'find', 'tabs',
-  'computer_view', 'browser_view', 'teach', 'groups', 'memory', 'whats_new', 'settings', 'voice', 'files', 'team',
+  'voice_note', 'live_voice', 'read_aloud', 'computer_use', 'workflows', 'routines', 'channels', 'import',
+  'cloud_computer', 'phone', 'marketplace', 'apps', 'groups', 'teach', 'memory', 'library', 'planning', 'dashboard',
+  'search', 'browser',
 ] as const;
 export type AnalyticsFeature = (typeof ANALYTICS_FEATURES)[number];
 
-export const MESSAGE_SOURCES = ['app', 'phone', 'voice', 'web', 'telegram', 'slack', 'discord', 'whatsapp', 'imessage', 'other'] as const;
 export const CHANNELS = ['telegram', 'slack', 'discord', 'whatsapp', 'imessage', 'other'] as const;
-export const BOT_SOURCES = ['new', 'duplicate', 'import', 'marketplace', 'template', 'onboarding', 'site'] as const;
-export const TURN_FAILURES = ['none', 'stopped', 'sign_in', 'quota', 'network', 'not_installed', 'crashed', 'timeout', 'other'] as const;
-export const START_FAILURES = ['not_installed', 'sign_in_expired', 'quota', 'network', 'crashed', 'other'] as const;
-export const HEARD_FROM = ['x', 'youtube', 'github', 'friend', 'search', 'reddit', 'product_hunt', 'ai_chat', 'other'] as const;
-export const INSTALL_SOURCES = ['direct', 'store', 'testflight', 'winget', 'brew', 'deb', 'appimage', 'cloud', 'unknown'] as const;
+export const DOWNLOAD_PLATFORMS = ['mac', 'windows', 'linux', 'ios', 'android', 'other'] as const;
+export const CHECKOUT_SOURCES = ['site', 'app', 'code_link'] as const;
 export const PLAN_INTERVALS = ['month', 'year'] as const;
-export const DOWNLOAD_BUILDS = [
-  'mac-arm64', 'mac-x64', 'windows-x64', 'windows-arm64', 'linux-x64', 'linux-arm64', 'deb-x64', 'deb-arm64',
-  'ios', 'android', 'other',
+export const SIGN_UP_METHODS = ['email', 'google', 'apple', 'github', 'other'] as const;
+export const BOT_FROM = ['template', 'blank', 'import'] as const;
+export const COMPUTER_WHERE = ['mac', 'windows', 'linux', 'cloud'] as const;
+export const WORKFLOW_TRIGGERS = ['schedule', 'manual', 'event'] as const;
+/** the payment provider a money event came from: Kelviq takes new subscriptions, Dodo keeps the existing ones */
+export const PAYMENT_PROVIDERS = ['kelviq', 'dodo'] as const;
+export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
+export const CANCEL_REASONS = [
+  'too_expensive', 'missing_features', 'switched_service', 'unused', 'customer_service', 'too_complex', 'low_quality', 'other', 'none',
 ] as const;
-
-/** where the site's visit came from: its first page of the visit, kept for that visit only */
-const REFERRER = { ref_domain: 'domain', utm_source: 'tag', utm_medium: 'tag', utm_campaign: 'tag', landing_path: 'path' } as const;
+export const HEARD_FROM = ['x', 'youtube', 'github', 'friend', 'search', 'reddit', 'product_hunt', 'ai_chat', 'other'] as const;
 
 /**
- * Every event, its properties and their kinds. A property is always optional: an app sends what it knows.
- * Kept in the plan's order: getting people in, first use, active, features, money, health.
+ * Every event, its properties and their kinds, in the plan's order: acquisition (site), activation and engagement
+ * (apps), revenue (backend only) and health. A property is always optional: an app sends what it knows.
  */
 export const ANALYTICS_EVENTS = {
-  // getting people in
-  $pageview: { ...REFERRER },
-  download_clicked: { build: DOWNLOAD_BUILDS, place: 'slug', ...REFERRER },
-  downloads_daily: { build: DOWNLOAD_BUILDS, version: 'version', total: 'count', new_downloads: 'count' },
-  checkout_started: { plan: 'slug', interval: PLAN_INTERVALS, seats: 'count', place: 'slug', ...REFERRER },
+  // acquisition (site)
+  download_clicked: { platform: DOWNLOAD_PLATFORMS },
+  checkout_started: { plan: 'slug', interval: PLAN_INTERVALS, source: CHECKOUT_SOURCES },
+  code_link_opened: { valid: 'bool' },
 
-  // first use
-  app_installed: { install_source: INSTALL_SOURCES },
-  onboarding_step: { step: 'slug', action: ['done', 'skipped'], heard_from: HEARD_FROM },
-  agent_connected: { agent: ANALYTICS_AGENTS, sign_in: ['subscription', 'api_key', 'included', 'existing', 'other'], ok: 'bool' },
-  account_signed_up: { method: ['email', 'google', 'apple', 'github', 'other'] },
-  signed_in: { method: ['email', 'google', 'apple', 'github', 'link', 'other'], ...REFERRER },
-  bot_created: { source: BOT_SOURCES, agent: ANALYTICS_AGENTS, computer_use: 'bool' },
-  message_sent: { source: MESSAGE_SOURCES, in_group: 'bool', attachments: 'count', agent: ANALYTICS_AGENTS },
-  turn_finished: { agent: ANALYTICS_AGENTS, seconds: 'seconds', tool_steps: 'count', ok: 'bool', reason: TURN_FAILURES },
+  // activation (apps)
+  app_first_open: { platform: ANALYTICS_PLATFORMS, version: 'version' },
+  signed_up: { method: SIGN_UP_METHODS },
+  onboarding_completed: { agent: ANALYTICS_AGENTS, skipped_steps: 'count' },
+  bot_created: { from: BOT_FROM },
+  first_task_done: { agent: ANALYTICS_AGENTS, used_computer: 'bool', seconds: 'seconds' },
 
-  // online and active
-  app_active: { in_front: 'bool', working: 'bool' },
+  // engagement and value (apps)
+  task_finished: { agent: ANALYTICS_AGENTS, used_computer: 'bool', success: 'bool', seconds: 'seconds', steps: 'count' },
+  usage_daily: { model: 'model', agent: ANALYTICS_AGENTS, messages: 'count', input_tokens: 'count', output_tokens: 'count' },
+  feature_used: { feature: ANALYTICS_FEATURES },
+  computer_use_task: { where: COMPUTER_WHERE, steps: 'count', model_turns: 'count', seconds: 'seconds', success: 'bool' },
+  workflow_run: { trigger: WORKFLOW_TRIGGERS, success: 'bool' },
+  channel_connected: { channel: CHANNELS },
+  app_connected: { app: 'slug' },
 
-  // features
-  feature_opened: { feature: ANALYTICS_FEATURES },
-  workflow_created: { trigger: ['manual', 'schedule', 'message', 'telegram', 'slack', 'discord', 'other'], steps: 'count' },
-  workflow_run: { trigger: ['manual', 'schedule', 'message', 'telegram', 'slack', 'discord', 'other'], ok: 'bool', seconds: 'seconds' },
-  routine_created: { deliver_to: ['chat', 'notify', 'other'] },
-  routine_run: { ok: 'bool' },
-  marketplace_added: { kind: ['bot', 'skill', 'app'], slug: 'slug' },
-  app_connected: { slug: 'slug' },
-  channel_added: { channel: CHANNELS },
-  group_created: { members: 'count' },
-  computer_use_used: { steps: 'count', ok: 'bool' },
-  voice_used: { mode: ['voice', 'push_to_talk', 'dictation'] },
-  phone_paired: {},
-  team_member_added: { seats_used: 'count', seat_limit: 'count' },
-  team_member_removed: { seats_used: 'count', seat_limit: 'count' },
-  seat_limit_reached: { seats_used: 'count', seat_limit: 'count' },
-  star_prompt_answered: { answer: ['yes', 'not_now', 'never'] },
-
-  // money (only what the payment provider's own events can't know)
-  trial_started: { plan: 'slug', interval: PLAN_INTERVALS, seats: 'count' },
-  plan_changed: { from: 'slug', to: 'slug', interval: PLAN_INTERVALS, seats: 'count', seats_before: 'count' },
-  cancel_requested: { plan: 'slug', reason: ['too_expensive', 'missing_features', 'switched_service', 'unused', 'customer_service', 'too_complex', 'low_quality', 'other', 'none'] },
-  addon_purchased: { kind: ['computer', 'hours', 'seats', 'other'], quantity: 'count', plan: 'slug' },
-  cloud_computer_ready: { region: 'slug', type: 'slug', plan: 'slug' },
-  cloud_resized: { plan: 'slug', cpu: 'count', memory: 'count', disk: 'count' },
-  server_added: {},
-  server_removed: {},
-  cloud_repair: { stage: ['started', 'done', 'failed'], kind: 'slug', minutes: 'count', code: 'slug' },
-  ai_credit_used_up: { plan: 'slug' },
-  promo_started: { promo: 'slug', plan: 'slug' },
+  // revenue (the backend only, from the payment provider's signed webhook)
+  trial_started: { plan: 'slug', interval: PLAN_INTERVALS, provider: PAYMENT_PROVIDERS },
+  subscription_active: { plan: 'slug', interval: PLAN_INTERVALS, mrr: 'usd', provider: PAYMENT_PROVIDERS },
+  plan_changed: { from: 'slug', to: 'slug', provider: PAYMENT_PROVIDERS },
+  cancel_requested: { plan: 'slug', reason: CANCEL_REASONS, has_comment: 'bool', provider: PAYMENT_PROVIDERS },
+  subscription_ended: { plan: 'slug', months_paid: 'count', provider: PAYMENT_PROVIDERS },
+  payment_failed: { plan: 'slug', provider: PAYMENT_PROVIDERS },
 
   // health
-  bot_start_failed: { agent: ANALYTICS_AGENTS, reason: START_FAILURES },
-  update_installed: { from: 'version', to: 'version', via: ['auto', 'store', 'ota', 'manual'] },
-  version_stopped: {},
-  account_deleted: {},
+  update_installed: { version: 'version' },
 } as const satisfies Record<string, Record<string, PropKind>>;
 
 export type AnalyticsEvent = keyof typeof ANALYTICS_EVENTS;
+
+/** the money events: only the backend sends them (`MONEY_EVENTS` from an app is a bug) */
+export const MONEY_EVENTS = ['trial_started', 'subscription_active', 'plan_changed', 'cancel_requested', 'subscription_ended', 'payment_failed'] as const satisfies readonly AnalyticsEvent[];
+export type MoneyEvent = (typeof MONEY_EVENTS)[number];
+export const isMoneyEvent = (event: string): event is MoneyEvent => (MONEY_EVENTS as readonly string[]).includes(event);
 
 type ValueOf<K> = K extends 'bool' ? boolean
   : K extends 'count' | 'seconds' | 'usd' ? number
@@ -120,43 +106,40 @@ type ValueOf<K> = K extends 'bool' ? boolean
 /** the properties `event` may carry, every one optional */
 export type EventProps<E extends AnalyticsEvent> = { -readonly [P in keyof (typeof ANALYTICS_EVENTS)[E]]?: ValueOf<(typeof ANALYTICS_EVENTS)[E][P]> };
 
-/** sent with every event; the client fills them in */
-export const SUPER_PROPS = {
-  app: ANALYTICS_APPS,
-  platform: ANALYTICS_PLATFORMS,
-  app_version: 'version',
-  os_version: 'tag',
-  arch: ['arm64', 'x64', 'ia32', 'other'],
-  locale: 'tag',
-  plan: 'slug',
-  is_team: 'bool',
-  signed_in: 'bool',
-  env: ['production', 'staging', 'development'],
-} as const satisfies Record<string, PropKind>;
-export type SuperProps = { -readonly [P in keyof typeof SUPER_PROPS]?: ValueOf<(typeof SUPER_PROPS)[P]> };
-
-/** what we keep on the person (PostHog's `$set`), never a name or an email */
-export const PERSON_PROPS = {
+/**
+ * What a profile (one person: their account id) keeps, never a name or an email: where they first came from, set
+ * once by the backend from the checkout's or sign-in's first touch, and the onboarding's "Where did you hear about
+ * AppuBot?".
+ */
+export const PROFILE_TRAITS = {
   heard_from: HEARD_FROM,
-  plan: 'slug',
-  is_team: 'bool',
-  first_app: ANALYTICS_APPS,
-  first_platform: ANALYTICS_PLATFORMS,
   first_ref_domain: 'domain',
   first_utm_source: 'tag',
   first_utm_medium: 'tag',
   first_utm_campaign: 'tag',
   first_landing_path: 'path',
 } as const satisfies Record<string, PropKind>;
-export type PersonProps = { -readonly [P in keyof typeof PERSON_PROPS]?: ValueOf<(typeof PERSON_PROPS)[P]> };
+export type ProfileTraits = { -readonly [P in keyof typeof PROFILE_TRAITS]?: ValueOf<(typeof PROFILE_TRAITS)[P]> };
 
-/** what a team (PostHog group `workspace`) carries */
-export const WORKSPACE_PROPS = { plan: 'slug', seats: 'count', seat_limit: 'count' } as const satisfies Record<string, PropKind>;
-export type WorkspaceProps = { -readonly [P in keyof typeof WORKSPACE_PROPS]?: ValueOf<(typeof WORKSPACE_PROPS)[P]> };
+/**
+ * What the account group (type `account`, key: the paying account's id) carries. Only the backend sets these, with
+ * the API key: Databuddy refuses `billing_*` from a Client ID.
+ */
+export const ACCOUNT_GROUP = 'account';
+export const ACCOUNT_TRAITS = {
+  billing_plan: 'slug',
+  billing_status: ['trialing', 'active', 'past_due', 'canceling', 'canceled'],
+  billing_mrr: 'usd',
+  billing_currency: ['USD'],
+  billing_interval: PLAN_INTERVALS,
+  billing_provider: PAYMENT_PROVIDERS,
+} as const satisfies Record<string, PropKind>;
+export type AccountTraits = { -readonly [P in keyof typeof ACCOUNT_TRAITS]?: ValueOf<(typeof ACCOUNT_TRAITS)[P]> | null };
 
 export const isAnalyticsEvent = (name: string): name is AnalyticsEvent => Object.prototype.hasOwnProperty.call(ANALYTICS_EVENTS, name);
 
 const SLUG = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const MODEL = /^[a-z0-9][a-z0-9._:/@[\]-]{0,79}$/;
 const VERSION = /^\d{1,4}(\.\d{1,4}){1,3}([-+][0-9a-z.]{1,20})?$/i;
 const DOMAIN = /^(?=.{1,100}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const PATH = /^\/[a-z0-9/_.-]{0,100}$/;
@@ -174,6 +157,11 @@ export function cleanValue(kind: PropKind, value: unknown): string | number | bo
     case 'usd': return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value * 100) / 100 : undefined;
     case 'version': return typeof value === 'string' && VERSION.test(value) ? value : undefined;
     case 'slug': return typeof value === 'string' && SLUG.test(value) ? value : undefined;
+    case 'model': {
+      if (typeof value !== 'string') return undefined;
+      const model = value.trim().toLowerCase();
+      return MODEL.test(model) && !EMAIL.test(model) ? model : undefined;
+    }
     case 'domain': {
       if (typeof value !== 'string') return undefined;
       const host = value.toLowerCase().replace(/^www\./, '');
@@ -207,9 +195,14 @@ export function cleanEvent(event: string, props?: Record<string, unknown>): Reco
   return cleanWith(ANALYTICS_EVENTS[event], props);
 }
 
-export const cleanSuperProps = (props?: Record<string, unknown>) => cleanWith(SUPER_PROPS, props);
-export const cleanPersonProps = (props?: Record<string, unknown>) => cleanWith(PERSON_PROPS, props);
-export const cleanWorkspaceProps = (props?: Record<string, unknown>) => cleanWith(WORKSPACE_PROPS, props);
+export const cleanProfileTraits = (traits?: Record<string, unknown>) => cleanWith(PROFILE_TRAITS, traits);
+
+/** account traits as the backend sends them; `null` clears one */
+export function cleanAccountTraits(traits?: Record<string, unknown>): Record<string, string | number | boolean | null> {
+  const out: Record<string, string | number | boolean | null> = cleanWith(ACCOUNT_TRAITS, traits);
+  for (const [key, value] of Object.entries(traits ?? {})) if (value === null && key in ACCOUNT_TRAITS) out[key] = null;
+  return out;
+}
 
 /** an agent's provider id (a profile like `claude-code@work` counts as its built-in) as analytics names it */
 export function analyticsAgent(providerId: string | undefined): AnalyticsAgent {
@@ -224,6 +217,5 @@ export function nodePlatform(platform: string): AnalyticsPlatform {
   return platform === 'darwin' ? 'mac' : platform === 'win32' ? 'windows' : 'linux';
 }
 
-export function analyticsArch(arch: string): SuperProps['arch'] {
-  return arch === 'arm64' || arch === 'x64' || arch === 'ia32' ? arch : 'other';
-}
+/** the UTC day of `ms`, as `YYYY-MM-DD` (the rollups' day) */
+export const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);

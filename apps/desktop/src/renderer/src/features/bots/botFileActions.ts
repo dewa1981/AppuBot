@@ -12,7 +12,7 @@ import { whenCloudReady } from '../../lib/outbox';
 import { t } from '../../lib/i18n';
 import { native } from '../../lib/native';
 import { getState, pushToast } from '../../lib/store';
-import { track } from '../../lib/analytics';
+import { featureUsed } from '../../lib/analytics';
 import { trackBotMade } from '../../lib/actions';
 
 const call = rpc as unknown as BotFileRpc;
@@ -62,8 +62,8 @@ export async function addFromBotFile(file: BotFile, agent: BotFileAgent, slug?: 
       ...(slug ? { marketplace: slug } : {}),
     });
     if (slug) countDirectoryAdd(slug);
-    trackBotMade(bot, slug ? 'marketplace' : 'import');
-    if (slug) track('marketplace_added', { kind: 'bot', slug });
+    trackBotMade(slug ? 'template' : 'import');
+    featureUsed(slug ? 'marketplace' : 'import');
     openBot(bot.id);
     if (skipped.length) pushToast({ title: t('bots.preview.skipped', { names: skipped.join(', ') }), level: 'warning' });
     return true;

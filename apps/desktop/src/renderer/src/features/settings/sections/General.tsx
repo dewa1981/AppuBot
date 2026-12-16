@@ -4,7 +4,7 @@ import { Button, Select, Switch } from '../../../components/ui';
 import { call } from '../../../lib/actions';
 import { getState, macSettingsOf, setState, useStore } from '../../../lib/store';
 import { updateMacSettings, useMacSetting } from '../../../lib/thisMac';
-import { IS_MAC, IS_WEB, PLATFORM } from '../../../lib/platform';
+import { IS_MAC, PLATFORM } from '../../../lib/platform';
 import { LOCALES, localeInfo, machineParams, setLanguage, systemLocale, useLanguageSetting, useT, type LanguageSetting } from '../../../lib/i18n';
 import { keepAwakeTitle, openAtLoginTitle } from '../nav';
 import { useNotificationAccess } from '../../notifications/access';
@@ -144,8 +144,6 @@ export function GeneralSection() {
       {/* opening at login is this app's own, also with an AppuBot computer on screen (it used to be hidden there,
           so someone who works only in the cloud couldn't change it) */}
       {mac ? <StartupGroup remote={computer.remote} /> : null}
-
-      {mac || IS_WEB ? <PrivacyGroup /> : null}
     </div>
   );
 }
@@ -292,28 +290,6 @@ function OnScreenGroup() {
           />
         ) : null}
         <Switch label={t('general.onScreen.dock')} checked={floating.dock} onChange={(dock) => set({ dock })} />
-      </SettingRow>
-    </SettingsGroup>
-  );
-}
-
-/**
- * Anonymous usage (chat-core `analytics`): this app's own switch, so this Mac's setting whichever computer is on
- * screen; in a browser, the computer's (the web app has no Mac of its own). Off stops sending at once and forgets
- * the install id.
- */
-function PrivacyGroup() {
-  const t = useT();
-  const sharing = useStore((s) => (IS_WEB ? s.settings : macSettingsOf(s))?.usageSharing);
-  if (!sharing) return null;
-  const set = (on: boolean) => {
-    const next = { ...sharing, on, noticed: true };
-    void (IS_WEB ? updateSettings({ usageSharing: next }) : updateMacSettings({ usageSharing: next }));
-  };
-  return (
-    <SettingsGroup title={t('general.privacy')}>
-      <SettingRow title={t('general.shareUsage')} description={t('general.shareUsage.desc')}>
-        <Switch label={t('general.shareUsage')} checked={sharing.on} onChange={set} />
       </SettingRow>
     </SettingsGroup>
   );

@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  ANALYTICS_EVENTS, AnalyticsClient, type AnalyticsKey, type AnalyticsStorage, PERSON_PROPS, SUPER_PROPS, analyticsAgent,
-  cleanEvent, exceptionList, firstTouch, firstTouchFromMetadata, firstTouchMetadata, scrubFilename, scrubMessage,
+  ACCOUNT_TRAITS, ANALYTICS_EVENTS, AnalyticsClient, MONEY_EVENTS, type AnalyticsKey, type AnalyticsStorage, type TrackItem,
+  analyticsAgent, cleanAccountTraits, cleanEvent, errorReport, firstTouch, firstTouchFromMetadata, firstTouchMetadata,
+  scrubFilename, scrubMessage, visitIdsFromMetadata, visitIdsMetadata,
 } from './index';
 
 const memory = (): AnalyticsStorage & { data: Map<AnalyticsKey, string> } => {
@@ -9,72 +10,92 @@ const memory = (): AnalyticsStorage & { data: Map<AnalyticsKey, string> } => {
   return { data, get: (k) => data.get(k), set: (k, v) => { data.set(k, v); }, remove: (k) => { data.delete(k); } };
 };
 
-function rig(opts: { enabled?: boolean; key?: string } = {}) {
-  const storage = memory();
-  const sent: { url: string; body: { api_key: string; batch: { event: string; distinct_id: string; properties: Record<string, unknown> }[] } }[] = [];
-  let now = Date.parse('2026-12-13T10:00:00Z');
+interface Sent { url: string; body: unknown }
+
+function rig(opts: { clientId?: string | undefined; storage?: ReturnType<typeof memory>; now?: number } = {}) {
+  const storage = opts.storage ?? memory();
+  const sent: Sent[] = [];
+  let now = opts.now ?? Date.parse('2026-12-16T10:00:00Z');
   let n = 0;
   const client = new AnalyticsClient({
-    key: 'key' in opts ? opts.key : 'phc_test',
-    host: 'https://ingest.test',
+    clientId: 'clientId' in opts ? opts.clientId : 'cid_test',
+    apiUrl: 'https://basket.test',
     app: 'desktop',
     storage,
-    enabled: opts.enabled ?? true,
-    superProps: () => ({ platform: 'mac', app_version: '2026.1213.1', os_version: '25.1.0', arch: 'arm64', locale: 'en', plan: 'free', is_team: false }),
     fetch: async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return { ok: true, status: 200 }; },
-    newId: () => `anon-${++n}`,
+    newId: () => `id-${++n}`,
     now: () => now,
     flushAt: 1000,
   });
-  const events = () => sent.flatMap((s) => s.body.batch);
-  return { client, storage, sent, events, tick: (ms: number) => { now += ms; } };
+  const events = () => sent.filter((s) => s.url.includes('/track?')).flatMap((s) => s.body as TrackItem[]);
+  return { client, storage, sent, events, tick: (ms: number) => { now += ms; }, at: (iso: string) => { now = Date.parse(iso); } };
 }
 
-/** what may appear in any sent event's properties: the catalog's, the super properties and PostHog's own */
-const PH_OWN = new Set(['$lib', '$groups', '$anon_distinct_id', '$set', '$set_once', '$group_type', '$group_key', '$group_set', '$exception_list', '$exception_level']);
-function assertOnlyCatalog(batch: { event: string; properties: Record<string, unknown> }[]) {
+/** the only properties an event may carry: its own, and the account group Databuddy links it to */
+function assertOnlyCatalog(batch: TrackItem[]) {
   for (const item of batch) {
-    const allowed = new Set([
-      ...Object.keys(SUPER_PROPS), ...PH_OWN,
-      ...(item.event in ANALYTICS_EVENTS ? Object.keys(ANALYTICS_EVENTS[item.event as keyof typeof ANALYTICS_EVENTS]) : []),
-    ]);
-    for (const key of Object.keys(item.properties)) expect(allowed, `${item.event}.${key}`).toContain(key);
-    const set = (item.properties.$set ?? item.properties.$set_once) as Record<string, unknown> | undefined;
-    for (const key of Object.keys(set ?? {})) expect(Object.keys(PERSON_PROPS)).toContain(key);
+    const allowed = new Set([...Object.keys(ANALYTICS_EVENTS[item.name as keyof typeof ANALYTICS_EVENTS] ?? {}), 'group_account']);
+    for (const key of Object.keys(item.properties)) expect(allowed, `${item.name}.${key}`).toContain(key);
   }
 }
 
 describe('the event catalog', () => {
-  it('uses snake_case names and properties, and never a free-text property', () => {
+  it('is the plan\'s 22 events, in snake_case, with no free-text property', () => {
+    expect(Object.keys(ANALYTICS_EVENTS)).toEqual([
+      'download_clicked', 'checkout_started', 'code_link_opened',
+      'app_first_open', 'signed_up', 'onboarding_completed', 'bot_created', 'first_task_done',
+      'task_finished', 'usage_daily', 'feature_used', 'computer_use_task', 'workflow_run', 'channel_connected', 'app_connected',
+      'trial_started', 'subscription_active', 'plan_changed', 'cancel_requested', 'subscription_ended', 'payment_failed',
+      'update_installed',
+    ]);
     for (const [event, props] of Object.entries(ANALYTICS_EVENTS)) {
-      expect(event).toMatch(/^\$?[a-z][a-z_]*$/);
+      expect(event).toMatch(/^[a-z][a-z_]*$/);
       for (const [key, kind] of Object.entries(props)) {
         expect(key).toMatch(/^[a-z][a-z_]*$/);
-        expect(['bool', 'count', 'seconds', 'usd', 'version', 'slug', 'domain', 'path', 'tag'].includes(kind as string) || Array.isArray(kind), `${event}.${key}`).toBe(true);
+        expect(['bool', 'count', 'seconds', 'usd', 'version', 'slug', 'model', 'domain', 'path', 'tag'].includes(kind as string) || Array.isArray(kind), `${event}.${key}`).toBe(true);
       }
     }
   });
 
-  it('has the plan\'s events and none of the retired ones', () => {
-    for (const e of ['app_installed', 'app_active', 'message_sent', 'bot_created', 'channel_added', 'signed_in', 'download_clicked', 'downloads_daily', 'checkout_started', 'bot_start_failed', 'star_prompt_answered', 'trial_started', 'plan_changed', 'cancel_requested', 'team_member_added', 'account_deleted']) {
-      expect(ANALYTICS_EVENTS).toHaveProperty(e);
+  it('has each event\'s properties exactly as planned', () => {
+    const keys = (e: keyof typeof ANALYTICS_EVENTS) => Object.keys(ANALYTICS_EVENTS[e]).sort();
+    expect(keys('usage_daily')).toEqual(['agent', 'input_tokens', 'messages', 'model', 'output_tokens']);
+    expect(keys('feature_used')).toEqual(['feature']);
+    expect(keys('task_finished')).toEqual(['agent', 'seconds', 'steps', 'success', 'used_computer']);
+    expect(keys('checkout_started')).toEqual(['interval', 'plan', 'source']);
+    for (const e of MONEY_EVENTS) expect(Object.keys(ANALYTICS_EVENTS[e]), e).toContain('provider');
+    expect(keys('subscription_active')).toEqual(['interval', 'mrr', 'plan', 'provider']);
+    expect(keys('cancel_requested')).toEqual(['has_comment', 'plan', 'provider', 'reason']);
+  });
+
+  it('has none of the retired PostHog events', () => {
+    for (const e of ['app_active', 'message_sent', 'turn_finished', 'feature_opened', 'voice_used', 'agent_connected', 'app_installed', '$pageview']) {
+      expect(ANALYTICS_EVENTS).not.toHaveProperty(e);
     }
-    for (const e of ['app_opened', 'telegram_added', 'messenger_added', 'onboarding_completed', 'cloud_subscribed', 'cloud_cancelled']) expect(ANALYTICS_EVENTS).not.toHaveProperty(e);
   });
 
   it('drops events outside the catalog and properties an event does not name', () => {
-    expect(cleanEvent('my_event', { a: 1 })).toBeNull();
-    expect(cleanEvent('message_sent', { source: 'app', text: 'hello there', attachments: 2, in_group: true })).toEqual({ source: 'app', attachments: 2, in_group: true });
+    expect(cleanEvent('message_sent', { a: 1 })).toBeNull();
+    expect(cleanEvent('feature_used', { feature: 'workflows', text: 'hello there' })).toEqual({ feature: 'workflows' });
   });
 
   it('checks every value against its kind', () => {
-    expect(cleanEvent('message_sent', { source: 'carrier pigeon' })).toEqual({});
-    expect(cleanEvent('marketplace_added', { kind: 'app', slug: 'Gmail Inbox for sarthak@x.com' })).toEqual({ kind: 'app' });
-    expect(cleanEvent('marketplace_added', { kind: 'skill', slug: 'pdf-tools' })).toEqual({ kind: 'skill', slug: 'pdf-tools' });
-    expect(cleanEvent('update_installed', { from: '/Users/me/AppuBot', to: '2026.1213.1' })).toEqual({ to: '2026.1213.1' });
-    expect(cleanEvent('turn_finished', { seconds: 12.3456, tool_steps: -1, ok: 'yes' })).toEqual({ seconds: 12.35 });
-    expect(cleanEvent('download_clicked', { ref_domain: 'www.News.ycombinator.com', utm_campaign: 'me@mail.com', landing_path: '/compare?x=1' }))
-      .toEqual({ ref_domain: 'news.ycombinator.com', landing_path: '/compare' });
+    expect(cleanEvent('feature_used', { feature: 'carrier_pigeon' })).toEqual({});
+    expect(cleanEvent('app_connected', { app: 'Gmail Inbox for sarthak@x.com' })).toEqual({});
+    expect(cleanEvent('app_connected', { app: 'gmail' })).toEqual({ app: 'gmail' });
+    expect(cleanEvent('update_installed', { version: '/Users/me/AppuBot' })).toEqual({});
+    expect(cleanEvent('task_finished', { seconds: 12.3456, steps: -1, success: 'yes' })).toEqual({ seconds: 12.35 });
+    expect(cleanEvent('usage_daily', { model: 'Claude-Opus-4-5[1m]', messages: 3 })).toEqual({ model: 'claude-opus-4-5[1m]', messages: 3 });
+    expect(cleanEvent('usage_daily', { model: 'my model has spaces' })).toEqual({});
+    expect(cleanEvent('subscription_active', { plan: 'pro', interval: 'year', mrr: 16.666, provider: 'dodo' })).toEqual({ plan: 'pro', interval: 'year', mrr: 16.67, provider: 'dodo' });
+    expect(cleanEvent('trial_started', { provider: 'stripe' })).toEqual({});
+  });
+
+  it('keeps only the account traits the backend may set', () => {
+    expect(cleanAccountTraits({ billing_plan: 'pro', billing_status: 'active', billing_mrr: 17, billing_currency: 'USD', email: 'a@b.co', billing_customer: null }))
+      .toEqual({ billing_plan: 'pro', billing_status: 'active', billing_mrr: 17, billing_currency: 'USD' });
+    expect(cleanAccountTraits({ billing_mrr: null })).toEqual({ billing_mrr: null });
+    expect(Object.keys(ACCOUNT_TRAITS).every((k) => k.startsWith('billing_'))).toBe(true);
   });
 
   it('names agents by their built-in, profiles included, else other', () => {
@@ -86,106 +107,76 @@ describe('the event catalog', () => {
 });
 
 describe('the client', () => {
-  it('sends catalog events with the super properties and the install id', async () => {
-    const { client, events, storage } = rig();
-    client.start({ installSource: 'direct' });
-    client.track('bot_created', { source: 'duplicate', agent: 'codex', computer_use: true });
+  it('sends catalog events to Databuddy with the Client ID, the install id and the app as source', async () => {
+    const { client, sent, events, storage } = rig();
+    client.start({ platform: 'mac', version: '2026.1216.1' });
+    client.track('bot_created', { from: 'template' });
     await client.flush();
-    const [installed, created] = events();
-    expect(installed).toMatchObject({ event: 'app_installed', distinct_id: 'anon-1', properties: { install_source: 'direct', app: 'desktop', platform: 'mac' } });
-    expect(created).toMatchObject({ event: 'bot_created', properties: { source: 'duplicate', agent: 'codex', computer_use: true, app_version: '2026.1213.1', plan: 'free', is_team: false } });
-    expect(storage.data.get('id')).toBe('anon-1');
+    expect(sent[0]!.url).toBe('https://basket.test/track?website_id=cid_test');
+    const [opened, created] = events();
+    expect(opened).toMatchObject({ name: 'app_first_open', anonymousId: 'id-1', websiteId: 'cid_test', source: 'desktop', properties: { platform: 'mac', version: '2026.1216.1' } });
+    expect(opened!.profileId).toBeUndefined();
+    expect(created).toMatchObject({ name: 'bot_created', properties: { from: 'template' } });
+    expect(storage.data.get('id')).toBe('id-1');
     await client.stop(0);
   });
 
-  it('sends nothing without a key', async () => {
-    const { client, sent, storage } = rig({ key: undefined });
-    client.start({ installSource: 'direct' });
-    client.track('feature_opened', { feature: 'workflows' });
-    await client.flush();
-    expect(sent).toEqual([]);
-    expect(storage.data.size).toBe(0);
+  it('sends app_first_open once per install', async () => {
+    const storage = memory();
+    const first = rig({ storage });
+    first.client.start({ platform: 'linux', version: '1.0.0' });
+    await first.client.stop(0);
+    const again = rig({ storage });
+    again.client.start({ platform: 'linux', version: '1.0.1' });
+    await again.client.flush();
+    expect(first.events().map((e) => e.name)).toEqual(['app_first_open']);
+    expect(again.events()).toEqual([]);
+    await again.client.stop(0);
   });
 
-  it('links the install to the account on sign-in, once', async () => {
-    const { client, events } = rig();
-    client.track('feature_opened', { feature: 'library' });
-    client.identify('acct_1', { heard_from: 'youtube' });
-    client.identify('acct_1');
-    client.track('message_sent', { source: 'app' });
-    await client.flush();
-    const all = events();
-    expect(all.map((e) => e.event)).toEqual(['feature_opened', '$identify', 'message_sent']);
-    expect(all[0]!.distinct_id).toBe('anon-1');
-    expect(all[1]).toMatchObject({ distinct_id: 'acct_1', properties: { $anon_distinct_id: 'anon-1', $set: { heard_from: 'youtube' } } });
-    expect(all[2]!.distinct_id).toBe('acct_1');
-    client.signOut();
-    client.track('feature_opened', { feature: 'tabs' });
-    await client.flush();
-    expect(events().at(-1)!.distinct_id).toBe('anon-1');
-  });
-
-  it('puts a team\'s events in the workspace group', async () => {
-    const { client, events } = rig();
-    client.identify('acct_1');
-    client.setWorkspace('ws_9', { plan: 'team', seats: 4 });
-    client.track('group_created', { members: 3 });
-    client.setWorkspace(null);
-    client.track('group_created', { members: 2 });
-    await client.flush();
-    const [, group, inTeam, solo] = events();
-    expect(group).toMatchObject({ event: '$groupidentify', properties: { $group_type: 'workspace', $group_key: 'ws_9', $group_set: { plan: 'team', seats: 4 } } });
-    expect(inTeam!.properties.$groups).toEqual({ workspace: 'ws_9' });
-    expect(solo!.properties.$groups).toBeUndefined();
-  });
-
-  it('turned off: sends nothing, forgets the id and the account and drops what waited', async () => {
-    const { client, sent, storage, events } = rig();
-    client.start({ installSource: 'direct' });
-    client.identify('acct_1');
-    client.track('feature_opened', { feature: 'workflows' });
-    client.setEnabled(false);
-    expect(storage.data.get('id')).toBeUndefined();
-    expect(storage.data.get('account')).toBeUndefined();
-    client.track('feature_opened', { feature: 'planning' });
-    client.identify('acct_1');
+  it('sends nothing and keeps nothing without a Client ID', async () => {
+    const { client, sent, storage } = rig({ clientId: undefined });
+    client.start({ platform: 'mac', version: '1.0.0' });
+    client.track('feature_used', { feature: 'workflows' });
+    client.featureUsed('workflows');
+    client.countUsage({ model: 'gpt-5', agent: 'codex', messages: 1 });
     client.captureException(new Error('boom'));
-    client.noteActivity();
-    await client.flush();
-    expect(sent).toEqual([]);
-    expect(client.distinctId).toBeNull();
-    // back on: a fresh id, and not a new install
-    client.setEnabled(true);
-    client.start({ installSource: 'direct' });
-    client.track('feature_opened', { feature: 'usage' });
-    await client.flush();
-    expect(events().map((e) => [e.event, e.distinct_id])).toEqual([['feature_opened', 'anon-2']]);
-    await client.stop(0);
-  });
-
-  it('starting turned off sends nothing and makes no id', async () => {
-    const { client, sent, storage } = rig({ enabled: false });
-    client.start({ installSource: 'store' });
-    client.track('app_active', {});
     await client.flush();
     expect(sent).toEqual([]);
     expect(storage.data.size).toBe(0);
-    await client.stop(0);
   });
 
-  it('beats app_active at most every five minutes while used or working', async () => {
-    const { client, events, tick } = rig();
-    client.noteActivity();
-    tick(60_000); client.beat();
-    tick(4 * 60_000); client.beat();
-    tick(60_000); client.noteActivity(); client.beat();
-    tick(10 * 60_000); client.beat(); // idle and nothing working: no beat
-    client.setWorking(true);
-    tick(5 * 60_000); client.beat();
+  it('never sends a money event from an app', async () => {
+    const { client, events } = rig();
+    client.track('subscription_active', { plan: 'pro', mrr: 17, provider: 'dodo' });
+    client.track('trial_started', { plan: 'pro' });
     await client.flush();
-    const beats = events().filter((e) => e.event === 'app_active');
-    expect(beats.map((b) => b.properties.working)).toEqual([false, false, true, true]);
-    expect(beats[2]!.properties.in_front).toBe(false);
+    expect(events()).toEqual([]);
+  });
+
+  it('makes the account the profile on sign-in, with its paying account as the group', async () => {
+    const { client, sent, events } = rig();
+    const anon = client.anonymousId;
+    client.track('bot_created', { from: 'blank' });
+    client.identify('acc_1', { traits: { heard_from: 'youtube' } });
+    client.identify('acc_1');
+    client.track('channel_connected', { channel: 'telegram' });
+    client.identify('acc_2', { group: 'acc_team' });
+    client.track('app_connected', { app: 'gmail' });
+    client.signOut();
+    client.track('bot_created', { from: 'import' });
+    await client.flush();
+    const identifies = sent.filter((s) => s.url.includes('/identify?'));
+    expect(identifies.map((s) => s.url)).toEqual(['https://basket.test/identify?client_id=cid_test', 'https://basket.test/identify?client_id=cid_test']);
+    expect(identifies[0]!.body).toMatchObject({ profileId: 'acc_1', anonymousId: anon, traits: { heard_from: 'youtube' } });
+    expect(identifies[1]!.body).toMatchObject({ profileId: 'acc_2', anonymousId: anon });
+    const all = events();
+    expect(all.map((e) => [e.name, e.profileId ?? null, e.properties.group_account ?? null, e.anonymousId])).toEqual([
+      ['bot_created', null, null, anon],
+      ['channel_connected', 'acc_1', 'acc_1', anon],
+      ['app_connected', 'acc_2', 'acc_team', anon],
+      ['bot_created', null, null, anon],
+    ]);
   });
 
   it('keeps events through a failed send', async () => {
@@ -193,31 +184,147 @@ describe('the client', () => {
     let fail = true;
     const sent: unknown[] = [];
     const client = new AnalyticsClient({
-      key: 'k', host: 'h', app: 'phone', storage, enabled: true, superProps: () => ({}), flushAt: 1000,
+      clientId: 'c', apiUrl: 'https://b', app: 'phone', storage, flushAt: 1000,
       fetch: async (_u, init) => { if (fail) return { ok: false, status: 503 }; sent.push(JSON.parse(init.body)); return { ok: true, status: 200 }; },
     });
-    client.track('voice_used', { mode: 'push_to_talk' });
+    client.track('feature_used', { feature: 'live_voice' });
     await client.flush();
     expect(client.pending()).toHaveLength(1);
     fail = false;
     await client.flush();
     expect(sent).toHaveLength(1);
+    expect(client.pending()).toHaveLength(0);
+  });
+
+  it('sends errors to Databuddy\'s error tracking, scrubbed', async () => {
+    const { client, sent } = rig();
+    const anon = client.anonymousId;
+    const err = new TypeError('failed to read /Users/ann/taxes.pdf for ann@x.io');
+    err.stack = 'TypeError: failed\n    at send (/Users/ann/app.asar/out/main/index.js:10:5)';
+    client.captureException(err);
+    await client.flush();
+    const errors = sent.filter((s) => s.url === 'https://basket.test/errors?client_id=cid_test');
+    expect(errors).toHaveLength(1);
+    const [item] = errors[0]!.body as Record<string, unknown>[];
+    expect(item).toMatchObject({ errorType: 'TypeError', message: 'failed to read <path> for <email>', websiteId: 'cid_test', anonymousId: anon, filename: 'app.asar/out/main/index.js', lineno: 10 });
+    expect(String(item!.stack)).toContain('at send (app.asar/out/main/index.js:10:5)');
+    expect(JSON.stringify(item)).not.toMatch(/ann|taxes/);
+  });
+});
+
+describe('the first finished task', () => {
+  it('is sent once per profile, only for a success, beside every task_finished', async () => {
+    const { client, events } = rig();
+    client.identify('acc_1');
+    const t = { agent: 'claude-code' as const, usedComputer: true, success: false, seconds: 40, steps: 6 };
+    client.taskFinished(t);
+    client.taskFinished({ ...t, success: true });
+    client.taskFinished({ ...t, success: true, seconds: 3 });
+    await client.flush();
+    const all = events();
+    expect(all.map((e) => e.name)).toEqual(['task_finished', 'task_finished', 'first_task_done', 'task_finished']);
+    expect(all[0]!.properties).toEqual({ agent: 'claude-code', used_computer: true, success: false, seconds: 40, steps: 6, group_account: 'acc_1' });
+    expect(all[2]).toMatchObject({ eventId: 'first_task_done:acc_1', properties: { agent: 'claude-code', used_computer: true, seconds: 40 } });
+  });
+});
+
+describe('the daily rollups', () => {
+  it('feature_used goes at most once per feature, account and UTC day', async () => {
+    const { client, events, at } = rig();
+    client.identify('acc_1');
+    client.featureUsed('voice_note');
+    client.featureUsed('voice_note');
+    client.featureUsed('read_aloud');
+    at('2026-12-16T23:59:00Z');
+    client.featureUsed('voice_note');
+    client.identify('acc_2');
+    client.featureUsed('voice_note');
+    at('2026-12-17T00:01:00Z');
+    client.identify('acc_1');
+    client.featureUsed('voice_note');
+    client.featureUsed('voice_note');
+    await client.flush();
+    const sent = events().map((e) => [e.properties.feature, e.profileId, e.eventId]);
+    expect(sent).toEqual([
+      ['voice_note', 'acc_1', 'feature_used:2026-12-16:acc_1:voice_note'],
+      ['read_aloud', 'acc_1', 'feature_used:2026-12-16:acc_1:read_aloud'],
+      ['voice_note', 'acc_2', 'feature_used:2026-12-16:acc_2:voice_note'],
+      ['voice_note', 'acc_1', 'feature_used:2026-12-17:acc_1:voice_note'],
+    ]);
+  });
+
+  it('feature_used survives a restart the same day without sending again', async () => {
+    const storage = memory();
+    const a = rig({ storage });
+    a.client.featureUsed('workflows');
+    await a.client.stop(0);
+    const b = rig({ storage, now: Date.parse('2026-12-16T18:00:00Z') });
+    b.client.featureUsed('workflows');
+    await b.client.flush();
+    expect(a.events()).toHaveLength(1);
+    expect(b.events()).toEqual([]);
+  });
+
+  it('feature_used ignores a feature outside the catalog', async () => {
+    const { client, events } = rig();
+    client.featureUsed('not_a_feature' as never);
+    await client.flush();
+    expect(events()).toEqual([]);
+  });
+
+  it('usage_daily adds a day up per model and account, and sends it once after the day ends', async () => {
+    const { client, events, at } = rig();
+    client.identify('acc_1');
+    client.countUsage({ model: 'claude-opus-4-5', agent: 'claude-code', messages: 1, inputTokens: 1000, outputTokens: 200 });
+    client.countUsage({ model: 'claude-opus-4-5', agent: 'claude-code', messages: 2, inputTokens: 500, outputTokens: 50 });
+    client.countUsage({ model: 'gpt-5', agent: 'codex', messages: 1, inputTokens: 10, outputTokens: 5 });
+    client.rollover();
+    await client.flush();
+    expect(events()).toEqual([]);
+    at('2026-12-17T00:00:30Z');
+    client.countUsage({ model: 'gpt-5', agent: 'codex', messages: 4 });
+    client.rollover();
+    client.rollover();
+    await client.flush();
+    const sent = events();
+    expect(sent.map((e) => [e.name, e.profileId, e.properties])).toEqual([
+      ['usage_daily', 'acc_1', { model: 'claude-opus-4-5', agent: 'claude-code', messages: 3, input_tokens: 1500, output_tokens: 250, group_account: 'acc_1' }],
+      ['usage_daily', 'acc_1', { model: 'gpt-5', agent: 'codex', messages: 1, input_tokens: 10, output_tokens: 5, group_account: 'acc_1' }],
+    ]);
+    expect(sent[0]!.timestamp).toBe(Date.parse('2026-12-16T23:59:59.999Z'));
+    expect(sent[0]!.eventId).toBe('usage_daily:2026-12-16:acc_1:claude-opus-4-5:claude-code:id-1');
+    at('2026-12-18T09:00:00Z');
+    client.rollover();
+    await client.flush();
+    expect(events().slice(2).map((e) => [e.properties.model, e.properties.messages, e.timestamp])).toEqual([['gpt-5', 4, Date.parse('2026-12-17T23:59:59.999Z')]]);
+  });
+
+  it('usage_daily keeps a day\'s counts across a restart and sends them at the next start', async () => {
+    const storage = memory();
+    const a = rig({ storage });
+    a.client.countUsage({ model: 'gpt-5', agent: 'codex', messages: 2, inputTokens: 7, outputTokens: 3 });
+    await a.client.stop(0);
+    const b = rig({ storage, now: Date.parse('2026-12-17T08:00:00Z') });
+    b.client.start();
+    b.client.start();
+    await b.client.flush();
+    expect(b.events().map((e) => [e.name, e.properties.messages])).toEqual([['usage_daily', 2]]);
+    await b.client.stop(0);
   });
 });
 
 describe('no personal data', () => {
   it('nothing outside the catalog leaves, whatever the caller passes', async () => {
-    const { client, events } = rig();
-    const sneaky = { text: 'my secret message', email: 'a@b.co', path: '/Users/sarthak/x', url: 'https://bank.example', name: 'Sarthak' };
+    const { client, events, sent } = rig();
+    const sneaky = { text: 'my secret message', email: 'a@b.co', path: '/Users/sarthak/x', url: 'https://bank.example', name: 'Sarthak', model: 'a@b.co' };
     for (const event of Object.keys(ANALYTICS_EVENTS)) client.track(event as never, sneaky as never);
-    client.identify('acct_1', sneaky as never);
-    client.setPerson({ heard_from: 'friend', ...sneaky } as never);
-    client.setWorkspace('ws', sneaky as never);
+    client.identify('acc_1', { traits: sneaky as never });
+    client.setTraits({ heard_from: 'friend', ...sneaky } as never);
+    client.countUsage({ model: 'sarthak@appubot.com', agent: 'codex', messages: 1 });
     client.captureException(new Error('failed to read /Users/sarthak/Documents/taxes.pdf for sarthak@appubot.com: "please send the invoice to my boss"'));
     await client.flush();
-    const batch = events();
-    assertOnlyCatalog(batch);
-    const json = JSON.stringify(batch);
+    assertOnlyCatalog(events());
+    const json = JSON.stringify(sent);
     for (const leak of ['secret message', 'a@b.co', 'sarthak@', '/Users/sarthak', 'bank.example', 'Sarthak', 'taxes.pdf', 'invoice']) expect(json).not.toContain(leak);
   });
 
@@ -225,20 +332,23 @@ describe('no personal data', () => {
     expect(scrubMessage('ENOENT: open \'/home/ann/notes/plan.md\' failed')).toBe("ENOENT: open '<path>' failed");
     expect(scrubMessage('fetch https://x.com/a?b=c failed for ann@x.io')).toBe('fetch <url> failed for <email>');
     expect(scrubMessage('Cannot read properties of undefined (reading \'id\')')).toBe("Cannot read properties of undefined (reading 'id')");
-    expect(scrubMessage('bad token sk-ant-abcdefghijklmnopqrstuvwxyz0123456789')).toBe('bad token <token>');
     expect(scrubFilename('/Users/ann/Applications/AppuBot.app/Contents/Resources/app.asar/out/main/index.js')).toBe('app.asar/out/main/index.js');
     expect(scrubFilename('C:\\Users\\Ann\\AppData\\Local\\Programs\\AppuBot\\resources\\app.asar\\out\\renderer\\x.js')).toBe('app.asar/out/renderer/x.js');
     expect(scrubFilename('https://appu.bot/_next/static/chunks/12.js?v=1')).toBe('_next/static/chunks/12.js');
     expect(scrubFilename('/home/ann/secret/thing.js')).toBe('thing.js');
-    const err = new TypeError('x is not a function');
+    const err = new TypeError('x is not a function', { cause: new Error('at /home/ann/x/y.txt') });
     err.stack = 'TypeError: x is not a function\n    at send (/Users/ann/app.asar/out/main/index.js:10:5)\n    at async run (node:internal/process:1:1)';
-    const [entry] = exceptionList(err, false);
-    expect(entry).toMatchObject({ type: 'TypeError', value: 'x is not a function', mechanism: { handled: false } });
-    expect(entry!.stacktrace!.frames.map((f) => f.filename)).toEqual(['node:internal/process', 'app.asar/out/main/index.js']);
+    expect(errorReport(err)).toEqual({
+      errorType: 'TypeError',
+      message: 'x is not a function (cause: Error: at <path>)',
+      stack: 'TypeError: x is not a function (cause: Error: at <path>)\n    at send (app.asar/out/main/index.js:10:5)\n    at run (node:internal/process:1:1)',
+      filename: 'app.asar/out/main/index.js', lineno: 10, colno: 5,
+    });
+    expect(errorReport(null)).toBeNull();
   });
 });
 
-describe('first touch', () => {
+describe('first touch and the visit', () => {
   it('reads the referrer site, UTM tags and landing page, never our own site', () => {
     expect(firstTouch('https://appu.bot/compare?utm_source=x&utm_medium=social&utm_campaign=launch&email=a@b.c', 'https://www.google.com/search?q=private'))
       .toEqual({ landing_path: '/compare', utm_source: 'x', utm_medium: 'social', utm_campaign: 'launch', ref_domain: 'google.com' });
@@ -251,6 +361,11 @@ describe('first touch', () => {
     expect(meta).toEqual({ ref_domain: 'youtube.com', ref_utm_campaign: 'dec', ref_landing_path: '/download' });
     expect(firstTouchFromMetadata({ ...meta, account_id: 'acct' })).toEqual(touch);
   });
-});
 
-vi.useRealTimers();
+  it('carries the visit\'s Databuddy ids, checked', () => {
+    const meta = visitIdsMetadata({ anonymousId: 'anon_123', sessionId: 'sess_9' });
+    expect(meta).toEqual({ db_anonymous_id: 'anon_123', db_session_id: 'sess_9' });
+    expect(visitIdsFromMetadata({ ...meta, account_id: 'acc' })).toEqual({ anonymousId: 'anon_123', sessionId: 'sess_9' });
+    expect(visitIdsMetadata({ anonymousId: 'a b <script>' })).toEqual({});
+  });
+});

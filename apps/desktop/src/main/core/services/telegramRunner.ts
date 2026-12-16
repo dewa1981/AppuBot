@@ -644,7 +644,6 @@ export class TelegramRunner {
       if (api) await api.sendMessage(inbox.chatId, `⚠️ ${e.message}`, quote).catch(() => undefined);
       return;
     }
-    this.ctx.s.analytics?.channelMessage('telegram', { attachments: inbox.attachments.length, agent: this.ctx.s.threads.get(threadId)?.providerId, inGroup: inbox.chatId.startsWith('-') });
     this.svc.trackTurn(agentMessageId, { runnerId: this.id, chatId: inbox.chatId, threadId, replyTo: inbox.replyTo, ...(voice ? { voice: true } : {}) });
     this.startTyping(inbox.chatId);
   }

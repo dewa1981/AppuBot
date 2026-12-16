@@ -1,8 +1,8 @@
 /**
  * Where a site visit came from (first touch): the referring site, the UTM tags and the first page, read on the
  * visit's first page and kept for that visit only (in memory or the tab's session storage, never a cookie). The
- * site sends it with `download_clicked`, `checkout_started` and `signed_in`, and checkout passes it to the payment
- * provider beside the account id.
+ * site links into checkout and sign-in carry it as `ref_*` params, checkout passes it to the payment provider beside
+ * the account id, and the backend keeps it on the profile once (`first_ref_domain`…), so revenue reads by source.
  */
 import { cleanValue } from './catalog';
 
@@ -36,7 +36,7 @@ export function firstTouch(pageUrl: string, referrer: string | undefined, ownHos
   return out;
 }
 
-/** first touch as Dodo checkout metadata (string values, prefixed so they sit apart from `account_id`) */
+/** first touch as checkout metadata (string values, prefixed so they sit apart from `account_id`) */
 export function firstTouchMetadata(touch: FirstTouch | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!touch) return out;
@@ -60,5 +60,28 @@ export function firstTouchFromMetadata(meta: Record<string, unknown> | null | un
   const m = pick('ref_utm_medium', 'tag'); if (m) out.utm_medium = m;
   const c = pick('ref_utm_campaign', 'tag'); if (c) out.utm_campaign = c;
   const l = pick('ref_landing_path', 'path'); if (l) out.landing_path = l;
+  return out;
+}
+
+/** the site visit's Databuddy ids (its tracker's `getIds()`), carried into checkout so the payment joins that visit */
+export interface VisitIds { anonymousId?: string; sessionId?: string }
+
+const VISIT_ID = /^[\w-]{1,256}$/;
+
+/** visit ids as checkout metadata (`db_anonymous_id`, `db_session_id`) or link params */
+export function visitIdsMetadata(ids: VisitIds | null | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (ids?.anonymousId && VISIT_ID.test(ids.anonymousId)) out.db_anonymous_id = ids.anonymousId;
+  if (ids?.sessionId && VISIT_ID.test(ids.sessionId)) out.db_session_id = ids.sessionId;
+  return out;
+}
+
+/** visit ids back from checkout metadata or a link's params (the backend's side of `visitIdsMetadata`) */
+export function visitIdsFromMetadata(meta: Record<string, unknown> | null | undefined): VisitIds {
+  const out: VisitIds = {};
+  const a = meta?.db_anonymous_id;
+  const s = meta?.db_session_id;
+  if (typeof a === 'string' && VISIT_ID.test(a)) out.anonymousId = a;
+  if (typeof s === 'string' && VISIT_ID.test(s)) out.sessionId = s;
   return out;
 }

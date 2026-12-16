@@ -905,7 +905,6 @@ export default {
   "prefs.keys.changeable": "Haz clic para cambiar",
   "prefs.keys.change": "Cambiar teclas de {name}",
   "prefs.keys.system": "el sistema",
-  "prefs.kw.shareUsage": "privacidad analítica telemetría uso datos seguimiento privacy analytics",
   "prefs.computer.quick": "Turnos rápidos",
   "prefs.kw.quickTurns": "Turnos rápidos quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Los bots piensan menos y usan el modo rápido donde su modelo lo tiene.",

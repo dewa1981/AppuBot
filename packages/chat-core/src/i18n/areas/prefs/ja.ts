@@ -882,7 +882,6 @@ export default {
   "prefs.keys.changeable": "クリックして変更",
   "prefs.keys.change": "{name} のキーを変更",
   "prefs.keys.system": "システム",
-  "prefs.kw.shareUsage": "プライバシー 分析 テレメトリ 利用状況 データ トラッキング privacy analytics",
   "prefs.computer.quick": "クイックターン",
   "prefs.kw.quickTurns": "クイックターン quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "ボットは考える量を減らし、モデルが対応していれば高速モードを使います。",

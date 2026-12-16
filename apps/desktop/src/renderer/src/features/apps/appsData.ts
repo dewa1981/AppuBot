@@ -151,7 +151,7 @@ export async function loadConnections(): Promise<void> {
     // an app newly connected since the last read (not the first read: those were there before)
     if (Array.isArray(before)) {
       const had = new Set(before.map((c) => c.slug));
-      for (const slug of new Set(connections.map((c) => c.slug))) if (!had.has(slug)) track('app_connected', { slug });
+      for (const slug of new Set(connections.map((c) => c.slug))) if (!had.has(slug)) track('app_connected', { app: slug });
     }
     useAppsUi.setState({ connections, connectionsError: undefined });
   } catch (e) {

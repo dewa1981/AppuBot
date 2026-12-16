@@ -5,6 +5,7 @@
  */
 import type { MessageSearchHit } from '@appubot/protocol';
 import { rpc } from '../../lib/gateway';
+import { featureUsed } from '../../lib/analytics';
 import { loadConversation, openThread } from '../../lib/actions';
 import { getState, mergeConversation } from '../../lib/store';
 import { JUMP_EVENT, type JumpRequest } from '../chat/Transcript';
@@ -22,6 +23,7 @@ export const canSearchMessages = (): boolean => !!getState().system?.messageSear
 /** The computer's hits for `query`; null where it can't search. */
 export async function searchMessages(query: string, limit = 60): Promise<{ hits: MessageSearchHit[]; indexing: boolean } | null> {
   if (!canSearchMessages() || !query.trim()) return null;
+  featureUsed('search');
   return rpc('search.messages', { query, limit });
 }
 

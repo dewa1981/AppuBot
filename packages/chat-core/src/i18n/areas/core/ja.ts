@@ -310,10 +310,4 @@ export default {
   "sidebar.hold.limit": "上限",
   "sidebar.hold.line": "上限を待機中 · {time}",
   "sidebar.hold.lineLater": "上限を待機中",
-  "general.privacy": "プライバシー",
-  "general.shareUsage": "匿名の利用状況を共有",
-  "general.shareUsage.desc": "メッセージやファイルは送りません",
-  "usage.notice.title": "AppuBot は匿名の利用状況を共有します",
-  "usage.notice.body": "メッセージやファイルは送りません。設定でオフにできます。",
-  "usage.notice.ok": "了解",
 } satisfies Translation<typeof en>;

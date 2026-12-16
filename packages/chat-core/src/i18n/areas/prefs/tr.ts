@@ -905,7 +905,6 @@ export default {
   "prefs.keys.changeable": "Değiştirmek için tıklayın",
   "prefs.keys.change": "{name} tuşlarını değiştir",
   "prefs.keys.system": "sistem",
-  "prefs.kw.shareUsage": "gizlilik analiz telemetri kullanım veri izleme privacy analytics",
   "prefs.computer.quick": "Hızlı turlar",
   "prefs.kw.quickTurns": "Hızlı turlar quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Botlar daha az düşünür ve modelleri destekliyorsa hızlı modu kullanır.",

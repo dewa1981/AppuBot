@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AlertTriangle, ListChecks, MousePointerClick, PenLine, Sparkles } from '../../components/ui/icons';
 import { Button, Dialog, Field, Icon, Input, SETTINGS_CARD, Select, Textarea, cn } from '../../components/ui';
 import { call } from '../../lib/actions';
+import { featureUsed } from '../../lib/analytics';
 import { rpc } from '../../lib/gateway';
 import { IS_MAC } from '../../lib/platform';
 import { activeComputer } from '../../lib/gateway';
@@ -90,6 +91,7 @@ export function TeachDialog({ open, onClose }: { open: boolean; onClose: () => v
     setBusy(false);
     if (!session) return;
     setState({ teach: session });
+    featureUsed('teach');
     onClose();
     // the demo is given on your AppuBot computer's screen: it opens here, taken over, mirroring what you do
     if (throughScreen) openCloudDesktop(useCloudLink.getState().team, { teach: true });

@@ -882,7 +882,6 @@ export default {
   "prefs.keys.changeable": "Nhấn để thay đổi",
   "prefs.keys.change": "Đổi phím cho {name}",
   "prefs.keys.system": "hệ thống",
-  "prefs.kw.shareUsage": "quyền riêng tư phân tích đo lường sử dụng dữ liệu theo dõi privacy analytics",
   "prefs.computer.quick": "Lượt nhanh",
   "prefs.kw.quickTurns": "Lượt nhanh quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Bot suy nghĩ ít hơn và dùng chế độ nhanh khi mô hình có.",

@@ -336,10 +336,4 @@ export const en = {
   'sidebar.hold.limit': 'Limit',
   'sidebar.hold.line': 'Waiting for limit · {time}',
   'sidebar.hold.lineLater': 'Waiting for limit',
-  "general.privacy": "Privacy",
-  "general.shareUsage": "Share anonymous usage",
-  "general.shareUsage.desc": "Never your messages or files",
-  "usage.notice.title": "AppuBot shares anonymous usage",
-  "usage.notice.body": "Never your messages or files. Turn it off in Settings.",
-  "usage.notice.ok": "Got it",
 } as const;

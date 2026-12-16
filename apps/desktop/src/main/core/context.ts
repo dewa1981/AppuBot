@@ -296,7 +296,7 @@ export interface CoreDeps {
   appUpdater?: AppUpdaterHost;
   /** where the version policy is read (the packaged real app only): a stopped version refuses everything but updating */
   versionPolicyUrl?: string;
-  /** anonymous usage analytics (PostHog; the packaged real app only) */
+  /** usage analytics (Databuddy; the packaged real app and cloud computers) */
   analytics?: AnalyticsConfig;
   /** Electron main only, after app ready: `requestMacOSPermissions()` from @trycua/cua-driver/electron */
   requestCuaPermissions?: () => Promise<{ accessibility: boolean; screenRecording: boolean }> | { accessibility: boolean; screenRecording: boolean };

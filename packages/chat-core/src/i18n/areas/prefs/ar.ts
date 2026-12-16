@@ -997,7 +997,6 @@ export default {
   "prefs.keys.changeable": "انقر للتغيير",
   "prefs.keys.change": "تغيير مفاتيح {name}",
   "prefs.keys.system": "النظام",
-  "prefs.kw.shareUsage": "خصوصية تحليلات قياس استخدام بيانات تتبع privacy analytics",
   "prefs.computer.quick": "أدوار سريعة",
   "prefs.kw.quickTurns": "أدوار سريعة quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "تفكر الروبوتات أقل وتستخدم الوضع السريع حيث يتوفر في نموذجها.",

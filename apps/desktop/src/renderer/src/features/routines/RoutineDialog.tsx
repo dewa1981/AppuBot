@@ -8,7 +8,7 @@ import { RoutineHistory } from './RoutineHistory';
 import { DEFAULT_SENTENCE, scheduleFields, sentenceOf, type Sentence } from './scheduleSentence';
 import { useT } from '../../lib/i18n';
 import { droppedSettings, localZone } from '../planning/plan';
-import { trackRoutineMade } from '../../lib/analytics';
+import { featureUsed } from '../../lib/analytics';
 
 /** Create or edit a routine: a new one is for `botId`, else the selected bot. */
 export function RoutineDialog({ open, onClose, routineId, botId: forBot }: { open: boolean; onClose: () => void; routineId?: string; botId?: string }) {
@@ -67,7 +67,7 @@ export function RoutineDialog({ open, onClose, routineId, botId: forBot }: { ope
       if (!botId) { setSaving(false); return; }
       const zone = localZone();
       res = await call('routines.create', { botId, ...fields, ...(zone ? { timeZone: zone } : {}) }, { errorTitle: t('routines.error.create'), success: t('routines.created') });
-      if (res) trackRoutineMade(res.deliverTo);
+      if (res) featureUsed('routines');
     } else {
       res = await call('routines.update', { id: routineId, patch: fields }, { errorTitle: t('routines.error.save'), success: t('routines.saved') });
     }

@@ -126,9 +126,9 @@ jobs:
           swift build -c release -q > "$RUNNER_TEMP/swift.log" 2>&1 || { cat "$RUNNER_TEMP/swift.log"; exit 1; }
           codesign --force --sign - .build/release/appubot-helper .build/release/appubot-notify .build/release/appubot-spawn .build/release/libappubot-glass.dylib
       # the build's last step fetches Electron's release from GitHub for the Chromium notices, which answers 504 now and then
-      # our releases only send usage analytics: the PostHog key is built in here, never kept in the source
+      # our releases only send usage analytics: Databuddy's Client ID is built in here, never kept in the source
       - env:
-          MAIN_VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          MAIN_VITE_DATABUDDY_CLIENT_ID: ${{ vars.DATABUDDY_CLIENT_ID }}
         run: |
           for try in 1 2 3; do
             pnpm -C apps/desktop exec electron-vite build --logLevel warn && exit 0

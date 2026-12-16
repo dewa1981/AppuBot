@@ -313,10 +313,4 @@ export default {
   "sidebar.hold.limit": "Ліміт",
   "sidebar.hold.line": "Чекає ліміту · {time}",
   "sidebar.hold.lineLater": "Чекає ліміту",
-  "general.privacy": "Конфіденційність",
-  "general.shareUsage": "Ділитися анонімною статистикою",
-  "general.shareUsage.desc": "Ніколи ваші повідомлення чи файли",
-  "usage.notice.title": "AppuBot ділиться анонімною статистикою",
-  "usage.notice.body": "Ніколи ваші повідомлення чи файли. Вимкніть у Налаштуваннях.",
-  "usage.notice.ok": "Зрозуміло",
 } satisfies Translation<typeof en>;

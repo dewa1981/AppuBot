@@ -951,7 +951,6 @@ export default {
   "prefs.keys.changeable": "Нажмите, чтобы изменить",
   "prefs.keys.change": "Изменить клавиши: {name}",
   "prefs.keys.system": "система",
-  "prefs.kw.shareUsage": "конфиденциальность аналитика телеметрия использование данные отслеживание privacy analytics",
   "prefs.computer.quick": "Быстрые ходы",
   "prefs.kw.quickTurns": "Быстрые ходы quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Боты меньше размышляют и используют быстрый режим, если он есть у их модели.",

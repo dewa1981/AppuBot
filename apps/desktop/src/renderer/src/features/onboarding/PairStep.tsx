@@ -15,7 +15,7 @@ import { StepShell } from './StepShell';
  * Pair a phone: the pairing QR big, the code under it, and three plain steps (get the app, tap Pair, scan). Later
  * goes on without; Settings › Devices pairs any time. Once a phone pairs, the code turns into a check.
  */
-export function PairStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
+export function PairStep({ onNext, onSkip = onNext, onBack }: { onNext: () => void; onSkip?: () => void; onBack: () => void }) {
   const { pairing, qr, loading, regenerate, remaining, expired, connected, needsSignIn } = usePairingSession();
   const tailscale = useStore((s) => s.system?.tailscale);
   const systemLoaded = useStore((s) => !!s.system);
@@ -33,7 +33,7 @@ export function PairStep({ onNext, onBack }: { onNext: () => void; onBack: () =>
       body={t('onboarding.pair.body')}
       onBack={onBack}
       primary={connected ? { title: t('onboarding.continue'), onClick: onNext, autoFocus: true } : undefined}
-      secondary={connected ? undefined : { title: t('onboarding.skipForNow'), onClick: onNext }}
+      secondary={connected ? undefined : { title: t('onboarding.skipForNow'), onClick: onSkip }}
       footnote={connected ? undefined : t('onboarding.pair.later')}
     >
       {needsSignIn ? <PairSignIn className="mx-auto max-w-[560px] text-start" /> : (

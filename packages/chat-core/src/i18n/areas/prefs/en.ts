@@ -984,7 +984,6 @@ export const en = {
   'prefs.keys.changeable': 'Click to change',
   'prefs.keys.change': 'Change keys for {name}',
   'prefs.keys.system': 'the system',
-  "prefs.kw.shareUsage": "privacy analytics telemetry usage data tracking",
   "prefs.computer.quick": "Quick turns",
   "prefs.kw.quickTurns": "quick turns effort fast mode speed thinking",
   "prefs.computer.quick.desc": "Bots think less and use fast mode where their model has it.",

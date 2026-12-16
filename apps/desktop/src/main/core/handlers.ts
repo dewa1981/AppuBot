@@ -308,7 +308,10 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'threads.archive': (p) => s.threads.archive(p.id, p.archived),
     'threads.startSide': (p, cx) => (s.tasks.on ? s.tasks.startSide(p, cx.role === 'owner' ? 'desktop' : 'mobile') : sideThreadsOff()),
 
-    'chat.send': (p, cx) => s.chat.send(p, cx.role === 'owner' ? 'desktop' : 'mobile', { device: cx.deviceId }),
+    'chat.send': (p, cx) => {
+      s.analytics?.fromDevice(cx.deviceId);
+      return s.chat.send(p, cx.role === 'owner' ? 'desktop' : 'mobile', { device: cx.deviceId });
+    },
     'chat.cancel': (p) => {
       // the person's Stop stops the chat's side threads too (a side thread's: everything under it); taking one message
       // back stops nothing

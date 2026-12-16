@@ -310,10 +310,4 @@ export default {
   "sidebar.hold.limit": "Batas",
   "sidebar.hold.line": "Menunggu batas · {time}",
   "sidebar.hold.lineLater": "Menunggu batas",
-  "general.privacy": "Privasi",
-  "general.shareUsage": "Bagikan penggunaan anonim",
-  "general.shareUsage.desc": "Tidak pernah pesan atau file Anda",
-  "usage.notice.title": "AppuBot membagikan penggunaan anonim",
-  "usage.notice.body": "Tidak pernah pesan atau file Anda. Matikan di Pengaturan.",
-  "usage.notice.ok": "Mengerti",
 } satisfies Translation<typeof en>;

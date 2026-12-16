@@ -5,7 +5,7 @@ import { call } from '../../lib/actions';
 import { activeComputer, localGateway } from '../../lib/gateway';
 import { machineParams, t, useT } from '../../lib/i18n';
 import { COMPUTER_USE } from '../../lib/platform';
-import { setState } from '../../lib/store';
+import { getState, setState } from '../../lib/store';
 import { signInToCloud, useCloud } from '../cloud/cloudAccount';
 import { switchComputer } from '../cloud/cloudClient';
 import { markCloudWelcomed } from '../cloud/CloudWelcome';
@@ -17,6 +17,7 @@ import { DemoStep } from './DemoStep';
 import { DoneStep } from './DoneStep';
 import { FollowStep } from './FollowStep';
 import { HeardStep } from './HeardStep';
+import { analyticsAgent } from '@appubot/chat-core/analytics';
 import { track } from '../../lib/analytics';
 import { PairStep } from './PairStep';
 import { PermissionsStep } from './PermissionsStep';
@@ -83,13 +84,16 @@ export function Onboarding() {
 
   const goTo = (to: OnboardingStep) => {
     const forward = ORDER.indexOf(to) >= ORDER.indexOf(step);
-    if (forward && to !== step && step !== 'heard') track('onboarding_step', { step, action: 'done' });
     setDir(forward ? 1 : -1);
     setStep(to);
   };
   const i = steps.indexOf(step);
   const next = () => goTo(steps[Math.min(steps.length - 1, i + 1)]!);
   const back = () => goTo(steps[Math.max(0, i - 1)]!);
+  /** a step's Skip: on, and counted for `onboarding_completed` */
+  const [skipped, setSkipped] = useState<ReadonlySet<OnboardingStep>>(() => new Set());
+  const skip = () => { setSkipped((s) => new Set(s).add(step)); next(); };
+  const completed = () => track('onboarding_completed', { agent: analyticsAgent(getState().settings?.defaultProviderId), skipped_steps: skipped.size });
   /** the first step of setting this computer up */
   const own = () => goTo('agents');
   /** onto the cloud path: straight to the computer when there is one (or one on its way), else the plans */
@@ -102,7 +106,7 @@ export function Onboarding() {
     if (!s) return false;
     try { localStorage.removeItem(STEP_KEY); } catch { /* no storage */ }
     setState({ settings: s });
-    track('onboarding_step', { step: 'done', action: 'done' });
+    completed();
     return true;
   };
 
@@ -115,7 +119,7 @@ export function Onboarding() {
     markCloudWelcomed(cloudCacheKey(team));
     await switchComputer('cloud', team);
     if (activeComputer() === 'cloud') {
-      track('onboarding_step', { step: 'cloud', action: 'done' });
+      completed();
       try { localStorage.removeItem(STEP_KEY); } catch { /* no storage */ }
       void localGateway().call('settings.update', { onboarded: true }).catch(() => undefined);
     }
@@ -138,9 +142,9 @@ export function Onboarding() {
           className="flex min-h-0 flex-1 flex-col"
         >
           {step === 'welcome' ? <Welcome offer={promiseLine(machineParams().machine, cheapest, offer)} onNext={next} onSignIn={signIn} /> : null}
-          {step === 'tour' ? <TourStep onNext={next} onBack={back} /> : null}
+          {step === 'tour' ? <TourStep onNext={next} onSkip={skip} onBack={back} /> : null}
           {step === 'demo' ? <DemoStep onNext={next} onBack={back} /> : null}
-          {step === 'heard' ? <HeardStep onNext={next} onBack={back} /> : null}
+          {step === 'heard' ? <HeardStep onNext={next} onSkip={skip} onBack={back} /> : null}
           {step === 'computer' ? (
             <ComputerStep
               stage={stage} price={cloudPriceLine(cheapest, trialDays, trialPrice)} offered={offer}
@@ -158,9 +162,9 @@ export function Onboarding() {
               onBack={() => goTo(pick && (stage.kind === 'sign-in' || stage.kind === 'plans' || stage.kind === 'loading') ? 'plans' : 'computer')}
             />
           ) : null}
-          {step === 'agents' ? <AgentsStep onNext={next} onBack={back} /> : null}
-          {step === 'permissions' ? <PermissionsStep onNext={next} onBack={back} /> : null}
-          {step === 'pair' ? <PairStep onNext={next} onBack={back} /> : null}
+          {step === 'agents' ? <AgentsStep onNext={next} onSkip={skip} onBack={back} /> : null}
+          {step === 'permissions' ? <PermissionsStep onNext={next} onSkip={skip} onBack={back} /> : null}
+          {step === 'pair' ? <PairStep onNext={next} onSkip={skip} onBack={back} /> : null}
           {step === 'follow' ? <FollowStep onNext={next} onBack={back} /> : null}
           {step === 'done' ? (
             <DoneStep

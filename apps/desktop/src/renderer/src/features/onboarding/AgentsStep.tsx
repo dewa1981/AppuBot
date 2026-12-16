@@ -38,7 +38,7 @@ const order = (p: Provider): number => (MAIN.includes(p.id) ? MAIN.indexOf(p.id)
  * Continue makes the pick the default and moves the first bot (the one setup made) onto it, switching the agent on if
  * it was off (Cursor, Grok, Copilot and OpenCode start off).
  */
-export function AgentsStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
+export function AgentsStep({ onNext, onSkip = onNext, onBack }: { onNext: () => void; onSkip?: () => void; onBack: () => void }) {
   const t = useT();
   const providers = useStore((s) => s.providers);
   const defaultId = useStore((s) => s.settings?.defaultProviderId ?? 'claude-code');
@@ -99,7 +99,7 @@ export function AgentsStep({ onNext, onBack }: { onNext: () => void; onBack: () 
       body={t('onboarding.agents.body')}
       onBack={onBack}
       primary={{ title: t('onboarding.continue'), loading: saving, disabled: !selected, onClick: () => void proceed() }}
-      secondary={!selected ? { title: t('onboarding.skipForNow'), onClick: onNext } : undefined}
+      secondary={!selected ? { title: t('onboarding.skipForNow'), onClick: onSkip } : undefined}
     >
       <div className="grid grid-cols-1 gap-2.5 min-[760px]:grid-cols-2">
         {shown.map((p) => (

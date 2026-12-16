@@ -286,7 +286,7 @@ async function main(): Promise<void> {
     // only the real app updates itself (never dev builds or test instances)
     appUpdater: app.isPackaged && powerAllowed() ? createAppUpdaterHost(log) : undefined,
     ...(app.isPackaged && powerAllowed() ? { versionPolicyUrl: VERSION_POLICY_URL } : {}),
-    // anonymous usage analytics: the real app only (APPUBOT_ANALYTICS=1 tries them from a dev build given MAIN_VITE_POSTHOG_KEY)
+    // usage analytics: the real app only (APPUBOT_ANALYTICS=1 tries them from a dev build given MAIN_VITE_DATABUDDY_CLIENT_ID)
     ...(ANALYTICS && ((app.isPackaged && powerAllowed()) || process.env.APPUBOT_ANALYTICS === '1') ? { analytics: ANALYTICS } : {}),
     requestCuaPermissions: async () => {
       // macOS's grants only: Windows and Linux have no permission prompts (Cua ignores `prompt` there), nothing to ask

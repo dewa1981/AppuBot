@@ -359,7 +359,6 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('general', key('general.desktopNotifications'), 'prefs.kw.desktopNotifications'),
   entry('general', key('general.phoneNotifications'), 'prefs.kw.phoneNotifications'),
   entry('general', openAtLoginTitle, 'prefs.kw.openAtLogin'),
-  entry('general', key('general.shareUsage'), 'prefs.kw.shareUsage'),
   entry('providers', key('settings.page.providers'), 'prefs.kw.agents'),
   entry('global', key('bots.panel.model'), 'prefs.kw.model'),
   // Permissions is the Permissions page's title: Global's row is found by its card, by the same words

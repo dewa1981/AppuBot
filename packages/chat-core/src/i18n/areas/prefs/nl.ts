@@ -905,7 +905,6 @@ export default {
   "prefs.keys.changeable": "Klik om te wijzigen",
   "prefs.keys.change": "Toetsen voor {name} wijzigen",
   "prefs.keys.system": "het systeem",
-  "prefs.kw.shareUsage": "privacy analyse telemetrie gebruik gegevens tracking analytics",
   "prefs.computer.quick": "Snelle beurten",
   "prefs.kw.quickTurns": "Snelle beurten quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Bots denken minder na en gebruiken de snelle modus waar hun model die heeft.",

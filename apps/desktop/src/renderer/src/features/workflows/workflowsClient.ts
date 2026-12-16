@@ -12,7 +12,7 @@ import { t } from '../../lib/i18n';
 import { getState } from '../../lib/store';
 import { remember } from '../../lib/remembered';
 import { tellMade } from './madeToast';
-import { track } from '../../lib/analytics';
+import { featureUsed } from '../../lib/analytics';
 import type { BoardDoc } from './boardOps';
 import type { BoardSaved } from './boardSync';
 
@@ -230,11 +230,7 @@ export async function createWorkflow(p: MethodParams<'workflows.create'>): Promi
   const raw = await call('workflows.create', p);
   const w = asWorkflow(raw);
   if (w) putWorkflow(w, raw);
-  if (w) {
-    const first = w.nodes.find((n) => n.kind === 'trigger');
-    const type = first?.kind === 'trigger' ? first.trigger.type : 'manual';
-    track('workflow_created', { trigger: type === 'manual' || type === 'schedule' || type === 'message' || type === 'telegram' || type === 'slack' || type === 'discord' ? type : 'other', steps: w.nodes.length });
-  }
+  if (w) featureUsed('workflows');
   return w;
 }
 

@@ -310,10 +310,4 @@ export default {
   "sidebar.hold.limit": "ขีดจำกัด",
   "sidebar.hold.line": "รอขีดจำกัด · {time}",
   "sidebar.hold.lineLater": "รอขีดจำกัด",
-  "general.privacy": "ความเป็นส่วนตัว",
-  "general.shareUsage": "แชร์การใช้งานแบบไม่ระบุตัวตน",
-  "general.shareUsage.desc": "ไม่ส่งข้อความหรือไฟล์ของคุณเด็ดขาด",
-  "usage.notice.title": "AppuBot แชร์การใช้งานแบบไม่ระบุตัวตน",
-  "usage.notice.body": "ไม่ส่งข้อความหรือไฟล์ของคุณเด็ดขาด ปิดได้ในการตั้งค่า",
-  "usage.notice.ok": "เข้าใจแล้ว",
 } satisfies Translation<typeof en>;

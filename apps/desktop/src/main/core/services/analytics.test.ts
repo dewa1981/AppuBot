@@ -1,36 +1,36 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ANALYTICS_EVENTS, SUPER_PROPS } from '@appubot/chat-core/analytics';
-import { SettingsSchema, type Message, type Settings } from '@appubot/protocol';
+import { ANALYTICS_EVENTS, type TrackItem } from '@appubot/chat-core/analytics';
+import { SettingsSchema, type Message } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
-import { deepMerge, silentLogger } from '../util';
+import { silentLogger } from '../util';
 import { AnalyticsService } from './analytics';
 import type { TurnCompleted } from './chat';
 
-interface Item { event: string; distinct_id: string; properties: Record<string, unknown> }
-interface Sent { url: string; body: { api_key: string; batch: Item[] } }
+interface Sent { path: string; body: unknown }
 
 let dir = '';
-afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); dir = ''; });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-16T10:00:00Z')); });
+afterEach(() => {
+  vi.useRealTimers();
+  if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  dir = '';
+});
 
-function setup(o: { version?: string; saved?: Record<string, unknown>; config?: boolean; before?: string; fail?: () => boolean } = {}) {
+function setup(o: { version?: string; clientId?: string | null; app?: 'desktop' | 'cloud'; files?: Record<string, string>; model?: string; devices?: Record<string, string> } = {}) {
   dir ||= mkdtempSync(join(tmpdir(), 'appubot-analytics-'));
-  if (o.before) writeFileSync(join(dir, 'analytics-version'), o.before);
-  let settings = SettingsSchema.parse(o.saved ?? {});
-  const listeners = new Set<(n: Settings, p: Settings) => void>();
+  for (const [name, value] of Object.entries(o.files ?? {})) writeFileSync(join(dir, name), value);
   const turns = new Set<(e: TurnCompleted) => void>();
   const bus = new Set<(e: { event: string; payload: unknown }) => void>();
   const sent: Sent[] = [];
   const ctx = {
     deps: {
       version: o.version ?? '2026.1213.1',
-      ...(o.config === false ? {} : { analytics: { key: 'phc_test', host: 'https://ph.example' } }),
-      systemLanguage: () => 'en-IN',
+      ...(o.clientId === null ? {} : { analytics: { clientId: o.clientId ?? 'cid_test', ...(o.app ? { app: o.app } : {}) } }),
       fetch: async (url: string, init: { body: string }) => {
-        if (o.fail?.()) throw new Error('offline');
-        sent.push({ url, body: JSON.parse(init.body) as Sent['body'] });
+        sent.push({ path: new URL(url).pathname, body: JSON.parse(init.body) });
         return new Response('{}', { status: 200 });
       },
     },
@@ -38,27 +38,19 @@ function setup(o: { version?: string; saved?: Record<string, unknown>; config?: 
     log: silentLogger,
     bus: { on: (fn: (e: { event: string; payload: unknown }) => void) => { bus.add(fn); return () => bus.delete(fn); } },
     s: {
-      settings: {
-        get: () => settings,
-        update: (patch: Partial<Settings>) => {
-          const prev = settings;
-          settings = SettingsSchema.parse(deepMerge(prev, patch));
-          for (const l of listeners) l(settings, prev);
-          return settings;
-        },
-        onChange: (fn: (n: Settings, p: Settings) => void) => { listeners.add(fn); return () => listeners.delete(fn); },
-      },
-      chat: { onTurnCompleted: (fn: (e: TurnCompleted) => void) => { turns.add(fn); return () => turns.delete(fn); }, busyThreads: () => 0 },
-      threads: { get: () => ({ providerId: 'claude-code@work' }) },
+      chat: { onTurnCompleted: (fn: (e: TurnCompleted) => void) => { turns.add(fn); return () => turns.delete(fn); } },
+      threads: { get: () => ({ providerId: 'claude-code@work', modelId: o.model ?? 'claude-sonnet-5' }) },
+      devices: { get: (id: string) => (o.devices?.[id] ? { id, platform: o.devices[id] } : undefined) },
     },
   } as unknown as CoreCtx;
   const svc = new AnalyticsService(ctx);
-  const all = () => sent.flatMap((s) => s.body.batch);
+  const items = () => sent.filter((s) => s.path === '/track').flatMap((s) => s.body as TrackItem[]);
   return {
-    svc, ctx, sent, all,
-    events: () => all().map((b) => b.event),
+    svc, sent, items,
+    events: () => items().map((b) => b.name),
+    props: (name: string) => items().filter((b) => b.name === name).map((b) => b.properties),
     emit: (event: string, payload: unknown) => { for (const fn of bus) fn({ event, payload }); },
-    turn: (e: TurnCompleted) => { for (const fn of turns) fn(e); },
+    turn: (e: Partial<TurnCompleted> & { message: Message }) => { for (const fn of turns) fn({ threadId: 't1', via: 'desktop', status: 'complete', ...e }); },
   };
 }
 
@@ -67,124 +59,239 @@ const reply = (parts: Message['parts'], o: Partial<Message> = {}): Message => ({
 } as Message);
 const tool = (computer = false) => ({ type: 'tool_call', toolCallId: Math.random().toString(36), title: 'x', kind: 'other', status: 'completed', content: [], locations: [], ...(computer ? { computer: {} } : {}) }) as unknown as Message['parts'][number];
 
+/** every event carries only its catalog properties (and the account group) */
+function onlyAllowed(items: TrackItem[]): void {
+  for (const item of items) {
+    const allowed = new Set([...Object.keys(ANALYTICS_EVENTS[item.name as keyof typeof ANALYTICS_EVENTS] ?? {}), 'group_account']);
+    for (const key of Object.keys(item.properties)) expect(allowed, `${item.name}.${key}`).toContain(key);
+  }
+}
+
 describe('analytics on the computer', () => {
-  it('counts a new install once, tagged as the desktop app with the super properties', async () => {
-    const { svc, all } = setup();
-    svc.start();
-    await svc.flush();
-    const [installed] = all();
-    expect(installed).toMatchObject({ event: 'app_installed', properties: { app: 'desktop', app_version: '2026.1213.1', locale: 'en-IN', plan: 'free', is_team: false } });
-    expect(['mac', 'windows', 'linux']).toContain(installed!.properties.platform);
-    expect(['direct', 'deb', 'appimage', 'brew', 'winget']).toContain(installed!.properties.install_source);
-    await svc.stop();
+  it('a new install sends app_first_open once, as the desktop app, with only its properties', async () => {
+    const a = setup();
+    a.svc.start();
+    await a.svc.flush();
+    expect(a.events()).toEqual(['app_first_open']);
+    const [first] = a.items();
+    expect(first).toMatchObject({ websiteId: 'cid_test', source: 'desktop', properties: { version: '2026.1213.1' } });
+    expect(['mac', 'windows', 'linux']).toContain(first!.properties.platform);
+    expect(Object.keys(first!.properties).sort()).toEqual(['platform', 'version']);
+    await a.svc.stop();
+    const again = setup();
+    again.svc.start();
+    await again.svc.flush();
+    expect(again.events()).toEqual([]);
+    await again.svc.stop();
   });
 
-  it('an install from before this version is an update, not a new install', async () => {
-    const { svc, events, all } = setup({ before: '2026.1201.1' });
-    svc.start();
-    await svc.flush();
-    expect(events()).toEqual(['update_installed']);
-    expect(all()[0]!.properties).toMatchObject({ from: '2026.1201.1', to: '2026.1213.1', via: 'auto' });
-    await svc.stop();
+  it('an install from the PostHog days is not new: no app_first_open, its old files gone, a new id', async () => {
+    const a = setup({ files: { 'analytics-id': 'old-posthog-id', 'analytics-account': 'acct_1', 'analytics-installed': '1' } });
+    a.svc.start();
+    await a.svc.flush();
+    expect(a.events()).toEqual([]);
+    for (const f of ['analytics-id', 'analytics-account', 'analytics-installed']) expect(existsSync(join(dir, f))).toBe(false);
+    a.svc.featureFromWindow('library');
+    await a.svc.flush();
+    expect(a.items()[0]!.anonymousId).not.toBe('old-posthog-id');
+    expect(a.items()[0]!.profileId).toBeUndefined();
+    await a.svc.stop();
   });
 
-  it('turned off in Settings: nothing sent after, the id forgotten; back on is not a new install', async () => {
-    const { svc, ctx, events, all } = setup();
-    svc.start();
-    await svc.flush();
-    expect(existsSync(join(dir, 'analytics-id'))).toBe(true);
-    ctx.s.settings.update({ usageSharing: { on: false, noticed: true } });
-    expect(existsSync(join(dir, 'analytics-id'))).toBe(false);
-    svc.trackFromWindow('feature_opened', { feature: 'workflows' });
-    await svc.flush();
-    expect(events()).toEqual(['app_installed']);
-    ctx.s.settings.update({ usageSharing: { on: true, noticed: true } });
-    svc.trackFromWindow('feature_opened', { feature: 'library' });
-    await svc.flush();
-    expect(events()).toEqual(['app_installed', 'feature_opened']);
-    expect(all()[1]!.distinct_id).not.toBe(all()[0]!.distinct_id);
-    await svc.stop();
+  it('update_installed once per version change; an install with only the version file is not new', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1201.1' } });
+    a.svc.start();
+    await a.svc.flush();
+    expect(a.events()).toEqual(['update_installed']);
+    expect(a.props('update_installed')).toEqual([{ version: '2026.1213.1' }]);
+    await a.svc.stop();
+    const same = setup();
+    same.svc.start();
+    await same.svc.flush();
+    expect(same.events()).toEqual([]);
+    await same.svc.stop();
+    const next = setup({ version: '2026.1220.1' });
+    next.svc.start();
+    await next.svc.flush();
+    expect(next.events()).toEqual(['update_installed']);
+    await next.svc.stop();
   });
 
-  it('starts off when the saved setting says so, and makes no id', async () => {
-    const { svc, sent } = setup({ saved: { usageSharing: { on: false, noticed: true } } });
-    svc.start();
-    svc.track('version_stopped');
-    await svc.flush();
-    expect(sent).toEqual([]);
-    expect(existsSync(join(dir, 'analytics-id'))).toBe(false);
-    await svc.stop();
+  it('sends nothing and keeps no files without a Client ID (builds from source, dev runs, tests)', async () => {
+    const a = setup({ clientId: null });
+    a.svc.start();
+    a.svc.featureFromWindow('library');
+    a.turn({ message: reply([tool(true)]) });
+    await a.svc.flush();
+    expect(a.sent).toEqual([]);
+    expect(readdirSync(dir)).toEqual([]);
   });
 
-  it('does nothing without a config (builds from source, dev runs, tests)', async () => {
-    const { svc, sent } = setup({ config: false });
-    svc.start();
-    svc.track('version_stopped');
-    await svc.flush();
-    expect(sent).toEqual([]);
-    expect(existsSync(join(dir, 'analytics-id'))).toBe(false);
+  it('always on: no setting turns it off (an old saved switch is dropped by the settings schema)', async () => {
+    expect(SettingsSchema.parse({ usageSharing: { on: false, noticed: true } })).not.toHaveProperty('usageSharing');
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    a.svc.featureFromWindow('dashboard');
+    await a.svc.flush();
+    expect(a.events()).toEqual(['feature_used']);
+    await a.svc.stop();
   });
 
-  it('counts finished turns, computer use and routine runs from the turn itself', async () => {
-    const { svc, turn, all } = setup({ before: '2026.1213.1' });
-    svc.start();
-    svc.noteRoutineReply('msg_r');
-    turn({ threadId: 't1', via: 'routine', status: 'complete', message: reply([tool(), tool(true), tool(true), { type: 'text', text: 'done' }]) });
-    turn({ threadId: 't1', via: 'desktop', status: 'error', message: reply([], { id: 'msg_2', error: 'claude: command not found' }) });
-    await svc.flush();
-    const props = (e: string) => all().filter((b) => b.event === e).map((b) => b.properties);
-    expect(props('turn_finished')).toMatchObject([
-      { agent: 'claude-code', seconds: 12.5, tool_steps: 3, ok: true, reason: 'none' },
-      { agent: 'claude-code', ok: false, reason: 'not_installed' },
+  it('a finished turn is one task_finished, the first success first_task_done once, and computer use its own task', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    a.turn({ status: 'error', message: reply([tool()], { id: 'm1' }) });
+    a.turn({ message: reply([tool(), tool(true), tool(true), { type: 'text', text: 'Your invoice is ready' }], { id: 'm2' }) });
+    a.turn({ message: reply([tool(true)], { id: 'm3' }) });
+    await a.svc.flush();
+    expect(a.props('task_finished')).toEqual([
+      { agent: 'claude-code', used_computer: false, success: false, seconds: 12.5, steps: 1 },
+      { agent: 'claude-code', used_computer: true, success: true, seconds: 12.5, steps: 3 },
+      { agent: 'claude-code', used_computer: true, success: true, seconds: 12.5, steps: 1 },
     ]);
-    expect(props('computer_use_used')).toMatchObject([{ steps: 2, ok: true }]);
-    expect(props('routine_run')).toMatchObject([{ ok: true }]);
-    expect(props('bot_start_failed')).toMatchObject([{ agent: 'claude-code', reason: 'not_installed' }]);
-    await svc.stop();
+    expect(a.props('first_task_done')).toEqual([{ agent: 'claude-code', used_computer: true, seconds: 12.5 }]);
+    const where = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux';
+    expect(a.props('computer_use_task')).toEqual([
+      { where, steps: 2, seconds: 12.5, success: true },
+      { where, steps: 1, seconds: 12.5, success: true },
+    ]);
+    expect(a.props('feature_used')).toEqual([{ feature: 'computer_use' }]);
+    onlyAllowed(a.items());
+    expect(JSON.stringify(a.items())).not.toContain('invoice');
+    await a.svc.stop();
   });
 
-  it('links the install to the signed-in account and counts a sign-in made while running', async () => {
-    const { svc, emit, all } = setup({ before: '2026.1213.1' });
-    svc.start();
-    emit('cloudAccount.updated', { signedIn: false, paired: false });
-    emit('cloudAccount.updated', { signedIn: true, paired: false, account: { id: 'acct_1', plan: 'pro' }, teams: [{ team: { id: 'team_1' }, paired: false }] });
-    svc.trackFromWindow('feature_opened', { feature: 'planning' });
-    await svc.flush();
-    const items = all();
-    const identify = items.find((b) => b.event === '$identify')!;
-    const anon = identify.properties.$anon_distinct_id as string;
-    expect(identify).toMatchObject({ distinct_id: 'acct_1', properties: { $set: { plan: 'pro', is_team: true } } });
-    expect(anon).toMatch(/[0-9a-f-]{36}/);
-    expect(items.find((b) => b.event === 'signed_in')).toMatchObject({ distinct_id: 'acct_1', properties: { method: 'link' } });
-    expect(items.find((b) => b.event === 'feature_opened')).toMatchObject({ distinct_id: 'acct_1', properties: { plan: 'pro', is_team: true, $groups: { workspace: 'team_1' } } });
-    await svc.stop();
+  it('on a cloud computer: computer use is where: cloud, every turn the cloud_computer feature, no app_first_open', async () => {
+    const a = setup({ app: 'cloud' });
+    a.svc.start();
+    a.turn({ message: reply([tool(true)]) });
+    await a.svc.flush();
+    expect(a.items().every((i) => i.source === 'cloud')).toBe(true);
+    expect(a.events()).not.toContain('app_first_open');
+    expect(a.props('computer_use_task')).toMatchObject([{ where: 'cloud' }]);
+    expect(a.props('feature_used')).toEqual([{ feature: 'computer_use' }, { feature: 'cloud_computer' }]);
+    await a.svc.stop();
   });
 
-  it('the window can send only catalog events and properties', async () => {
-    const { svc, all } = setup({ before: '2026.1213.1' });
-    svc.start();
-    svc.trackFromWindow('anything_i_like', { text: 'hello' });
-    svc.trackFromWindow('message_sent', { source: 'app', text: 'my secret', path: '/Users/ann/x' });
-    svc.windowError({ name: 'TypeError', message: 'failed for ann@x.io at /Users/ann/notes.md', stack: 'TypeError: x\n    at f (/Users/ann/AppuBot.app/Contents/Resources/app.asar/out/renderer/index.js:1:2)' });
-    await svc.flush();
-    const items = all();
-    expect(items.map((b) => b.event)).toEqual(['message_sent', '$exception']);
-    const allowed = new Set([...Object.keys(ANALYTICS_EVENTS.message_sent), ...Object.keys(SUPER_PROPS), '$lib']);
-    for (const k of Object.keys(items[0]!.properties)) expect(allowed).toContain(k);
-    const json = JSON.stringify(items);
-    for (const leak of ['my secret', 'ann@x.io', '/Users/ann']) expect(json).not.toContain(leak);
-    expect(json).toContain('app.asar/out/renderer/index.js');
-    await svc.stop();
+  it('routines, chat channels and a phone are features, once a day each', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' }, devices: { ph: 'ios', mac2: 'desktop' } });
+    a.svc.start();
+    a.turn({ via: 'routine', message: reply([]) });
+    a.turn({ via: 'routine', message: reply([]) });
+    a.turn({ via: 'channel', message: reply([]) });
+    a.svc.fromDevice('mac2');
+    a.svc.fromDevice('ph');
+    a.svc.fromDevice('ph');
+    await a.svc.flush();
+    expect(a.props('feature_used')).toEqual([{ feature: 'routines' }, { feature: 'channels' }, { feature: 'phone' }]);
+    await a.svc.stop();
   });
 
-  it('an agent becoming ready is agent_connected (not one ready at launch)', async () => {
-    const { svc, emit, all } = setup({ before: '2026.1213.1' });
-    svc.start();
-    const p = (ready: boolean) => ({ id: 'codex', installed: true, authStatus: ready ? 'authenticated' : 'needs_auth', auth: { state: ready ? 'logged_in' : 'logged_out', plan: 'ChatGPT Plus', checkedAt: 1 } });
-    emit('providers.updated', [{ ...p(true), id: 'claude-code' }, p(false)]);
-    emit('provider.updated', p(true));
-    await svc.flush();
-    expect(all().filter((b) => b.event === 'agent_connected').map((b) => b.properties)).toMatchObject([{ agent: 'codex', sign_in: 'subscription', ok: true }]);
-    await svc.stop();
+  it('usage_daily: messages and tokens per model, sent once the UTC day is over', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    a.turn({ message: reply([]), usage: { inputTokens: 1000, outputTokens: 200 } });
+    a.turn({ status: 'cancelled', message: reply([]), usage: { inputTokens: 500, outputTokens: 50 } });
+    await a.svc.flush();
+    expect(a.events()).not.toContain('usage_daily');
+    await a.svc.stop();
+    const b = setup({ model: 'claude-opus-5' });
+    b.svc.start();
+    b.turn({ message: reply([]), usage: { inputTokens: 10, outputTokens: 1 } });
+    await b.svc.stop();
+    vi.setSystemTime(new Date('2026-12-17T08:00:00Z'));
+    const c = setup();
+    c.svc.start();
+    await c.svc.flush();
+    const daily = c.items().filter((i) => i.name === 'usage_daily');
+    expect(daily.map((i) => i.properties)).toEqual(expect.arrayContaining([
+      { model: 'claude-sonnet-5', agent: 'claude-code', messages: 2, input_tokens: 1500, output_tokens: 250 },
+      { model: 'claude-opus-5', agent: 'claude-code', messages: 1, input_tokens: 10, output_tokens: 1 },
+    ]));
+    expect(daily).toHaveLength(2);
+    expect(daily.every((i) => i.timestamp === Date.parse('2026-12-16T23:59:59.999Z'))).toBe(true);
+    await c.svc.stop();
+    const d = setup();
+    d.svc.start();
+    await d.svc.flush();
+    expect(d.events()).not.toContain('usage_daily');
+    await d.svc.stop();
+  });
+
+  it('workflow runs: workflow_run with its trigger and outcome, once a run; dry runs and runs under way are not counted', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    const run = (o: Record<string, unknown>) => a.emit('workflow.run', { id: 'r1', trigger: 'manual', status: 'done', dryRun: false, ...o });
+    run({ status: 'running' });
+    run({});
+    run({});
+    run({ id: 'r2', trigger: 'message', status: 'failed' });
+    run({ id: 'r3', trigger: 'schedule', dryRun: true });
+    await a.svc.flush();
+    expect(a.props('workflow_run')).toEqual([{ trigger: 'manual', success: true }, { trigger: 'event', success: false }]);
+    expect(a.props('feature_used')).toEqual([{ feature: 'workflows' }]);
+    await a.svc.stop();
+  });
+
+  it('signed in: the account is the profile, the team paying for it the group, and the onboarding answer its trait', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    a.svc.setTraits({ heard_from: 'youtube', email: 'ann@x.io' });
+    a.emit('cloudAccount.updated', { signedIn: false, paired: false });
+    a.emit('cloudAccount.updated', { signedIn: true, paired: false, account: { id: 'acc_1', plan: 'pro' }, teams: [{ team: { id: 'acc_team' }, paired: false }] });
+    a.svc.featureFromWindow('library');
+    await a.svc.flush();
+    const identify = a.sent.filter((s) => s.path === '/identify').map((s) => s.body);
+    expect(identify).toEqual([expect.objectContaining({ websiteId: 'cid_test', profileId: 'acc_1', traits: { heard_from: 'youtube' } })]);
+    expect(a.items()[0]).toMatchObject({ profileId: 'acc_1', properties: { feature: 'library', group_account: 'acc_team' } });
+    a.emit('cloudAccount.updated', { signedIn: true, paired: false, account: { id: 'acc_1' } });
+    a.svc.featureFromWindow('dashboard');
+    a.emit('cloudAccount.updated', { signedIn: false, paired: false });
+    a.svc.featureFromWindow('search');
+    await a.svc.flush();
+    const [, dash, search] = a.items();
+    expect(dash).toMatchObject({ profileId: 'acc_1', properties: { group_account: 'acc_1' } });
+    expect(search!.profileId).toBeUndefined();
+    expect(search!.properties).toEqual({ feature: 'search' });
+    expect(JSON.stringify(a.sent)).not.toContain('ann@x.io');
+    await a.svc.stop();
+  });
+
+  it('the window sends only its own catalog events and features; errors are scrubbed', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    a.svc.trackFromWindow('anything_i_like', { text: 'hello' });
+    a.svc.trackFromWindow('task_finished', { success: true });
+    a.svc.trackFromWindow('subscription_active', { plan: 'pro', mrr: 20 });
+    a.svc.trackFromWindow('message_sent', { source: 'app' });
+    a.svc.trackFromWindow('bot_created', { from: 'template', name: 'My secret bot' });
+    a.svc.trackFromWindow('checkout_started', { plan: 'pro', interval: 'month', source: 'app', email: 'ann@x.io' });
+    a.svc.featureFromWindow('voice_note');
+    a.svc.featureFromWindow('voice_note');
+    a.svc.featureFromWindow('settings');
+    a.svc.windowError({ name: 'TypeError', message: 'failed for ann@x.io at /Users/ann/notes.md', stack: 'TypeError: x\n    at f (/Users/ann/AppuBot.app/Contents/Resources/app.asar/out/renderer/index.js:1:2)' });
+    await a.svc.flush();
+    expect(a.events()).toEqual(['bot_created', 'checkout_started', 'feature_used']);
+    expect(a.props('bot_created')).toEqual([{ from: 'template' }]);
+    expect(a.props('checkout_started')).toEqual([{ plan: 'pro', interval: 'month', source: 'app' }]);
+    expect(a.props('feature_used')).toEqual([{ feature: 'voice_note' }]);
+    onlyAllowed(a.items());
+    const errors = a.sent.filter((s) => s.path === '/errors').flatMap((s) => s.body as { message: string; stack?: string }[]);
+    expect(errors).toHaveLength(1);
+    const json = JSON.stringify(a.sent);
+    for (const leak of ['My secret bot', 'ann@x.io', '/Users/ann']) expect(json).not.toContain(leak);
+    expect(errors[0]!.stack).toContain('app.asar/out/renderer/index.js');
+    await a.svc.stop();
+  });
+
+  it('uncaught errors in main go to error tracking', async () => {
+    const a = setup({ files: { 'analytics-version': '2026.1213.1' } });
+    a.svc.start();
+    (process.emit as (event: string, ...args: unknown[]) => boolean)('uncaughtExceptionMonitor', new Error('boom at /Users/ann/x'), 'uncaughtException');
+    await a.svc.flush();
+    const errors = a.sent.filter((s) => s.path === '/errors').flatMap((s) => s.body as { message: string }[]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.message).not.toContain('/Users/ann');
+    await a.svc.stop();
   });
 });

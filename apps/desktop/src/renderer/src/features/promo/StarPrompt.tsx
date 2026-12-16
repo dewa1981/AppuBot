@@ -10,7 +10,6 @@ import { Button, Dialog, Icon, useDialogOpen } from '../../components/ui';
 import { Check } from '../../components/ui/icons';
 import githubLogo from '../../assets/app-logos/github.svg';
 import { onTurnDone } from '../../lib/events';
-import { track } from '../../lib/analytics';
 import { useT } from '../../lib/i18n';
 import { native } from '../../lib/native';
 import { macSystemOf, useStore } from '../../lib/store';
@@ -82,12 +81,10 @@ export function StarPrompt() {
 
   const answer = (a: 'later' | 'never') => {
     setPhase('closed');
-    track('star_prompt_answered', { answer: a === 'never' ? 'never' : 'not_now' });
     void api?.({ op: 'answer', answer: a }).catch(() => undefined);
   };
   const star = async () => {
     setPhase('starring');
-    track('star_prompt_answered', { answer: 'yes' });
     const r = await api?.({ op: 'star' }).catch(() => null);
     setPhase(r?.starred ? 'thanks' : r?.opened ? 'opened' : 'unopened');
   };

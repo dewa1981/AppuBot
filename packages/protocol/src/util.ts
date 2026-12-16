@@ -200,10 +200,11 @@ export function agentChoices(threads: readonly Pick<Thread, 'providerId' | 'mode
 export const ACP_REGISTRY = true;
 
 /**
- * PostHog, US cloud: the app's anonymous usage analytics (main's AnalyticsService). The project's key isn't in the
- * source: the Release workflow builds it in (`MAIN_VITE_POSTHOG_KEY`), so builds made from a clone send nothing.
+ * Databuddy: the apps' cookieless usage analytics and error tracking (chat-core `analytics`). Its public Client ID isn't
+ * in the source: the Release workflow builds it in (`MAIN_VITE_DATABUDDY_CLIENT_ID`), so builds made from a clone send
+ * nothing.
  */
-export const POSTHOG = { host: 'https://us.i.posthog.com' } as const;
+export const DATABUDDY = { basket: 'https://basket.databuddy.cc' } as const;
 
 /**
  * Chatwoot (its cloud, app.chatwoot.com): the support chat ("Chat with Sarthak") everywhere: the website's widget, the
