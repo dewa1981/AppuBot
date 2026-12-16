@@ -15,6 +15,7 @@ import type { ProviderUpdatesService, UpdateIo } from './services/providerUpdate
 import type { ComputerService, ComputerBackend } from './services/computer';
 import type { HeyAppuSession } from './services/heyAppu/session';
 import type { FrameImages } from './services/heyAppu/frames';
+import type { DesktopHost } from './services/heyAppu/desktop/ports';
 import type { BotScreenHost, BotScreens } from './services/botScreens';
 import type { LiveViewService } from './services/liveView';
 import type { BotBrowsers } from './services/browser/botBrowser';
@@ -286,6 +287,8 @@ export interface CoreDeps {
   agentCursor?: AgentCursorHost;
   /** Hey Appu's crops of a frame for `inspect` and `copy` (Electron's nativeImage; absent in tests) */
   heyAppuImages?: FrameImages;
+  /** Hey Appu on Windows and Linux: the screens, frames and global hooks it needs (Electron + uiohook-napi; absent on macOS and in tests) */
+  heyAppuDesktop?: DesktopHost;
   /** the bar shown while a bot on another of the person's computers uses this one, with Stop (`services/desktopControl.ts`) */
   controlBar?: ControlBarHost;
   /**

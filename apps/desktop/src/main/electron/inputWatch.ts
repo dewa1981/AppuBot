@@ -35,7 +35,7 @@ let hookModule: Promise<Uiohook | null> | null = null;
 let loadError = '';
 
 /** uiohook-napi, loaded once (its N-API prebuild for this platform sits in app.asar.unpacked when packaged) */
-function loadHooks(log: Logger): Promise<Uiohook | null> {
+export function loadHooks(log: Logger): Promise<Uiohook | null> {
   hookModule ??= import('uiohook-napi').then(
     // a CommonJS module: its exports come as named exports, and as `default` in any case
     (m) => ((m as Partial<Uiohook>).uIOhook ? m : (m as unknown as { default: Uiohook }).default),
@@ -48,8 +48,24 @@ function loadHooks(log: Logger): Promise<Uiohook | null> {
   return hookModule;
 }
 
+/** how many users hold the hooks running (teach mode, Hey Appu): they start with the first and stop with the last */
+let hookUsers = 0;
+
+/** The hooks run while someone holds them; the returned call lets go (once). */
+export function holdHooks(m: Uiohook): () => void {
+  if (hookUsers === 0) m.uIOhook.start();
+  hookUsers++;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    hookUsers--;
+    if (hookUsers === 0) m.uIOhook.stop();
+  };
+}
+
 /** what to tell the user when the hooks didn't load */
-function loadProblem(): string {
+export function loadProblem(): string {
   if (process.platform === 'linux' && /libX\w*\.so/.test(loadError)) {
     return t('main.inputWatch.needsX11');
   }
@@ -169,7 +185,7 @@ function powershellProbe(log: Logger): ForegroundProbe {
 }
 
 export function createInputWatchHost(log: Logger): InputWatchHost {
-  let hooks: Uiohook | null = null;
+  let letGo: (() => void) | null = null;
   let detach: (() => void) | null = null;
   let probe: ForegroundProbe | null = null;
   let shooting = false;
@@ -179,10 +195,10 @@ export function createInputWatchHost(log: Logger): InputWatchHost {
     detach = null;
     probe?.close();
     probe = null;
-    const m = hooks;
-    hooks = null;
-    if (m) {
-      try { m.uIOhook.stop(); } catch (e) { log.warn('teach: stopping the input hooks failed', errMsg(e)); }
+    const off = letGo;
+    letGo = null;
+    if (off) {
+      try { off(); } catch (e) { log.warn('teach: stopping the input hooks failed', errMsg(e)); }
     }
   };
 
@@ -227,13 +243,12 @@ export function createInputWatchHost(log: Logger): InputWatchHost {
         h.off('keyup', keyup);
       };
       try {
-        h.start();
+        letGo = holdHooks(m);
       } catch (e) {
         detach();
         detach = null;
         throw e;
       }
-      hooks = m;
       probe = process.platform === 'win32' ? powershellProbe(log) : xpropProbe(log);
     },
 

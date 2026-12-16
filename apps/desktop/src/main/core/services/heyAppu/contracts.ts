@@ -207,7 +207,7 @@ export type HelperEvent =
   | { kind: 'held'; reason: HeyAppuHeldReason; since: number }
   | { kind: 'released'; at: number }
   | { kind: 'focus'; report: FocusReport }
-  | { kind: 'tap'; on: boolean; reason?: 'no-permission' | 'disabled-by-system' };
+  | { kind: 'tap'; on: boolean; reason?: 'no-permission' | 'disabled-by-system' | 'elevated' | 'no-global-input' };
 
 /** The helper as Hey Appu uses it (macOS: H/*.swift through cuaMac; Windows and Linux: the Cua driver, WS16–17). */
 export interface HeyAppuHelper {

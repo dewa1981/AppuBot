@@ -45,6 +45,7 @@ import { computerName, onComputerName } from './electron/computerName';
 import { createMainWindow, isQuitting, mainWindow, markQuitting, onFirstHide, onMainWindow, showChat, showMainWindow, showSettings, showWorkflow } from './electron/window';
 import { traceMark } from './core/startupTrace';
 import { heyAppuFrameImages } from './electron/heyAppuImages';
+import { createHeyAppuDesktop } from './electron/heyAppuDesktop';
 
 traceMark('main:module');
 
@@ -279,6 +280,7 @@ async function main(): Promise<void> {
     agentCursor: computerUseSupported(process.platform) && agentCursorSupported() ? createAgentCursorHost() : undefined,
     // Hey Appu's crops for inspect and copy (nativeImage)
     heyAppuImages: heyAppuFrameImages,
+    heyAppuDesktop: process.platform === 'win32' ? createHeyAppuDesktop(log) : undefined,
     // while a bot on another of the person's computers uses this one: which bot, doing what, and Stop
     controlBar: createControlBarHost(),
     // teach mode's recording: the Swift helper on macOS, global hooks elsewhere (uiohook-napi, loaded on first use)

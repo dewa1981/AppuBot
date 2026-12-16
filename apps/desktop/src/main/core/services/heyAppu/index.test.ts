@@ -5,6 +5,7 @@ import { ActorLeaseHolder } from '../actorLease';
 import type { HelperTransport } from '../nativeHelper';
 import type { Decider } from './contracts';
 import { ScriptedPlanner } from './fakes';
+import { MacHeyAppuHelper } from './helper';
 import { createHeyAppu, runHeyAppu } from './index';
 
 type Call = { cmd: string; params: Record<string, unknown> };
@@ -75,7 +76,7 @@ describe('Hey Appu put together', () => {
   it('runs an instant command through the real matcher, gate and helper', async () => {
     const pipe = fakePipe();
     const c = core();
-    const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [], decider }) } });
+    const session = createHeyAppu(c.ctx, { helper: new MacHeyAppuHelper(pipe.transport), platform: 'mac', models: { resolve: async () => ({ planners: [], decider }) } });
     session.start('scroll down', 'voice', { x: 640, y: 400 });
     await session.settled();
     expect(pipe.sent()).toEqual([{ verb: 'scroll', at: { x: 640, y: 400 }, dx: 0, dy: expect.any(Number) }]);
@@ -87,7 +88,7 @@ describe('Hey Appu put together', () => {
     const pipe = fakePipe();
     const c = core();
     const model = new ScriptedPlanner(['type #3 "flights to goa"\npress return\ndone "Searched"\n'], 'haiku', 'Haiku', 'Anthropic');
-    const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [model], decider }) } });
+    const session = createHeyAppu(c.ctx, { helper: new MacHeyAppuHelper(pipe.transport), platform: 'mac', models: { resolve: async () => ({ planners: [model], decider }) } });
     session.start('search for flights to goa', 'typed');
     await until(() => session.get().status === 'asking');
     /* Return with no focus report from the helper asks first (the gate's unknown-focus floor) */
@@ -104,7 +105,7 @@ describe('Hey Appu put together', () => {
     const pipe = fakePipe();
     const c = core({ consent: [] });
     const model = new ScriptedPlanner(['say "hi"\n'], 'haiku', 'Haiku', 'Anthropic');
-    const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [model], decider }) } });
+    const session = createHeyAppu(c.ctx, { helper: new MacHeyAppuHelper(pipe.transport), platform: 'mac', models: { resolve: async () => ({ planners: [model], decider }) } });
     session.start('hello', 'typed');
     await until(() => session.get().status === 'asking');
     session.consent('Anthropic', true);
@@ -159,5 +160,24 @@ describe('Hey Appu on and off', () => {
     expect((() => { const { ctx } = app(true, null); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();
     Object.defineProperty(process, 'platform', { value: 'linux' });
     expect((() => { const { ctx } = app(true, fakePipe().transport); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();
+  });
+
+  it('runs on Windows over the desktop helper, and not without its host', () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    const bare = app(true, null);
+    runHeyAppu(bare.ctx, models);
+    expect(bare.ctx.s.heyAppu).toBeUndefined();
+    const { ctx, turn } = app(true, null);
+    (ctx.deps as unknown as Record<string, unknown>).heyAppuDesktop = {
+      screen: { displays: () => [], pointer: () => ({ x: 0, y: 0 }) },
+      hooks: { available: async () => ({ ok: false, reason: 'none' }) },
+      tempFile: () => 'x', removeFile: () => undefined,
+    };
+    (ctx.s as unknown as Record<string, unknown>).computer = { ...(ctx.s.computer as object), cuaCall: async () => null };
+    const stop = runHeyAppu(ctx, models);
+    expect(ctx.s.heyAppu?.get().enabled).toBe(true);
+    turn(false);
+    expect(ctx.s.heyAppu).toBeUndefined();
+    stop();
   });
 });

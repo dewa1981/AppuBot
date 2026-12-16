@@ -373,6 +373,13 @@ export class CuaBackend implements ComputerBackend {
     return r;
   }
 
+  /** One driver call for Hey Appu on Windows and Linux: its text and structured answer; rejects with Cua's error code. */
+  async tool(name: string, args: Record<string, unknown>): Promise<{ text: string; structured?: Record<string, unknown> }> {
+    const r = await this.call(name, args);
+    const structured = this.structured<Record<string, unknown>>(r);
+    return { text: r.text, ...(structured ? { structured } : {}) };
+  }
+
   private structured<T>(r: CuaToolResult): T | undefined {
     if (!r.structuredJson) return undefined;
     try { return JSON.parse(r.structuredJson) as T; } catch { return undefined; }

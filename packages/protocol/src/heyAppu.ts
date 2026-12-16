@@ -576,6 +576,10 @@ export type HeyAppuStatus = z.infer<typeof HeyAppuStatus>;
 export const HeyAppuPauseReason = z.enum(['took-over', 'frames-held', 'busy']);
 export type HeyAppuPauseReason = z.infer<typeof HeyAppuPauseReason>;
 
+/** Why Esc can't stop Hey Appu: an admin window is in front, or there is no global keyboard hook (Wayland). */
+export const HeyAppuStopBlind = z.enum(['elevated', 'no-global-input']);
+export type HeyAppuStopBlind = z.infer<typeof HeyAppuStopBlind>;
+
 /** One step chip: a line's label in our words (`Click "Search"`), and how far it got. */
 export const HeyAppuStepSchema = z.object({
   cmdId: z.string().min(1).max(64),
@@ -607,6 +611,9 @@ export type HeyAppuRequestOrigin = z.infer<typeof HeyAppuRequestOrigin>;
  * - `fallback`: the model this run fell back to, shown once per session as one word on the step chip.
  * - `screenTo`: the company that receives the screen ("Anthropic"); absent: the screen leaves this computer for no one.
  * - `voiceLocal`: speech is heard on this computer only.
+ * - `stopBlind`: Esc can't stop Hey Appu right now: an admin window is in front (Windows: the keyboard hook can't see
+ *   it), or this desktop has no global keyboard hook at all (Wayland). With `no-global-input` Background and Drive
+ *   runs are refused.
  */
 export const HeyAppuStateSchema = z.object({
   enabled: z.boolean(),
@@ -628,6 +635,7 @@ export const HeyAppuStateSchema = z.object({
   fallback: z.string().max(40).optional(),
   screenTo: z.string().max(60).optional(),
   voiceLocal: z.boolean(),
+  stopBlind: HeyAppuStopBlind.optional(),
 });
 export type HeyAppuState = z.infer<typeof HeyAppuStateSchema>;
 

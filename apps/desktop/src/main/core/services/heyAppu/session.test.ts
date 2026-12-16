@@ -274,6 +274,24 @@ describe('the Hey Appu session', () => {
     expect(h.last()).toMatchObject({ status: 'paused', paused: { reason: 'took-over' }, result: { status: 'stopped' } });
   });
 
+  it('says when Esc can\'t stop it, and refuses Background and Drive where no global hook can run', async () => {
+    const h = setup(['say "hi"\n']);
+    h.helper.fire({ kind: 'tap', on: false, reason: 'elevated' });
+    expect(h.last().stopBlind).toBe('elevated');
+    h.helper.fire({ kind: 'tap', on: true });
+    expect(h.last().stopBlind).toBeUndefined();
+    h.helper.fire({ kind: 'tap', on: false, reason: 'no-global-input' });
+    h.session.start('click send', 'typed');
+    await h.session.idle;
+    expect(h.last()).toMatchObject({ stopBlind: 'no-global-input', result: { status: 'denied', message: "Esc can't stop Hey Appu here" } });
+    expect(h.model.requests).toHaveLength(0);
+    h.session.mode('guide');
+    h.session.start('what is this', 'typed');
+    await h.session.idle;
+    expect(h.model.requests).toHaveLength(1);
+    expect(h.last().result?.status).not.toBe('denied');
+  });
+
   it('starts the stream and the stop keys for a run, and stops them when nothing is left to run', async () => {
     const h = setup(['say "hi"\n'], { seeAppu: true });
     h.session.start('hello', 'typed');

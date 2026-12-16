@@ -148,9 +148,13 @@ function registerIpc(): void {
     island.active = !!active;
     w.webContents.setBackgroundThrottling(!island.active);
     // a panel takes the keyboard without bringing AppuBot forward (Escape, a typed answer); elsewhere it never takes it
+    // on its own. On Windows the ask box takes it when opened (the open shortcut, a click), and once the panel closes
+    // the keyboard goes back to the window the person was in, so Hey Appu's next line lands where they were
     if (process.platform === 'darwin') {
       if (island.active && !w.isFocused()) w.focus();
       else if (!island.active && w.isFocused()) w.blur();
+    } else if (process.platform === 'win32' && !island.active && w.isFocused()) {
+      w.blur();
     }
     if (!island.active && island.moveWaiting) {
       island.moveWaiting = false;
@@ -222,7 +226,11 @@ export function openHeyAppuBox(): boolean {
   const island = islands.get(d.id) ?? [...islands.values()][0];
   if (!island || island.win.isDestroyed()) return false;
   island.win.setIgnoreMouseEvents(false);
+  // Windows gives the foreground to the process whose hot key was just pressed, so the island can take the keyboard
+  // here; it is raised above other topmost windows first
+  if (process.platform === 'win32') island.win.moveTop();
   island.win.focus();
+  island.win.webContents.focus();
   island.win.webContents.send('appubot:heyAppuOpen');
   return true;
 }

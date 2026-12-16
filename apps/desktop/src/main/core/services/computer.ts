@@ -17,6 +17,7 @@ import { asRead, follow, newView, readChanges, readWhole, listShows, showsText, 
 import { NativeHelperBackend } from './nativeHelperBackend';
 import { CallTimer, timingLine, type CallTiming, type Hop } from './computerTiming';
 import { ActorLeaseHolder } from './actorLease';
+import { CuaCallError, type CuaCall } from './heyAppu/desktop/ports';
 export type { Perms, ScreenInfo, Shot, Rect, WindowGeometry, WindowSnapshot, ActOptions, Borrow, UserPlace, Opened, ComputerBackend } from './computerBackend';
 export { NEEDS_WINDOW_HINT, parseDetail, cuaModifier, pngSize, summarizeAction, AGENT_DIM, isBrowserApp, isWebArea, isPressable, launchArgs, findRunningApp } from './computerHelpers';
 export { shownText, isWeb, findLabel, CuaBackend } from './cuaBackend';
@@ -235,6 +236,20 @@ export class ComputerService {
       }
     }
     return this.helperT;
+  }
+
+  /** Cua's driver for Hey Appu on Windows and Linux (heyAppu/desktop), once computer use runs on it; null elsewhere. */
+  async cuaCall(): Promise<CuaCall | null> {
+    await this.whenReady();
+    const b = this.backend;
+    if (!(b instanceof CuaBackend)) return null;
+    return async (name, args) => {
+      try {
+        return await b.tool(name, args);
+      } catch (e) {
+        throw new CuaCallError(errMsg(e), (e as { code?: string } | null)?.code);
+      }
+    };
   }
 
   /** the backend starting (`init`), until it is up or has failed */

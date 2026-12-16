@@ -260,6 +260,10 @@ export class HeyAppuSession {
         return;
       case 'frame': this.parts.frames.push(e.frame); return;
       case 'focus': this.focus = e.report; return;
+      case 'tap':
+        if (!e.on && (e.reason === 'elevated' || e.reason === 'no-global-input')) { if (this.st.stopBlind !== e.reason) this.set({ stopBlind: e.reason }); }
+        else if (this.st.stopBlind) this.set({ stopBlind: undefined });
+        return;
       default: return;
     }
   }
@@ -304,6 +308,7 @@ export class HeyAppuSession {
     await parts.helper.startTap(settings.tolerance);
     await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
     if (run.ctl.signal.aborted) return { status: 'stopped' };
+    if (this.st.stopBlind === 'no-global-input' && (run.mode === 'background' || run.mode === 'drive')) return { status: 'denied', message: "Esc can't stop Hey Appu here" };
     const frame = parts.frames.latest() ?? await parts.frames.after(0, 1_000, run.ctl.signal);
     const instant = parts.matchInstant(req.text, {
       platform: parts.platform,
