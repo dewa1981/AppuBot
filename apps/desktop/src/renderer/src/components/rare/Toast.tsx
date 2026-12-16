@@ -19,6 +19,7 @@ import { Icon } from '../ui/Icon';
 import { Spinner } from '../ui/Spinner';
 import { cn } from '../ui/cn';
 import { t } from '../../lib/i18n';
+import './toastTheme.css';
 
 export type ToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
 

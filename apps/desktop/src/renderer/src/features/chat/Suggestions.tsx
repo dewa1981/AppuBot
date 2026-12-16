@@ -2,8 +2,8 @@
  * The row of pills under a bot's latest reply (ThreadView passes it to the transcript as its footer): first what the
  * system still has to allow (ThreadView's own pills), then what the bot itself offered as the next step with that
  * reply (its follow-ups: chat-core followUps.ts), then a random few things to try next, picked by chat-core
- * `pickPills` from what this person hasn't done yet (no apps connected, no phone, no Telegram, no routine...): two to
- * five of them, fewer beside the bot's own. A follow-up or an ask is sent to the bot as a message; a setup opens its
+ * `pickPills` from what this person hasn't done yet (no apps connected, no phone, no Telegram, no routine...): three
+ * pills at most, two of them relevant and a setup beside them. A follow-up or an ask is sent to the bot as a message; a setup opens its
  * place in AppuBot. A pill's ✕ (under the pointer) puts the whole row of suggestions away for that reply, and pressing
  * a pill sends it and does the same (the owner's "if kross one dont show else", 2026-11-27); either way that pill
  * isn't offered again in this run. A short reply ("Sent!", chat-core `shortReply`) gets no suggestions at all.

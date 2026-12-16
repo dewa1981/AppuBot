@@ -15,10 +15,19 @@ html.dark .app-panel > .page-panel { background: #0f0f0f; }
 .panel-box-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; line-height: 20px; color: var(--ab-fg, currentColor); }
 .panel-box-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--ab-muted, currentColor); }
 .panel-box-end { display: grid; place-items: center; width: 56px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--panel-box-tile); color: color-mix(in srgb, var(--ab-fg) 70%, transparent); transition: background-color .15s ease; }
-.panel-box-end > svg { transition: rotate .22s cubic-bezier(.2, .8, .2, 1); }
 .panel-box-head:hover .panel-box-end { background: color-mix(in srgb, var(--ab-fg) 5%, var(--panel-box-tile)); }
 .panel-box-head:active .panel-box-end { background: color-mix(in srgb, var(--ab-fg) 9%, var(--panel-box-tile)); }
-.panel-box[data-open] .panel-box-end:not([data-action]) > svg { rotate: 180deg; }
+/* the picture and the arrow share the tile: the picture at rest, the arrow (pointing on, turned down while open) under
+   the pointer, on keyboard focus and while the box is open */
+.panel-box-end { position: relative; overflow: hidden; }
+.panel-box-glyph, .panel-box-arrow { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .16s ease, scale .22s cubic-bezier(.2, .9, .3, 1.2), translate .22s cubic-bezier(.2, .9, .3, 1.2); }
+.panel-box-arrow { opacity: 0; translate: -6px 0; }
+.panel-box-arrow > svg { transition: rotate .22s cubic-bezier(.2, .8, .2, 1); }
+.panel-box-head:is(:hover, :focus-visible) .panel-box-glyph, .panel-box[data-open] .panel-box-glyph { opacity: 0; scale: .7; }
+.panel-box-head:is(:hover, :focus-visible) .panel-box-arrow, .panel-box[data-open] .panel-box-arrow { opacity: 1; translate: 0 0; }
+.panel-box[data-open] .panel-box-end:not([data-action]) .panel-box-arrow > svg { rotate: 90deg; }
+[dir='rtl'] .panel-box-arrow[data-rtl-mirror] { scale: -1 1; }
+[dir='rtl'] .panel-box-arrow { translate: 6px 0; }
 /* Open, what the box holds flows in it at its own height (the panel scrolls, not the box): the tab's own full-height
    frame, inner scroller and the room it kept for a dock under it give way inside a box. */
 .panel-box-body { display: flex; flex-direction: column; padding-bottom: 6px; border-top: 1px solid var(--panel-box-edge); animation: panel-box-in .22s cubic-bezier(.2, .8, .2, 1); }
@@ -28,4 +37,41 @@ html.dark .app-panel > .page-panel { background: #0f0f0f; }
 .panel-box-body :is(.pt-6) { padding-top: 16px !important; }
 .panel-box-group { scroll-margin-top: 48px; }
 @keyframes panel-box-in { from { opacity: 0; translate: 0 -4px; } }
-@media (prefers-reduced-motion: reduce) { .panel-box-end > svg { transition: none; } .panel-box-body { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .panel-box-glyph, .panel-box-arrow, .panel-box-arrow > svg { transition: opacity .12s linear; translate: none; scale: none; } .panel-box-body { animation: none; } }
+/* The side panel joins the window: no rounded corners and no gap on its right or under it, only a hairline on the side
+   it meets the chat. */
+.app-panel.page-frame > .page-panel { margin: 0; border-radius: 0; box-shadow: none; border-inline-start: 1px solid var(--panel-box-edge); }
+/* its scrollbar: thin, over the panel's own colour, shown only while the pointer is on the panel */
+.panel-boxes { scrollbar-gutter: auto; }
+.panel-boxes::-webkit-scrollbar { width: 8px; }
+.panel-boxes::-webkit-scrollbar-track:vertical { margin-block: 64px; }
+.panel-boxes::-webkit-scrollbar-thumb { background-color: transparent; border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+.app-panel:hover .panel-boxes::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ab-fg) 14%, transparent); }
+.app-panel:hover .panel-boxes::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ab-fg) 24%, transparent); }
+/* Each box carries its own colour (--box-tone, RightPanel.tsx), shown only in its tile: a gradient of it behind the
+   picture, the picture tinted with it; the box itself stays plain. */
+.panel-box-end { background: linear-gradient(145deg, color-mix(in srgb, var(--box-tone, transparent) 42%, var(--panel-box-tile)), color-mix(in srgb, var(--box-tone, transparent) 12%, var(--panel-box-tile))); color: color-mix(in srgb, var(--box-tone, currentColor) 60%, var(--ab-fg)); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .1); }
+.panel-box-head:hover .panel-box-end { background: linear-gradient(145deg, color-mix(in srgb, var(--box-tone, transparent) 54%, var(--panel-box-tile)), color-mix(in srgb, var(--box-tone, transparent) 20%, var(--panel-box-tile))); }
+.panel-box-head:active .panel-box-end { background: color-mix(in srgb, var(--box-tone, transparent) 32%, var(--panel-box-tile)); }
+html:not(.dark) .panel-box-end { color: color-mix(in srgb, var(--box-tone, currentColor) 80%, black); box-shadow: none; }
+/* What a box holds, fitted to it: no rule under its head but room (the head and the content read as one box), an even
+   inset all round, and the tab's own raised cards flattened into quiet tiles of the box (no card-in-card shadow or lift),
+   with the room a tab kept at its end for a dock taken back. */
+.panel-box-body { border-top: 0; padding: 2px 4px 8px; }
+.panel-box-body > * > :is(.overflow-y-auto, .overflow-auto, [class*='overflow-y-auto']) { padding-top: 2px; }
+.panel-box-body :is(.pb-4, .pb-6, .pb-8) { padding-bottom: 4px !important; }
+.panel-box-body .shadow-raised { box-shadow: none !important; background: color-mix(in srgb, var(--ab-fg) 4%, transparent) !important; border: 1px solid var(--panel-box-edge); }
+.panel-box-body .shadow-raised.ab-press:hover { translate: none; transform: none; background: color-mix(in srgb, var(--ab-fg) 6.5%, transparent) !important; }
+.panel-box-body .bg-surface:not(.shadow-raised) { background: color-mix(in srgb, var(--ab-fg) 4%, transparent); }
+.panel-box-body :is(.mx-1\.5) { margin-inline: 0 !important; }
+/* One inset for everything a box holds: its wrappers keep 10px from the box's edge, where its list rows' highlights sit,
+   and a card inside it is a quiet tile with corners concentric with the box's (no card-in-card fill or larger radius). */
+.panel-box-body > :is(.px-3\.5, .px-4), .panel-box-body > * > :is(.px-2\.5, .px-4) { padding-inline: 10px !important; }
+.panel-box-body :is(.settings-card, .rare-code, .rounded-card) { border-radius: 10px !important; }
+.panel-box-body :is(.settings-card, .bg-surface-2.rounded-card) { background: color-mix(in srgb, var(--ab-fg) 4%, transparent) !important; border: 1px solid var(--panel-box-edge); }
+/* the panel's thumb stays hidden at rest in dark too (index.css gives every thumb a colour there) */
+.app-panel .panel-boxes::-webkit-scrollbar-thumb { background-color: transparent; }
+/* the close button stays clear of what scrolls under it: the panel's top fades out beneath it */
+.app-panel > .page-panel::after { content: ''; position: absolute; inset-inline: 0; top: 0; z-index: 15; height: 44px; pointer-events: none; background: linear-gradient(to bottom, var(--panel-fade) 50%, transparent); }
+.app-panel { --panel-fade: var(--page-canvas); }
+html.dark .app-panel { --panel-fade: #0f0f0f; }

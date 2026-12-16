@@ -31,7 +31,7 @@
 .ab-bot[data-watched]:not([data-seen]) :is(.ab-bot-body, .ab-bot-dot) { animation-play-state: paused !important; }
 /* the window away (lib/away.ts: hidden, or another app in front): resting loops hold still where they are; a one-shot
    act or cheer still plays out */
-:root[data-away] .ab-bot:not([data-act], [data-cheer]) * { animation-play-state: paused !important; }
+:root[data-away] .ab-bot[data-mood='rest']:not([data-act], [data-cheer]) * { animation-play-state: paused !important; }
 .ab-bot[data-still] *, .ab-bot[data-still] { animation: none !important; transition: none !important; }
 .ab-bot[data-still] { scale: none; }
 /* no motion: the dots hold still, the middle one lit */

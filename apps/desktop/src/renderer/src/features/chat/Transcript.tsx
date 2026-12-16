@@ -17,7 +17,6 @@ import { markOnce } from '../../lib/perfMarks';
 import { useChatBackgroundOn, useMessagesTheme } from '../../lib/appearance';
 import { AgentTurn, ArrivingTurn } from './AgentTurn';
 import { UserMessage } from './UserMessage';
-import { RoutineFoldLine, RoutinePromptLine } from './RoutineLines';
 import type { BubbleSpot } from './Bubble';
 import { sentRuns } from './sentRuns';
 import { ScrollRail } from './ScrollRail';
@@ -121,7 +120,7 @@ const Row = memo(function Row({ threadId, id, botName, cwd, separator, spot = nu
       {isNew ? <NewDivider /> : null}
       <div data-message-id={id} className={cn('flex flex-col', msg.role === 'user' && (spot === 'first' || spot === 'middle' ? 'pb-0.5' : 'pb-3.5'), enter && (msg.role === 'user' ? 'chat-sent' : 'chat-reply'))}>
         {msg.role === 'agent' ? <ArrivingTurn.Provider value={turn}><AgentTurn msg={msg} botName={botName} cwd={cwd} /></ArrivingTurn.Provider>
-          : msg.via === 'routine' ? <RoutinePromptLine msg={msg} botName={botName} /> : <UserMessage msg={msg} botName={botName} waiting={waiting} notRead={notRead} spot={spot ?? undefined} />}
+          : msg.via === 'routine' ? null : <UserMessage msg={msg} botName={botName} waiting={waiting} notRead={notRead} spot={spot ?? undefined} />}
       </div>
     </>
   );
@@ -757,12 +756,8 @@ export function Transcript({ threadId, botName, cwd, footer }: {
             {items.map((item, n) => (item.kind === 'message' ? (
               <Row key={item.key} threadId={threadId} id={item.id} botName={botName} cwd={cwd} separator={separators[item.index] ?? null} spot={runs[item.index] ?? null} isNew={item.id === newFrom} notRead={notRead.has(item.id)} onRise={onRise} arriving={n >= items.length - 2 && !!known.current && !known.current.has(item.id) && !known.current.has(item.key)} />
             ) : (
-              <div key={item.key} data-message-id={item.ids[0]}>
-                {separators[item.index] ? <Separator label={separators[item.index]!} /> : null}
-                <RoutineFoldLine fold={item}>
-                  {() => item.ids.map((id) => <Row key={rowKeyOf(id)} threadId={threadId} id={id} botName={botName} cwd={cwd} separator={null} />)}
-                </RoutineFoldLine>
-              </div>
+              // a routine's quiet runs leave the chat (it holds bubbles only); its runs with something to say show as replies
+              null
             )))}
             {/* 8px under the last bubble: a turn leaves 14px under itself (`pb-3.5`), so the row is pulled up into it */}
             {footer ? <div className="-mt-1.5 px-1">{footer}</div> : null}

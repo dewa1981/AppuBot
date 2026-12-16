@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Skill } from '@appubot/protocol';
-import { BookOpen, ChevronRight, GraduationCap, Sparkles, Wand2 } from '../../components/ui/icons';
-import { Badge, Button, Card, EmptyState, Icon, Skeleton, cn, type BadgeTone } from '../../components/ui';
+import { BookOpen, GraduationCap, Sparkles, Wand2 } from '../../components/ui/icons';
+import { Badge, Button, EmptyState, Icon, Skeleton, cn, type BadgeTone } from '../../components/ui';
 import { ROW_HOVER } from '../../components/layout/PanelChrome';
 import { call } from '../../lib/actions';
 import { timeAgo } from '@appubot/chat-core';
 import { useNow } from '../../lib/hooks';
-import { TEACH } from '../../lib/platform';
-import { useCloudLacks } from '../cloud/useCloudLacks';
 import { getState, selectSelectedBot, selectSelectedThread, setState, ui, upsertBy, useStore } from '../../lib/store';
 import { isLocalId } from '../../lib/outbox';
 import { activeComputer } from '../../lib/gateway';
@@ -46,7 +44,6 @@ export function mergeBotSkills(botId: string, list: Skill[]): void {
 export function SkillsPanel() {
   const tr = useT();
   const bot = useStore(selectSelectedBot);
-  const lacks = useCloudLacks();
   const allSkills = useStore((s) => s.skills);
   /** the bot whose list was answered since the tab opened: until then an empty list is not news yet */
   const [answered, setAnswered] = useState<string | null>(null);
@@ -105,18 +102,6 @@ export function SkillsPanel() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto px-2.5 pb-4">
-        {TEACH && !lacks.teach ? <Card interactive className="!rounded-[14px] mx-1.5 mb-3">
-          <button type="button" onClick={() => ui.openModal({ kind: 'teach' })} className="flex w-full items-center gap-3 rounded-[14px] px-3.5 py-3 text-start outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]">
-            <span className="ab-pill squircle flex size-8 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent-strong">
-              <Icon icon={GraduationCap} size={16} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-copy font-medium text-fg">{tr('nav.palette.action.teach')}</span>
-              <span className="block text-note leading-snug text-muted">{tr('skills.teach.cta', { name: bot.name })}</span>
-            </span>
-            <Icon icon={ChevronRight} size={15} className="text-muted" />
-          </button>
-        </Card> : null}
 
         {skills.length === 0 ? (
           answered !== bot.id && (connected || !readBefore) ? (

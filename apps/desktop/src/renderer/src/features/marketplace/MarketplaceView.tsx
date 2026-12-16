@@ -9,7 +9,7 @@ import type { Bot, DirectoryBot, MarketSkill } from '@appubot/protocol';
 import { AlertCircle, Search } from '../../components/ui/icons';
 import { BotAvatar, Button, EmptyState, Icon, Tooltip, cn } from '../../components/ui';
 import { SEGMENT, SEGMENT_TRACK, SegmentChip } from '../../components/ui/Tabs';
-import { PageFrame, PageHistoryNav } from '../../components/layout/PageHeader';
+import { PageFrame } from '../../components/layout/PageHeader';
 import { useEscapeClosesPage } from '../../components/layout/pageEscape';
 import { refreshDirectory, refreshSkills, useDirectory, useSkillsIndex } from '../../lib/directory';
 import { useT } from '../../lib/i18n';
@@ -60,10 +60,11 @@ export function MarketplaceView() {
 
   return (
     <PageFrame
+      bare
+      titleHidden
       title={t('marketplace.title')}
       className="mk-root"
       computer
-      lead={<PageHistoryNav />}
       actions={(
         <>
           <Kinds value={tab} onChange={setMarketTab} />

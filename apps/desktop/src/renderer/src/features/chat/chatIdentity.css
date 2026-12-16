@@ -4,7 +4,7 @@
 /* ThreadView's frame: with no bar above it the chat fills the frame up to the window's top, as on the glass frame, and
    what sits at the chat's top (the messages, an empty chat's landing, the new-messages pill, the scroll rail) keeps
    clear of the bot */
-.chat-identity-frame { position: relative; --chat-top-room: 70px; }
+.chat-identity-frame { position: relative; --chat-top-room: 88px; }
 .chat-identity-frame > .page-panel { margin: 0; border-radius: 0; }
 .chat-identity-frame .chat-transcript { padding-top: calc(var(--chat-top-room) + 16px); }
 .chat-identity-frame .chat-landing { padding-top: var(--chat-top-room); }
@@ -59,7 +59,3 @@ html:is([data-platform='win32'], [data-platform='linux']) .chat-frame-edge > .ch
   height: calc(var(--chat-top-room) + 2px); opacity: 1;
   background: linear-gradient(to bottom, var(--ab-content) 0, var(--ab-content) 28px, color-mix(in srgb, var(--ab-content) 65%, transparent) 58px, transparent 100%);
 }
-/* The name pill shows only while the pointer is on the bot (or it has keyboard focus): it drops in under the orb. */
-.chat-identity-name { opacity: 0; translate: 0 -4px; scale: .96; pointer-events: none; transition: opacity .16s ease, translate .22s cubic-bezier(.2, .9, .3, 1.2), scale .22s cubic-bezier(.2, .9, .3, 1.2); }
-.chat-identity-btn:is(:hover, :focus-visible) .chat-identity-name { opacity: 1; translate: 0 0; scale: 1; }
-@media (prefers-reduced-motion: reduce) { .chat-identity-name { transition: opacity .12s linear; translate: none; scale: none; } }

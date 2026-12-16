@@ -212,7 +212,7 @@ export function MainLayout() {
       {/* a rail page fills the window from the rail to its edge: the chat list steps aside */}
       {isRailPage(mainPage) ? null : <Sidebar />}
       <main className="app-main flex min-w-0 flex-1 py-[3px] pr-[3px]">
-        <section className="content-card flex min-w-0 flex-1 flex-col overflow-hidden">
+        <section className="content-card flex min-w-0 flex-1 flex-col overflow-hidden" data-page={mainPage && !cloudWaiting ? mainPage : undefined}>
           <ReconnectBanner />
           <CloudSyncStrip />
           <TeachBanner />

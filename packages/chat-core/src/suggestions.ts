@@ -9,10 +9,9 @@
  * Only what still makes sense is offered (no "Connect your phone" once one is paired), then a random few, the same
  * for one reply (`seed`: the reply's id) and others under the next one. Pure: the apps say what each one does.
  *
- * How many is random too (2026-11-26, the owner's "why fixed number everytime of pills it should be random"): two to
- * five, decided by the reply like the pick (`suggestionCount`), so a redraw or a restart shows the same row. When the
- * bot gave follow-ups of its own with that reply (followUps.ts), those come first and these fill up after them or step
- * aside (`pickPills`).
+ * The row is short (`pickPills`): at most three pills, at most two of them relevant to the reply (the bot's own
+ * follow-ups, followUps.ts, first, then asks) and one or two setups beside them, decided by the reply like the pick so
+ * a redraw or a restart shows the same row.
  */
 import { cleanFollowUps, followUpKey } from './followUps';
 import { t } from './i18n';
@@ -66,6 +65,10 @@ export const SUGGESTIONS_MAX = 5;
 export const SUGGESTIONS_MIN = 2;
 /** how many of the app's own suggestions may sit beside a bot's follow-ups */
 export const SUGGESTIONS_BESIDE_FOLLOW_UPS = 2;
+/** the row under a reply: at most this many pills, at most RELEVANT_MAX of them relevant and SETUP_MAX setups */
+export const PILLS_MAX = 3;
+export const RELEVANT_MAX = 2;
+export const SETUP_MAX = 2;
 /** the apps "Connect email & calendar" is about: with one of them connected it has nothing left to offer */
 const MAIL_OR_CALENDAR = ['gmail', 'outlook', 'googlecalendar'];
 
@@ -169,11 +172,10 @@ export function pickSuggestions(f: SuggestionFacts, seed: string, max = SUGGESTI
 }
 
 /**
- * The pills under one reply: the bot's own follow-ups first (`followUps`, as it gave them; cleaned here), then the
- * app's suggestions. Without follow-ups the reply's own count of suggestions (`suggestionCount`); with them, what is
- * left of that count, at most `SUGGESTIONS_BESIDE_FOLLOW_UPS`, so a bot that gave enough has the row to itself.
- * `room`: how many pills the row may hold in all. `sent`: what the person wrote in this chat, so nothing they
- * already asked is offered again.
+ * The pills under one reply, `PILLS_MAX` at most: the bot's own follow-ups first (`followUps`, as it gave them; cleaned
+ * here), then the app's asks, `RELEVANT_MAX` of the two together, then one or two setups (`SETUP_MAX`; a slot is kept
+ * for one whenever the bot's own leave room). `room`: how many pills the row may hold in all. `sent`: what the person
+ * wrote in this chat, so nothing they already asked is offered again.
  */
 export function pickPills(o: {
   facts: SuggestionFacts;
@@ -183,12 +185,15 @@ export function pickPills(o: {
   followUps?: readonly string[];
   sent?: readonly string[];
 }): { followUps: string[]; suggestions: Suggestion[] } {
-  const room = o.room ?? SUGGESTIONS_MAX;
-  const followUps = cleanFollowUps(o.followUps ?? []).slice(0, Math.max(0, room));
-  const count = suggestionCount(o.seed);
-  const own = followUps.length ? Math.min(SUGGESTIONS_BESIDE_FOLLOW_UPS, count - followUps.length) : count;
+  // a short row (the owner's 16 Dec "show 1-2 max ... relevant ones and ... 1-2 setup ones along"): at most two
+  // relevant pills (the bot's own follow-ups first, then asks), and one or two setups beside them, three in all
+  const room = Math.min(o.room ?? PILLS_MAX, PILLS_MAX);
+  const followUps = cleanFollowUps(o.followUps ?? []).slice(0, Math.min(RELEVANT_MAX, Math.max(0, room)));
   const said = new Set([...followUps, ...(o.sent ?? [])].map(followUpKey));
-  return { followUps, suggestions: pickSuggestions(o.facts, o.seed, Math.min(own, room - followUps.length), o.hide, said) };
+  const pool = pickSuggestions(o.facts, o.seed, SUGGESTIONS_MAX * 2, o.hide, said);
+  const asks = pool.filter((x) => x.kind === 'ask').slice(0, Math.max(0, Math.min(RELEVANT_MAX - followUps.length, room - followUps.length - 1)));
+  const setups = pool.filter((x) => x.kind === 'setup').slice(0, Math.max(0, Math.min(SETUP_MAX, room - followUps.length - asks.length)));
+  return { followUps, suggestions: [...asks, ...setups] };
 }
 
 /** a reply this long or longer, in its words, can carry suggestions under it */

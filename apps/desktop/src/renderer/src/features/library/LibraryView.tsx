@@ -4,10 +4,10 @@
 // and its files in three views (LibraryItems.tsx), under type chips with a count on each; who shared it and when narrow
 // it from the header's filter menu, and more come as the page scrolls. Select (or Mod, Shift or a drag across empty
 // space) picks files the computer keeps; a bar at the bottom downloads, moves or deletes them.
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { ANY_BOT, type Bot, type LibraryItem, type LibraryType, type MethodParams } from '@appubot/protocol';
-import { AlertTriangle, ChevronRight, Folder, FolderPlus, LayoutGrid, LayoutList, LayoutMasonry, Library, RefreshCw, Search, SlidersHorizontal, Waypoints } from '../../components/ui/icons';
-import { BotAvatar, Button, Dialog, EmptyState, Icon, Menu, Spinner, Tooltip, cn, isDialogOpen, type MenuItem } from '../../components/ui';
+import { AlertTriangle, FolderPlus, LayoutGrid, LayoutList, LayoutMasonry, Library, RefreshCw, Search, SlidersHorizontal } from '../../components/ui/icons';
+import { Button, Dialog, EmptyState, Icon, Menu, Spinner, Tooltip, cn, isDialogOpen, type MenuItem } from '../../components/ui';
 import { SEGMENT, SegmentChip } from '../../components/ui/Tabs';
 import { MotionConfig } from 'motion/react';
 import { PageFrame } from '../../components/layout/PageHeader';
@@ -22,7 +22,7 @@ import { sinceOf, type LibraryWhen } from './library';
 import { Grid, List, Mosaic, PickerContext, WorkflowPlace, canAct, itemName, itemType, useMoveItems, type LibraryView as View, type Picker } from './LibraryItems';
 import { FoldersContext, useFolders, type FolderOps } from './useFolders';
 import { FolderTiles } from './FolderTiles';
-import { canNest, pathOf, subtreeOf, tilesFor } from './folders';
+import { canNest, subtreeOf, tilesFor } from './folders';
 import { SelectionBar, type BarFace } from './SelectionBar';
 import { MARQUEE_START, NO_SELECTION, boxOf, edgeScroll, keepShown, pick, toggleAll, touched, type Box, type Selection } from './selection';
 import { HEADER_BUTTON, HEADER_ON, HEADER_TEXT, LIB_ROOT } from './headerButton';
@@ -34,7 +34,7 @@ import { botOfFiles } from './drag';
 import './library.css';
 import { placeBotGone, sideBots } from './places';
 import { useEscapeClosesPage } from '../../components/layout/pageEscape';
-import { botName, useBotNames } from './botNames';
+import { useBotNames } from './botNames';
 
 /** items asked for at once */
 const PAGE = 60;
@@ -390,7 +390,9 @@ export function LibraryView() {
           bare
           className={LIB_ROOT}
           computer
-          title={<PlaceHeading place={f.place} name={placeName} onPlace={go} />}
+          // no place name over the files (the places list beside them says where you are); screen readers still hear it
+          titleHidden
+          title={placeName}
           actions={sel.on ? (
             <div inert={busy} className="flex items-center gap-1">
               <button type="button" disabled={busy || !order.length} onClick={() => setSel((s) => toggleAll(s, order))} className={HEADER_TEXT}>{order.length > 0 && order.every((k) => sel.keys.has(k)) ? t('library.deselectAll') : t('library.selectAll')}</button>
@@ -577,38 +579,6 @@ function useMarquee(scroller: RefObject<HTMLDivElement | null>, content: RefObje
   };
   return { box, onPointerDown };
 }
-
-/**
- * The page's name in the header, after the bot's avatar on a bot's place; in a folder, the path to it first (its bot,
- * then each folder it is in), each a step that goes there.
- */
-function PlaceHeading({ place, name, onPlace }: { place: Place; name: string; onPlace: (p: Place) => void }) {
-  const bots = useStore((s) => s.bots);
-  const bot = place.kind === 'bot' || place.kind === 'folder' ? bots.find((b) => b.id === place.botId) : undefined;
-  const folders = useContext(FoldersContext);
-  if (place.kind === 'folder' && bot) {
-    const path = pathOf(folders?.byId ?? new Map(), place.folderId);
-    return (
-      <nav aria-label={name} className="flex min-w-0 max-w-full items-center gap-0.5">
-        <button type="button" onClick={() => onPlace({ kind: 'bot', botId: bot.id })} data-drop={JSON.stringify({ kind: 'bot', botId: bot.id })} data-drop-name={botName(bots, bot.id)} data-spring={`bot:${bot.id}`} className={CRUMB}><BotAvatar bot={bot} size={18} still /><span className="truncate">{botName(bots, bot.id)}</span></button>
-        {path.slice(0, -1).map((x) => (
-          <span key={x.id} className="flex min-w-0 items-center gap-0.5">
-            <Icon icon={ChevronRight} size={14} className="shrink-0 text-muted" />
-            <button type="button" onClick={() => onPlace({ kind: 'folder', botId: x.botId, folderId: x.id })} data-drop={JSON.stringify({ kind: 'folder', folderId: x.id })} data-drop-name={x.name} data-spring={`folder:${x.botId}:${x.id}`} className={CRUMB}><span className="truncate">{x.name}</span></button>
-          </span>
-        ))}
-        <Icon icon={ChevronRight} size={14} className="shrink-0 text-muted" />
-        <span aria-current="page" className="flex min-w-0 items-center gap-2 ps-1"><Icon icon={Folder} size={16} className="shrink-0 text-muted" /><span className="truncate">{name}</span></span>
-      </nav>
-    );
-  }
-  if (place.kind === 'workflow') return <span className="inline-flex max-w-full items-center gap-2 align-middle"><Icon icon={Waypoints} size={16} className="shrink-0 text-muted" /><span className="truncate">{name}</span></span>;
-  if (!bot) return <>{name}</>;
-  return <span className="inline-flex max-w-full items-center gap-2 align-middle"><BotAvatar bot={bot} size={18} still /><span className="truncate">{name}</span></span>;
-}
-
-/** a step of the path in the header: a small text button */
-const CRUMB = 'no-drag flex h-7 min-w-0 items-center gap-1.5 rounded-[8px] px-1.5 text-copy font-normal text-fg-2 outline-none data-[drop-on]:bg-accent-soft data-[drop-on]:shadow-[inset_0_0_0_1px_var(--color-accent-strong)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_30%,transparent)]';
 
 /** New folder in the header: in the open bot or folder, else for a bot picked from a menu */
 function NewFolder({ here, bots, onCreate }: { here: { botId: string; parentId: string | null } | null; bots: Bot[]; onCreate: (botId: string, parentId: string | null) => void }) {

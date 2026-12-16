@@ -228,7 +228,7 @@ export function Rail() {
   const rule = useRailRule();
   const shown = railShown(pins, rule);
   return (
-    <div className="drag flex h-full shrink-0 flex-col items-center pt-[72px] pb-4" style={{ width: RAIL_WIDTH }}>
+    <div className="drag flex h-full shrink-0 flex-col items-center pt-[72px] pb-2" style={{ width: RAIL_WIDTH }}>
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center gap-1.5">
         {RAIL_TABS.map((tab) => <TabButton key={tab.id} tab={tab} on={tab.id === picked && !isRailPage(page)} />)}
       </div>

@@ -3,7 +3,7 @@ import { updatedAgoText } from '@appubot/chat-core';
 import { USAGE_WORKFLOWS_DIR, type UsageSummary } from '@appubot/protocol';
 import { cn } from '../../components/ui';
 import { escapeClosesPage } from '../../components/layout/pageEscape';
-import { PageFrame, PageHistoryNav } from '../../components/layout/PageHeader';
+import { PageFrame } from '../../components/layout/PageHeader';
 import { rpc } from '../../lib/gateway';
 import { onTurnDone } from '../../lib/events';
 import { IS_WEB } from '../../lib/platform';
@@ -29,7 +29,7 @@ const TARGET_WAIT_MS = 3_000;
 const QUIET_EVERY_MS = 15_000;
 /** an open from a bot's panel counts this long (never again on a later visit) */
 const FOCUS_FRESH_MS = 3_000;
-/** at this window width and under, the header gets a back button and the computer's name */
+/** at this window width and under, the page's slim row names it and the computer it reads */
 const NARROW_PX = 720;
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -156,10 +156,11 @@ export function UsagePage() {
 
   return (
     <PageFrame
-      title={<>{t('settings.page.usage')}{narrow ? <span className="text-[var(--page-muted)]"> / {computer.name}</span> : null}</>}
+      title={<span>{t('settings.page.usage')}{narrow ? <span className="text-[var(--page-muted)]"> / {computer.name}</span> : null}</span>}
+      bare
+      titleHidden={!narrow}
       titleRef={title}
       className="usage-page"
-      lead={<PageHistoryNav />}
       actions={(
         <>
           <MachineMeter />

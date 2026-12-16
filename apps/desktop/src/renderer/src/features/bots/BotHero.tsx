@@ -78,7 +78,7 @@ function InlineField({ value, placeholder, label, max, required, onSave, classNa
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   /** the edit ended (saved or cancelled): the blur of the field going away must not save it again */
   const ended = useRef(false);
   const start = () => { ended.current = false; setDraft(value); setEditing(true); };
@@ -92,8 +92,10 @@ function InlineField({ value, placeholder, label, max, required, onSave, classNa
   };
   if (editing) {
     return (
-      <input
+      // a field the size of the line it replaces, growing with what is typed (one line per Enter-less run; Enter saves)
+      <textarea
         ref={input}
+        rows={1}
         value={draft}
         maxLength={max}
         aria-label={label}
@@ -104,7 +106,7 @@ function InlineField({ value, placeholder, label, max, required, onSave, classNa
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); end(true); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
         }}
-        className={cn('ab-pill no-drag squircle h-7 w-full rounded-control-sm bg-fg/[.06] px-3 text-center outline-none placeholder:text-muted/70 focus:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_22%,transparent)]', className)}
+        className={cn('bot-hero-field bot-hero-input no-drag text-center outline-none placeholder:text-muted/70', className)}
       />
     );
   }
@@ -113,7 +115,7 @@ function InlineField({ value, placeholder, label, max, required, onSave, classNa
       type="button"
       onClick={start}
       aria-label={t('bots.field.change', { label, value: value || placeholder || '' })}
-      className={cn('no-drag squircle min-h-7 max-w-full rounded-control-sm px-2 py-0.5 text-center outline-none hover:bg-fg/5 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', className)}
+      className={cn('bot-hero-field no-drag max-w-full text-center outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', className)}
     >
       {value ? shown ? shown(value) : <span className="line-clamp-2 [overflow-wrap:anywhere]">{value}</span> : <span className="text-muted/70">{placeholder}</span>}
     </button>

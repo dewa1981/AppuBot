@@ -1,7 +1,7 @@
-import { ChevronDown, Maximize2, X, type IconComponent } from '../ui/icons';
+import { AlarmClock, Blocks, Brain, ChevronRight, Folder, Globe, Maximize2, MessageSquare, Monitor, SlidersHorizontal, X, type IconComponent } from '../ui/icons';
 import './panelClose.css';
 import './panelBoxes.css';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon, Tooltip } from '../ui';
 import { RAIL_WIDTH, selectSelectedBot, selectSelectedThread, setState, ui, useStore, type RightTab } from '../../lib/store';
 import { BotHero } from '../../features/bots/BotHero';
@@ -66,8 +66,8 @@ function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
  * opens it in place under its head, what it holds at its own height (the panel scrolls); `action`: the head does that
  * instead, with its mark in the tile at the end. One open at a time.
  */
-function PanelBox({ section, label, sub, open, onToggle, action, children }: {
-  section: string; label: string; sub?: string; open: boolean; onToggle: (from: DOMRect | undefined) => void; action?: IconComponent; children?: ReactNode;
+function PanelBox({ section, icon, tone, label, sub, open, onToggle, action, children }: {
+  section: string; icon: IconComponent; tone: string; label: string; sub?: string; open: boolean; onToggle: (from: DOMRect | undefined) => void; action?: IconComponent; children?: ReactNode;
 }) {
   const ref = useRef<HTMLButtonElement | null>(null);
   const group = useRef<HTMLElement | null>(null);
@@ -82,13 +82,17 @@ function PanelBox({ section, label, sub, open, onToggle, action, children }: {
   return (
     <section ref={group} className="panel-box-group">
       <h3 className="panel-box-section">{section}</h3>
-      <div className="panel-box" data-open={open || undefined}>
+      <div className="panel-box" data-open={open || undefined} style={{ '--box-tone': tone } as CSSProperties}>
         <button ref={ref} type="button" className="panel-box-head" aria-expanded={action ? undefined : open} onClick={() => { clicked.current = !open; onToggle(ref.current?.getBoundingClientRect()); }}>
           <span className="min-w-0 flex-1 text-start">
             <span className="panel-box-title">{label}</span>
             {sub ? <span className="panel-box-sub">{sub}</span> : null}
           </span>
-          <span className="panel-box-end" data-action={action ? '' : undefined}><Icon icon={action ?? ChevronDown} size={18} /></span>
+          {/* the box's picture at rest; under the pointer (and open) the way it opens: a chevron pointing on, or the full-screen mark */}
+          <span className="panel-box-end" data-action={action ? '' : undefined}>
+            <span className="panel-box-glyph"><Icon icon={icon} size={18} /></span>
+            <span className="panel-box-arrow" data-rtl-mirror={action ? undefined : ''}><Icon icon={action ?? ChevronRight} size={18} /></span>
+          </span>
         </button>
         {open && !action ? <div className="panel-box-body">{children}</div> : null}
       </div>
@@ -154,7 +158,7 @@ export function RightPanel() {
               {!noScreen ? (
                 // on an AppuBot computer the screen opens full screen at once; on This Mac, what a computer of its own gives
                 <PanelBox
-                  section={t('nav.panel.computer')}
+                  section={t('nav.panel.computer')} icon={Monitor} tone="#4f8cff"
                   label={remote ? t('nav.panel.box.computer', { name: bot.name }) : t('app.thisMac')}
                   sub={remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
                   open={box === 'computer'}
@@ -162,13 +166,13 @@ export function RightPanel() {
                   onToggle={(from) => (remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : toggle('computer'))}
                 ><ComputerPromo /></PanelBox>
               ) : null}
-              {browsing ? <PanelBox section={t('nav.panel.browser')} label={t('nav.panel.box.browser')} sub={t('nav.panel.box.browserSub')} open={box === 'browser'} onToggle={() => toggle('browser')}><BrowserPanel /></PanelBox> : null}
-              <PanelBox section={t('nav.panel.configuration')} label={t('nav.panel.box.config')} sub={t('nav.panel.box.configSub')} open={box === 'bot'} onToggle={() => toggle('bot')}><BotPanel /></PanelBox>
-              <PanelBox section={t('nav.panel.skills')} label={t('nav.panel.box.skills')} sub={t('nav.panel.box.skillsSub')} open={box === 'skills'} onToggle={() => toggle('skills')}><SkillsPanel /></PanelBox>
-              <PanelBox section={t('nav.panel.memory')} label={t('nav.panel.box.memory')} sub={t('nav.panel.box.memorySub')} open={box === 'memory'} onToggle={() => toggle('memory')}><MemoryPanel /></PanelBox>
-              <PanelBox section={t('nav.panel.routines')} label={t('nav.panel.box.routines')} sub={t('nav.panel.box.routinesSub')} open={box === 'routines'} onToggle={() => toggle('routines')}><RoutinesPanel /></PanelBox>
-              <PanelBox section={t('nav.panel.files')} label={t('nav.panel.box.files')} sub={t('nav.panel.box.filesSub')} open={box === 'files'} onToggle={() => toggle('files')}><FilesPanel /></PanelBox>
-              <PanelBox section={t('nav.panel.threads')} label={t('nav.panel.box.threads', { name: bot.name })} sub={t('nav.panel.box.threadsSub')} open={box === 'threads'} onToggle={() => toggle('threads')}><ThreadsPanel /></PanelBox>
+              {browsing ? <PanelBox section={t('nav.panel.browser')} icon={Globe} tone="#14b8a6" label={t('nav.panel.box.browser')} sub={t('nav.panel.box.browserSub')} open={box === 'browser'} onToggle={() => toggle('browser')}><BrowserPanel /></PanelBox> : null}
+              <PanelBox section={t('nav.panel.configuration')} icon={SlidersHorizontal} tone="#8b7cf6" label={t('nav.panel.box.config')} sub={t('nav.panel.box.configSub')} open={box === 'bot'} onToggle={() => toggle('bot')}><BotPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.skills')} icon={Blocks} tone="#f5a524" label={t('nav.panel.box.skills')} sub={t('nav.panel.box.skillsSub')} open={box === 'skills'} onToggle={() => toggle('skills')}><SkillsPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.memory')} icon={Brain} tone="#ec4899" label={t('nav.panel.box.memory')} sub={t('nav.panel.box.memorySub')} open={box === 'memory'} onToggle={() => toggle('memory')}><MemoryPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.routines')} icon={AlarmClock} tone="#22c55e" label={t('nav.panel.box.routines')} sub={t('nav.panel.box.routinesSub')} open={box === 'routines'} onToggle={() => toggle('routines')}><RoutinesPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.files')} icon={Folder} tone="#fb8c3c" label={t('nav.panel.box.files')} sub={t('nav.panel.box.filesSub')} open={box === 'files'} onToggle={() => toggle('files')}><FilesPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.threads')} icon={MessageSquare} tone="#38bdf8" label={t('nav.panel.box.threads', { name: bot.name })} sub={t('nav.panel.box.threadsSub')} open={box === 'threads'} onToggle={() => toggle('threads')}><ThreadsPanel /></PanelBox>
             </div>
           </div>
         ) : <div className="min-h-0 flex-1"><Body tab={tab} remote={remote} /></div>}

@@ -9,14 +9,15 @@ import { useT } from '../../lib/i18n';
 // Adapted from Synara and Akeru Bot (MIT; see THIRD_PARTY_NOTICES.md).
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { stripCitations, type Bot, type SlashCommand, type Thread } from '@appubot/protocol';
-import { ArrowUp, File, Paperclip, Plus, VoiceWave, X } from '../../components/ui/icons';
+import { ArrowUp, File, GraduationCap, Paperclip, Plus, VoiceWave, X } from '../../components/ui/icons';
 import { Icon, Menu, Tooltip, cn, contextMenu, type MenuItem } from '../../components/ui';
 import { call, questionWaitingIn } from '../../lib/actions';
 import { basename, mentionChoices, mentionQuery, sentBubble } from '@appubot/chat-core';
 import { appearanceNow, isSendKey } from '../../lib/appearance';
-import { PLATFORM } from '../../lib/platform';
+import { PLATFORM, TEACH } from '../../lib/platform';
+import { cloudLacks } from '../cloud/cloudView';
 import { native } from '../../lib/native';
-import { getState, pushToast, useStore } from '../../lib/store';
+import { getState, pushToast, ui, useStore } from '../../lib/store';
 import { startVoice } from '../voice/useVoiceConversation';
 import { DictateButton, type DictationHandle } from '../voice/Dictation';
 import { useVoiceRoute } from '../voice/macVoice';
@@ -461,6 +462,9 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
     requestAnimationFrame(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
   }, []);
   const plainItems = useMemo(() => addItems?.(insert) ?? [], [addItems, insert]);
+  // a bot's chat: + is a menu of Upload files and Teach a task (show the bot once, it learns the steps), where teaching works
+  const canTeach = useStore((s) => TEACH && !cloudLacks(s.system).teach);
+  const botItems = useMemo<MenuItem[]>(() => (canTeach && bot ? [{ label: t('nav.palette.action.teach'), icon: GraduationCap, onSelect: () => ui.openModal({ kind: 'teach' }) }] : []), [canTeach, bot, t]);
   const pick = useCallback((c: SlashCommand) => { setText(`/${c.name} `); ta.current?.focus(); }, []);
   /** the @ being typed becomes "@Name ", the caret after it */
   const pickBot = (it: MentionItem) => {
@@ -597,7 +601,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
             {plain ? (
               // a group's room: files by path on this Mac (the bots read them there), and the caller's rows
               <AddButton files={!remote} extra={plainItems} onFiles={attachFiles} focus={ta} />
-            ) : <AddButton onFiles={attachFiles} onBlobs={remote ? keepFiles : undefined} focus={ta} />}
+            ) : <AddButton extra={botItems} onFiles={attachFiles} onBlobs={remote ? keepFiles : undefined} focus={ta} />}
           </div>
           <div className={cn('chat-composer-field min-w-0 py-[3.5px] [grid-area:field]', plain && 'ps-2.5')}>
             {quotes.length ? (

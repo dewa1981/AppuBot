@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eligibleSuggestions, pickPills, pickSuggestions, shortReply, suggestionCount, SUGGESTIONS_BESIDE_FOLLOW_UPS, SUGGESTIONS_MAX, SUGGESTIONS_MIN, type SuggestionFacts } from './suggestions';
+import { eligibleSuggestions, pickPills, pickSuggestions, PILLS_MAX, RELEVANT_MAX, SETUP_MAX, shortReply, suggestionCount, SUGGESTIONS_MAX, SUGGESTIONS_MIN, type SuggestionFacts } from './suggestions';
 
 const NEW: SuggestionFacts = {
   botName: 'Appu', bots: 1, routines: 0, groups: 0, phonePaired: false, telegram: false, appsSignedIn: false,
@@ -93,26 +93,31 @@ describe('how many', () => {
     for (const times of seen.values()) expect(times).toBeGreaterThan(60);
   });
 
-  it('is how many pills a reply gets, and the same pills every time', () => {
+  it('is a short row: at most three, two of them relevant, with a setup, and the same pills every time', () => {
     for (const seed of seeds.slice(0, 60)) {
       const a = pickPills({ facts: NEW, seed });
       expect(a.followUps).toEqual([]);
-      expect(a.suggestions).toHaveLength(suggestionCount(seed));
+      expect(a.suggestions.length).toBeLessThanOrEqual(PILLS_MAX);
+      expect(a.suggestions.filter((s) => s.kind === 'ask').length).toBeLessThanOrEqual(RELEVANT_MAX);
+      const setups = a.suggestions.filter((s) => s.kind === 'setup').length;
+      expect(setups).toBeGreaterThanOrEqual(1);
+      expect(setups).toBeLessThanOrEqual(SETUP_MAX);
       expect(pickPills({ facts: NEW, seed })).toEqual(a);
       expect(pickPills({ facts: { ...NEW }, seed, hide: new Set(), sent: [] })).toEqual(a);
     }
   });
 
-  it('leaves room for what the system shows before them', () => {
-    const seed = seeds.find((x) => suggestionCount(x) === 5)!;
-    expect(pickPills({ facts: NEW, seed, room: 3 }).suggestions).toHaveLength(3);
+  it('leaves room for what the system shows before them, a setup kept in it', () => {
+    const seed = seeds[0]!;
+    expect(pickPills({ facts: NEW, seed, room: 9 }).suggestions.length).toBeLessThanOrEqual(PILLS_MAX);
+    expect(pickPills({ facts: NEW, seed, room: 2 }).suggestions).toHaveLength(2);
+    expect(pickPills({ facts: NEW, seed, room: 1 }).suggestions.map((s) => s.kind)).toEqual(['setup']);
     expect(pickPills({ facts: NEW, seed, room: 0 }).suggestions).toEqual([]);
   });
 
   it('is fewer when fewer still make sense', () => {
-    const seed = seeds.find((x) => suggestionCount(x) === 5)!;
     const hide = new Set(eligibleSuggestions(DONE).map((s) => s.id).slice(2));
-    expect(pickPills({ facts: DONE, seed, hide }).suggestions).toHaveLength(2);
+    expect(pickPills({ facts: DONE, seed: seeds[0]!, hide }).suggestions).toHaveLength(2);
   });
 });
 
@@ -146,28 +151,29 @@ describe('the pick holds still', () => {
 });
 
 describe('with the bot’s own follow-ups', () => {
-  const seedOf = (n: number) => Array.from({ length: 200 }, (_, i) => `bot_1:msg_${i}`).find((x) => suggestionCount(x) === n)!;
-
-  it('puts them first, cleaned, and fills up after them', () => {
-    const got = pickPills({ facts: NEW, seed: seedOf(5), followUps: ['- Email it to the team', 'Make it shorter', 'make it  shorter', ''] });
+  it('puts at most two of them first, cleaned, and a setup after them', () => {
+    const got = pickPills({ facts: NEW, seed: 'bot_1:msg_0', followUps: ['- Email it to the team', 'Make it shorter', 'make it  shorter', ''] });
     expect(got.followUps).toEqual(['Email it to the team', 'Make it shorter']);
-    expect(got.suggestions).toHaveLength(SUGGESTIONS_BESIDE_FOLLOW_UPS);
+    expect(got.suggestions.map((s) => s.kind)).toEqual(['setup']);
+    const four = ['Email it', 'Make it shorter', 'Translate it', 'Schedule this every Monday'];
+    for (let i = 0; i < 20; i++) {
+      const many = pickPills({ facts: NEW, seed: `bot_1:msg_${i}`, followUps: four });
+      expect(many.followUps).toEqual(four.slice(0, RELEVANT_MAX));
+      expect(many.suggestions.map((s) => s.kind)).toEqual(['setup']);
+    }
   });
 
-  it('steps aside when the bot gave enough', () => {
-    const four = ['Email it', 'Make it shorter', 'Translate it', 'Schedule this every Monday'];
-    for (const n of [2, 3, 4, 5]) {
-      const got = pickPills({ facts: NEW, seed: seedOf(n), followUps: four });
-      expect(got.followUps).toEqual(four);
-      expect(got.suggestions).toHaveLength(n === 5 ? 1 : 0);
+  it('beside one of its own, one ask at most', () => {
+    for (let i = 0; i < 20; i++) {
+      const got = pickPills({ facts: NEW, seed: `bot_1:msg_${i}`, followUps: ['Email it'] });
+      expect(got.suggestions.filter((s) => s.kind === 'ask').length).toBeLessThanOrEqual(1);
+      expect(got.followUps.length + got.suggestions.length).toBeLessThanOrEqual(PILLS_MAX);
     }
-    expect(pickPills({ facts: NEW, seed: seedOf(2), followUps: ['Email it', 'Make it shorter'] }).suggestions).toEqual([]);
-    expect(pickPills({ facts: NEW, seed: seedOf(3), followUps: ['Email it', 'Make it shorter'] }).suggestions).toHaveLength(1);
   });
 
   it('never shows more than the row holds', () => {
-    const got = pickPills({ facts: NEW, seed: seedOf(5), room: 3, followUps: ['a', 'b', 'c', 'd'] });
-    expect(got.followUps).toEqual(['a', 'b', 'c']);
+    const got = pickPills({ facts: NEW, seed: 'bot_1:msg_0', room: 2, followUps: ['a', 'b', 'c', 'd'] });
+    expect(got.followUps).toEqual(['a', 'b']);
     expect(got.suggestions).toEqual([]);
   });
 
@@ -179,7 +185,7 @@ describe('with the bot’s own follow-ups', () => {
       const asked = pickPills({ facts: NEW, seed, sent: ['What can you do for me?', ' Help me  plan my week '] });
       expect(asked.suggestions.map((s) => s.id)).not.toContain('what-can-you-do');
       expect(asked.suggestions.map((s) => s.id)).not.toContain('plan-week');
-      expect(asked.suggestions).toHaveLength(suggestionCount(seed));
+      expect(asked.suggestions.length).toBeGreaterThan(0);
     }
   });
 });
