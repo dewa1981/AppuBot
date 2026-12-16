@@ -84,6 +84,12 @@ export class ModelEndpointsService {
     return this.read().map(({ apiKey, ...e }) => ({ ...e, keySaved: !!apiKey }));
   }
 
+  /** A server by the provider key OpenCode knows it as, with its saved key: for Hey Appu's planner, which calls it directly. */
+  server(providerKey: string): { baseUrl: string; apiKey?: string; name: string } | undefined {
+    const e = this.read().find((x) => x.providerKey === providerKey);
+    return e ? { baseUrl: e.baseUrl, name: e.name, ...(e.apiKey ? { apiKey: e.apiKey } : {}) } : undefined;
+  }
+
   /** The environment OpenCode starts with: its inline config (`version`: the OpenCode it is for, when known). */
   openCodeEnv(version?: string): Record<string, string> {
     return { OPENCODE_CONFIG_CONTENT: openCodeConfig(this.read(), version) };
