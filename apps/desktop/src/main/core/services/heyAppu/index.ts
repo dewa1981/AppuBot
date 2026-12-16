@@ -16,7 +16,10 @@ import { createGate } from './gate';
 import { createLineParser } from './grammar';
 import { MacHeyAppuHelper } from './helper';
 import { matchInstant } from './instant';
+import { coreModelDeps } from './models/fromCore';
+import { HeyAppuModels, plannerFor, THIS_COMPUTER } from './models';
 import { resolvePrivateApp } from './private';
+import { heyAppuOutsideFor, type HeyAppuRecords } from './records';
 import { HeyAppuRouter } from './route';
 import { HeyAppuSession } from './session';
 import { HeyAppuLive } from './live/call';
@@ -27,6 +30,8 @@ export interface HeyAppuParts {
   /** crops for `inspect` and `copy` (Electron's nativeImage in the app) */
   images?: FrameImages;
   clock?: Clock;
+  /** memory, notes, routines and the history, and the outside agents' side (records.ts); absent: none kept */
+  records?: HeyAppuRecords;
 }
 
 /** how long a turn waits for the helper to read the frame's element table (ms) */
@@ -71,7 +76,20 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
     warm: (botId) => { try { ctx.s.chat.warm(botId, undefined, { session: true }); } catch (e) { ctx.log.warn('hey appu: the bot did not warm', String(e)); } },
     stayBehind: (id) => ctx.s.computer.stayBehind(id),
   });
+  if (parts.records) parts.records.runningApps = () => helper.runningApps();
+  if (parts.records) heyAppuOutsideFor(ctx, parts.records, {
+    createParser: createLineParser,
+    elements,
+    models: (planner) => (planner ? new HeyAppuModels({ ...coreModelDeps(ctx), settings: () => ({ ...settings(), planner }) }) : parts.models),
+    local: async (pick) => {
+      const got = await plannerFor(pick, coreModelDeps(ctx));
+      if (!('model' in got)) return false;
+      got.model.close();
+      return got.model.company === THIS_COMPUTER;
+    },
+  });
   const session: HeyAppuSession = new HeyAppuSession({
+    ...parts.records?.hooks(),
     clock,
     platform: 'mac',
     settings,
@@ -113,14 +131,14 @@ function recentBot(ctx: CoreCtx): string | undefined {
  * Runs Hey Appu while it's on in Settings, on a Mac with the Swift helper: the session starts when the switch turns
  * on and is put away when it turns off. Returns the stop for shutdown.
  */
-export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => void {
+export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: () => HeyAppuRecords): () => void {
   const sync = (): void => {
     const on = !!ctx.s.settings.get().heyAppu?.enabled;
     if (on && !ctx.s.heyAppu) {
       if (process.platform !== 'darwin') return;
       const transport = ctx.s.computer.helper();
       if (!transport) return;
-      ctx.s.heyAppu = createHeyAppu(ctx, { transport, models: models(), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
+      ctx.s.heyAppu = createHeyAppu(ctx, { transport, models: models(), ...(records ? { records: records() } : {}), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
       ctx.s.heyAppuLive = new HeyAppuLive({ session: ctx.s.heyAppu, calls: ctx.s.liveCall, platform: 'mac', ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}), log: ctx.log });
     } else if (!on && ctx.s.heyAppu) {
       ctx.s.heyAppuLive?.dispose();

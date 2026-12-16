@@ -6,7 +6,7 @@
  */
 import {
   HEY_APPU_LIMITS, HEY_APPU_THRESHOLDS, HEY_APPU_TIMEOUTS, heyAppuActs,
-  type HeyAppuCommand, type HeyAppuElementTable, type HeyAppuImage, type HeyAppuLine, type HeyAppuMode, type HeyAppuPlatform,
+  type HeyAppuClocks, type HeyAppuCommand, type HeyAppuElementTable, type HeyAppuImage, type HeyAppuLine, type HeyAppuMode, type HeyAppuPlatform,
   type HeyAppuRect, type HeyAppuRunStatus,
 } from '@appubot/protocol';
 import {
@@ -15,7 +15,7 @@ import {
   type SendRefusal,
 } from './contracts';
 import { errorText, runMessage } from './messages';
-import { systemPrompt, turnText } from './prompt';
+import { systemPrompt, turnText, type ContextBlock } from './prompt';
 import { StreamGuard } from './streamGuard';
 import type { TaskList } from './tasks';
 
@@ -39,8 +39,8 @@ export interface PlannerDeps {
   createParser: CreateLineParser;
   frames: FrameStore;
   elements: ElementStore;
-  /** the session's path for a line: dedup, mode, gate, confirm, the stop check, the send */
-  dispatch(cmd: HeyAppuCommand, frame: Frame): Promise<LineOutcome>;
+  /** the session's path for a line: dedup, mode, gate, confirm, the stop check, the send (`clocks`: the turn's part of its time) */
+  dispatch(cmd: HeyAppuCommand, frame: Frame, clocks?: HeyAppuClocks): Promise<LineOutcome>;
   /** keys and buttons our own lines hold now */
   held(): readonly string[];
   /** the app that gets the input, and its front window's title */
@@ -48,6 +48,8 @@ export interface PlannerDeps {
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
   /** what the planner should hear at the start of a turn (what the person did to its drawings) */
   heard?(): string[];
+  /** what the model should keep in mind this turn, for the app that gets the input (memory, earlier tasks, its notes) */
+  context?(app?: { name: string }): readonly ContextBlock[];
   events?: PlannerEvents;
 }
 
@@ -74,6 +76,8 @@ export interface PlannerRun {
   decider: Decider;
   tasks: TaskList;
   signal: AbortSignal;
+  /** what the first turn hears before anything else (a routine that handed its rest over) */
+  feedback?: readonly string[];
 }
 
 export interface PlannerResult {
@@ -139,6 +143,9 @@ interface Turn {
   /** the last acting line that ran, and when */
   last?: { line: HeyAppuLine; written: string; at: number };
   hold?: Promise<boolean>;
+  /** when the turn's request went, and its first piece came back */
+  sentAt: number;
+  firstAt?: number;
 }
 
 /** One run of a request: turns until done, asked, stuck, stopped, or out of turns or time. */
@@ -162,6 +169,7 @@ export class PlannerLoop {
 
   constructor(private readonly deps: PlannerDeps, private readonly run: PlannerRun) {
     this.sleep = deps.sleep ?? defaultSleep;
+    if (run.feedback) this.feedback.push(...run.feedback);
   }
 
   async go(): Promise<PlannerResult> {
@@ -249,7 +257,7 @@ export class PlannerLoop {
     let late = false;
     run.signal.addEventListener('abort', stop, { once: true });
     const deadline = setTimeout(() => { late = true; stop(); }, Math.max(0, this.remaining()));
-    const t: Turn = { n, frame, table, model, ctl, over: false, verbs: new Set(), actions: [], skippedRepeats: 0, ran: 0, sent: 0, denied: false, refused: false };
+    const t: Turn = { n, frame, table, model, ctl, over: false, verbs: new Set(), actions: [], skippedRepeats: 0, ran: 0, sent: 0, denied: false, refused: false, sentAt: deps.clock.now() };
     let earlyDone = false;
     if (early) t.hold = early.then((p) => { earlyDone = p !== undefined && p >= HEY_APPU_THRESHOLDS.earlyDone; if (earlyDone) this.end(t); return earlyDone; });
     const parser = deps.createParser({ width: frame.meta.width, height: frame.meta.height, space: model.space, table, platform: run.platform });
@@ -258,17 +266,19 @@ export class PlannerLoop {
     let valid = 0;
     let ended: unknown;
     const take = (lines: ParsedLine[]): void => {
+      const at = deps.clock.now();
       for (const p of lines) {
         if (p.ok) valid++;
-        chain = chain.then(() => (ended === undefined ? this.line(t, p) : undefined)).catch((e: unknown) => { ended ??= e; this.end(t); });
+        chain = chain.then(() => (ended === undefined ? this.line(t, p, at) : undefined)).catch((e: unknown) => { ended ??= e; this.end(t); });
       }
     };
     const images = [toImage(frame.jpeg), ...(this.closeUp ? [this.closeUp.image] : [])];
+    const target = deps.target();
     const request = {
       system: systemPrompt({ platform: run.platform, space: model.space, mode: run.mode, elements: !!table?.rows.length }),
       text: turnText({
         request: run.request, mode: run.mode, space: model.space, frame: { width: frame.meta.width, height: frame.meta.height },
-        app: deps.target(), elements: table?.rows.length ? deps.elements.render(table) : undefined,
+        app: target, context: deps.context?.(target ? { name: target.name } : undefined), elements: table?.rows.length ? deps.elements.render(table) : undefined,
         closeUp: this.closeUp?.rect, held: deps.held(), done: this.done, feedback: this.feedback,
         tasks: run.tasks.summary() || undefined, notes: run.tasks.notes(), turn: n, turns: run.limits.turns,
       }),
@@ -278,9 +288,11 @@ export class PlannerLoop {
     this.closeUp = undefined;
     const fed = this.feedback.length;
     deps.events?.thinking?.(n);
+    t.sentAt = deps.clock.now();
     let failure: unknown;
     try {
       for await (const chunk of model.plan(request, ctl.signal)) {
+        t.firstAt ??= deps.clock.now();
         if (t.over) break;
         const text = guard.feed(chunk);
         if (guard.diverged) { this.feedback.push('Your reply started over with other lines, so the turn stopped. Plan again from this screenshot.'); this.end(t); break; }
@@ -325,7 +337,7 @@ export class PlannerLoop {
   private end(t: Turn): void { t.over = true; t.ctl.abort(); }
 
   /** One parsed line, in order: the loop's own lines here, the rest through the session. */
-  private async line(t: Turn, p: ParsedLine): Promise<void> {
+  private async line(t: Turn, p: ParsedLine, parsedAt: number): Promise<void> {
     if (t.hold && !(await t.hold)) t.hold = undefined;
     if (t.over || t.ctl.signal.aborted || this.run.signal.aborted) return;
     if (this.remaining() <= 0) { this.end(t); return; }
@@ -352,7 +364,8 @@ export class PlannerLoop {
       id: `${this.run.runId}.${t.n}.${p.index}`, runId: this.run.runId, turn: t.n, index: p.index, line, raw: p.raw,
       ...(p.written ? { written: p.written } : {}), origin: 'planner', frameSeq: t.frame.meta.seq, ...(element ? { element } : {}),
     };
-    const out = await this.deps.dispatch(cmd, t.frame);
+    const first = t.firstAt ?? t.sentAt;
+    const out = await this.deps.dispatch(cmd, t.frame, { see: Math.max(0, t.sentAt - t.frame.meta.capturedAt), send: Math.max(0, first - t.sentAt), think: Math.max(0, parsedAt - first) });
     t.ran++;
     switch (out.kind) {
       case 'sent':

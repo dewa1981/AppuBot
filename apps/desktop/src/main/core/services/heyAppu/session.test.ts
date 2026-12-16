@@ -395,6 +395,15 @@ describe('stop words and routing', () => {
     expect(h.model.requests).toHaveLength(2);
   });
 
+  it('a saved routine said by name replays and is never routed', async () => {
+    let routed = 0;
+    const h = setup([], {}, undefined, undefined, { route: { route: async () => { routed++; return { lane: 'bot' }; } }, handoff: async () => ({ botId: 'b', threadId: 't' }), lead: () => async () => ({ status: 'done' }) });
+    h.session.start('morning tabs', 'voice');
+    await h.session.idle;
+    expect(routed).toBe(0);
+    expect(h.last().result?.status).toBe('done');
+  });
+
   it('a router that fails or takes too long sends the request to the fast lane', async () => {
     const failing = setup(['say "ok"\n'], {}, undefined, undefined, { route: { route: async () => { throw new Error('down'); } } });
     failing.session.start('archive this', 'typed');
