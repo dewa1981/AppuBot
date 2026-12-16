@@ -28,6 +28,8 @@ final class SessionStream: NSObject, SCStreamOutput, SCStreamDelegate, @unchecke
     let display: DisplayInfo
     /// Private mode's app (its process instance); nil for the whole display
     let bound: ProcessStamp?
+    /// what the stream was started with: a start with the same leaves it running
+    var key = ""
     private let queue = DispatchQueue(label: "appubot.hey-appu.stream", qos: .userInitiated)
     private var stream: SCStream?
     private let ci = CIContext(options: [.cacheIntermediates: false])
@@ -124,6 +126,7 @@ final class SessionStream: NSObject, SCStreamOutput, SCStreamDelegate, @unchecke
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
+        stop()
         heyAppuEvent("stream", ["on": false, "reason": "stopped", "message": error.localizedDescription])
     }
 
@@ -269,7 +272,8 @@ func screenWindows() -> [ScreenWindow] {
 /// session's frames, as `frame` events ({meta, jpeg}); `held` and `released` say when frames stop and start again
 /// because a password field couldn't be hidden. Without `display_id`, the display under the pointer. With `private`,
 /// only that app, bound to its process instance: cropped to its windows (8 points around), black outside them, and no
-/// frame at all while it shows no window. `exclude_pids`: AppuBot's own processes, left out unless `see_appu`.
+/// frame at all while it shows no window. `exclude_pids`: AppuBot's own processes, left out unless `see_appu`. A start
+/// with the same parameters while the stream runs leaves it running (`already`).
 func cmdHeyAppuStreamStart(_ p: Params) throws -> Any {
     guard #available(macOS 13.0, *) else { throw HelperError("unsupported", "Hey Appu's frames need macOS 13") }
     guard CGPreflightScreenCaptureAccess() else { throw HelperError.denied("Screen Recording permission is not granted") }
@@ -285,6 +289,13 @@ func cmdHeyAppuStreamStart(_ p: Params) throws -> Any {
     let bound = p.has("private") ? try ProcessStamp.from(try p.dict("private")) : nil
     let seeAppu = try p.bool("see_appu") ?? false
     let exclude = Set(((try p.array("exclude_pids")) ?? []).compactMap { ($0 as? NSNumber)?.int32Value } + [getpid()])
+    let displayParam = try p.int("display_id")
+    let key = [String(describing: displayParam), bound.map { "\($0.pid)/\($0.started)" } ?? "-", "\(seeAppu)",
+               exclude.sorted().map(String.init).joined(separator: ","), "\(options.fps)/\(options.maxEdge)/\(options.quality)"].joined(separator: "|")
+    SessionStream.lock.lock()
+    let running = SessionStream.current.flatMap { !$0.isStopped && $0.key == key ? $0 : nil }
+    SessionStream.lock.unlock()
+    if let running { return streamReply(running, already: true) }
     let displays = activeDisplays()
     guard !displays.isEmpty else { throw HelperError.notFound("no display") }
     guard let content = sckShareableContent() else { throw HelperError("capture_failed", "the screen's contents could not be listed") }
@@ -309,6 +320,7 @@ func cmdHeyAppuStreamStart(_ p: Params) throws -> Any {
         filter = SCContentFilter(display: sc, excludingApplications: own, exceptingWindows: [])
     }
     let next = SessionStream(display: display, bound: bound, options: options)
+    next.key = key
     SessionStream.lock.lock()
     let old = SessionStream.current
     SessionStream.current = nil
@@ -319,8 +331,13 @@ func cmdHeyAppuStreamStart(_ p: Params) throws -> Any {
     SessionStream.current = next
     SessionStream.lock.unlock()
     heyAppuEvent("stream", ["on": true, "display_id": Int(display.id), "private": bound != nil])
-    var r: [String: Any] = ["display_id": Int(display.id), "bounds": rectDict(display.bounds), "scale": display.scale]
-    if let bound { r["private"] = bound.json }
+    return streamReply(next, already: false)
+}
+
+private func streamReply(_ s: SessionStream, already: Bool) -> [String: Any] {
+    var r: [String: Any] = ["display_id": Int(s.display.id), "bounds": rectDict(s.display.bounds), "scale": s.display.scale]
+    if let bound = s.bound { r["private"] = bound.json }
+    if already { r["already"] = true }
     return r
 }
 

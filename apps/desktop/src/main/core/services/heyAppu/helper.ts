@@ -17,6 +17,7 @@ import {
 } from '@appubot/protocol';
 import type { HelperTransport } from '../nativeHelper';
 import type { Clock, FocusReport, Frame, HelperEvent, HeyAppuHelper, SendRefusal, SendRequest, SendResult } from './contracts';
+import type { RunningApp, RunningApps } from './private';
 
 type Reply = Record<string, unknown>;
 
@@ -51,7 +52,7 @@ export interface MacHelperOptions {
   ownPids?: number[];
 }
 
-export class MacHeyAppuHelper implements HeyAppuHelper {
+export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
   private readonly clock: Clock;
   private readonly ownPids: number[];
   private readonly listeners = new Set<(event: HelperEvent) => void>();
@@ -230,6 +231,27 @@ export class MacHeyAppuHelper implements HeyAppuHelper {
     try {
       await this.transport.request('ha_tap_busy', { busy: false }, 2_000);
     } catch { /* an older helper, or no tap */ }
+  }
+
+  /** Private mode's `RunningApps`: the regular apps, each with the windows it shows on screen now. */
+  async runningApps(): Promise<RunningApp[]> {
+    const [apps, windows] = await Promise.all([
+      this.transport.request<unknown>('running_apps', {}, 3_000),
+      this.transport.request<unknown>('list_windows', { on_screen_only: true }, 3_000),
+    ]);
+    const shown = new Map<number, number>();
+    for (const w of Array.isArray(windows) ? windows : []) {
+      const pid = num(obj(w)?.pid);
+      if (pid !== undefined) shown.set(pid, (shown.get(pid) ?? 0) + 1);
+    }
+    const out: RunningApp[] = [];
+    for (const a of Array.isArray(apps) ? apps : []) {
+      const ref = appRef(a);
+      if (!ref || ref.pid <= 0) continue;
+      const path = str(obj(a)?.path);
+      out.push({ ...ref, ...(path ? { path } : {}), windows: shown.get(ref.pid) ?? 0 });
+    }
+    return out;
   }
 
   async copyImage(jpeg: Uint8Array): Promise<void> {

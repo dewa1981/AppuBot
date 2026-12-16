@@ -266,6 +266,19 @@ final class LiveTests: XCTestCase {
         XCTAssertNotNil(fixture.wait(3, from: mark) { $0["ev"] as? String == "text" && $0["value"] as? String == "final" })
     }
 
+    func testTheSameStartAgainLeavesTheStreamRunning() throws {
+        let first = try request("ha_stream_start", ["see_appu": false])
+        XCTAssertNil(first["already"])
+        let again = try request("ha_stream_start", ["see_appu": false])
+        XCTAssertEqual(again["already"] as? Bool, true)
+        XCTAssertEqual(again["display_id"] as? Int, first["display_id"] as? Int)
+        let mark = helper.count
+        XCTAssertNotNil(event("frame", 3, after: mark), "frames keep coming")
+        let other = try request("ha_stream_start", ["private": fixtureApp])
+        XCTAssertNil(other["already"], "a different start starts again")
+        XCTAssertNotNil(other["private"])
+    }
+
     // MARK: - scrolling
 
     /// Where the list ends up after a scroll line, in points (the last report once it has settled).

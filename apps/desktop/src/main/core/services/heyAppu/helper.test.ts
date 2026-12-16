@@ -246,3 +246,22 @@ describe('Private mode', () => {
     expect(h.sent()[0]!.params.app).toEqual({ pid: 7 });
   });
 });
+
+describe('running apps for Private mode', () => {
+  it('lists the apps with the windows each shows', async () => {
+    const h = fakeHelper({
+      running_apps: () => [
+        { pid: 501, name: 'Notes', bundle_id: 'com.apple.Notes', path: '/System/Applications/Notes.app' },
+        { pid: 503, name: 'Music', bundle_id: 'com.apple.Music' },
+        { name: 'no pid' },
+      ],
+      list_windows: () => [{ window_id: 1, pid: 501 }, { window_id: 2, pid: 501 }, { window_id: 3, pid: 9 }],
+    });
+    const helper = new MacHeyAppuHelper(h.transport, { clock });
+    expect(await helper.runningApps()).toEqual([
+      { pid: 501, name: 'Notes', bundleId: 'com.apple.Notes', path: '/System/Applications/Notes.app', windows: 2 },
+      { pid: 503, name: 'Music', bundleId: 'com.apple.Music', windows: 0 },
+    ]);
+    expect(h.calls.find((c) => c.cmd === 'list_windows')?.params).toEqual({ on_screen_only: true });
+  });
+});

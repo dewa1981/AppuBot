@@ -443,7 +443,8 @@ ha_tap_start {"tolerance":"standard"}      → {"on":true}       // needs Input 
 ha_tap_busy {"busy":true}                  → {"busy":true}     // a run is sending: takeovers count
 ha_tap_stop {}                             → {"on":false}
 ha_stream_start {"display_id"?:1, "private"?:{"pid":42,"started_at":1700000000123}, "see_appu"?:false, "exclude_pids"?:[]}
-                                           → {"display_id":1, "bounds":{...}, "scale":2, "private"?:{...}}
+                                           → {"display_id":1, "bounds":{...}, "scale":2, "private"?:{...}, "already"?:true}
+                                           // the same start again while the stream runs leaves it running
 ha_stream_stop {}                          → {"stopped":true}
 ha_elements {"app":{"pid":42}, "area":{"x":0,"y":0,"width":1512,"height":982,"pixels_wide":1280,"pixels_high":831}, "frame_seq"?:7}
                                            → {"id":"t3", "app":{...}, "rows":[{"n":1,"role":"menuitem","title":"Delete…","layer":"menu","enabled":true,"x":…}], "truncated"?:true, "unchanged"?:true}
