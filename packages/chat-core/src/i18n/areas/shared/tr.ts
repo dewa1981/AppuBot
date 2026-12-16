@@ -436,6 +436,8 @@ export default {
   'shared.messageInfo.fromBot': 'Gönderen: {name}',
   'shared.messageInfo.fromBot.note': 'O bottan bir mesaj',
   'shared.messageInfo.fromRoutine': 'Rutin: {name}',
+  'shared.messageInfo.heyAppu.voice': 'Hey Appu’ya söylendi',
+  'shared.messageInfo.heyAppu.typed': 'Hey Appu’ya yazıldı',
   'shared.messageInfo.from': 'Gönderen',
   'shared.messageInfo.sent': 'Gönderildi',
   'shared.messageInfo.sent.text': 'Gönderildi: {value}',

@@ -8,7 +8,7 @@
  *     find | go back | go forward | reload | new tab (in a browser only) | peeche jao | naya tab kholo
  *     click | double click | right click (at the pointer) | yahan click karo | डबल क्लिक करो
  *     type "text" | "text" likho | open Safari | Notes kholo | open example.com
- *     stop | cancel | ruko | bas | रुको
+ *     stop | cancel | ruko | bas | रुको (stopWords.ts, about ten languages)
  *
  * A match becomes ordinary lines, the same a planner writes, so the session runs them through the same gate and mode.
  * Anything else, including a request that only starts like one of these ("open Notes and type hello", "type a reply to
@@ -20,6 +20,7 @@ import type { InstantContext, InstantMatch, MatchInstant } from './contracts';
 import { chordLabel, parseChord, shortcutKeys, type Shortcut } from './keys';
 import { instantLink, linkError } from './links';
 import { DEFAULT_STEPS, pxToNotches, stepsToNotches } from './notches';
+import { isStopUtterance } from './stopWords';
 
 /** Steps for "scroll down", the most one request may ask, and "a lot" (notches.ts turns steps into wheel clicks). */
 export const DEFAULT_NOTCHES = DEFAULT_STEPS;
@@ -101,14 +102,6 @@ const typeable = (s: string) => s.length > 0 && s.length <= L.typeChars && /^[^\
 
 const clipChip = (s: string) => (s.length > CHIP_CHARS ? `${s.slice(0, CHIP_CHARS - 1)}…` : s);
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-
-/* ---------- stop words ---------- */
-
-const STOP = new Set([
-  'stop', 'stop it', 'stop that', 'stop now', 'stop stop', 'please stop', 'cancel', 'cancel it', 'cancel that', 'abort', 'halt', 'never mind', 'nevermind', 'enough', "that's enough", 'pause', 'hold on', 'wait stop',
-  'ruko', 'ruk jao', 'ruko ruko', 'rukiye', 'bas', 'bas karo', 'bas bas', 'band karo', 'rehne do', 'rahne do', 'mat karo', 'chhodo', 'chodo', 'theher jao', 'thehro',
-  'रुको', 'रुक जाओ', 'रुको रुको', 'रुकिए', 'बस', 'बस करो', 'बस बस', 'बंद करो', 'रहने दो', 'मत करो', 'छोड़ो', 'ठहरो', 'ठहर जाओ',
-].map(foldHindi));
 
 /* ---------- phrases ---------- */
 
@@ -449,8 +442,7 @@ export const matchInstant: MatchInstant = (utterance, context) => {
   if (!trimmed || /[\n\r\u2028\u2029]/.test(trimmed)) return null;
   const request = strip(trimmed);
   if (!request) return null;
-  const words = trimEnd(request, (c) => CLOSING(c) || c === ',').replace(/\s+/g, ' ').toLowerCase();
-  if (STOP.has(words)) return { kind: 'stop' };
+  if (isStopUtterance(trimmed)) return { kind: 'stop' };
   const intent = intentOf(request, context);
   return intent ? plan(intent, context) : null;
 };

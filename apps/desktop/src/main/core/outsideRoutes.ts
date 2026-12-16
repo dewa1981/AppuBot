@@ -14,16 +14,27 @@
  *   GET  /models?bot=                the models the bot can switch to
  *   POST /model                      switches the bot's model
  *
+ * Hey Appu, for the MCP mode's key only (a bot's key is refused), one caller per `x-appubot-session` header
+ * (services/heyAppu/outside.ts: each caller hears about its own tasks only, and one caller controls at a time):
+ *   GET  /heyappu/observe            the screen now: a JPEG, its element table, the status and the caller's tasks
+ *   POST /heyappu/tasks              start a task (`text`, `mode`, `planner`: only one the person set up)
+ *   GET  /heyappu/tasks              the caller's tasks;  GET /heyappu/tasks/:id  one of them
+ *   POST /heyappu/act                action lines, run in order through the gate; what became of each
+ *   POST /heyappu/decide             fast checks on the screen now
+ *   POST /heyappu/stop               stop;  POST /heyappu/mode  the next run's mode;  DELETE /heyappu/session  let go
+ *
  * Nothing here answers an approval or a question, or deletes anything: those stay with the person, in the app.
  */
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { API_TEXT_MAX, API_WAIT_DEFAULT_S, API_WAIT_MAX_S, currentChat, type Bot, type Message, type NetRoute, type Thread } from '@appubot/protocol';
+import { API_TEXT_MAX, API_WAIT_DEFAULT_S, API_WAIT_MAX_S, HEY_APPU_LIMITS, HeyAppuMode, HeyAppuModelPickSchema, currentChat, type Bot, type Message, type NetRoute, type Thread } from '@appubot/protocol';
 import { replyTextOf } from '@appubot/chat-core';
 import type { CoreCtx } from './context';
 import type { ApiCaller } from './services/outsideApi';
+import { ACT_LINES, OutsideError, type HeyAppuOutside } from './services/heyAppu/outside';
+import { heyAppuOutsideFor } from './services/heyAppu/records';
 import { errMsg, RpcError } from './util';
 
 type Env = { Variables: { route: NetRoute; caller: ApiCaller } };
@@ -49,6 +60,10 @@ const SendSchema = z.object({
   stream: z.boolean().optional(),
 });
 const ModelSchema = z.object({ bot: z.string().min(1).max(200).optional(), model: z.string().min(1).max(200) });
+const TaskSchema = z.object({ text: z.string().min(1).max(HEY_APPU_LIMITS.typedLineChars), mode: HeyAppuMode.optional(), planner: HeyAppuModelPickSchema.optional() });
+const ActSchema = z.object({ lines: z.array(z.string().min(1).max(HEY_APPU_LIMITS.typeChars + 64)).min(1).max(ACT_LINES) });
+const DecideSchema = z.object({ questions: z.array(z.object({ name: z.string().max(40), options: z.array(z.string().max(200)).max(40).optional() })).min(1).max(6), text: z.string().max(4_000) });
+const ModeSchema = z.object({ mode: HeyAppuMode });
 
 class ApiError extends Error {
   constructor(public status: 400 | 401 | 403 | 404 | 409 | 503, message: string) { super(message); }
@@ -139,7 +154,7 @@ export function outsideRoutes(ctx: CoreCtx): Hono<Env> {
   };
 
   const fail = (c: Context<Env>, e: unknown) => {
-    if (e instanceof ApiError) return c.json({ error: e.message }, e.status);
+    if (e instanceof ApiError || e instanceof OutsideError) return c.json({ error: e.message }, e.status);
     if (e instanceof z.ZodError) return c.json({ error: e.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ') }, 400);
     if (e instanceof RpcError) {
       const status = e.code === 'not_found' ? 404 : e.code === 'invalid_params' ? 400 : e.code === 'forbidden' ? 403 : e.code === 'update_required' || e.code === 'unavailable' ? 503 : 409;
@@ -286,6 +301,42 @@ export function outsideRoutes(ctx: CoreCtx): Hono<Env> {
       const next = s.bots.update(bot.id, { modelId: model?.id ?? p.model });
       return c.json({ bot: next.id, model: next.modelId ?? null });
     } catch (e) { return fail(c, e); }
+  });
+
+  /** Hey Appu's side for this caller: the MCP mode's key only, and its session id */
+  const heyAppu = (c: Context<Env>): { outside: HeyAppuOutside; sid: string } => {
+    if (c.get('caller').botId) throw new ApiError(403, 'Hey Appu takes the MCP key only.');
+    const outside = heyAppuOutsideFor(ctx);
+    if (!outside) throw new RpcError('unavailable', "Hey Appu isn't running on this computer");
+    return { outside, sid: c.req.header('x-appubot-session') ?? '' };
+  };
+
+  api.get('/heyappu/observe', async (c) => {
+    try { const h = heyAppu(c); return c.json(await h.outside.observe(h.sid, c.req.raw.signal)); } catch (e) { return fail(c, e); }
+  });
+  api.post('/heyappu/tasks', async (c) => {
+    try { const h = heyAppu(c); const p = TaskSchema.parse(await body(c)); return c.json(await h.outside.runTask(h.sid, p), 202); } catch (e) { return fail(c, e); }
+  });
+  api.get('/heyappu/tasks', (c) => {
+    try { const h = heyAppu(c); return c.json({ tasks: h.outside.tasks(h.sid) }); } catch (e) { return fail(c, e); }
+  });
+  api.get('/heyappu/tasks/:id', (c) => {
+    try { const h = heyAppu(c); return c.json(h.outside.taskStatus(h.sid, c.req.param('id'))); } catch (e) { return fail(c, e); }
+  });
+  api.post('/heyappu/act', async (c) => {
+    try { const h = heyAppu(c); const p = ActSchema.parse(await body(c)); return c.json(await h.outside.act(h.sid, p.lines, c.req.raw.signal)); } catch (e) { return fail(c, e); }
+  });
+  api.post('/heyappu/decide', async (c) => {
+    try { const h = heyAppu(c); const p = DecideSchema.parse(await body(c)); return c.json({ answers: await h.outside.decide(h.sid, p, c.req.raw.signal) }); } catch (e) { return fail(c, e); }
+  });
+  api.post('/heyappu/stop', (c) => {
+    try { const h = heyAppu(c); h.outside.stop(h.sid); return c.json({ ok: true }); } catch (e) { return fail(c, e); }
+  });
+  api.post('/heyappu/mode', async (c) => {
+    try { const h = heyAppu(c); const p = ModeSchema.parse(await body(c)); return c.json({ mode: h.outside.setMode(h.sid, p.mode) }); } catch (e) { return fail(c, e); }
+  });
+  api.delete('/heyappu/session', (c) => {
+    try { const h = heyAppu(c); h.outside.release(h.sid); return c.json({ ok: true }); } catch (e) { return fail(c, e); }
   });
 
   api.notFound((c) => c.json({ error: 'Not found' }, 404));

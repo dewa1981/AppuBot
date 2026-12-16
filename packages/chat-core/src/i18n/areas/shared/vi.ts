@@ -411,6 +411,8 @@ export default {
   'shared.messageInfo.fromBot': 'Từ {name}',
   'shared.messageInfo.fromBot.note': 'Tin nhắn từ bot đó',
   'shared.messageInfo.fromRoutine': 'Từ thói quen {name}',
+  'shared.messageInfo.heyAppu.voice': 'Đã nói với Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'Đã gõ cho Hey Appu',
   'shared.messageInfo.from': 'Từ',
   'shared.messageInfo.sent': 'Đã gửi',
   'shared.messageInfo.sent.text': 'Đã gửi {value}',

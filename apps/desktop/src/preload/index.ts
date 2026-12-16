@@ -139,6 +139,19 @@ const api: AppuBotDesktopApi = {
     ipcRenderer.on('appubot:heyAppuOpen', h);
     return () => ipcRenderer.off('appubot:heyAppuOpen', h);
   },
+  onHeyAppuTalk: (cb) => {
+    const h = () => cb();
+    ipcRenderer.on('appubot:heyAppuTalk', h);
+    return () => ipcRenderer.off('appubot:heyAppuTalk', h);
+  },
+  heyAppuTalking: (on) => ipcRenderer.send('appubot:heyAppuTalking', on),
+  heyAppuPointer: () => ipcRenderer.invoke('appubot:heyAppuPointer'),
+  onHeyAppuVoice: (cb) => {
+    const h = (_e: Electron.IpcRendererEvent, here: boolean) => cb(!!here);
+    ipcRenderer.on('appubot:heyAppuVoice', h);
+    ipcRenderer.send('appubot:heyAppuVoiceAsk');
+    return () => ipcRenderer.off('appubot:heyAppuVoice', h);
+  },
   drawHit: (hit) => ipcRenderer.send('appubot:drawHit', hit),
   onDrawPointer: (cb) => {
     const h = (_e: Electron.IpcRendererEvent, p: { x: number; y: number }) => cb(p);

@@ -4,12 +4,13 @@
  * from its stream, the gate, the grammar and instant commands, the agent cursor, the draw layer (the `heyAppu.draw`
  * event), the one-actor lease shared with the bots, Private mode's app, and the person's models. Element tables are
  * read from the helper when a turn asks for the frame's table; held frames come from its events.
+ * Requests are routed (route.ts): long jobs go to a bot through `chat.send`, and the bot's turn leaves AppuBot behind.
  */
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnCommand } from '@appubot/agent-runtime';
-import { HEY_APPU_SETTINGS_DEFAULTS, type HeyAppuPlatform, type HeyAppuSettings } from '@appubot/protocol';
+import { HEY_APPU_SETTINGS_DEFAULTS, isCloudHearer, type HeyAppuPlatform, type HeyAppuSettings } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
 import type { Clock, ElementStore, HeyAppuHelper, ModelResolver } from './contracts';
 import { HeyAppuCursor } from './cursor';
@@ -21,7 +22,11 @@ import { createGate } from './gate';
 import { createLineParser } from './grammar';
 import { MacHeyAppuHelper } from './helper';
 import { matchInstant } from './instant';
+import { coreModelDeps } from './models/fromCore';
+import { HeyAppuModels, plannerFor, THIS_COMPUTER } from './models';
 import { resolvePrivateApp, type RunningApps } from './private';
+import { heyAppuOutsideFor, type HeyAppuRecords } from './records';
+import { HeyAppuRouter } from './route';
 import { HeyAppuSession } from './session';
 import { HeyAppuLive } from './live/call';
 
@@ -33,6 +38,8 @@ export interface HeyAppuParts {
   /** crops for `inspect` and `copy` (Electron's nativeImage in the app) */
   images?: FrameImages;
   clock?: Clock;
+  /** memory, notes, routines and the history, and the outside agents' side (records.ts); absent: none kept */
+  records?: HeyAppuRecords;
 }
 
 /** how long a turn waits for the helper to read the frame's element table (ms) */
@@ -66,7 +73,32 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
   };
   const host = ctx.deps.agentCursor;
   const apps = helper.runningApps ? (helper as RunningApps) : undefined;
-  return new HeyAppuSession({
+  const router = new HeyAppuRouter({
+    bots: () => ctx.s.bots.list(),
+    defaultBot: () => settings().defaultBot,
+    recentBot: () => recentBot(ctx),
+    decider: async () => (await parts.models.resolve()).decider,
+    send: (botId, text, o) => {
+      const sent = ctx.s.chat.send({ botId, text, attachments: [], images: [] }, 'desktop', { preface: o.preface, waits: true, heyAppu: { origin: o.origin } });
+      return { threadId: sent.userMessage.threadId, agentMessageId: sent.agentMessageId };
+    },
+    warm: (botId) => { try { ctx.s.chat.warm(botId, undefined, { session: true }); } catch (e) { ctx.log.warn('hey appu: the bot did not warm', String(e)); } },
+    stayBehind: (id) => ctx.s.computer.stayBehind(id),
+  });
+  if (parts.records && apps) parts.records.runningApps = () => apps.runningApps();
+  if (parts.records) heyAppuOutsideFor(ctx, parts.records, {
+    createParser: createLineParser,
+    elements,
+    models: (planner) => (planner ? new HeyAppuModels({ ...coreModelDeps(ctx), settings: () => ({ ...settings(), planner }) }) : parts.models),
+    local: async (pick) => {
+      const got = await plannerFor(pick, coreModelDeps(ctx));
+      if (!('model' in got)) return false;
+      got.model.close();
+      return got.model.company === THIS_COMPUTER;
+    },
+  });
+  const session: HeyAppuSession = new HeyAppuSession({
+    ...parts.records?.hooks(),
     clock,
     platform: parts.platform,
     settings,
@@ -86,7 +118,22 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
       const h = settings();
       ctx.s.settings.update({ heyAppu: { ...h, consent: [...h.consent.filter((c) => c.company !== company), { company, at: Date.now() }] } });
     },
+    route: router,
+    handoff: async (text, to) => router.handoff(text, to, session.get().request?.origin === 'voice' ? 'voice' : 'typed'),
+    voiceLocal: () => !isCloudHearer(ctx.s.settings.get().voice?.hearWith),
   });
+  return session;
+}
+
+/** The bot the person talked to last: the one whose chat was active most recently, leaving out groups and Telegram chats. */
+function recentBot(ctx: CoreCtx): string | undefined {
+  let best: { botId: string; at: number } | undefined;
+  for (const t of ctx.s.threads.list({ limit: 100 })) {
+    if (t.source === 'group' || t.source === 'channel') continue;
+    const at = t.lastActiveAt ?? t.createdAt;
+    if (!best || at > best.at) best = { botId: t.botId, at };
+  }
+  return best?.botId;
 }
 
 /** Windows' UI Automation reader, its script written to the temp folder once. */
@@ -117,7 +164,7 @@ function helperFor(ctx: CoreCtx, clock: Clock): { helper: HeyAppuHelper & Partia
  * Windows: the desktop helper): the session starts when the switch turns on and is put away when it turns off.
  * Returns the stop for shutdown.
  */
-export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => void {
+export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: () => HeyAppuRecords): () => void {
   let close: (() => void) | undefined;
   const put = (): void => {
     ctx.s.heyAppuLive?.dispose();
@@ -134,7 +181,7 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => voi
       const got = helperFor(ctx, clock);
       if (!got) return;
       close = got.close;
-      ctx.s.heyAppu = createHeyAppu(ctx, { helper: got.helper, platform: got.platform, clock, models: models(), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
+      ctx.s.heyAppu = createHeyAppu(ctx, { helper: got.helper, platform: got.platform, clock, models: models(), ...(records ? { records: records() } : {}), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
       ctx.s.heyAppuLive = new HeyAppuLive({ session: ctx.s.heyAppu, calls: ctx.s.liveCall, platform: got.platform, ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}), log: ctx.log });
     } else if (!on && ctx.s.heyAppu) {
       put();

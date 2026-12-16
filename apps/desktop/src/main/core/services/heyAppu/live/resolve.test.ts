@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { HeyAppuAnswer, HeyAppuElement, HeyAppuElementTable } from '@appubot/protocol';
 import type { Decider, DecisionInput } from '../contracts';
 import { FakeClock, FakeElements, FakeFrames, ScriptedPlanner, TABLE } from '../fakes';
+import { createDecider } from '../decider';
+import { offlineDecider } from '../decider/offline';
 import { createLineParser } from '../grammar';
 import { CHOOSER_OPTIONS, LiveResolver, NONE_OF_THESE, chooserOptions, matchRow, plannerGrounder, roleKey, type Grounder } from './resolve';
 
@@ -90,6 +92,21 @@ describe('the tiers', () => {
       expect(f).toMatchObject({ via: 'grounder', x: 640, y: 400, frameSeq: 1 });
       expect(f!.row).toBeUndefined();
     }
+  });
+  it('goes by the bar through the real fast check when the backend says how sure it is, and takes a pick that says nothing', async () => {
+    const grounder: Grounder = { name: 'g', locate: async () => ({ x: 640, y: 400 }) };
+    const backend = (probability?: number): Decider => ({
+      name: 'backend',
+      decide: async (questions) => [{ name: 'target', choice: questions[0]!.options![0]!, ...(probability !== undefined ? { probability } : {}) }],
+    });
+    const via = async (probability?: number) => {
+      const decider = createDecider({ primary: backend(probability), offline: offlineDecider() });
+      return (await world(TABLE, { decider, grounder }).resolver.find('the arrow at the top left', never))?.via;
+    };
+    expect(await via(0.3)).toBe('grounder');
+    expect(await via(0.9)).toBe('chooser');
+    /* AppuBot AI and a Claude key pick without a probability: "none of these" guards those */
+    expect(await via(undefined)).toBe('chooser');
   });
   it('keeps a pick at 0.4 or more', async () => {
     const { resolver } = world(TABLE, { decider: new Chooser((o) => o[0], 0.4) });

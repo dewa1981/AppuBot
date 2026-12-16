@@ -81,15 +81,17 @@ flowchart LR
 | `place.ts` | A drawing placed on the screen in points, `#N` read from the turn's table | P `HeyAppuDrawingSchema` | 7 |
 | `fakes.ts` | A scripted planner, a fast check with set answers, frame and element stores and a small parser, for tests and the bench | `contracts.ts` | 7 |
 | `M/core/services/actorLease.ts`, `computer.ts` | `ActorLease`: one actor on this computer, Hey Appu or the bots; a bot's call is refused while Hey Appu runs | `contracts.ts` `ActorLease` | 7 |
-| `route.ts` | `Router`: the fast lane, a bot, or an answer; warm the bot when the island opens | `contracts.ts` `Router` | 11 |
-| `memory.ts`, `appNotes.ts`, `routines.ts` | Memory, notes per app, saved routines replayed against the current table | P settings `memory`, `appNotes` | 12 |
+| `route.ts` | `Router`: the fast lane, a bot (one named the way work is handed over, else the default or the last), or an answer (a Guide run); the hand-off by `chat.send`, marked `Message.heyAppu`, whose turn leaves AppuBot behind; warm the bot when the island opens | `contracts.ts` `Router` | 11 |
+| `R/features/floating/heyAppu/talkTurn.ts`, `useHeyAppuTalk.ts`, `M/electron/heyAppuKeys.ts` | The talk key: the island under the pointer listens (held: until the keys come up; tapped: until the speech ends); phrases heard as they are said, the last one already in a pause before the keys come up; silence and noise start nothing; cut at `talkSeconds`; answers read aloud on the island that is Hey Appu's voice | `heyAppu.listen`, `heyAppu.start`, `voice.transcribe`, `voice.speak` | 9 |
+| `memory.ts`, `appNotes.ts`, `routines.ts` | Memory, notes per app, saved routines replayed against the current table | P settings `memory`, `appNotes`, `HeyAppuRoutineSchema` | 12 |
+| `history.ts`, `records.ts`, `insert.ts` | The run history (typed text kept as a count), the hub that feeds history, routines and Memory from `onLine`/`onRun`; Insert as one `type` line | P `HeyAppuRunRecordSchema`, `heyAppu.history*`, `heyAppu.routine*`, `heyAppu.memory*` | 12 |
 | `private.ts` | Private mode: one app, bound to its process and start time | P `HeyAppuAppRefSchema` | 10 |
 | `live/agent.ts`, `live/resolve.ts`, `live/call.ts` | Live mode on the realtime call (`M/core/services/liveCall.ts`, its data channel relayed by `R/features/voice/heyAppuLive.ts` through `heyAppu.live.*`, never the event stream): the voice's tools (act, find, check, say, draw, task) over the call's events; a reply acts only once it finished, a pending confirm refuses every other tool, frames about once a second (one per 3 s idle); targets found in the element table, then by a fast check's pick, then by a grounding model | `LiveHost` (session `beginLive`: the session's path for a line, consent for the call's company), `LiveLink` (the call's events channel), `ElementStore`, `FrameStore`, `Decider` | 14 |
 | `R/features/floating/heyAppu/*` | The island's session view, confirm pill, step timeline, answer card, mode control | P `HeyAppuStateSchema`, `HeyAppuMethods`, `HeyAppuEvents`, `mockHeyAppu.ts` | 8 |
 | `cursor.ts`, `M/electron/agentCursor.ts`, `M/electron/drawLayer.ts`, `R/features/floating/draw/*` | `CursorPort` (`HeyAppuCursor`): the cursor's states and preview flight; the draw layer, which takes `heyAppu.draw` events | `contracts.ts` `CursorPort`, `DrawPort`, P `HeyAppuDrawEventSchema` | 8 |
 | `indicator.ts`, `glance.ts` | Where the screen goes, for the tray; `openHeyAppuBox()` for the open shortcut | P `HeyAppuStateSchema` | 8 |
-| `R/features/settings/sections/HeyAppu.tsx` | Settings › Hey Appu, with chat's model picker for Planner and Fast checks | P `HeyAppuSettingsSchema` | 13 |
-| `public/packages/mcp-bridge/src/heyAppuTools.ts` | Tools for outside agents | P `HeyAppuMethods` | 15 |
+| `R/features/settings/sections/HeyAppu.tsx`, `HeyAppuKept.tsx`, `R/features/heyAppu/History.tsx` | Settings › Hey Appu, with chat's model picker for Planner and Fast checks; Private app, notes per app, routines and the history | P `HeyAppuSettingsSchema`, `heyAppu.apps` | 13, 12 |
+| `outside.ts`, `M/core/outsideRoutes.ts` `/heyappu/*`, `public/packages/mcp-bridge/src/heyAppuTools.ts` | Tools for outside agents: task ids per caller, one controller at a time, planners from an allowed list only, the screen only after the person agrees | P `HeyAppuMethods` | 15 |
 
 ## Rules every module keeps
 

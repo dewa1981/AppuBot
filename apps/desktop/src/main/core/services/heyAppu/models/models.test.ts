@@ -247,10 +247,12 @@ describe('resolving the pick', () => {
     expect(r.needsConsent).toEqual([]);
   });
 
-  it('falls to the person’s key when the plan can’t pay, and to nothing when there is nothing', async () => {
+  it('falls to the person’s key when the plan can’t pay, and to the Demo model when there is nothing', async () => {
     const r = await new HeyAppuModels(world({ lane: 'unpaid', agents: [agent('claude-code')], env: { 'claude-code': { ANTHROPIC_API_KEY: 'k' } } })).resolve();
     expect(r.planners.map((p) => p.id)).toEqual([`anthropic-key:${APPUBOT_AI_DEFAULT_MODEL}`]);
-    expect((await new HeyAppuModels(world({ lane: 'none' })).resolve()).planners).toEqual([]);
+    const none = await new HeyAppuModels(world({ lane: 'none' })).resolve();
+    expect(none.planners.map((p) => [p.id, p.company, p.demo])).toEqual([['demo', 'This computer', true]]);
+    expect(none.fallback).toBe('Demo');
   });
 
   it('puts the person’s pick first, then AppuBot AI, then their key', async () => {
@@ -298,7 +300,7 @@ describe('resolving the pick', () => {
     expect(r.needsConsent).toEqual(['Anthropic']);
     expect(r.decider.name).toBe('offline');
     const local = await new HeyAppuModels(world({ settings: { consent: [], planner: { providerId: 'opencode', modelId: 'ollama/qwen3' } }, agents: [agent('opencode')], lane: 'none' })).resolve();
-    expect(local.planners).toEqual([]);
+    expect(local.planners.map((p) => p.id)).toEqual(['demo']);
     const withServer = await new HeyAppuModels({ ...world({ settings: { consent: [], planner: { providerId: 'opencode', modelId: 'ollama/qwen3' } }, agents: [agent('opencode')], lane: 'none' }), endpoint: () => ({ baseUrl: 'http://127.0.0.1:11434/v1' }) }).resolve();
     expect(withServer.planners.map((p) => [p.id, p.company, p.slow])).toEqual([['ollama:qwen3', 'This computer', true]]);
   });

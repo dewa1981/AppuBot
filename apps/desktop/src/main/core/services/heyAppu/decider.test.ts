@@ -42,6 +42,13 @@ describe('strict validation', () => {
     ]);
     expect(validAnswers(qs, 'nope', 'b')).toEqual([]);
   });
+  it('keeps how sure a pick is, so a bar on it holds, and drops only a bad probability', () => {
+    const kept = validAnswers(qs, [{ name: 'target', choice: '#2 b', probability: 0.3 }], 'b');
+    expect(kept).toEqual([{ name: 'target', choice: '#2 b', probability: 0.3, backend: 'b' }]);
+    expect(readAnswers(kept).choice('target')).toBe('#2 b');
+    expect(readAnswers(kept).probability('target')).toBe(0.3);
+    expect(validAnswers(qs, [{ name: 'target', choice: '#2 b', probability: 1.4 }], 'b')).toEqual([{ name: 'target', choice: '#2 b', backend: 'b' }]);
+  });
 });
 
 describe('the decider', () => {

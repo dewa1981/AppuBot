@@ -26,6 +26,7 @@ import { createConnectorHandlers } from './mockConnectors';
 import { createVoiceHandlers } from './mockVoice';
 import { createBrowserHandlers } from './mockBrowser';
 import { createHeyAppuHandlers } from './mockHeyAppu';
+import { createHeyAppuRecordHandlers } from './mockHeyAppuRecords';
 import { createLiveCallHandlers } from './mockLiveCall';
 import { createCharacterHandlers } from './mockCharacters';
 import { createCloudHandlers, createDeviceLoginHandlers, mockHostOf } from './mockCloud';
@@ -969,6 +970,7 @@ export function createHandlers(g: MockGateway): Handlers {
     ...createVoiceHandlers(g),
     ...createBrowserHandlers(g),
     ...createHeyAppuHandlers(g),
+    ...createHeyAppuRecordHandlers(g),
     ...createLiveCallHandlers(g),
     ...createCharacterHandlers(g),
     ...createCloudHandlers(g),

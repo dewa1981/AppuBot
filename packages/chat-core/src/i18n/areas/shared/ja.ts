@@ -411,6 +411,8 @@ export default {
   'shared.messageInfo.fromBot': '{name}から',
   'shared.messageInfo.fromBot.note': 'そのボットからのメッセージ',
   'shared.messageInfo.fromRoutine': 'ルーティン「{name}」から',
+  'shared.messageInfo.heyAppu.voice': 'Hey Appu に話しかけました',
+  'shared.messageInfo.heyAppu.typed': 'Hey Appu に入力しました',
   'shared.messageInfo.from': '送信元',
   'shared.messageInfo.sent': '送信日時',
   'shared.messageInfo.sent.text': '送信: {value}',

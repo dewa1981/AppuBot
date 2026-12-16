@@ -403,7 +403,8 @@ export class ChatService {
   /** `quiet`: no "done" notification when the turn ends (a routine that only keeps its result in the chat) */
   /** `device`: who sent it (the gateway's device id), which a `clientId` is that device's own for */
   /** `waits`: it waits for a turn running there instead of cutting in (a task handed over from another chat) */
-  send(p: MethodParams<'chat.send'>, via: Via = 'desktop', opts: { quiet?: boolean; device?: string; from?: Message['from']; preface?: string; hop?: number; routine?: Message['routine']; waits?: boolean } = {}): { userMessage: Message; agentMessageId: string } {
+  /** `heyAppu`: a request Hey Appu handed to this bot (`Message.heyAppu`) */
+  send(p: MethodParams<'chat.send'>, via: Via = 'desktop', opts: { quiet?: boolean; device?: string; from?: Message['from']; preface?: string; hop?: number; routine?: Message['routine']; waits?: boolean; heyAppu?: Message['heyAppu'] } = {}): { userMessage: Message; agentMessageId: string } {
     // a stopped version (the version policy) takes no turns, from the app, Telegram or a routine
     this.ctx.s.appUpdate?.assertWorking();
     // sent again by a device whose connection dropped before the answer (or whose app was closed meanwhile, or after
@@ -440,7 +441,7 @@ export class ChatService {
     // the thread sent to is the bot's current one now; the one it replaces is left (a Telegram chat or a group's
     // thread never becomes current)
     if (thread.source !== 'channel' && thread.source !== 'group') this.makeCurrent(thread, now);
-    const userMsg: Message = { id: newId('msg'), threadId: thread.id, role: 'user', parts, status: 'complete', via, ...(opts.from ? { from: opts.from } : {}), ...(opts.routine && via === 'routine' ? { routine: opts.routine } : {}), ...(p.clientId ? { clientId: p.clientId } : {}), createdAt: now, updatedAt: now };
+    const userMsg: Message = { id: newId('msg'), threadId: thread.id, role: 'user', parts, status: 'complete', via, ...(opts.from ? { from: opts.from } : {}), ...(opts.routine && via === 'routine' ? { routine: opts.routine } : {}), ...(opts.heyAppu ? { heyAppu: opts.heyAppu } : {}), ...(p.clientId ? { clientId: p.clientId } : {}), createdAt: now, updatedAt: now };
     this.ctx.s.threads.addMessage(userMsg);
     // a bot's main thread keeps its name (the bot's)
     if (isDefaultTitle(thread.title) && text.trim() && !this.ctx.s.threads.isMain(thread.id)) this.ctx.s.threads.rename(thread.id, autoTitle(text));

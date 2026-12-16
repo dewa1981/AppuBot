@@ -35,7 +35,8 @@ export function validAnswers(questions: readonly HeyAppuQuestion[], answers: unk
       if (finite(a.probability) && a.probability >= 0 && a.probability <= 1) out.set(q.name, { name: q.name, probability: a.probability, ...meta });
     } else if (spec.kind === 'choice') {
       const options = q.options?.length ? q.options : spec.options ?? [];
-      if (typeof a.choice === 'string' && options.includes(a.choice)) out.set(q.name, { name: q.name, choice: a.choice, ...meta });
+      const sure = finite(a.probability) && a.probability >= 0 && a.probability <= 1 ? { probability: a.probability } : {};
+      if (typeof a.choice === 'string' && options.includes(a.choice)) out.set(q.name, { name: q.name, choice: a.choice, ...sure, ...meta });
     } else {
       const levels = spec.levels ?? 5;
       if (finite(a.score) && Number.isInteger(a.score) && a.score >= 0 && a.score <= levels - 1 && (a.levels === undefined || a.levels === levels)) out.set(q.name, { name: q.name, score: a.score, levels, ...meta });

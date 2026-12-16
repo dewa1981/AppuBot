@@ -436,6 +436,8 @@ export default {
   'shared.messageInfo.fromBot': '{name} से',
   'shared.messageInfo.fromBot.note': 'उस बॉट का एक संदेश',
   'shared.messageInfo.fromRoutine': 'रूटीन {name} से',
+  'shared.messageInfo.heyAppu.voice': 'Hey Appu से बोला गया',
+  'shared.messageInfo.heyAppu.typed': 'Hey Appu में टाइप किया गया',
   'shared.messageInfo.from': 'कहाँ से',
   'shared.messageInfo.sent': 'भेजा गया',
   'shared.messageInfo.sent.text': 'भेजा गया {value}',

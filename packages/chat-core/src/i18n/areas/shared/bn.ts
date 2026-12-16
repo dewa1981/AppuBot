@@ -436,6 +436,8 @@ export default {
   'shared.messageInfo.fromBot': '{name} থেকে',
   'shared.messageInfo.fromBot.note': 'ওই বটের একটি বার্তা',
   'shared.messageInfo.fromRoutine': 'রুটিন {name} থেকে',
+  'shared.messageInfo.heyAppu.voice': 'Hey Appu-কে বলা',
+  'shared.messageInfo.heyAppu.typed': 'Hey Appu-তে লেখা',
   'shared.messageInfo.from': 'কোথা থেকে',
   'shared.messageInfo.sent': 'পাঠানো',
   'shared.messageInfo.sent.text': 'পাঠানো {value}',

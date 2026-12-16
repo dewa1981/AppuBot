@@ -6,19 +6,22 @@
  */
 import {
   HEY_APPU_LIMITS, heyAppuActs, heyAppuGuideAllows, heyAppuIdle,
-  type ApprovalLevel, type HeyAppuAppRef, type HeyAppuCommand, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
-  type HeyAppuGateReason, type HeyAppuLine, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
+  type ApprovalLevel, type HeyAppuAppRef, type HeyAppuClocks, type HeyAppuCommand, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
+  type HeyAppuGateReason, type HeyAppuHeldReason, type HeyAppuLine, type HeyAppuLineOrigin, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
   type HeyAppuRunStatus, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuStatus, type HeyAppuStep, type HeyAppuVerdict,
 } from '@appubot/protocol';
 import { RpcError } from '../../util';
 import type {
   ActorLease, Clock, CreateLineParser, CursorPort, DrawPort, ElementStore, FocusReport, Frame, FrameStore, Gate, HelperEvent, HeyAppuHelper,
-  MatchInstant, ModelChoice, ModelResolver, PlannerModel,
+  MatchInstant, ModelChoice, ModelResolver, PlannerModel, Route, Router,
 } from './contracts';
+import { formatLine } from './grammar';
 import type { LiveHost } from './live/agent';
 import { errorText, runMessage, stepLabel } from './messages';
 import { placeDrawing, placeRect } from './place';
 import { runPlanner, type LineOutcome, type PlannerResult } from './planner';
+import { isStopUtterance } from './stopWords';
+import type { ContextBlock } from './prompt';
 import { TaskList } from './tasks';
 
 export interface SessionParts {
@@ -45,10 +48,22 @@ export interface SessionParts {
   agree?(company: string): void;
   /** give a request to a bot (route.ts); absent: hand-offs fail plainly */
   handoff?(text: string, to: string | undefined, signal: AbortSignal): Promise<{ botId: string; threadId: string }>;
+  /** where a spoken or typed request goes: a few steps now, a bot, or an answer (route.ts); absent: always the fast lane */
+  route?: Router;
+  /** speech is heard on this computer (Settings › Voice hears with no service) */
+  voiceLocal?(): boolean;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
+  /** lines that run before the planner for these words (a saved routine's replay); absent: none */
+  lead?(req: { text: string; origin: HeyAppuRequestOrigin; mode: HeyAppuMode }): Lead | undefined;
+  /** what the planner should keep in mind this turn (memory, earlier tasks, notes for the app in front), raw text */
+  context?(c: { mode: HeyAppuMode; request: string; origin: HeyAppuRequestOrigin; app?: { name: string } }): readonly ContextBlock[];
+  /** every dispatched line once it's settled, for the history and routines */
+  onLine?(e: LineRecord): void;
+  /** every run once it has ended */
+  onRun?(e: RunRecord): void;
 }
 
-export type StartResult = { status: 'started' | 'queued' | 'busy'; runId?: string };
+export type StartResult = { status: 'started' | 'queued' | 'busy' | 'stopped'; runId?: string };
 
 type Ended = { status: HeyAppuRunStatus; message?: string };
 
@@ -61,7 +76,40 @@ export type LiveStart =
   | { ok: true; host: LiveHost; grounder?: PlannerModel; call(callId: string): void; end(result?: Ended): void }
   | { ok: false; status: HeyAppuRunStatus; message: string };
 
-interface Request { text: string; origin: HeyAppuRequestOrigin; pointer?: HeyAppuPoint; at: number; runId: string }
+
+/** What the session gives a lead: its own path for a line (dedup, mode, gate, pill, stop check, send), and the screen. */
+export interface LeadIO {
+  runId: string;
+  mode: HeyAppuMode;
+  signal: AbortSignal;
+  frames: FrameStore;
+  elements: ElementStore;
+  dispatch(line: HeyAppuLine, origin: HeyAppuLineOrigin, frame: Frame, element?: HeyAppuElement): Promise<LineOutcome>;
+}
+/** A run's end, or `plan`: the planner takes the rest, hearing these lines first (`request`: what it plans for, else the words said). */
+export type LeadResult = { status: HeyAppuRunStatus; message?: string; answer?: string } | { plan: string[]; request?: string };
+/** Lines that run before the planner, or instead of it: a routine's replay, an outside agent's lines, Insert. */
+export type Lead = (io: LeadIO) => Promise<LeadResult>;
+
+/** A run's own options: its mode (clamped like any other), its models, and lines that lead it. */
+export interface RunOptions { mode?: HeyAppuMode; models?: ModelResolver; lead?: Lead }
+
+export interface LineRecord { runId: string; cmd: HeyAppuCommand; outcome: LineOutcome; verdict?: HeyAppuVerdict; table?: HeyAppuElementTable; clocks: HeyAppuClocks }
+export interface RunRecord {
+  runId: string;
+  request: { text: string; origin: HeyAppuRequestOrigin; at: number };
+  mode: HeyAppuMode;
+  endedAt: number;
+  result: { status: HeyAppuRunStatus; message?: string; answer?: string };
+  turns?: number;
+  model?: string;
+  app?: string;
+}
+
+/** What an outside agent sees: the newest frame and its table, or why frames are held. */
+export interface Observed { frame?: Frame; table?: HeyAppuElementTable; held?: HeyAppuHeldReason; state: HeyAppuState }
+
+interface Request { text: string; origin: HeyAppuRequestOrigin; pointer?: HeyAppuPoint; at: number; runId: string; opts?: RunOptions }
 
 interface Run {
   id: string;
@@ -74,9 +122,13 @@ interface Run {
   typedLine: string;
   previous?: HeyAppuLine;
   choice?: ModelChoice;
+  app?: string;
   /** a Live mode call's run */
   live?: boolean;
 }
+
+/** Where one line's time went, filled as it goes through dispatch. */
+interface Trace { verdict?: HeyAppuVerdict; table?: HeyAppuElementTable; check?: number; person?: number; act?: number }
 
 /** queued requests beyond the one running */
 const QUEUE = 3;
@@ -86,6 +138,11 @@ const STEPS = 12;
 const ON_THIS_COMPUTER = 'This computer';
 /** the longest a confirm pill waits for the person, whatever the island does */
 const CONFIRM_CAP_MS = 60_000;
+/** the longest the router may take before a request goes to the fast lane */
+const ROUTE_MS = 800;
+const QUICK: Route = { lane: 'quick' };
+/** an outside agent's stream at rest stops after this long without a look (ms) */
+const OBSERVE_IDLE_MS = 10_000;
 
 /** A gate reason in plain words, for the planner's feedback and the confirm pill. */
 export const GATE_WORDS: Record<HeyAppuGateReason, string> = {
@@ -138,6 +195,7 @@ export class HeyAppuSession {
   private consenting?: { company: string; answer: (allow: boolean | 'stopped') => void };
   private lastScroll?: { line: HeyAppuLine; at: number };
   private feedback: HeyAppuDrawFeedback[] = [];
+  private observing?: ReturnType<typeof setTimeout>;
   private readonly frameListeners = new Set<(frame: Frame) => void>();
   private readonly off: () => void;
   private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
@@ -151,7 +209,11 @@ export class HeyAppuSession {
     this.off = parts.helper.on((e) => this.helperEvent(e));
   }
 
-  dispose(): void { this.stop(true); this.off(); }
+  dispose(): void {
+    this.stop(true);
+    this.off();
+    if (this.observing) { clearTimeout(this.observing); this.observing = undefined; }
+  }
 
   /** Resolves once the run going on and every queued one have ended. */
   async settled(): Promise<void> {
@@ -160,11 +222,12 @@ export class HeyAppuSession {
 
   get(): HeyAppuState {
     const s = this.parts.settings();
-    return { ...this.st, enabled: s.enabled, ...(this.run ? {} : { mode: this.clampMode(this.nextMode ?? s.mode) }) };
+    return { ...this.st, enabled: s.enabled, voiceLocal: this.parts.voiceLocal?.() ?? true, ...(this.run ? {} : { mode: this.clampMode(this.nextMode ?? s.mode) }) };
   }
 
-  /** The island opened or the talk key went down: open the planner's connection before the request comes. */
+  /** The island opened or the talk key went down: open the planner's connection and warm the bot before the request comes. */
   async warm(): Promise<void> {
+    this.parts.route?.warm?.();
     const choice = await this.parts.models.resolve();
     await choice.planners[0]?.warm();
   }
@@ -176,9 +239,16 @@ export class HeyAppuSession {
     else if (this.st.status === 'listening') this.set({ status: 'idle', heard: undefined });
   }
 
-  /** A request: it runs now, waits behind the one running, or is refused when the queue is full. */
-  start(text: string, origin: HeyAppuRequestOrigin, pointer?: HeyAppuPoint): StartResult {
-    const req: Request = { text: text.slice(0, HEY_APPU_LIMITS.typedLineChars), origin, ...(pointer ? { pointer } : {}), at: this.parts.clock.now(), runId: `ha${Date.now().toString(36)}${(++this.runs).toString(36)}` };
+  /**
+   * A request: it runs now, waits behind the one running, or is refused when the queue is full. A stop word (the whole
+   * request) never waits: it stops the run and the queue at once.
+   */
+  start(text: string, origin: HeyAppuRequestOrigin, pointer?: HeyAppuPoint, opts?: RunOptions): StartResult {
+    if (isStopUtterance(text)) {
+      if (this.run) this.stop(true);
+      return { status: 'stopped' };
+    }
+    const req: Request = { text: text.slice(0, HEY_APPU_LIMITS.typedLineChars), origin, ...(pointer ? { pointer } : {}), ...(opts ? { opts } : {}), at: this.parts.clock.now(), runId: `ha${Date.now().toString(36)}${(++this.runs).toString(36)}` };
     if (this.run) {
       if (this.liveAsking() || this.queue.length >= QUEUE) return { status: 'busy' };
       this.queue.push(req);
@@ -207,6 +277,62 @@ export class HeyAppuSession {
   /** The person's answer to `state.consent`. */
   consent(company: string, allow: boolean): void {
     if (this.consenting?.company === company) this.consenting.answer(allow);
+  }
+
+  /**
+   * The newest frame and its table, for an outside agent. At rest the stream starts (never the tap) and stops after
+   * `OBSERVE_IDLE_MS` without a look; Private mode's one app only; held frames give no frame.
+   */
+  async observe(signal: AbortSignal): Promise<Observed> {
+    const { parts } = this;
+    const settings = parts.settings();
+    if (!this.run) {
+      let only: HeyAppuAppRef | undefined;
+      if (settings.privateApp) {
+        const got = parts.resolvePrivate ? await parts.resolvePrivate(settings.privateApp) : undefined;
+        if (!got?.ok) return { state: this.get(), held: 'no-window' };
+        only = got.app;
+      }
+      await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
+      if (this.observing) clearTimeout(this.observing);
+      this.observing = setTimeout(() => {
+        this.observing = undefined;
+        if (!this.run) void parts.helper.stopStream().catch(() => undefined);
+      }, OBSERVE_IDLE_MS);
+    }
+    const held = parts.frames.held();
+    if (held) return { state: this.get(), held: held.reason };
+    const frame = parts.frames.latest() ?? await parts.frames.after(0, 1_000, signal);
+    if (!frame) return { state: this.get() };
+    const table = await parts.elements.forFrame(frame.meta.seq, 1_000, signal).catch(() => undefined);
+    return { frame, ...(table ? { table } : {}), state: this.get() };
+  }
+
+  /**
+   * Whether `company` may receive the screen, asking the person on the island when it hasn't been agreed yet (a run's
+   * own question waits on its own). False on a No, a stop, or no answer within the pill's cap.
+   */
+  async allowScreen(company: string, signal: AbortSignal): Promise<boolean> {
+    if (this.agreed(company)) return true;
+    if (this.consenting) return false;
+    const answer = await new Promise<boolean | 'stopped'>((done) => {
+      const timer = new AbortController();
+      const end = (allow: boolean | 'stopped'): void => {
+        if (this.consenting?.answer !== end) return;
+        this.consenting = undefined;
+        timer.abort();
+        signal.removeEventListener('abort', cancel);
+        if (allow === true) this.parts.agree?.(company);
+        this.set(this.run ? { consent: undefined, status: 'working' } : { consent: undefined, status: 'idle' });
+        done(allow);
+      };
+      const cancel = (): void => end('stopped');
+      this.consenting = { company, answer: end };
+      signal.addEventListener('abort', cancel, { once: true });
+      this.set({ status: 'asking', consent: { company } });
+      void this.sleep(CONFIRM_CAP_MS, timer.signal).then(() => end(false));
+    });
+    return answer === true;
   }
 
   /** A Live run's confirm pill is up: nothing else starts or changes until the person answers. */
@@ -298,7 +424,7 @@ export class HeyAppuSession {
 
   private async begin(req: Request): Promise<void> {
     const settings = this.parts.settings();
-    const mode = this.clampMode(this.nextMode ?? settings.mode);
+    const mode = this.clampMode(req.opts?.mode ?? this.nextMode ?? settings.mode);
     const run: Run = { id: req.runId, request: req.text, gen: this.gen, mode, ctl: new AbortController(), steps: [], typedLine: '' };
     this.run = run;
     this.held.clear();
@@ -315,6 +441,14 @@ export class HeyAppuSession {
     }
     if (run.ctl.signal.aborted && result.status !== 'handed-off') result = { status: 'stopped' };
     await this.finish(run, result);
+    try {
+      const message = result.message ?? runMessage(result.status);
+      this.parts.onRun?.({
+        runId: run.id, request: { text: req.text, origin: req.origin, at: req.at }, mode, endedAt: this.parts.clock.now(),
+        result: { status: result.status, ...(message ? { message } : {}), ...(result.answer ? { answer: result.answer } : {}) },
+        ...('turns' in result ? { turns: result.turns } : {}), ...(run.choice?.planners[0] ? { model: run.choice.planners[0].label } : {}), ...(run.app ? { app: run.app } : {}),
+      });
+    } catch { /* a record that can't be kept never ends a run */ }
   }
 
   private async go(run: Run, req: Request): Promise<PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string }> {
@@ -324,7 +458,8 @@ export class HeyAppuSession {
     const opened = await this.open(run);
     if (!opened.ok) return opened.result;
     const { frame } = opened;
-    const instant = parts.matchInstant(req.text, {
+    const lead = req.opts?.lead ?? parts.lead?.({ text: req.text, origin: req.origin, mode: run.mode });
+    const instant = lead ? null : parts.matchInstant(req.text, {
       platform: parts.platform,
       ...(req.pointer && frame ? { pointer: { x: Math.round((req.pointer.x - frame.meta.origin.x) / frame.meta.scale), y: Math.round((req.pointer.y - frame.meta.origin.y) / frame.meta.scale) } } : {}),
       ...(frame ? { frame: { width: frame.meta.width, height: frame.meta.height } } : {}),
@@ -333,8 +468,37 @@ export class HeyAppuSession {
     });
     if (instant?.kind === 'stop') { this.tasks.stop([task.id]); return { status: 'stopped' }; }
     if (instant?.kind === 'refused') return { status: 'denied', message: runMessage('denied', instant.reason) };
+    if (!instant && !lead && parts.route && (req.origin === 'voice' || req.origin === 'typed')) {
+      const route = await this.route(run, req.text, this.focus?.app);
+      if (run.ctl.signal.aborted) return { status: 'stopped' };
+      if (route.lane === 'bot' && parts.handoff && (run.mode === 'background' || run.mode === 'drive')) {
+        const to = await parts.handoff(req.text, route.botId, run.ctl.signal);
+        this.set({ handoff: to });
+        return { status: 'handed-off' };
+      }
+      if (route.lane === 'answer' && run.mode !== 'guide') {
+        run.mode = this.clampMode('guide');
+        this.set({ mode: run.mode });
+      }
+    }
     const busy = this.hold(run);
     if (busy) return busy;
+    let heard: string[] | undefined;
+    let request = req.text;
+    if (lead) {
+      this.set({ status: 'working' });
+      let index = 0;
+      const led = await lead({
+        runId: run.id, mode: run.mode, signal: run.ctl.signal, frames: parts.frames, elements: parts.elements,
+        dispatch: (line, origin, f, element) => {
+          const i = index++;
+          return this.dispatch(run, { id: `${run.id}.l.${i}`, runId: run.id, turn: 0, index: i, line, raw: formatLine(line), origin, frameSeq: f.meta.seq, ...(element ? { element } : {}) }, f);
+        },
+      });
+      if (!('plan' in led)) return led;
+      heard = led.plan;
+      if (led.request) run.request = request = led.request.slice(0, HEY_APPU_LIMITS.typedLineChars);
+    }
     if (instant?.kind === 'lines') {
       this.set({ status: 'working', instant: instant.chip });
       if (!frame) return { status: 'failed', message: runMessage('failed', 'no picture of the screen yet') };
@@ -350,19 +514,26 @@ export class HeyAppuSession {
       }
       return { status: 'done' };
     }
-    let choice = await parts.models.resolve();
+    const models = req.opts?.models ?? parts.models;
+    let choice = await models.resolve();
     const consent = await this.agree(run, [...(choice.needsConsent ?? []), ...choice.planners.map((p) => p.company)]);
     if (consent === 'stopped') return { status: 'stopped' };
-    if (consent.allowed) choice = await parts.models.resolve();
+    if (consent.allowed) choice = await models.resolve();
     run.choice = choice;
-    const planners = choice.planners.filter((p) => this.agreed(p.company));
+    let planners = choice.planners.filter((p) => this.agreed(p.company));
+    if (planners[0]?.demo) {
+      /* the Demo model is scripted: it plans alone and never acts */
+      planners = [planners[0]];
+      if (run.mode !== 'dry-run') { run.mode = 'dry-run'; run.release?.(); run.release = undefined; }
+    } else planners = planners.filter((p) => !p.demo);
     if (!planners.length) return consent.asked ? { status: 'denied', message: 'You said no.' } : { status: 'failed', message: 'Pick a model for Hey Appu in Settings.' };
-    this.set({ screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
+    this.set({ mode: run.mode, screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
     const limits = parts.settings().limits;
     return runPlanner({
       clock: parts.clock, createParser: parts.createParser, frames: parts.frames, elements: parts.elements,
-      dispatch: (cmd, f) => this.dispatch(run, cmd, f),
+      dispatch: (cmd, f, clocks) => this.dispatch(run, cmd, f, clocks),
       heard: () => this.drawnWords(),
+      ...(parts.context ? { context: (app?: { name: string }) => parts.context!({ mode: run.mode, request, origin: req.origin, ...(app ? { app } : {}) }) } : {}),
       held: () => [...this.held],
       target: () => { const t = parts.frames.latest() && this.focus?.app; return t ? { name: t.name } : undefined; },
       sleep: this.sleep,
@@ -374,13 +545,29 @@ export class HeyAppuSession {
         fallback: (label) => this.set({ fallback: label }),
       },
     }, {
-      runId: run.id, request: req.text, mode: run.mode, platform: parts.platform,
+      runId: run.id, request, mode: run.mode, platform: parts.platform,
       limits: {
         turns: limits?.turns ?? (run.mode === 'drive' ? HEY_APPU_LIMITS.driveTurns : HEY_APPU_LIMITS.turns),
         ms: (limits?.seconds ?? HEY_APPU_LIMITS.runSeconds) * 1000,
       },
-      planners, decider: choice.decider, tasks: this.tasks, signal: run.ctl.signal,
+      planners, decider: choice.decider, tasks: this.tasks, signal: run.ctl.signal, ...(heard?.length ? { feedback: heard } : {}),
     });
+  }
+
+  /** The router's lane, within `ROUTE_MS`; a slow or failed router sends the request to the fast lane. */
+  private async route(run: Run, text: string, app: HeyAppuAppRef | undefined): Promise<Route> {
+    const ctl = new AbortController();
+    const stop = (): void => ctl.abort();
+    run.ctl.signal.addEventListener('abort', stop, { once: true });
+    try {
+      return await Promise.race([
+        this.parts.route!.route(text, app, ctl.signal).catch(() => QUICK),
+        this.sleep(ROUTE_MS, ctl.signal).then(() => QUICK),
+      ]);
+    } finally {
+      ctl.abort();
+      run.ctl.signal.removeEventListener('abort', stop);
+    }
   }
 
   /** Private mode's app, the tap and the stream for a run, then its first frame. */
@@ -543,9 +730,23 @@ export class HeyAppuSession {
 
   private stopped(run: Run): boolean { return run.gen !== this.gen || run.ctl.signal.aborted; }
 
+  /** One line on its way, and its record once settled (`clocks`: the planner's part of its time). */
+  private async dispatch(run: Run, cmd: HeyAppuCommand, frame: Frame, clocks: HeyAppuClocks = {}): Promise<LineOutcome> {
+    const trace: Trace = {};
+    const outcome = await this.pass(run, cmd, frame, trace);
+    try {
+      this.parts.onLine?.({
+        runId: run.id, cmd, outcome, ...(trace.verdict ? { verdict: trace.verdict } : {}), ...(trace.table ? { table: trace.table } : {}),
+        clocks: { ...clocks, ...(trace.check !== undefined ? { check: trace.check } : {}), ...(trace.person !== undefined ? { person: trace.person } : {}), ...(trace.act !== undefined ? { act: trace.act } : {}) },
+      });
+    } catch { /* a record that can't be kept never stops a line */ }
+    return outcome;
+  }
+
   /** The mode, the gate, the confirm pill, the stop check, then the send. */
-  async dispatch(run: Run, cmd: HeyAppuCommand, frame: Frame): Promise<LineOutcome> {
+  private async pass(run: Run, cmd: HeyAppuCommand, frame: Frame, trace: Trace): Promise<LineOutcome> {
     const { parts } = this;
+    const now = (): number => parts.clock.now();
     if (!this.fresh(cmd.id)) return { kind: 'skipped' };
     this.step(run, cmd, 'planned');
     if (this.stopped(run)) { this.step(run, cmd, 'skipped'); return { kind: 'skipped' }; }
@@ -557,16 +758,21 @@ export class HeyAppuSession {
     const land = landing(line, cmd.element);
     const target = land.at ? toPoint(frame, land.at.x, land.at.y) : undefined;
     const table = cmd.frameSeq !== undefined ? await parts.elements.forFrame(cmd.frameSeq, 0, run.ctl.signal).catch(() => undefined) : undefined;
+    if (table) trace.table = table;
+    run.app ??= table?.app.name ?? this.focus?.app.name;
     let verdict: HeyAppuVerdict = { cmdId: cmd.id, outcome: 'allow', reason: 'no-effect' };
     let asked = false;
     if (heyAppuActs(line)) {
       this.step(run, cmd, 'checking');
       this.safety({ cmdId: cmd.id, phase: 'started', ...(target ? { target } : {}) });
+      const checking = now();
       try {
         verdict = await parts.gate.check(cmd, this.gateContext(run, frame, table));
       } catch {
         verdict = { cmdId: cmd.id, outcome: 'confirm', reason: 'no-answer' };
       }
+      trace.check = now() - checking;
+      trace.verdict = verdict;
       if (verdict.outcome === 'deny') {
         this.safety({ cmdId: cmd.id, phase: 'finished', verdict, withdrawn: true });
         this.step(run, cmd, 'denied');
@@ -575,7 +781,9 @@ export class HeyAppuSession {
       if (verdict.outcome === 'confirm') {
         if (this.stopped(run)) { this.step(run, cmd, 'skipped'); return { kind: 'skipped' }; }
         this.step(run, cmd, 'asking');
+        const asking = now();
         const answer = await this.ask(run, cmd, verdict, target);
+        trace.person = now() - asking;
         if (answer === 'stopped' || this.stopped(run)) {
           this.safety({ cmdId: cmd.id, phase: 'finished', verdict, withdrawn: true });
           this.step(run, cmd, 'skipped');
@@ -592,6 +800,7 @@ export class HeyAppuSession {
     if (this.stopped(run)) { this.step(run, cmd, 'skipped'); return { kind: 'skipped' }; }
     if (heyAppuActs(line)) {
       const again = parts.gate.recheck(cmd, verdict, this.gateContext(run, frame, table));
+      trace.verdict = again;
       if (again.outcome === 'deny' || (again.outcome === 'confirm' && !asked)) {
         this.safety({ cmdId: cmd.id, phase: 'finished', verdict: again, withdrawn: true });
         this.step(run, cmd, 'denied');
@@ -602,7 +811,9 @@ export class HeyAppuSession {
     this.step(run, cmd, 'running');
     this.set({ status: 'working' });
     parts.cursor?.state('working');
+    const sending = now();
     const out = await this.send(run, cmd, frame, land, table, verdict);
+    trace.act = now() - sending;
     this.step(run, cmd, out.kind === 'sent' ? 'done' : out.kind === 'skipped' ? 'skipped' : 'failed');
     if (out.kind === 'sent') this.track(run, line);
     run.previous = line;

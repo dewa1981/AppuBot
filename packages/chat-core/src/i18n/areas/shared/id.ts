@@ -411,6 +411,8 @@ export default {
   'shared.messageInfo.fromBot': 'Dari {name}',
   'shared.messageInfo.fromBot.note': 'Pesan dari bot itu',
   'shared.messageInfo.fromRoutine': 'Dari rutinitas {name}',
+  'shared.messageInfo.heyAppu.voice': 'Diucapkan ke Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'Diketik ke Hey Appu',
   'shared.messageInfo.from': 'Dari',
   'shared.messageInfo.sent': 'Dikirim',
   'shared.messageInfo.sent.text': 'Dikirim {value}',
