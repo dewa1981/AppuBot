@@ -4,7 +4,7 @@
  * each item's first use in a chat after the user's "Allow".
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Bot, ComputerAction, EventPayload } from '@appubot/protocol';
@@ -263,6 +263,33 @@ describe('vault', () => {
     q = await asked;
     bridge.answer(q.questionId, 'Dec 4, a suite');
     expect(await words).toEqual({ values: null, answer: 'Dec 4, a suite' });
+  });
+
+  it('deletes the old Fast computer use key once, from the Vault and the keys files, without logging it', () => {
+    const v = core.services.vault;
+    const secret = 'jev-test-secret-123';
+    const file = join(root, 'data', 'vault.json');
+    const saved = JSON.parse(readFileSync(file, 'utf8')) as { v: number; items: unknown[] };
+    const kept = { id: 'k1', kind: 'apiKey', name: 'Other', envName: 'OTHER_KEY', secrets: { key: { v: 'other' } } };
+    writeFileSync(file, JSON.stringify({ v: 1, items: [...saved.items, kept, { id: 'k2', kind: 'apiKey', name: 'Jev', envName: 'JEV_API_KEY', secrets: { key: { v: secret } } }] }));
+    const keys = join(root, 'data', 'vault-keys', `${bot.id}.env`);
+    mkdirSync(join(root, 'data', 'vault-keys'), { recursive: true });
+    writeFileSync(keys, `OTHER_KEY=other\nJEV_API_KEY=${secret}\n`);
+    const logged: string[] = [];
+    const log = core.ctx.log as unknown as Record<'info' | 'warn' | 'debug' | 'error', (...a: unknown[]) => void>;
+    const was = { ...log };
+    for (const l of ['info', 'warn', 'debug', 'error'] as const) log[l] = (...a: unknown[]) => { logged.push(JSON.stringify(a)); };
+    try {
+      (v as unknown as { items: Map<string, unknown> }).items.delete('');
+      expect(v.list().items.map((i) => i.envName)).toEqual(expect.arrayContaining(['OTHER_KEY']));
+      expect(v.list().items.some((i) => i.envName === 'JEV_API_KEY')).toBe(false);
+    } finally {
+      Object.assign(log, was);
+    }
+    expect(readFileSync(file, 'utf8')).not.toContain('JEV_API_KEY');
+    expect(readFileSync(keys, 'utf8')).toBe('OTHER_KEY=other\n');
+    expect(logged.join('\n')).not.toContain(secret);
+    expect(logged.some((l) => l.includes('removed 1 key'))).toBe(true);
   });
 
   it('writes env lines a shell and dotenv both read', () => {

@@ -952,11 +952,7 @@ export default {
   "prefs.keys.change": "Змінити клавіші: {name}",
   "prefs.keys.system": "система",
   "prefs.kw.shareUsage": "конфіденційність аналітика телеметрія використання дані відстеження privacy analytics",
-  "prefs.kw.fastComputer": "швидко експеримент ключ jev typesafe experimental quick key",
-  "prefs.computer.fast": "Швидке керування комп’ютером",
-  "prefs.computer.fast.desc": "Текст вікна, у якому йде робота, надсилається в TypeSafe (Jev), щоб вибрати кожен крок. Знімки екрана не надсилаються.",
-  "prefs.computer.experimental": "Експеримент",
-  "prefs.computer.fast.getKey": "Отримати ключ",
   "prefs.computer.quick": "Швидкі ходи",
+  "prefs.kw.quickTurns": "Швидкі ходи quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Боти менше розмірковують і використовують швидкий режим, якщо він є в їхній моделі.",
 } satisfies Translation<typeof en>;

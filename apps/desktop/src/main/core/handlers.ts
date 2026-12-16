@@ -1,6 +1,6 @@
 /** RPC method table + role gating + hello snapshot. */
 import type { z } from 'zod';
-import { ACP_REGISTRY, FAST_COMPUTER_KEY_ENV, VOICE_PCM_RATE, computerUseSupported, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
+import { ACP_REGISTRY, VOICE_PCM_RATE, computerUseSupported, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
 import { treeOf } from '@appubot/chat-core';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
@@ -8,7 +8,6 @@ import { RpcError } from './util';
 import { t } from './i18n';
 import { controlKey, type Watcher } from './services/liveView';
 import { setTheme } from './services/themes';
-import { fastDo } from './services/fastComputer';
 import { encodeOggOpus } from './audio/opus';
 import { gateSnapshot, snapshotThreads } from './sideThreadsGate';
 
@@ -81,7 +80,7 @@ const AGENT_ALLOWED = new Set<MethodName>([
   'agent.vault.list', 'agent.vault.fill', 'agent.vault.key', 'agent.vault.request',
   'agent.connectors.tools', 'agent.connectors.call',
   'agent.mac.list', 'agent.mac.find', 'agent.mac.fetch', 'agent.mac.put', 'agent.desktop.control',
-  'computer.act', 'computer.batch', 'computer.do', 'computer.screenshot', 'computer.status', 'files.sendToDevices', 'system.ping',
+  'computer.act', 'computer.batch', 'computer.screenshot', 'computer.status', 'files.sendToDevices', 'system.ping',
   'browser.act',
 ]);
 
@@ -204,17 +203,11 @@ function checkAgentComputer(ctx: CoreCtx, a: AgentContext): void {
   throw new RpcError('forbidden', `${bot?.name ?? 'This bot'} can't use the computer. The user can turn computer use on in the bot's settings.`);
 }
 
-/** a batch of only these steps is what computer_do does faster */
-const FAST_KINDS = new Set<string>(['click', 'double_click', 'type', 'key']);
-const FAST_HINT = '(Fast computer use is on: steps like these go much faster with computer_do. Next time give it the steps in words, with the text to type in values.)';
-
 /** what a side-thread method answers on a computer that doesn't run them yet */
 const sideThreadsOff = (): never => { throw new RpcError('unavailable', 'Side threads are not available on this computer yet'); };
 
 export function buildHandlers(ctx: CoreCtx): Handlers {
   const s = ctx.s;
-  /** the threads told once that computer_do does plain steps faster (Fast computer use) */
-  const toldFast = new Set<string>();
   /**
    * Which cloud computer a `cloudAccount.*` call is about, in the one word the service takes: a team's id, one more
    * computer of the person's own by its slot (chat-core `computerSlot`), or a server's (`serverSlot`); nothing for their first.
@@ -432,29 +425,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       return (await s.screens.forThread(cx.agent.threadId)).screenshot(p.maxWidth, p.quality);
     },
     'computer.act': async (p, cx) => { if (cx.agent) checkAgentComputer(ctx, cx.agent); const t = cx.agent?.threadId ?? p.threadId; return (await s.screens.forThread(t)).act(p.action, t, p.look); },
-    'computer.batch': async (p, cx) => {
-      if (cx.agent) checkAgentComputer(ctx, cx.agent);
-      const t = cx.agent?.threadId ?? p.threadId;
-      const r = await (await s.screens.forThread(t)).batch(p.steps, p.look, t);
-      // Fast computer use on: a bot that did plain steps in one window here hears once that computer_do does them faster
-      if (cx.agent && r.ok && !toldFast.has(cx.agent.threadId) && p.steps.length >= 2 && p.steps.every((st) => FAST_KINDS.has(st.type))
-        && s.settings.get().computer.fast && s.vault.keyFor(FAST_COMPUTER_KEY_ENV)) {
-        toldFast.add(cx.agent.threadId);
-        return { ...r, text: `${r.text ?? ''}\n\n${FAST_HINT}` };
-      }
-      return r;
-    },
-    // Fast computer use: steps picked by Jev with the person's own key, only while the setting is on and a key is saved
-    'computer.do': async (p, cx) => {
-      if (cx.agent) checkAgentComputer(ctx, cx.agent);
-      if (!s.settings.get().computer.fast) throw new RpcError('disabled', 'Fast computer use is off (Settings › Computer use). Use computer_batch.');
-      const key = s.vault.keyFor(FAST_COMPUTER_KEY_ENV);
-      if (!key) throw new RpcError('unavailable', 'Fast computer use has no Jev key yet (Settings › Computer use). Use computer_batch.');
-      if (!p.steps?.length && !p.goal?.trim()) throw new RpcError('invalid_params', 'Say what to do: steps, or a goal.');
-      const t = cx.agent?.threadId ?? p.threadId;
-      const screen = await s.screens.forThread(t);
-      return screen.hold({ app: p.app, pid: p.pid, windowId: p.windowId }, t, (w) => fastDo(w, p, { key, os: process.platform, log: (line) => ctx.log.info(line) }));
-    },
+    'computer.batch': async (p, cx) => { if (cx.agent) checkAgentComputer(ctx, cx.agent); const t = cx.agent?.threadId ?? p.threadId; return (await s.screens.forThread(t)).batch(p.steps, p.look, t); },
     'computer.pause': () => s.computer.pause(),
     'computer.resume': () => s.computer.resume(),
     'computer.setLiveView': (p) => s.computer.setLiveView(p.enabled),

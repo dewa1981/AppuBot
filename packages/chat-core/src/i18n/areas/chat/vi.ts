@@ -406,5 +406,4 @@ export default {
   "chat.limit.dismiss": "Đóng",
   "chat.hold.detailChannel": "Chưa bắt đầu. Chuyển {agent} sang mô hình khác, hoặc chờ đến {time}.",
   "chat.hold.detailChannelLater": "Chưa bắt đầu. Chuyển {agent} sang mô hình khác, hoặc chờ hết giới hạn.",
-  "chat.tool.fast": "Nhanh",
 } satisfies Translation<typeof en>;

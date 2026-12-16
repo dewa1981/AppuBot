@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react';
-import { FAST_COMPUTER_KEY_ENV, FAST_COMPUTER_KEY_URL, type Settings } from '@appubot/protocol';
-import { Badge, Button, Input, Switch } from '../../../components/ui';
-import { errorMessage, rpc } from '../../../lib/gateway';
-import { native } from '../../../lib/native';
+import { useEffect } from 'react';
+import type { Settings } from '@appubot/protocol';
+import { Badge, Button, Switch } from '../../../components/ui';
 import { IS_MAC, PLATFORM } from '../../../lib/platform';
 import { machineParams, t, useT } from '../../../lib/i18n';
-import { pushToast, ui, useStore } from '../../../lib/store';
+import { ui, useStore } from '../../../lib/store';
 import { refreshComputerStatus } from '../../computer/PermissionRows';
 import { PERMISSIONS_TITLE, WORK_IN_BACKGROUND_TITLE, settingAnchorId } from '../nav';
 import { useCloudLacks } from '../../cloud/useCloudLacks';
@@ -55,15 +53,9 @@ export function ComputerUseSection() {
             <Switch label={t('prefs.computer.cursor')} checked={c.agentCursor} disabled={!c.enabled} onChange={(agentCursor) => updateComputer(c, { agentCursor })} />
           </SettingRow>
         )}
-        <SettingRow title={t('prefs.computer.fast')} badge={<Badge>{t('prefs.computer.experimental')}</Badge>} description={t('prefs.computer.fast.desc')}>
-          <Switch label={t('prefs.computer.fast')} checked={c.fast} disabled={!c.enabled} onChange={(fast) => updateComputer(c, { fast })} />
+        <SettingRow title={t('prefs.computer.quick')} description={t('prefs.computer.quick.desc')}>
+          <Switch label={t('prefs.computer.quick')} checked={c.quick} disabled={!c.enabled} onChange={(quick) => updateComputer(c, { quick })} />
         </SettingRow>
-        {c.enabled && c.fast ? <FastKeyRow /> : null}
-        {c.enabled && c.fast ? (
-          <SettingRow title={t('prefs.computer.quick')} description={t('prefs.computer.quick.desc')}>
-            <Switch label={t('prefs.computer.quick')} checked={c.quick} onChange={(quick) => updateComputer(c, { quick })} />
-          </SettingRow>
-        ) : null}
       </SettingsGroup>
 
       {/* both only show while something needs fixing: a missing permission (granted in About), or no backend */}
@@ -97,50 +89,5 @@ export function ComputerUseSection() {
         ) : null}
       </SettingsGroup> : null}
     </div>
-  );
-}
-
-/** Fast computer use's key: typed in and kept in this computer's Vault, or, once there, hidden with Remove. */
-function FastKeyRow() {
-  const t = useT();
-  // the Vault item holding it (null: none yet; undefined: still asking)
-  const [item, setItem] = useState<string | null | undefined>(undefined);
-  const [key, setKey] = useState('');
-  const [busy, setBusy] = useState(false);
-  const look = () => rpc('vault.list').then(
-    (r) => setItem(r.items.find((i) => i.kind === 'apiKey' && i.envName === FAST_COMPUTER_KEY_ENV)?.id ?? null),
-    () => setItem(null),
-  );
-  useEffect(() => { void look(); }, []);
-  if (item === undefined) return null;
-  const label = t('prefs.voice.key', { name: 'Jev' });
-  const run = (work: Promise<unknown>, failed: string) => {
-    setBusy(true);
-    void work.then(() => { setKey(''); return look(); }, (e) => pushToast({ title: failed, body: errorMessage(e), level: 'error' })).finally(() => setBusy(false));
-  };
-  const save = () => {
-    if (!key.trim() || busy) return;
-    run(rpc('vault.save', { ...(item ? { id: item } : {}), kind: 'apiKey', name: 'Jev', envName: FAST_COMPUTER_KEY_ENV, secrets: { key: key.trim() } }), t('prefs.voice.key.saveFailed'));
-  };
-  return (
-    <SettingRow
-      title={label}
-      description={item ? undefined : <button type="button" className="text-link hover:underline" onClick={() => void native().openExternal(FAST_COMPUTER_KEY_URL)}>{t('prefs.computer.fast.getKey')}</button>}
-    >
-      {item ? (
-        <>
-          <span aria-hidden className="text-copy tracking-[0.2em] text-muted">••••••••</span>
-          <Button size="sm" variant="ghost" className="text-muted" disabled={busy} onClick={() => run(rpc('vault.delete', { id: item }), t('prefs.voice.removeFailed'))}>{t('prefs.voice.remove')}</Button>
-        </>
-      ) : (
-        <>
-          <Input
-            type="password" autoComplete="off" spellCheck={false} value={key} aria-label={label} className="w-56"
-            onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
-          />
-          <Button size="sm" variant="secondary" disabled={!key.trim() || busy} onClick={save}>{t('prefs.voice.key.save')}</Button>
-        </>
-      )}
-    </SettingRow>
   );
 }

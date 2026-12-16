@@ -20,9 +20,7 @@ export type Hop =
   /** waiting for something to show, or for a scroll to come to rest */
   | 'wait'
   /** a fixed pause (between a batch's steps, a wait the bot asked for) */
-  | 'pause'
-  /** Fast computer use: asking Jev which step is next (`computer.do`) */
-  | 'pick';
+  | 'pause';
 
 export interface CallTiming {
   /** what the call was: a step's type, or "batch" */

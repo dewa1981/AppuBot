@@ -9,7 +9,7 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ENV_NAME, FAST_COMPUTER_KEY_ENV, VAULT_SECRETS, VaultContactSchema, cardBrand, computerUseSupported, newId, parsePasswordRef,
+  ENV_NAME, VAULT_SECRETS, VaultContactSchema, cardBrand, computerUseSupported, newId, parsePasswordRef,
   type MethodParams, type MethodResult, type QuestionForm, type VaultContact, type VaultItem, type VaultKind, type VaultSecretField,
 } from '@appubot/protocol';
 import { VAULT_CONTACT_FIELDS, cleanFormValues, formEyebrow, formProblems, vaultAnswerText, vaultFormFields } from '@appubot/chat-core';
@@ -19,6 +19,8 @@ import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
 
 const FILE = 'vault.json';
+/** API keys AppuBot itself no longer uses, dropped from the Vault the first time it's read (the old Fast computer use key) */
+const RETIRED_KEYS = new Set(['JEV_API_KEY']);
 
 /** A saved secret: sealed by the keychain (`enc`), else as typed (the file is this user's only). */
 interface Sealed { v: string; enc?: boolean }
@@ -118,7 +120,6 @@ export class VaultService {
     this.write(scope, prev ? all.map((i) => (i.id === prev.id ? next : i)) : [...all, next]);
     // a key that changed (or moved to another name) leaves the bots' keys files: they ask for it again
     if (prev?.kind === 'apiKey' && (p.secrets?.key !== undefined || prev.envName !== next.envName)) this.dropKeyEverywhere(prev.envName!);
-    if (!scope && (next.envName === FAST_COMPUTER_KEY_ENV || prev?.envName === FAST_COMPUTER_KEY_ENV)) this.fastKeyChanged();
     return this.toWire(next);
   }
 
@@ -153,7 +154,6 @@ export class VaultService {
     if (!item) throw notFound('Vault item', id);
     this.write(scope, all.filter((i) => i.id !== id));
     if (item.kind === 'apiKey') this.dropKeyEverywhere(item.envName!);
-    if (!scope && item.envName === FAST_COMPUTER_KEY_ENV) this.fastKeyChanged();
     return { ok: true };
   }
 
@@ -372,8 +372,28 @@ export class VaultService {
       items = [];
     }
     this.items.set(scope, items);
+    items = this.dropRetired(scope, items);
     this.sealPlain(scope, items);
-    return items;
+    return this.items.get(scope)!;
+  }
+
+  /** Keys in `RETIRED_KEYS` are deleted, from the Vault and from every bot's keys file; only how many is logged */
+  private dropRetired(scope: string, items: StoredItem[]): StoredItem[] {
+    const kept = items.filter((i) => !(i.kind === 'apiKey' && RETIRED_KEYS.has(i.envName ?? '')));
+    if (kept.length === items.length) return items;
+    const names = new Set(items.filter((i) => !kept.includes(i)).map((i) => i.envName!));
+    try {
+      this.write(scope, kept);
+      this.ctx.log.info(`vault: removed ${items.length - kept.length} key${items.length - kept.length === 1 ? '' : 's'} AppuBot no longer uses`);
+    } catch (e) {
+      this.items.set(scope, items);
+      this.ctx.log.warn('vault: removing keys AppuBot no longer uses could not be written', errMsg(e));
+      return items;
+    }
+    for (const n of names) {
+      try { this.dropKeyEverywhere(n); } catch (e) { this.ctx.log.warn('vault: could not update the keys files', errMsg(e)); }
+    }
+    return kept;
   }
 
   /**
@@ -422,11 +442,6 @@ export class VaultService {
   }
 
   /** A key taken out of the Vault leaves every bot's keys file too. */
-  /** Fast computer use's key came or went: the bots' instructions say whether computer_do is theirs */
-  private fastKeyChanged(): void {
-    try { this.ctx.s.bots.rescaffold(); } catch (e) { this.ctx.log.warn('vault: the bots’ instructions could not be rewritten', errMsg(e)); }
-  }
-
   private dropKeyEverywhere(envName: string): void {
     for (const bot of this.ctx.s.bots.list()) {
       const path = this.keysFile(bot.id);

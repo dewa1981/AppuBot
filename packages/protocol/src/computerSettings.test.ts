@@ -22,15 +22,15 @@ describe('work in the background', () => {
   });
 });
 
-describe('fast computer use', () => {
+describe('quick turns', () => {
   it('is off for new settings and for saved ones from before it existed', () => {
-    expect(SettingsSchema.parse({}).computer.fast).toBe(false);
     expect(SettingsSchema.parse({}).computer.quick).toBe(false);
-    expect(SettingsSchema.parse({ computer: { fast: true } }).computer.quick).toBe(false);
-    expect(SettingsSchema.parse({ computer: { enabled: true, background: false } }).computer.fast).toBe(false);
+    expect(SettingsSchema.parse({ computer: { enabled: true, background: false } }).computer.quick).toBe(false);
   });
 
-  it('keeps a saved choice', () => {
-    expect(SettingsSchema.parse({ computer: { fast: true } }).computer.fast).toBe(true);
+  it('keeps a saved choice, and drops the old Fast computer use switch', () => {
+    const c = SettingsSchema.parse({ computer: { fast: true, quick: true } }).computer;
+    expect(c.quick).toBe(true);
+    expect('fast' in c).toBe(false);
   });
 });

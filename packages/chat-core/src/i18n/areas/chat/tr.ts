@@ -413,5 +413,4 @@ export default {
   "chat.limit.dismiss": "Kapat",
   "chat.hold.detailChannel": "Henüz başlamadı. {agent} adlı botu başka bir modele geçir ya da {time} saatine kadar bekle.",
   "chat.hold.detailChannelLater": "Henüz başlamadı. {agent} adlı botu başka bir modele geçir ya da sınırın bitmesini bekle.",
-  "chat.tool.fast": "Hızlı",
 } satisfies Translation<typeof en>;

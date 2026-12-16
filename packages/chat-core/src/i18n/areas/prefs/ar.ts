@@ -998,11 +998,7 @@ export default {
   "prefs.keys.change": "تغيير مفاتيح {name}",
   "prefs.keys.system": "النظام",
   "prefs.kw.shareUsage": "خصوصية تحليلات قياس استخدام بيانات تتبع privacy analytics",
-  "prefs.kw.fastComputer": "سريع تجريبي مفتاح jev typesafe experimental quick key",
-  "prefs.computer.fast": "استخدام سريع للكمبيوتر",
-  "prefs.computer.fast.desc": "يُرسل نص النافذة التي يعمل فيها إلى TypeSafe (Jev) لاختيار كل خطوة. لا تُرسل لقطات الشاشة.",
-  "prefs.computer.experimental": "تجريبي",
-  "prefs.computer.fast.getKey": "احصل على مفتاح",
   "prefs.computer.quick": "أدوار سريعة",
+  "prefs.kw.quickTurns": "أدوار سريعة quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "تفكر الروبوتات أقل وتستخدم الوضع السريع حيث يتوفر في نموذجها.",
 } satisfies Translation<typeof en>;

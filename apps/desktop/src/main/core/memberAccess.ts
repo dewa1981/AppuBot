@@ -72,7 +72,7 @@ const USE_METHODS = new Set<string>([
   'chat.send', 'chat.cancel', 'chat.hold', 'chat.answer', 'chat.answerForm', 'chat.react', 'permissions.respond',
   'skills.list', 'skills.get', 'routines.list', 'routines.runs', 'files.list', 'files.library', 'files.open', 'files.pageView', 'files.saveToDownloads',
   'voice.speak', 'liveCall.start', 'liveCall.speak', 'liveCall.stop',
-  'browser.status', 'browser.watch', 'computer.act', 'computer.batch', 'computer.do', 'browser.act', 'characters.generate',
+  'browser.status', 'browser.watch', 'computer.act', 'computer.batch', 'browser.act', 'characters.generate',
   'groups.history', 'groups.send', 'groups.stop', 'groups.goal', 'groups.newChat', 'groups.useChat',
   'workflows.run', 'workflows.runs',
 ]);

@@ -883,11 +883,7 @@ export default {
   "prefs.keys.change": "เปลี่ยนปุ่มของ {name}",
   "prefs.keys.system": "ระบบ",
   "prefs.kw.shareUsage": "ความเป็นส่วนตัว วิเคราะห์ เทเลเมทรี การใช้งาน ข้อมูล ติดตาม privacy analytics",
-  "prefs.kw.fastComputer": "เร็ว ทดลอง คีย์ jev typesafe experimental quick key",
-  "prefs.computer.fast": "ใช้คอมพิวเตอร์แบบเร็ว",
-  "prefs.computer.fast.desc": "ข้อความจากหน้าต่างที่ทำงานอยู่จะถูกส่งไปยัง TypeSafe (Jev) เพื่อเลือกแต่ละขั้นตอน ไม่มีการส่งภาพหน้าจอ",
-  "prefs.computer.experimental": "ทดลอง",
-  "prefs.computer.fast.getKey": "รับคีย์",
   "prefs.computer.quick": "เทิร์นด่วน",
+  "prefs.kw.quickTurns": "เทิร์นด่วน quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "บอตคิดน้อยลงและใช้โหมดเร็วเมื่อโมเดลรองรับ",
 } satisfies Translation<typeof en>;

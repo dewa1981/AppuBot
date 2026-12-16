@@ -883,11 +883,7 @@ export default {
   "prefs.keys.change": "更改 {name} 的按键",
   "prefs.keys.system": "系统",
   "prefs.kw.shareUsage": "隐私 分析 遥测 使用情况 数据 跟踪 privacy analytics",
-  "prefs.kw.fastComputer": "快速 实验 密钥 jev typesafe experimental quick key",
-  "prefs.computer.fast": "快速使用电脑",
-  "prefs.computer.fast.desc": "它所在窗口中的文字会发送给 TypeSafe (Jev)，用于选择每一步。不会发送截图。",
-  "prefs.computer.experimental": "实验性",
-  "prefs.computer.fast.getKey": "获取密钥",
   "prefs.computer.quick": "快速回合",
+  "prefs.kw.quickTurns": "快速回合 quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "机器人减少思考，并在模型支持时使用快速模式。",
 } satisfies Translation<typeof en>;

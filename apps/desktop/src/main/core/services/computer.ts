@@ -10,7 +10,7 @@ import type { HelperTransport } from './nativeHelper';
 import { AgentCursorController } from './agentCursor';
 import { linuxSessionProblem } from './inputRecorder';
 import { ScreenControlHolder, type ControlHolder } from './screenControl';
-import type { Borrow, ComputerBackend, ElementRow, Opened, Perms, ScreenInfo, Shot, WindowGeometry, WindowList, WindowSnapshot } from './computerBackend';
+import type { Borrow, ComputerBackend, Opened, Perms, ScreenInfo, Shot, WindowGeometry, WindowList, WindowSnapshot } from './computerBackend';
 import { CuaBackend, NOTHING_LISTED, findLabel, isWeb, labelBeyond, listsNothing, numbered, numberedLike, someLabels } from './cuaBackend';
 import { AGENT_DIM, AGENT_JPEG, AGENT_QUALITY, FOLLOW_DIM, KEYBOARD, LABEL_WAIT_MS, NEEDS_WINDOW, NEEDS_WINDOW_HINT, POINTER_TYPES, SETTLE, SCROLL_GAP_MS, SCROLL_LAG_MS, SCROLL_LAG_STEP_MS, SCROLL_REST_MS, SCROLL_STILL_MS, SCROLL_WATCH_MS, STEP_GAP, UI_SHOT, WAIT_FOR_MAX_MS, WEB_PLACES_MS, WAIT_FOR_MS, WAIT_POLL_MS, WAIT_WALK_MS, masked, parseDetail, summarizeAction } from './computerHelpers';
 import { asRead, follow, newView, readChanges, readWhole, listShows, showsText, type WindowView } from './computerView';
@@ -21,26 +21,6 @@ export { NEEDS_WINDOW_HINT, parseDetail, cuaModifier, pngSize, summarizeAction, 
 export { shownText, isWeb, findLabel, CuaBackend } from './cuaBackend';
 export { NativeHelperBackend } from './nativeHelperBackend';
 export { timingLine, type CallTiming } from './computerTiming';
-
-/** What a held window lists (`ComputerService.hold`): its rows and the text it shows, no picture. */
-export interface WindowSeen { pid: number; windowId: number; app: string; title: string; rows: ElementRow[]; shown: string }
-
-/** A window held by one caller for several steps (`ComputerService.hold`). */
-export interface HeldWindow {
-  readonly seen: WindowSeen;
-  /** one step in the window (aimed at an element's token, or a key); a failure comes back as `ok: false` */
-  act(a: ComputerAction): Promise<{ ok: boolean; text?: string }>;
-  /** After a step: the window once its list shows something new, `ms` at most. `changed`: whether its list or its picture is new. */
-  settle(ms: number): Promise<{ seen: WindowSeen; changed: boolean }>;
-  /** the window read again now */
-  look(): Promise<WindowSeen>;
-  /** the window once it has stopped changing (a "Saving…" that turns to "Saved"): `quietMs` with nothing new, `ms` at most */
-  rest(quietMs: number, ms: number): Promise<WindowSeen>;
-  /** why the work has to stop now (the person paused, or took control); undefined while it can go on */
-  stopped(): string | undefined;
-  /** a part of the call, timed for the log (computerTiming.ts) */
-  time<T>(hop: Hop, run: () => Promise<T>): Promise<T>;
-}
 
 /* ===================================================================== service */
 
@@ -993,90 +973,6 @@ export class ComputerService {
     });
   }
 
-  /**
-   * One window held for a caller that picks its steps itself (`computer.do`, fastComputer.ts): the computer is this
-   * bot's until `work` ends, as for a batch. `work` gets what the window lists (no picture), sends steps into it and
-   * waits after each for the window to show something new. A backend that can't read a window's elements can't do it.
-   */
-  async hold<T>(win: { pid?: number; windowId?: number; app?: string }, threadId: string | undefined, work: (w: HeldWindow) => Promise<T>): Promise<T> {
-    await this.whenReady();
-    this.ensureUsable();
-    const since = performance.now();
-    await this.gate(threadId);
-    return this.mutex.run(async () => {
-      this.call++;
-      this.setBusy(true, threadId);
-      this.startTiming('do', since);
-      let steps = 0;
-      try {
-        const backend = this.ensureUsable();
-        if (!backend.windowSnapshot) throw new RpcError('unavailable', `This ${machineName(process.platform)}'s computer-use backend cannot read a window's elements.`);
-        let at = win.pid !== undefined && win.windowId !== undefined ? { pid: win.pid, windowId: win.windowId } : undefined;
-        if (!at) {
-          if (!win.app) throw new RpcError('invalid_params', 'Name the window (app) or give its pid and window_id.');
-          const named = await this.named({ type: 'window', app: win.app });
-          at = { pid: named.pid!, windowId: named.windowId! };
-        }
-        const { pid, windowId } = at;
-        const o = { maxElements: 300 };
-        const seenOf = (snap: WindowSnapshot): WindowSeen => {
-          if (!snap.list) throw new RpcError('unavailable', 'This window lists none of its elements.');
-          return { pid, windowId, app: snap.geometry.target.app ?? snap.list.app, title: snap.list.title, rows: snap.list.rows, shown: snap.list.shown };
-        };
-        // the bot's own look a moment ago, when nothing can have changed the window since: no read of it again
-        let cur = (await this.kept(pid, windowId)) ?? (await this.snapshot(pid, windowId, o));
-        let seen = seenOf(cur);
-        const call = { waited: 0 };
-        const held: HeldWindow = {
-          get seen() { return seen; },
-          act: async (a) => {
-            steps++;
-            const r = await this.step({ ...a, pid, windowId }, threadId, false, call, { patient: true, gapless: true });
-            return { ok: r.ok, text: r.text };
-          },
-          settle: async (ms) => {
-            const was = listShows(cur.list!);
-            const pic = cur.shot.data;
-            const same = (l: WindowList): boolean => listShows(l) === was;
-            let next = await this.hop('settle', () => this.news(pid, windowId, cur, o, ms, (l) => !same(l)));
-            if (next === cur && !backend.glance) next = await this.snapshot(pid, windowId, o);
-            cur = next;
-            seen = seenOf(next);
-            return { seen, changed: !same(next.list!) || next.shot.data !== pic };
-          },
-          look: async () => {
-            cur = await this.snapshot(pid, windowId, o);
-            seen = seenOf(cur);
-            return seen;
-          },
-          rest: async (quietMs, ms) => {
-            const until = Date.now() + ms;
-            while (Date.now() < until) {
-              const was = listShows(cur.list!);
-              const next = await this.hop('settle', () => this.news(pid, windowId, cur, o, Math.min(quietMs, until - Date.now()), (l) => listShows(l) !== was));
-              const changed = listShows(next.list!) !== was;
-              cur = next;
-              seen = seenOf(next);
-              if (!changed) break;
-            }
-            return seen;
-          },
-          stopped: () => {
-            if (this.isPaused()) return 'the user paused computer use';
-            const took = threadId ? this.control.current() : null;
-            return took ? `${took.name} took control of the screen` : undefined;
-          },
-          time: (hop, run) => this.hop(hop, run),
-        };
-        return await work(held);
-      } finally {
-        this.endTiming(steps);
-        this.usedScreen(threadId);
-        this.setBusy(false);
-      }
-    });
-  }
-
   /** Background mode, once per turn: the bot hears that its windows stay behind the user's, and how to ask for the front. */
   private withNote(text: string | undefined, threadId: string | undefined): string | undefined {
     if (!threadId || !this.background || this.told.has(threadId)) return text;
@@ -1545,10 +1441,9 @@ export class ComputerService {
    * window after it (see Look; a batch only looks at the end). `call`: the call's budget for waiting until the user
    * pauses (background mode). `o.patient`: a label that isn't in the window yet is waited for a moment (a batch's
    * later steps). `o.placed`: x/y are pixels of the window's newest snapshot already, not of the bot's picture.
-   * `o.gapless`: no pause after a step that doesn't look (the caller waits for the window to change itself).
    * Never throws: a failure comes back as `ok: false`.
    */
-  private async step(action: ComputerAction, threadId: string | undefined, look: false | Exclude<Look, 'none' | 'auto'>, call: { waited: number }, o: { patient?: boolean; placed?: boolean; rested?: Promise<unknown>; gapless?: boolean } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string; ev: ComputerAction; opened?: Opened; waited?: boolean; lines?: number }> {
+  private async step(action: ComputerAction, threadId: string | undefined, look: false | Exclude<Look, 'none' | 'auto'>, call: { waited: number }, o: { patient?: boolean; placed?: boolean; rested?: Promise<unknown> } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string; ev: ComputerAction; opened?: Opened; waited?: boolean; lines?: number }> {
     if (action.pid === undefined && action.windowId === undefined && action.app && !NOT_IN_A_WINDOW.has(action.type)) {
       try { action = await this.named(action); } catch (e) { return { ok: false, text: errMsg(e), ev: action }; }
     }
@@ -1696,7 +1591,7 @@ export class ComputerService {
             frame = back.frame;
             if (back.text) text = text && !/^(Clicked\.|ok|Typed\.?)$/i.test(text.trim()) ? `${text}\n${back.text}` : back.text;
           } catch (e) { text = `${text ? text + '\n' : ''}(screenshot failed: ${this.screenshotHint(errMsg(e))})`; }
-        } else if (!look && !o.gapless) {
+        } else if (!look) {
           const gap = STEP_GAP[action.type];
           if (gap) await this.hop('pause', () => sleep(this.settleMs ?? gap));
         }

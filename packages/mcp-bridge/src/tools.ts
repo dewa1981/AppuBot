@@ -105,30 +105,6 @@ export const computerTools = {
   computer_clipboard_write: { description: 'Write text to the clipboard.', input: z.object({ text: z.string() }) },
 } as const;
 
-/** computer_batch's description while computer_do is offered: concrete steps in one window go there instead */
-export function batchWithFast(description: string): string {
-  return 'computer_do is on: work in one app window goes to computer_do instead, the user\'s whole goal in one call (much faster). Use this for whatever computer_do hands back, and for scrolling, drags and steps aimed by pixels: '
-    + description.replace('The fast way to use an app, and the default for every action, even a single one: s', 'S');
-}
-
-/** Fast computer use (Settings › Computer use, experimental; offered only while it is on and has a key) */
-export const fastComputerTools = {
-  computer_do: {
-    description:
-      'Hands the work in ONE app window over whole: give the user\'s goal for that window in their words (goal), the window (app: its title or app name, no look first) and every text to type, name or choice (values), and it drives every step itself, each picked from the window\'s element list in a fraction of a second, waiting for the window between them. Call it once per window, straight away, instead of planning clicks or calling computer_batch. ' +
-      'Steps instead of a goal also work, one short line each, naming controls as the window labels them (type "milk" into New task / press Enter / click Save); a step that names one control is done at once. ' +
-      'It does up to 25 steps and stops when the goal is done, when it isn\'t sure, goes in circles or nothing changes, or before anything that sends, deletes or pays unless the goal says so. ' +
-      'It answers in words (no picture): each step it did, what the window shows, and where it stopped. Done means done: no need to look again. After a hand-back, go on from there with computer_batch. ' +
-      'Don\'t use it to read or judge what a window says, or to work across windows.',
-    input: z.object({
-      ...optWin, app: named,
-      steps: z.array(z.string()).min(1).max(20).optional().describe('Instead of a goal: what to do, in order, one step a line, naming the controls as the window labels them'),
-      goal: z.string().optional().describe('The user\'s whole goal for the window, in their words (instead of steps)'),
-      values: z.array(z.string()).max(20).optional().describe('The exact text to type, each value once (a name, an amount, a search)'),
-    }),
-  },
-} as const;
-
 /*
  * The bot's own browser: a Chromium of its own, apart from the user's windows, that keeps its sign-ins. Every step
  * answers with the page as it is after it (a snapshot: the page's elements as lines, each one the bot can act on with

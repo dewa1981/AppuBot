@@ -6,7 +6,7 @@ import { argumentRows, wantsTo } from './approval';
 import { repairMarkdownTableDelimiters } from './markdownTableRepair';
 import { splitFileLines } from './message';
 import { buildRoster, presenceOf, rosterPreview } from './roster';
-import { isFastComputerStep, toolIconKey, toolSentence, type ToolCallPart } from './toolText';
+import { toolIconKey, toolSentence, type ToolCallPart } from './toolText';
 
 const bot = (id: string, name: string, job = ''): Bot => ({
   id, slug: id, name, emoji: '🤖', color: '#ee7944', shape: 'circle', job, instructions: '', providerId: 'claude-code', effort: 'medium', fast: false, workspace: `/w/${id}`,
@@ -157,16 +157,5 @@ describe('new bot setup', () => {
     expect(newBotName(['new bot', 'New Bot 2'])).toBe('New Bot 3');
     expect(hasPlaceholderName(' New Bot 2 ')).toBe(true);
     expect(hasPlaceholderName('Munshi')).toBe(false);
-  });
-});
-
-describe('a Fast computer use step', () => {
-  const part = (title: string): ToolCallPart => ({ type: 'tool_call', toolCallId: 't', title, kind: 'computer', status: 'completed', content: [], locations: [] } as ToolCallPart);
-  it('is told apart from the other computer steps by its title, friendly or raw', () => {
-    expect(isFastComputerStep(part('Use the app fast'))).toBe(true);
-    expect(isFastComputerStep(part('mcp__appubot__computer_do'))).toBe(true);
-    expect(isFastComputerStep(part('appubot.computer_do'))).toBe(true);
-    expect(isFastComputerStep(part('Use the app'))).toBe(false);
-    expect(isFastComputerStep(part('mcp__appubot__computer_batch'))).toBe(false);
   });
 });

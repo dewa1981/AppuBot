@@ -413,5 +413,4 @@ export default {
   "chat.limit.dismiss": "Cerrar",
   "chat.hold.detailChannel": "Aún no ha empezado. Pasa {agent} a otro modelo o espera hasta las {time}.",
   "chat.hold.detailChannelLater": "Aún no ha empezado. Pasa {agent} a otro modelo o espera a que termine el límite.",
-  "chat.tool.fast": "Rápido",
 } satisfies Translation<typeof en>;

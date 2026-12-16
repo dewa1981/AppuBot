@@ -6,8 +6,7 @@
  *   APPUBOT_THREAD_ID, APPUBOT_BOT_ID, APPUBOT_BOT_NAME, APPUBOT_COMPUTER_USE=1|0, APPUBOT_APPS=1|0, APPUBOT_CLOUD=1 (an AppuBot Cloud computer),
  *   APPUBOT_MAC_FILES=<name> (one of the user's own computers lends this one its files, and may let its bots use it),
  *   APPUBOT_CONNECTORS=1 (the bot may use some custom connector's tools), APPUBOT_BROWSER=0 (no browser tools),
- *   APPUBOT_THREADS=1 (side threads' tools), APPUBOT_SIDE_THREAD=1 (this chat is a side thread: report_to_parent, ask_parent),
- *   APPUBOT_FAST_COMPUTER=1 (Fast computer use is on and has a key: computer_do)
+ *   APPUBOT_THREADS=1 (side threads' tools), APPUBOT_SIDE_THREAD=1 (this chat is a side thread: report_to_parent, ask_parent)
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -15,7 +14,7 @@ import WebSocket from 'ws';
 import { z } from 'zod';
 import { GatewayClient } from '@appubot/client';
 import { MEMORY_LOAD_MAX, type BrowserAction, type ComputerAction, type ControlOp, type MethodResult } from '@appubot/protocol';
-import { appsTools, batchWithFast, botTools, browserTools, computerTools, desktopTools, fastComputerTools, macFilesTools, userTools, vaultTools, type BatchStep } from './tools';
+import { appsTools, botTools, browserTools, computerTools, desktopTools, macFilesTools, userTools, vaultTools, type BatchStep } from './tools';
 import { addConnectorTools } from './connectorTools';
 import { addThreadTools } from './threadTools';
 import { addDashboardTools } from './dashboardTools';
@@ -30,8 +29,6 @@ const url = process.env.APPUBOT_GATEWAY_URL ?? 'http://127.0.0.1:7890';
 const token = process.env.APPUBOT_TOKEN ?? '';
 const threadId = process.env.APPUBOT_THREAD_ID ?? '';
 const computerUse = (process.env.APPUBOT_COMPUTER_USE ?? '1') !== '0';
-/** Fast computer use (Settings › Computer use) is on and has a key: computer_do */
-const fastComputer = computerUse && process.env.APPUBOT_FAST_COMPUTER === '1';
 /** the bot's own browser (every bot has one; `APPUBOT_BROWSER=0` leaves its tools out) */
 const browser = (process.env.APPUBOT_BROWSER ?? '1') !== '0';
 const apps = process.env.APPUBOT_APPS === '1';
@@ -120,7 +117,7 @@ if (computerUse) {
   const meta = { 'anthropic/alwaysLoad': true };
   // pointer tools: a label, an element of the latest snapshot or a point of the window picture (where the bot's cursor is drawn)
   const tgt = (a: { pid: number; window_id: number; x?: number; y?: number; element?: string; label?: string }) => ({ pid: a.pid, windowId: a.window_id, x: a.x, y: a.y, element: a.element, label: a.label });
-  server.registerTool('computer_batch', { description: fastComputer ? batchWithFast(T.computer_batch.description) : T.computer_batch.description, inputSchema: T.computer_batch.input.shape, _meta: meta }, async (a) => batch(a).catch(err));
+  server.registerTool('computer_batch', { description: T.computer_batch.description, inputSchema: T.computer_batch.input.shape, _meta: meta }, async (a) => batch(a).catch(err));
   server.registerTool('computer_open_app', { description: T.computer_open_app.description, inputSchema: T.computer_open_app.input.shape, _meta: meta }, async (a) => act({ type: 'open_app', app: a.name ?? a.bundle_id, detail: JSON.stringify({ bundle_id: a.bundle_id, url: a.url }) }).catch(err));
   server.registerTool('computer_window', { description: T.computer_window.description, inputSchema: T.computer_window.input.shape, _meta: meta }, async (a) => act({ type: 'window', pid: a.pid, windowId: a.window_id, ...(a.app && a.pid === undefined ? { app: a.app } : {}), detail: JSON.stringify({ max_elements: a.max_elements, ...(a.changes ? { changes: true } : {}) }) }).catch(err));
   server.registerTool('computer_click', { description: T.computer_click.description, inputSchema: T.computer_click.input.shape, _meta: meta }, async (a) => act({ type: a.count === 2 ? 'double_click' : a.button === 'right' ? 'right_click' : 'click', ...tgt(a), front: a.front, detail: JSON.stringify({ button: a.button, count: a.count, modifiers: a.modifiers }) }, true, a.look).catch(err));
@@ -134,17 +131,6 @@ if (computerUse) {
   server.registerTool('computer_list_apps', { description: T.computer_list_apps.description, inputSchema: T.computer_list_apps.input.shape }, async (a) => act({ type: 'other', detail: JSON.stringify({ cmd: 'list_apps', running_only: a.running_only }) }, false).catch(err));
   server.registerTool('computer_clipboard_read', { description: T.computer_clipboard_read.description, inputSchema: T.computer_clipboard_read.input.shape }, async () => act({ type: 'clipboard', detail: JSON.stringify({ op: 'read' }) }, false).catch(err));
   server.registerTool('computer_clipboard_write', { description: T.computer_clipboard_write.description, inputSchema: T.computer_clipboard_write.input.shape }, async (a) => act({ type: 'clipboard', text: a.text, detail: JSON.stringify({ op: 'write' }) }, false).catch(err));
-}
-
-if (fastComputer) {
-  const F = fastComputerTools;
-  server.registerTool('computer_do', { description: F.computer_do.description, inputSchema: F.computer_do.input.shape, _meta: { 'anthropic/alwaysLoad': true } }, async (a) => {
-    try {
-      await waitConnected();
-      const r = await client.call('computer.do', { app: a.app, pid: a.pid, windowId: a.window_id, steps: a.steps, goal: a.goal, values: a.values, threadId: threadId || undefined });
-      return { content: [{ type: 'text' as const, text: r.text }], ...(r.ok ? {} : { isError: true }) };
-    } catch (e) { return err(e); }
-  });
 }
 
 const U = userTools;

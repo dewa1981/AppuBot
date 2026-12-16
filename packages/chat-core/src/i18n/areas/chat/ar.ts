@@ -441,5 +441,4 @@ export default {
   "chat.limit.dismiss": "إغلاق",
   "chat.hold.detailChannel": "لم تبدأ بعد. انقل {agent} إلى نموذج آخر أو انتظر حتى {time}.",
   "chat.hold.detailChannelLater": "لم تبدأ بعد. انقل {agent} إلى نموذج آخر أو انتظر حتى ينتهي الحد.",
-  "chat.tool.fast": "سريع",
 } satisfies Translation<typeof en>;

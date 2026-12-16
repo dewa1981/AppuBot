@@ -906,11 +906,7 @@ export default {
   "prefs.keys.change": "Toetsen voor {name} wijzigen",
   "prefs.keys.system": "het systeem",
   "prefs.kw.shareUsage": "privacy analyse telemetrie gebruik gegevens tracking analytics",
-  "prefs.kw.fastComputer": "snel experimenteel sleutel jev typesafe experimental quick key",
-  "prefs.computer.fast": "Snel computergebruik",
-  "prefs.computer.fast.desc": "Tekst uit het venster waarin hij werkt gaat naar TypeSafe (Jev) om elke stap te kiezen. Er gaan geen screenshots mee.",
-  "prefs.computer.experimental": "Experimenteel",
-  "prefs.computer.fast.getKey": "Sleutel aanvragen",
   "prefs.computer.quick": "Snelle beurten",
+  "prefs.kw.quickTurns": "Snelle beurten quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Bots denken minder na en gebruiken de snelle modus waar hun model die heeft.",
 } satisfies Translation<typeof en>;

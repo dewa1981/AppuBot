@@ -906,11 +906,7 @@ export default {
   "prefs.keys.change": "Cambiar teclas de {name}",
   "prefs.keys.system": "el sistema",
   "prefs.kw.shareUsage": "privacidad analítica telemetría uso datos seguimiento privacy analytics",
-  "prefs.kw.fastComputer": "rápido experimental clave jev typesafe experimental quick key",
-  "prefs.computer.fast": "Uso rápido del ordenador",
-  "prefs.computer.fast.desc": "El texto de la ventana en la que trabaja se envía a TypeSafe (Jev) para elegir cada paso. No se envían capturas de pantalla.",
-  "prefs.computer.experimental": "Experimental",
-  "prefs.computer.fast.getKey": "Obtener una clave",
   "prefs.computer.quick": "Turnos rápidos",
+  "prefs.kw.quickTurns": "Turnos rápidos quick turns effort fast mode speed",
   "prefs.computer.quick.desc": "Los bots piensan menos y usan el modo rápido donde su modelo lo tiene.",
 } satisfies Translation<typeof en>;

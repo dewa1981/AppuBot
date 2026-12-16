@@ -406,5 +406,4 @@ export default {
   "chat.limit.dismiss": "Tutup",
   "chat.hold.detailChannel": "Belum dimulai. Pindahkan {agent} ke model lain, atau tunggu sampai {time}.",
   "chat.hold.detailChannelLater": "Belum dimulai. Pindahkan {agent} ke model lain, atau tunggu batasnya berakhir.",
-  "chat.tool.fast": "Cepat",
 } satisfies Translation<typeof en>;

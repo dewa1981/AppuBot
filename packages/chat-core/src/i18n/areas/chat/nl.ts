@@ -413,5 +413,4 @@ export default {
   "chat.limit.dismiss": "Sluiten",
   "chat.hold.detailChannel": "Nog niet gestart. Zet {agent} op een ander model of wacht tot {time}.",
   "chat.hold.detailChannelLater": "Nog niet gestart. Zet {agent} op een ander model of wacht tot de limiet voorbij is.",
-  "chat.tool.fast": "Snel",
 } satisfies Translation<typeof en>;
