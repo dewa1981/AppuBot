@@ -121,11 +121,20 @@ describe.runIf(process.platform === 'darwin' && !!HELPER && !!FIXTURE)('Hey Appu
     fixture.write('front');
     await sleep(400);
     const session = createHeyAppu(core(), { transport, models: { resolve: async () => ({ planners, decider }) } });
+    const before = sent.length;
+    const mark = fixture.mark();
     try {
       session.start(text, 'typed');
       if (during) await during(session);
       await session.settled();
-      return session.get();
+      const state = session.get();
+      /* what happened, for when an expectation below fails on CI */
+      console.log(JSON.stringify({
+        request: text, result: state.result, steps: state.steps.map((x) => [x.label, x.state]),
+        helper: sent.slice(before), fixture: fixture.since(mark).filter((e) => e.ev !== 'field'),
+        turns: planners.flatMap((p) => (p instanceof TablePlanner ? p.turns.map((t) => t.slice(0, 4_000)) : [])),
+      }, null, 1));
+      return state;
     } finally {
       session.dispose();
     }
