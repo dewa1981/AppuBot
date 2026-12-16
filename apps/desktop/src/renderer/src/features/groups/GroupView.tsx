@@ -57,7 +57,7 @@ function GroupHeader({ group, chat }: { group: Group; chat: GroupChat }) {
   const remote = useCloudLink((s) => s.computer === 'cloud');
   const chats = groupChats(group);
   return (
-    // the chat's own header (ChatHeader): the top bar, the chats open as tabs (the group in the joined one), and at the
+    // the room's own header: the top bar, the chats open as tabs (the group in the joined one), and at the
     // end its ⋯, which also lists the room's threads and opens its settings
     <PageTop
       title={group.name}

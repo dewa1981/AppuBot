@@ -1,6 +1,8 @@
-import { SidebarRight } from '../ui/icons';
-import { useEffect, useState } from 'react';
-import { Icon, Tooltip, type TabItem } from '../ui';
+import { ChevronDown, Maximize2, X, type IconComponent } from '../ui/icons';
+import './panelClose.css';
+import './panelBoxes.css';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon, Tooltip } from '../ui';
 import { RAIL_WIDTH, selectSelectedBot, selectSelectedThread, setState, ui, useStore, type RightTab } from '../../lib/store';
 import { BotHero } from '../../features/bots/BotHero';
 import { BotPanel } from '../../features/bots/BotPanel';
@@ -13,35 +15,15 @@ import { ComputerPanel } from '../../features/cloud/ComputerPanel';
 import { ComputerPromo } from '../../features/cloud/ComputerPromo';
 import { BrowserPanel } from '../../features/browser/BrowserPanel';
 import { useCloudLink } from '../../features/cloud/cloudClient';
+import { openCloudDesktop } from '../../features/cloud/DesktopView';
 import { useServerLacks } from '../../features/cloud/useCloudLacks';
 import { ResizeHandle } from './ResizeHandle';
+import { closeRightPanel } from './closeRightPanel';
 import { FOLDED_WIDTH, useSidebarFold } from './sidebarFold';
 import { isRailPage } from './railPages';
-import { PanelTabs } from '../ui/PanelTabs';
 import { commandLabel } from '../../lib/keys';
 import { useT } from '../../lib/i18n';
 
-/** The top row: Threads, Computer (on your AppuBot computer or a team's its screen; on This Mac, what a cloud computer
- * gives, `ComputerPromo`, since watching this Mac from itself makes no sense), Browser (the bot's own browser, live)
- * and Advanced, whose own row of the rest opens under it. */
-type TopTab = 'threads' | 'computer' | 'browser' | 'advanced';
-const topTabs = (t: (k: string) => string): TabItem<TopTab>[] => [
-  { id: 'threads', label: t('nav.panel.threads') },
-  { id: 'computer', label: t('nav.panel.computer') },
-  { id: 'browser', label: t('nav.panel.browser') },
-  { id: 'advanced', label: t('nav.panel.advanced') },
-];
-/** under Advanced: the bot's setup and what it keeps */
-const advancedTabs = (t: (k: string) => string): TabItem<RightTab>[] => [
-  { id: 'bot', label: t('nav.panel.details') },
-  { id: 'skills', label: t('nav.panel.skills') },
-  { id: 'memory', label: t('nav.panel.memory') },
-  { id: 'routines', label: t('nav.panel.routines') },
-  { id: 'files', label: t('nav.panel.files') },
-];
-const topOf = (t: RightTab): TopTab => (t === 'threads' || t === 'computer' || t === 'browser' ? t : 'advanced');
-/** the Advanced tab picked last in this run, so Advanced reopens where it was left */
-let lastAdvanced: RightTab = 'bot';
 /** dev: `?screen=<state>` shows the Computer tab in the browser mock (no remote computer there) */
 const MOCK_SCREEN = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('screen');
 
@@ -80,13 +62,47 @@ function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
 }
 
 /**
- * The bot's panel beside its chat, opened by the side panel's button at the chat bar's end and closed by the same button
- * at the end of its own bar, so the button stays at the window's far right (⌥⌘B), and the one place a bot is
- * set up (there is no editor dialog). No bar: that button in a clear strip (the window drags by it), then the bot's avatar, name
- * and job, each changed where it stands (features/bots/BotHero.tsx), with the tabs in words under them (Threads, the
- * first and the one the header opens; Computer on a remote computer; Advanced, with its own row under it: Details,
- * everything it runs on and its instructions; Skills, Memory, Routines, Files), then the tab, which carries no heading of its own. A group's room has no bot of its own, so only the
- * computer's screen (a remote computer) shows beside it, bare, and the same button hides it.
+ * One of the panel's boxes under the bot, under its section's name: its title and a muted line under it, and a click
+ * opens it in place under its head, what it holds at its own height (the panel scrolls); `action`: the head does that
+ * instead, with its mark in the tile at the end. One open at a time.
+ */
+function PanelBox({ section, label, sub, open, onToggle, action, children }: {
+  section: string; label: string; sub?: string; open: boolean; onToggle: (from: DOMRect | undefined) => void; action?: IconComponent; children?: ReactNode;
+}) {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  const group = useRef<HTMLElement | null>(null);
+  // a box opened by a click comes up to the top of the panel, so what it holds is in view (never the one the panel opens on)
+  const clicked = useRef(false);
+  useEffect(() => {
+    if (!open || action || !clicked.current) return;
+    clicked.current = false;
+    const id = requestAnimationFrame(() => group.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    return () => cancelAnimationFrame(id);
+  }, [open, action]);
+  return (
+    <section ref={group} className="panel-box-group">
+      <h3 className="panel-box-section">{section}</h3>
+      <div className="panel-box" data-open={open || undefined}>
+        <button ref={ref} type="button" className="panel-box-head" aria-expanded={action ? undefined : open} onClick={() => { clicked.current = !open; onToggle(ref.current?.getBoundingClientRect()); }}>
+          <span className="min-w-0 flex-1 text-start">
+            <span className="panel-box-title">{label}</span>
+            {sub ? <span className="panel-box-sub">{sub}</span> : null}
+          </span>
+          <span className="panel-box-end" data-action={action ? '' : undefined}><Icon icon={action ?? ChevronDown} size={18} /></span>
+        </button>
+        {open && !action ? <div className="panel-box-body">{children}</div> : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The bot's panel beside its chat, opened by the bot in the chat's header (⌥⌘B) and closed by the round × in its top
+ * corner, and the one place a bot is set up (there is no editor dialog). No bar: the bot's avatar, name and job, each
+ * changed where it stands (features/bots/BotHero.tsx), then its boxes (PanelBox): Computer (on a remote computer its
+ * screen full screen; on This Mac what a computer of its own gives), Browser while it browses, Configuration (everything
+ * it runs on and its instructions), Skills, Memory, Routines, Files, and Threads, the one the header opens. A group's
+ * room has no bot of its own, so only the computer's screen (a remote computer) shows beside it, bare, and the × hides it.
  */
 export function RightPanel() {
   const t = useT();
@@ -101,9 +117,13 @@ export function RightPanel() {
   // one of the person's servers has no screen to show here
   const noScreen = useServerLacks().desktop;
   const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && noScreen) ? 'threads' : chosen;
-  const top = topOf(tab);
-  const tops = topTabs(t).filter((x) => (x.id !== 'browser' || browsing) && (x.id !== 'computer' || !noScreen));
-  if (top === 'advanced') lastAdvanced = tab;
+  // the box open under the bot: the tab the panel was opened on (the chat's header opens Threads), until a click closes it
+  const [box, setBox] = useState<RightTab | null>(tab === 'computer' && remote ? null : tab);
+  useEffect(() => { setBox(chosen === 'computer' && remote ? null : chosen); }, [chosen, remote]);
+  const connected = useCloudLink((s) => s.conn === 'connected');
+  const cloudTeam = useCloudLink((s) => s.team);
+  const ownScreen = useStore((s) => (s.computer?.screens ? s.selectedBotId ?? undefined : undefined));
+  const toggle = (id: RightTab) => { if (box === id) setBox(null); else { setBox(id); ui.openRight(id); } };
   // a group's room has no bot of its own: only a remote computer's screen shows beside it
   const open = wantOpen && (!inGroup || (tab === 'computer' && remote));
   const wanted = useStore((s) => s.rightWidth);
@@ -118,30 +138,40 @@ export function RightPanel() {
   if (!open) return null;
   const hideLabel = inGroup ? t('groups.view.hideScreen') : t('chat.header.hideDetails');
   return (
-    // the chat's frame carried on (chatFrame): the top bar on the window's colour, here with only the side panel's button
-    // at its end (clear of Windows' and Linux's window buttons, page.css), and the panel's own rounded panel under it
+    // the chat's frame carried on (chatFrame) with no top bar: the panel's own rounded panel runs to the top, and a round
+    // close button sits in its top corner (below Windows' and Linux's window buttons, panelClose.css)
     <aside style={{ width }} className="app-panel page-frame chat-frame chat-frame-edge relative flex h-full shrink-0 flex-col text-fg">
-      <div className="app-header page-top drag">
-        <div className="page-top-actions no-drag">
-          <Tooltip label={hideLabel} keys={inGroup ? undefined : commandLabel('panel')} side="bottom">
-            <button type="button" aria-label={hideLabel} aria-expanded data-panel-toggle="" onClick={() => setState({ rightOpen: false })} className="page-top-icon">
-              <Icon icon={SidebarRight} size={17} className="rtl:-scale-x-100" />
-            </button>
-          </Tooltip>
-        </div>
-      </div>
       <div className="page-panel relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <Tooltip label={hideLabel} keys={inGroup ? undefined : commandLabel('panel')} side="bottom">
+          <button type="button" aria-label={hideLabel} aria-expanded data-panel-toggle="" onClick={closeRightPanel} className="panel-close no-drag">
+            <Icon icon={X} size={15} />
+          </button>
+        </Tooltip>
         {bot && !inGroup ? (
-          <div className="flex shrink-0 flex-col items-center px-4 pt-3.5 pb-4">
-            <BotHero bot={bot} working={working} />
-            <div className="mt-3"><PanelTabs items={tops} value={top} onChange={(t) => ui.openRight(t === 'advanced' ? lastAdvanced : t)} /></div>
-            {top === 'advanced' ? (
-              // 8px into the side padding each way: the five fit on one line at the panel's own width (they wrap in a narrower one)
-              <div className="-mx-2 mt-1.5 max-w-[calc(100%+16px)]"><PanelTabs small items={advancedTabs(t)} value={tab} onChange={(t) => ui.openRight(t)} /></div>
-            ) : null}
+          <div className="panel-boxes min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+            <div className="flex flex-col items-center px-1 pt-11 pb-4"><BotHero bot={bot} working={working} /></div>
+            <div className="flex flex-col">
+              {!noScreen ? (
+                // on an AppuBot computer the screen opens full screen at once; on This Mac, what a computer of its own gives
+                <PanelBox
+                  section={t('nav.panel.computer')}
+                  label={remote ? t('nav.panel.box.computer', { name: bot.name }) : t('app.thisMac')}
+                  sub={remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
+                  open={box === 'computer'}
+                  action={remote ? Maximize2 : undefined}
+                  onToggle={(from) => (remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : toggle('computer'))}
+                ><ComputerPromo /></PanelBox>
+              ) : null}
+              {browsing ? <PanelBox section={t('nav.panel.browser')} label={t('nav.panel.box.browser')} sub={t('nav.panel.box.browserSub')} open={box === 'browser'} onToggle={() => toggle('browser')}><BrowserPanel /></PanelBox> : null}
+              <PanelBox section={t('nav.panel.configuration')} label={t('nav.panel.box.config')} sub={t('nav.panel.box.configSub')} open={box === 'bot'} onToggle={() => toggle('bot')}><BotPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.skills')} label={t('nav.panel.box.skills')} sub={t('nav.panel.box.skillsSub')} open={box === 'skills'} onToggle={() => toggle('skills')}><SkillsPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.memory')} label={t('nav.panel.box.memory')} sub={t('nav.panel.box.memorySub')} open={box === 'memory'} onToggle={() => toggle('memory')}><MemoryPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.routines')} label={t('nav.panel.box.routines')} sub={t('nav.panel.box.routinesSub')} open={box === 'routines'} onToggle={() => toggle('routines')}><RoutinesPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.files')} label={t('nav.panel.box.files')} sub={t('nav.panel.box.filesSub')} open={box === 'files'} onToggle={() => toggle('files')}><FilesPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.threads')} label={t('nav.panel.box.threads', { name: bot.name })} sub={t('nav.panel.box.threadsSub')} open={box === 'threads'} onToggle={() => toggle('threads')}><ThreadsPanel /></PanelBox>
+            </div>
           </div>
-        ) : null}
-        <div className="min-h-0 flex-1"><Body tab={tab} remote={remote} /></div>
+        ) : <div className="min-h-0 flex-1"><Body tab={tab} remote={remote} /></div>}
       </div>
       <ResizeHandle side="left" label={t('nav.panel.resize')} width={width} min={Math.min(320, maxWidth)} max={maxWidth} onWidth={(w) => setState({ rightWidth: w })} onReset={() => setState({ rightWidth: 380 })} />
     </aside>

@@ -62,18 +62,27 @@ export function Separator({ label }: { label: string }) {
   );
 }
 
+/** a short wavy line either side of NEW */
+function Squiggle() {
+  return (
+    <svg aria-hidden width="56" height="8" viewBox="0 0 56 8" className="chat-new-line shrink-0 text-accent/60" fill="none">
+      <path d="M1 4 Q 4.5 0.5 8 4 T 15 4 T 22 4 T 29 4 T 36 4 T 43 4 T 50 4 T 55 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /**
- * Where the replies you haven't seen begin: a hairline across the column with NEW in the accent (the bot's colour),
- * centred. It stays while the chat is open and is gone the next time it opens (lib/store.ts `unread`). As it comes, the
- * word settles in and its hairlines draw outward from it (index.css `chat-new-*`).
+ * Where the replies you haven't seen begin: NEW in the accent (the bot's colour), centred, with a short wavy line
+ * either side. It stays while the chat is open and is gone the next time it opens (lib/store.ts `unread`). As it comes, the
+ * word settles in and its wavy lines draw outward from it (index.css `chat-new-*`).
  */
 export function NewDivider() {
   useT();
   return (
-    <div role="separator" aria-label={t('chat.transcript.new')} className="chat-new mt-3 mb-3 flex items-center gap-3 px-1">
-      <span aria-hidden className="chat-new-line h-px flex-1 bg-accent/45" />
+    <div role="separator" aria-label={t('chat.transcript.new')} className="chat-new mt-3 mb-3 flex items-center justify-center gap-2.5 px-1">
+      <Squiggle />
       <span className="chat-new-word shrink-0 text-[11px] leading-4 font-semibold tracking-[.08em] text-accent-strong uppercase">{t('chat.transcript.new')}</span>
-      <span aria-hidden className="chat-new-line h-px flex-1 bg-accent/45" />
+      <Squiggle />
     </div>
   );
 }
@@ -767,7 +776,7 @@ export function Transcript({ threadId, botName, cwd, footer }: {
       {newAbove && newCount ? <UnreadPill count={newCount} onShow={showNew} onRead={readNew} /> : null}
       {wallpaper ? null : (
         <>
-          <div aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-2.5 bg-gradient-to-b from-[var(--ab-content)] to-transparent', !edges.top && 'opacity-0')} />
+          <div aria-hidden className={cn('chat-top-fade pointer-events-none absolute inset-x-0 top-0 h-2.5 bg-gradient-to-b from-[var(--ab-content)] to-transparent', !edges.top && 'opacity-0')} />
           <div aria-hidden className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-[18px] bg-gradient-to-t from-[var(--ab-content)] to-transparent', !edges.bottom && 'opacity-0')} />
         </>
       )}

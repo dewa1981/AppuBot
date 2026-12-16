@@ -1,62 +1,99 @@
-// The bot chat's header: the top bar every page has (PageTop), on the window's colour over the chat's rounded panel.
-// Back and forward lead it, then the chats open as tabs (ChatTabs: the bot on screen in the tab joined to the chat),
-// then at the end a side thread's way back to its chat, the bot's live browser, and the side panel's button, which
-// opens the bot's panel (its threads first, then its settings; ⌥⌘B, Settings › Keyboard). While the panel is open the
-// button sits at the end of the panel's own bar instead (RightPanel), so it stays at the window's far right. The group
-// room's header is the same bar (GroupView).
-import { useEffect } from 'react';
+// The bot chat's header: no bar, only the bot itself floating at the top centre of the chat, its live face in a round
+// glass orb with its name in a glass pill under it. Pressing it opens or closes the bot's side panel (its threads first,
+// then its settings; ⌥⌘B, Settings › Keyboard). A side thread's way back to its chat sits at the start, the bot's live
+// browser at the end. The strip it sits in drags the window. A right click on the bot opens its menu (Threads, Bot
+// settings, Rename, Pin, Find in chat, Copy bot ID), and a dot on the orb marks a reply unread in another thread.
+import { useEffect, type MouseEvent } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { Bot, Thread } from '@appubot/protocol';
 import { threadTitle } from '@appubot/chat-core';
-import { Icon, Tooltip } from '../../components/ui';
-import { PageHistoryNav, PageTop } from '../../components/layout/PageHeader';
-import { ChatTabs } from '../../components/layout/ChatTabs';
-import { botTab } from '../../components/layout/chatTabsModel';
-import { ChevronLeft, GlobeSimple, SidebarRight } from '../../components/ui/icons';
-import { openThread } from '../../lib/actions';
-import { getState, setState, ui, useStore } from '../../lib/store';
+import { BotAvatar, Icon, Tooltip, claimContextMenu, openContextMenu } from '../../components/ui';
+import { useWorkKind, useWorkMood } from '../../lib/workMood';
+import './chatIdentity.css';
+import { ChevronLeft, GlobeSimple } from '../../components/ui/icons';
+import { openThread, setPinned } from '../../lib/actions';
+import { getState, ui, useStore } from '../../lib/store';
+import { closeRightPanel } from '../../components/layout/closeRightPanel';
 import { commandLabel } from '../../lib/keys';
 import { playBotAct } from '../../lib/botActs';
 import { useT } from '../../lib/i18n';
+import { headerMenuItems } from './chatMenus';
+import { openFind } from './ThreadSearch';
 
 /** The side panel's button and its keys: the bot on screen's panel opens on its threads, or closes. */
 export function toggleBotPanel(): void {
-  if (getState().rightOpen) setState({ rightOpen: false });
+  if (getState().rightOpen) closeRightPanel();
   else ui.openRight('threads');
 }
 
 export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefined }) {
   const t = useT();
+  const reduce = useReducedMotion();
   const panelOpen = useStore((s) => s.rightOpen);
+  const work = useWorkMood(bot.id);
+  const kind = useWorkKind(bot.id);
+  const needsYou = useStore((s) => !!thread && (thread.status === 'waiting' || s.pendingPermissions.some((p) => p.threadId === thread.id)));
+  // a bot with a main thread: its threads carry their own marks in the lists, so none dots its name
+  const othersUnread = useStore((s) => !bot.mainThreadId && s.threads.some((x) => x.botId === bot.id && x.id !== thread?.id && !!s.unread[x.id]));
   // its chat opens: the bot waves
   const threadId = thread?.id;
   useEffect(() => { if (threadId) playBotAct(bot.id, 'wave'); }, [threadId]);
   // the bot's own browser is running: one press opens its live view (the side panel's Browser tab)
   const browsing = useStore((s) => !!s.computer?.browsers?.some((b) => b.botId === bot.id) && !(s.rightOpen && s.rightTab === 'browser'));
-  const actions = (
-    <>
-      {thread?.task ? <ParentLink thread={thread} /> : null}
-      {browsing ? (
-        <Tooltip label={t('nav.panel.browser')} side="bottom">
-          <button type="button" aria-label={t('nav.panel.browser')} className="page-top-icon relative" onClick={() => ui.openRight('browser')}>
-            <Icon icon={GlobeSimple} size={17} />
-            <span aria-hidden className="absolute end-1 top-1 size-1.5 rounded-full bg-accent" />
-          </button>
-        </Tooltip>
-      ) : null}
-      {panelOpen ? null : (
-        <Tooltip label={t('chat.header.botDetails')} keys={commandLabel('panel')} side="bottom">
-          <button type="button" aria-label={t('chat.header.botDetails')} aria-expanded={false} data-panel-toggle="" onClick={toggleBotPanel} className="page-top-icon">
-            <Icon icon={SidebarRight} size={17} className="rtl:-scale-x-100" />
-          </button>
-        </Tooltip>
-      )}
-    </>
+  const open = () => { playBotAct(bot.id, 'wave'); toggleBotPanel(); };
+  const menu = (e: MouseEvent) => {
+    claimContextMenu(e);
+    openContextMenu(headerMenuItems({
+      pinned: !!bot.pinned,
+      on: {
+        threads: () => ui.openRight('threads'),
+        settings: () => ui.openRight('bot'),
+        rename: () => ui.openModal({ kind: 'rename-bot', botId: bot.id }),
+        pin: () => void setPinned(bot, !bot.pinned),
+        find: openFind,
+        copyId: () => void navigator.clipboard.writeText(bot.id),
+      },
+    }), { x: e.clientX, y: e.clientY }, bot.name);
+  };
+  return (
+    <header className="app-header chat-identity drag">
+      <h1 className="sr-only">{bot.name}</h1>
+      <div className="chat-identity-side no-drag">{thread?.task ? <ParentLink thread={thread} /> : null}</div>
+      <Tooltip label={t('chat.header.botDetails')} keys={commandLabel('panel')} side="bottom">
+        <motion.button
+          type="button"
+          aria-label={t('chat.header.botDetails')}
+          aria-expanded={panelOpen}
+          data-panel-toggle={panelOpen ? undefined : ''}
+          onClick={open}
+          onContextMenu={menu}
+          className="chat-identity-btn no-drag"
+          whileHover={reduce ? undefined : { scale: 1.05 }}
+          whileTap={reduce ? undefined : { scale: 0.9 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+        >
+          <span className="chat-identity-orb">
+            <BotAvatar bot={bot} size={40} mood={needsYou ? 'needs-you' : work ?? 'rest'} work={kind} />
+            {othersUnread ? <span role="img" aria-label={t('chat.header.unreadElsewhere')} className="chat-identity-dot ab-dot rounded-full bg-unread" /> : null}
+          </span>
+          <span className="chat-identity-name">{bot.name}</span>
+        </motion.button>
+      </Tooltip>
+      <div className="chat-identity-side end no-drag">
+        {browsing ? (
+          <Tooltip label={t('nav.panel.browser')} side="bottom">
+            <button type="button" aria-label={t('nav.panel.browser')} className="chat-identity-mini relative" onClick={() => ui.openRight('browser')}>
+              <Icon icon={GlobeSimple} size={16} />
+              <span aria-hidden className="absolute end-1 top-1 size-1.5 rounded-full bg-accent" />
+            </button>
+          </Tooltip>
+        ) : null}
+      </div>
+    </header>
   );
-
-  return <PageTop title={bot.name} lead={<PageHistoryNav />} actions={actions} tabs={<ChatTabs here={botTab(bot.id)} bot={bot} thread={thread} />} />;
 }
 
-/** A side thread's way back to the chat it came from, at the bar's end: the chat's name after a back chevron. */
+/** A side thread's way back to the chat it came from, at the header's start: the chat's name after a back chevron. */
 export function ParentLink({ thread }: { thread: Thread }) {
   const t = useT();
   const parentId = thread.task?.parentId;

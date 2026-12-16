@@ -4,38 +4,60 @@ import { ArrowLeft, ArrowRight, type IconComponent } from '../ui/icons';
 import { useT } from '../../lib/i18n';
 import { goHistory, useHistoryCan } from './chatNav';
 import { ComputerPicker } from '../../features/cloud/ComputerPicker';
+import './pageBare.css';
 
 /**
  * A page the rail opens (Dashboard, Workflows, Usage, Planning, Library), and Search: a 38px top bar on the window's
- * colour and the page on a rounded panel under it (the chat's frame is the same, ChatHeader). The bar holds `lead` (back and forward, or a back button in a narrow window), then
+ * colour and the page on a rounded panel under it (a group room's frame is the same, GroupView); `bare` leaves the bar out. The bar holds `lead` (back and forward, or a back button in a narrow window), then
  * the page's name in a tab joined to the panel (with `icon` before it), or the page's own `tabs` in its place, then
  * `actions` at the end; the room between drags the window. `titleHidden` leaves the name to screen readers when the
  * lead already shows what the page is.
  */
-export function PageFrame({ title, titleRef, titleHidden, icon, lead, tabs, actions, computer, className, panelClassName, children }: {
+export function PageFrame({ title, titleRef, titleHidden, icon, lead, tabs, actions, computer, bare, className, panelClassName, children }: {
   title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; titleHidden?: boolean; icon?: IconComponent; lead?: ReactNode; tabs?: ReactNode;
   actions?: ReactNode;
   /** one computer's page: while the sidebar shows every computer's bots, which computer, picked before the actions */
   computer?: boolean;
+  /**
+   * no top bar: the page's panel runs to the window's top and what the bar held comes down into it as a slim row at its
+   * top (the title only when it is the page's own control, `titleHidden` leaves it to screen readers; the computer picker
+   * and the actions at its end), the room between them dragging the window (pageBare.css).
+   */
+  bare?: boolean;
   className?: string; panelClassName?: string; children: ReactNode;
 }) {
   const id = useId();
+  const acts = computer ? <><ComputerPicker variant="page" />{actions}</> : actions;
+  if (bare) {
+    return (
+      <section aria-labelledby={id} className={cn('page-frame page-frame-bare flex min-w-0 flex-1 flex-col text-fg', className)}>
+        <div className="page-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="page-bare-row drag">
+            {titleHidden ? <h1 id={id} ref={titleRef} tabIndex={-1} className="sr-only">{title}</h1> : <h1 id={id} ref={titleRef} tabIndex={-1} className="page-bare-title no-drag">{title}</h1>}
+            {acts ? <div className="page-bare-actions no-drag">{acts}</div> : null}
+          </div>
+          <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', panelClassName)}>{children}</div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby={id} className={cn('page-frame flex min-w-0 flex-1 flex-col text-fg', className)}>
-      <PageTop id={id} title={title} titleRef={titleRef} titleHidden={titleHidden} icon={icon} lead={lead} tabs={tabs} actions={computer ? <><ComputerPicker variant="page" />{actions}</> : actions} />
+      <PageTop id={id} title={title} titleRef={titleRef} titleHidden={titleHidden} icon={icon} lead={lead} tabs={tabs} actions={acts} />
       <div className={cn('page-panel flex min-h-0 flex-1 flex-col overflow-hidden', panelClassName)}>{children}</div>
     </section>
   );
 }
 
 /**
- * the chat's frame round ChatHeader and the chat's panel (ThreadView, GroupView): the top bar on the window's colour,
- * the chat on the page's rounded panel in its own colour; with the side panel shut the bar meets the window's edge
+ * the chat's frame (ThreadView, GroupView): a group room's top bar on the window's colour, the chat on the page's rounded
+ * panel in its own colour (a bot's chat has no bar and fills it, chatIdentity.css); with the side panel shut the frame
+ * meets the window's edge
  */
 export function chatFrame(panelOpen: boolean): string {
   return cn('page-frame chat-frame flex h-full min-w-0 flex-1 flex-col text-fg', !panelOpen && 'chat-frame-edge');
 }
-/** PageFrame's top bar alone, for a frame laid out by its page (the chat's, ChatHeader) */
+/** PageFrame's top bar alone, for a frame laid out by its page (a group room's, GroupView) */
 export function PageTop({ id, title, titleRef, titleHidden, icon, lead, tabs, actions, className }: {
   id?: string; title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; titleHidden?: boolean; icon?: IconComponent; lead?: ReactNode; tabs?: ReactNode;
   actions?: ReactNode; className?: string;

@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardE
 import { DASHBOARD_PRESETS, sizeFits, type Dashboard, type DashboardCard, type GridSize } from '@appubot/protocol';
 import { AlertTriangle, AppWindow, Globe, GripVertical, LayoutDashboard, MoreHorizontal, RefreshCw, RotateCw, Terminal, Trash2 } from '../../components/ui/icons';
 import { Button, Icon, Menu, Spinner, Tooltip, cn, type MenuItems } from '../../components/ui';
-import { PageFrame, PageHistoryNav } from '../../components/layout/PageHeader';
+import { PageFrame } from '../../components/layout/PageHeader';
 import { useEscapeClosesPage } from '../../components/layout/pageEscape';
 import { useThisComputer } from '../cloud/thisComputer';
 import { activeComputer, errorMessage, rpc } from '../../lib/gateway';
@@ -90,7 +90,7 @@ export function DashboardView() {
   // Escape goes back to the chat in the main window (the Dashboard's own window has no chat behind it)
   useEscapeClosesPage(!isSideView());
   return (
-    <PageFrame title={t('dashboard.title')} className="dash-board" lead={isSideView() ? undefined : <PageHistoryNav />} computer={!isSideView()} actions={<WindowButton />}>
+    <PageFrame bare titleHidden title={t('dashboard.title')} className="dash-board" computer={!isSideView()} actions={<WindowButton />}>
       <div className="dash-box flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-2">
         {data && !cards.length ? <Notice text={t('dashboard.empty')} />
           : !data && failed && !loading ? <Notice text={t('dashboard.loadFailed')} action={<Button size="xs" variant="secondary" onClick={() => void reload()}>{t('workflows.tryAgain')}</Button>} />

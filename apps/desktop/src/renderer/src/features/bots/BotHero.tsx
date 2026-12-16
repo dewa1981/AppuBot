@@ -13,6 +13,8 @@ import { useStore } from '../../lib/store';
 import { updateBot } from '../../lib/actions';
 import { CharacterPicker, type Look } from './CharacterPicker';
 import { useT } from '../../lib/i18n';
+import '../chat/chatIdentity.css';
+import './botHero.css';
 
 const NAME_MAX = 60;
 const JOB_MAX = 120;
@@ -36,12 +38,11 @@ function HeroAvatar({ bot, working }: { bot: Bot; working: boolean }) {
         aria-label={t('bots.look.change', { name: bot.name })}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={cn(
-          'no-drag relative inline-flex rounded-[24px] p-2 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]',
-          open ? 'bg-[color-mix(in_srgb,var(--ab-fg)_9%,transparent)]' : 'hover:bg-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)]',
-        )}
+        className="bot-hero-btn no-drag relative inline-flex rounded-full outline-none"
+        data-open={open || undefined}
       >
-        <BotAvatar bot={bot} size={72} mood={working ? 'working' : 'rest'} cheerKey={cheer} className="ab-bot-calm" />
+        {/* the same round glass orb as the chat's header, the bot floating and swaying in it at rest (chatIdentity.css) */}
+        <span className="chat-identity-orb bot-hero-orb"><BotAvatar bot={bot} size={60} mood={working ? 'working' : 'rest'} cheerKey={cheer} /></span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} side="bottom" align="start" label={t('bots.look.of', { name: bot.name })} className="squircle w-[348px] rounded-card">
         <div className="overflow-y-auto p-3.5">
@@ -124,7 +125,7 @@ export function BotHero({ bot, working }: { bot: Bot; working: boolean }) {
   // a computer from before titles drops them: no field there
   const titles = useStore((s) => !!s.system?.botTitles);
   return (
-    <div className="flex w-full flex-col items-center">
+    <div className="bot-hero flex w-full flex-col items-center">
       <HeroAvatar bot={bot} working={working} />
       <div className="mt-1.5 flex w-full max-w-[20rem] flex-col items-center gap-0.5">
         <InlineField
@@ -137,7 +138,8 @@ export function BotHero({ bot, working }: { bot: Bot; working: boolean }) {
           className="font-display text-title font-medium tracking-heading text-fg"
         />
         {titles || bot.title ? (
-          <InlineField
+          // the title shows only while the pointer is on the hero (or a field in it has focus): botHero.css
+          <div className="bot-hero-title"><div className="min-h-0 overflow-hidden"><InlineField
             key={`title:${bot.id}`}
             value={bot.title ?? ''}
             placeholder={t('bots.title.placeholder')}
@@ -146,7 +148,7 @@ export function BotHero({ bot, working }: { bot: Bot; working: boolean }) {
             onSave={(title) => void updateBot(bot, { title }, { errorTitle: t('bots.title.saveFailed') })}
             shown={(v) => <TitleTag title={v} className="max-w-full" />}
             className="text-note leading-snug text-muted"
-          />
+          /></div></div>
         ) : null}
         <InlineField
           key={`job:${bot.id}`}

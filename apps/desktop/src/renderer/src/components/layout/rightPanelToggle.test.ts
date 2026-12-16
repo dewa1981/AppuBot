@@ -1,6 +1,6 @@
 /**
- * The side panel has no ×: the side panel's button sits at the end of its bar, pressed, and hides it. A bot's panel
- * calls it "Hide details" with ⌥⌘B; a room's (only a remote computer's screen) "Hide the computer’s screen".
+ * The side panel has no bar: a round × in its top corner, pressed, hides it and carries the panel's toggle mark. A bot's
+ * panel calls it "Hide details" with ⌥⌘B; a room's (only a remote computer's screen) "Hide the computer’s screen".
  */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -22,7 +22,7 @@ vi.mock('../../features/chat/ThreadsPanel', () => ({ ThreadsPanel: () => null })
 vi.mock('../../features/cloud/ComputerPanel', () => ({ ComputerPanel: () => null }));
 vi.mock('../../features/cloud/ComputerPromo', () => ({ ComputerPromo: () => null }));
 
-describe('the side panel\'s bar', async () => {
+describe('the side panel\'s close button', async () => {
   beforeAll(() => { (globalThis as { window?: unknown }).window ??= { innerWidth: 1280, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
   const { setState } = await import('../../lib/store');
   const { useCloudLink } = await import('../../features/cloud/cloudClient');
@@ -33,10 +33,10 @@ describe('the side panel\'s bar', async () => {
     return renderToStaticMarkup(createElement(RightPanel));
   };
 
-  it('ends with the side panel\'s button, pressed, and no ×', () => {
+  it('closes it from its top corner, pressed, with no bar over the panel', () => {
     const html = panel({});
-    expect(html).toMatch(/aria-label="Hide details" aria-expanded="true" data-panel-toggle/);
-    expect(html).not.toContain('Close panel');
+    expect(html).toMatch(/aria-label="Hide details" aria-expanded="true" data-panel-toggle="" class="panel-close/);
+    expect(html).not.toContain('page-top');
   });
 
   it('hides a room\'s computer screen with the same button', () => {

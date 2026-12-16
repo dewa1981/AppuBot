@@ -1,16 +1,13 @@
-// The chats open as tabs in the chat's top bar (chatTabState.ts keeps them): each bot's avatar and name, or a room's tile
-// and name, the one on screen joined to the chat under it. A click shows a tab's chat; its ×, a middle click, Delete or
+// The chats open as tabs in a group room's top bar (chatTabState.ts keeps them): each bot's avatar and name, or a room's
+// tile and name, the one on screen joined to the chat under it. A click shows a tab's chat; its ×, a middle click, Delete or
 // its menu closes it, except the last one open, which stays (no ×); it's dragged along the row (or moved with ⌥⇧← →) to reorder. The tabs shrink to their narrowest,
 // then the row scrolls sideways (the wheel scrolls it too), fading at an end with more past it.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import type { Bot, Thread } from '@appubot/protocol';
-import { BotAvatar, Icon, TitleTag, claimContextMenu, openContextMenu, type MenuItems } from '../ui';
+import type { Bot } from '@appubot/protocol';
+import { BotAvatar, Icon, claimContextMenu, openContextMenu, type MenuItems } from '../ui';
 import { ArrowRightToLine, Settings, X, XCircle } from '../ui/icons';
 import { GroupTile } from './Sidebar';
 import { closeChatTab, closeChatTabsRight, closeOtherChatTabs, moveChatTab, showTab, tabTarget, useChatTabsNow, type TabId } from './chatTabState';
-import { headerMenuItems } from '../../features/chat/chatMenus';
-import { openFind } from '../../features/chat/ThreadSearch';
-import { openBotDetails, setPinned } from '../../lib/actions';
 import { ui, useStore } from '../../lib/store';
 import { useWorkKind, useWorkMood } from '../../lib/workMood';
 import { chordLabel } from '../../lib/keys';
@@ -31,11 +28,8 @@ const FADE = 24;
 
 interface Drag { id: TabId; pointer: number; x0: number; y0: number; scroll0: number; x: number; moving: boolean; target: number; frame: number }
 
-/**
- * `here`: the chat the header belongs to, always among the tabs and the one joined to the chat; a bot's chat passes
- * its bot and the thread on screen, which its tab shows
- */
-export function ChatTabs({ here, bot, thread }: { here: TabId; bot?: Bot; thread?: Thread }) {
+/** `here`: the chat the header belongs to, always among the tabs and the one joined to the chat */
+export function ChatTabs({ here }: { here: TabId }) {
   const t = useT();
   const { ids, on } = useChatTabsNow(here);
   const list = useRef<HTMLDivElement>(null);
@@ -221,7 +215,7 @@ export function ChatTabs({ here, bot, thread }: { here: TabId; bot?: Bot; thread
         {ids.map((id) => {
           const to = tabTarget(id);
           if (!to) return null;
-          return 'botId' in to ? <BotTab key={id} id={id} botId={to.botId} {...(id === here ? { own: bot, thread } : {})} {...shell(id)} /> : <GroupTab key={id} id={id} groupId={to.groupId} {...shell(id)} />;
+          return 'botId' in to ? <BotTab key={id} id={id} botId={to.botId} {...shell(id)} /> : <GroupTab key={id} id={id} groupId={to.groupId} {...shell(id)} />;
         })}
       </div>
     </div>
@@ -282,42 +276,10 @@ function UnreadDot({ label }: { label: string }) {
   return <span role="img" aria-label={label} className="ab-dot size-1.5 shrink-0 rounded-full bg-unread" />;
 }
 
-function BotTab({ botId, own, thread, ...shell }: ShellProps & { botId: string; own?: Bot; thread?: Thread }) {
-  const listed = useStore((s) => s.bots.find((b) => b.id === botId));
-  const bot = own ?? listed;
+function BotTab({ botId, ...shell }: ShellProps & { botId: string }) {
+  const bot = useStore((s) => s.bots.find((b) => b.id === botId));
   if (!bot) return null;
-  return shell.picked ? <PickedBotTab bot={bot} thread={thread} {...shell} /> : <OtherBotTab bot={bot} {...shell} />;
-}
-
-/** the bot on screen: its avatar as the chat's thread has it, its title, a dot for a reply waiting in another thread, and the chat header's menu */
-function PickedBotTab({ bot, thread, ...shell }: ShellProps & { bot: Bot; thread: Thread | undefined }) {
-  const t = useT();
-  const needsYou = useStore((s) => !!thread && (thread.status === 'waiting' || s.pendingPermissions.some((p) => p.threadId === thread.id)));
-  const work = useWorkMood(bot.id, thread?.id);
-  const kind = useWorkKind(bot.id, thread?.id);
-  // a bot with a main thread: its threads carry their own marks in the lists, so none dots its tab
-  const othersUnread = useStore((s) => !bot.mainThreadId && s.threads.some((x) => x.botId === bot.id && x.id !== thread?.id && !!s.unread[x.id]));
-  const own = () => headerMenuItems({
-    pinned: !!bot.pinned,
-    on: {
-      threads: () => ui.openRight('threads'),
-      settings: () => openBotDetails(bot.id),
-      rename: () => ui.openModal({ kind: 'rename-bot', botId: bot.id }),
-      pin: () => void setPinned(bot, !bot.pinned),
-      find: openFind,
-      copyId: () => void navigator.clipboard.writeText(bot.id),
-    },
-  });
-  return (
-    <TabShell
-      {...shell}
-      label={bot.name}
-      title={bot.name}
-      face={<BotAvatar bot={bot} size={20} compact mood={needsYou ? 'needs-you' : work ?? 'rest'} work={kind} className="ab-bot-calm" />}
-      after={<><TitleTag title={bot.title} />{othersUnread ? <UnreadDot label={t('chat.header.unreadElsewhere')} /> : null}</>}
-      own={own}
-    />
-  );
+  return <OtherBotTab bot={bot} {...shell} />;
 }
 
 /** a bot open behind: its avatar (working while a chat of its runs), and a dot while a reply in any of its threads is unread */

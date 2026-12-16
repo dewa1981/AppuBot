@@ -2,8 +2,9 @@
 // cards instead of a red error, with the ability to fix, like a model pick"; rules and words in chat-core
 // `turnFailure.ts`): what went wrong in plain words, then the fixes for it right there: the chat's own model picker,
 // Try again (the same message once more), Sign in (the agent's sign-in, started on its row in Settings › Agents) /
-// Install (Settings › Agents), New thread. The agent's own words sit under them, small, to read or copy. Only the
-// chat's latest message offers the fixes: a failure further up is history, and gets the words alone.
+// Install (Settings › Agents), New thread. The agent's own words sit under them, small, to read or copy. The card shows
+// only while its message is the chat's latest (once the chat moves on it leaves), and never for a session the app
+// closed itself ("Session closed").
 import { useState } from 'react';
 import type { Message, Provider, Thread } from '@appubot/protocol';
 import { agentDisplayName, turnFailure, type FailureFix, type TurnFailure } from '@appubot/chat-core';
@@ -46,6 +47,9 @@ export function FailureCard({ msg, botName }: { msg: Message; botName: string })
     setBusy(true);
     try { await sendMessage(thread.botId, thread.id, again.text, again.images, { attachments: again.attachments, asMessage: true }); } finally { setBusy(false); }
   };
+  // a failure is only shown while it is the chat's latest message: once the chat moves on it leaves the transcript, and
+  // a session the app closed itself (a reload, a quit, a stop) was never a failure to show
+  if (!latest || /^session closed\b/i.test((msg.error ?? '').trim())) return null;
   return <FixCard f={f} fixes={fixes} thread={thread} provider={provider} busy={busy} onRetry={() => void retry()} />;
 }
 

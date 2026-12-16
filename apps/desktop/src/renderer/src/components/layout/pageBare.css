@@ -1,0 +1,11 @@
+/* A page with no top bar (PageFrame `bare`: Dashboard, Library): its rounded panel runs to the window's top, and what the
+   bar held sits in a slim row at the panel's top, the title (when it is a control) at the start, the computer picker
+   and the actions at the end, the room between dragging the window. Clear of the traffic lights where the panel starts
+   near them, and of Windows' and Linux's window buttons at the end. */
+.page-frame-bare > .page-panel { margin-top: 4px; }
+.page-bare-row { display: flex; align-items: center; gap: 8px; min-height: 40px; flex-shrink: 0; padding: 4px 8px 0 12px; }
+.page-bare-title { display: flex; min-width: 0; align-items: center; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.page-bare-actions { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+html[data-platform='darwin']:not([data-fullscreen]) .app-shell[data-lead='rail'] .page-bare-row { padding-left: max(12px, calc(var(--page-lights-end) + 14px - 52px)); }
+html[data-platform='darwin']:not([data-fullscreen]) .app-shell[data-lead='folded'] .page-bare-row { padding-left: max(12px, calc(var(--page-lights-end) + 14px - 116px)); }
+html:is([data-platform='win32'], [data-platform='linux']) .page-bare-row { padding-inline-end: calc(8px + var(--wco-right)); }

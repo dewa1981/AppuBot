@@ -1,0 +1,31 @@
+/* The side panel's boxes under the bot (RightPanel.tsx PanelBox), each under its section's name: a raised rounded box
+   with a hairline edge, its name and a muted line under it on the left, and on the right a rounded tile with the
+   full-screen mark (the computer) or a chevron that turns as the box opens in place under its head. */
+.panel-box-group { display: flex; flex-direction: column; }
+/* the colours: the panel a near-black, each box a step up with a one-pixel edge, the tile on
+   the right a step up again, the section name a light grey (dark); the light look the same steps from the page */
+.app-panel { --panel-box-bg: color-mix(in srgb, var(--ab-fg) 4%, var(--page-canvas, transparent)); --panel-box-edge: color-mix(in srgb, var(--ab-fg) 9%, transparent); --panel-box-tile: color-mix(in srgb, var(--ab-fg) 6%, transparent); --panel-box-label: var(--ab-muted); }
+html.dark .app-panel { --panel-box-bg: #1d1d1d; --panel-box-edge: #2a2a2a; --panel-box-tile: #262626; --panel-box-label: #aaaaaa; }
+html.dark .app-panel > .page-panel { background: #0f0f0f; }
+.panel-box-group + .panel-box-group { margin-top: 14px; }
+.panel-box-section { margin: 0 0 7px; padding-inline: 12px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--panel-box-label); }
+.panel-box { border-radius: 14px; background: var(--panel-box-bg); border: 1px solid var(--panel-box-edge); overflow: hidden; }
+.panel-box-head { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 10px 10px 13px; text-align: start; border-radius: inherit; }
+.panel-box-head:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--ab-fg) 22%, transparent); outline-offset: -1.5px; }
+.panel-box-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; line-height: 20px; color: var(--ab-fg, currentColor); }
+.panel-box-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--ab-muted, currentColor); }
+.panel-box-end { display: grid; place-items: center; width: 56px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--panel-box-tile); color: color-mix(in srgb, var(--ab-fg) 70%, transparent); transition: background-color .15s ease; }
+.panel-box-end > svg { transition: rotate .22s cubic-bezier(.2, .8, .2, 1); }
+.panel-box-head:hover .panel-box-end { background: color-mix(in srgb, var(--ab-fg) 5%, var(--panel-box-tile)); }
+.panel-box-head:active .panel-box-end { background: color-mix(in srgb, var(--ab-fg) 9%, var(--panel-box-tile)); }
+.panel-box[data-open] .panel-box-end:not([data-action]) > svg { rotate: 180deg; }
+/* Open, what the box holds flows in it at its own height (the panel scrolls, not the box): the tab's own full-height
+   frame, inner scroller and the room it kept for a dock under it give way inside a box. */
+.panel-box-body { display: flex; flex-direction: column; padding-bottom: 6px; border-top: 1px solid var(--panel-box-edge); animation: panel-box-in .22s cubic-bezier(.2, .8, .2, 1); }
+.panel-box-body :is(.h-full) { height: auto !important; }
+.panel-box-body :is(.overflow-y-auto, .overflow-auto) { overflow: visible !important; }
+.panel-box-body :is(.pb-24, .pb-16, .pb-12) { padding-bottom: 8px !important; }
+.panel-box-body :is(.pt-6) { padding-top: 16px !important; }
+.panel-box-group { scroll-margin-top: 48px; }
+@keyframes panel-box-in { from { opacity: 0; translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) { .panel-box-end > svg { transition: none; } .panel-box-body { animation: none; } }
