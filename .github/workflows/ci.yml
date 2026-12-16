@@ -117,6 +117,35 @@ jobs:
           HELPER_BIN="$PWD/native/appubot-helper/.build/release/appubot-helper" FIXTURE_BIN="$RUNNER_TEMP/mac_target" \
             pnpm -C apps/desktop exec vitest run src/main/core/services/heyAppu/fixture.e2e.test.ts
 
+  # Hey Appu's helper on a real X11 desktop: Xvfb, a window manager and the accessibility bus, a GTK window with a
+  # password field (apps/desktop/src/main/core/services/heyAppu/desktop/linux.e2e.test.ts)
+  x11:
+    name: Hey Appu on Linux (Xvfb)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox xdotool dbus-x11 at-spi2-core libatk-adaptor python3-gi gir1.2-gtk-3.0 > /dev/null
+      - run: pnpm install --frozen-lockfile --filter @appubot/desktop...
+      - run: pnpm -C packages/mcp-bridge build
+      - name: X11 end to end
+        shell: bash
+        run: |
+          dbus-run-session -- bash -euo pipefail -c '
+            /usr/libexec/at-spi-bus-launcher --launch-immediately &
+            Xvfb :99 -screen 0 1280x800x24 +extension RECORD &
+            export DISPLAY=:99
+            for i in $(seq 1 50); do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.1; done
+            openbox &
+            sleep 1
+            export GTK_MODULES=gail:atk-bridge HEYAPPU_LINUX_E2E=1
+            pnpm -C apps/desktop exec vitest run src/main/core/services/heyAppu/desktop/linux.e2e.test.ts'
+
   # the same on every OS, so once: types and the app's build
   build:
     name: Typecheck and build
@@ -146,12 +175,12 @@ jobs:
   # without touching the branch rule
   ci:
     name: CI
-    needs: [check, helper, build]
+    needs: [check, helper, x11, build]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - if: needs.check.result != 'success' || needs.helper.result != 'success' || needs.build.result != 'success'
+      - if: needs.check.result != 'success' || needs.helper.result != 'success' || needs.x11.result != 'success' || needs.build.result != 'success'
         run: |
-          echo "::error::A check failed or was cancelled (tests: ${{ needs.check.result }}, Mac helper: ${{ needs.helper.result }}, typecheck and build: ${{ needs.build.result }})."
+          echo "::error::A check failed or was cancelled (tests: ${{ needs.check.result }}, Mac helper: ${{ needs.helper.result }}, Linux X11: ${{ needs.x11.result }}, typecheck and build: ${{ needs.build.result }})."
           exit 1
       - run: echo "Every check passed."

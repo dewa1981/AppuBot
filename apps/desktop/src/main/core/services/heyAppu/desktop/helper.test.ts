@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { HeyAppuCommand, HeyAppuLine } from '@appubot/protocol';
 import type { HelperEvent, SendRequest } from '../contracts';
-import { DesktopHeyAppuHelper, chunks, cuaKey, type UiaLike } from './helper';
+import { DesktopHeyAppuHelper, chunks, cuaKey, linuxStarted, type UiaLike } from './helper';
 import { CuaCallError, type DesktopHost } from './ports';
 import type { Bitmap } from './screen';
 import type { RawInput } from './tap';
@@ -10,7 +10,9 @@ import { UiaError, type UiaFocus } from './uia';
 const SOI = [0xff, 0xd8, 0xff, 0xd9];
 
 /** A Windows desktop at 100%: one 1280 x 800 display, Notepad-like app 42 in front with a password field. */
-function desk(o: { hooks?: boolean } = {}) {
+function desk(o: { hooks?: boolean; platform?: 'windows' | 'linux' } = {}) {
+  const linux = o.platform === 'linux';
+  let walkFails = false;
   const encoded: Bitmap[] = [];
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   let onInput: ((e: RawInput) => void) | undefined;
@@ -48,9 +50,10 @@ function desk(o: { hooks?: boolean } = {}) {
     if (name === 'click' && busy > 0) { busy--; throw new CuaCallError('UIA pixel click busy for pid 42. No fallback input was sent. The click effect is unknown.', 'background_unavailable'); }
     if (name === 'list_windows') return { text: '', structured: { windows: [{ pid: 42, window_id: 7, z_index: 5, app_name: 'Notes', bounds: { x: 100, y: 50, width: 800, height: 600 } }, { pid: 77, window_id: 9, z_index: 1, app_name: 'Other', bounds: { x: 0, y: 0, width: 1280, height: 800 } }] } };
     if (name === 'get_window_state') {
+      if (walkFails) throw new CuaCallError('the window could not be read');
       return { text: '', structured: { elements: [
         { element_index: 0, role: 'Window', label: 'Notes', frame: { x: 100, y: 50, w: 800, h: 600 }, screenshot_frame: { x: 8, y: 0, w: 800, h: 600 } },
-        { element_index: 1, parent_index: 0, element_token: 'tok-pw', role: 'Edit', label: 'Password', frame: { x: 200, y: 200, w: 120, h: 24 } },
+        { element_index: 1, parent_index: 0, element_token: 'tok-pw', role: linux ? 'password text' : 'Edit', label: 'Password', frame: { x: 200, y: 200, w: 120, h: 24 } },
         { element_index: 2, parent_index: 0, element_token: `tok-${label}`, role: 'Button', label, actions: ['invoke'], frame: { x: 200, y: 300, w: 80, h: 30 } },
       ] } };
     }
@@ -66,7 +69,7 @@ function desk(o: { hooks?: boolean } = {}) {
     process: async () => ({ started: 1_700_000_000_000, elevated: false }),
   };
   const events: HelperEvent[] = [];
-  const helper = new DesktopHeyAppuHelper({ platform: 'windows', host, cua: async () => cua, uia, tickMs: 5 });
+  const helper = new DesktopHeyAppuHelper({ platform: linux ? 'linux' : 'windows', host, cua: async () => cua, ...(linux ? {} : { uia }), tickMs: 5 });
   helper.on((e) => events.push(e));
   return {
     helper, events, calls, encoded,
@@ -77,6 +80,7 @@ function desk(o: { hooks?: boolean } = {}) {
     setBusy: (n: number) => { busy = n; },
     overlapped: () => overlapped,
     setFill: (v: number) => { fill = v; },
+    setWalkFails: (v: boolean) => { walkFails = v; },
     frames: () => events.flatMap((e) => (e.kind === 'frame' ? [e.frame] : [])),
   };
 }
@@ -92,7 +96,7 @@ const req = (line: HeyAppuLine, extra: Partial<SendRequest> = {}): SendRequest =
 let open: DesktopHeyAppuHelper[] = [];
 afterEach(() => { for (const h of open) h.close(); open = []; });
 
-async function started(o: { hooks?: boolean } = {}) {
+async function started(o: { hooks?: boolean; platform?: 'windows' | 'linux' } = {}) {
   const d = desk(o);
   open.push(d.helper);
   await d.helper.startTap('standard');
@@ -233,5 +237,46 @@ describe('Hey Appu\'s helper on Windows', () => {
     expect(await d.helper.send(req({ verb: 'open', target: 'https://example.com' }))).toMatchObject({ refused: 'off-target' });
     const apps = await d.helper.runningApps();
     expect(apps).toEqual([{ pid: 42, name: 'Notes', bundleId: 'notes.exe', startedAt: 1_700_000_000_000, windows: 1 }]);
+  });
+});
+
+describe('Hey Appu\'s helper on Linux', () => {
+  it('blacks out AT-SPI password fields before a frame is encoded, with no UI Automation', async () => {
+    const d = await started({ platform: 'linux' });
+    await until(() => d.frames().length > 0);
+    const f = d.frames()[0]!;
+    expect(f.meta.masked).toBe(1);
+    const b = d.encoded[0]!;
+    expect(b.data[210 * b.stride + 250 * 4]).toBe(0);
+    expect(b.data[600 * b.stride + 600 * 4]).toBe(200);
+  });
+
+  it('holds frames while the app in front can\'t be walked, and lets them go after', async () => {
+    const d = desk({ platform: 'linux' });
+    open.push(d.helper);
+    d.setWalkFails(true);
+    await d.helper.startTap('standard');
+    await d.helper.startStream({ seeAppu: false });
+    await until(() => d.events.some((e) => e.kind === 'held'));
+    expect(d.events.find((e) => e.kind === 'held')).toMatchObject({ reason: 'scan-failed' });
+    expect(d.frames()).toHaveLength(0);
+    d.setWalkFails(false);
+    await until(() => d.frames().length > 0);
+    expect(d.frames()[0]!.meta.masked).toBe(1);
+  });
+
+  it('fails closed on Wayland, where no global hook can see Esc', async () => {
+    const d = await started({ platform: 'linux', hooks: false });
+    expect(d.events.find((e) => e.kind === 'tap')).toEqual({ kind: 'tap', on: false, reason: 'no-global-input' });
+    expect(await d.helper.send(req({ verb: 'press', keys: ['return'] }))).toMatchObject({ ok: false, refused: 'unsupported' });
+  });
+
+  it('reads when a process started from /proc', () => {
+    const files: Record<string, string> = {
+      '/proc/42/stat': '42 (my (odd) app) S 1 42 42 0 -1 4194560 100 0 0 0 5 1 0 0 20 0 3 0 12345 1000 200',
+      '/proc/stat': 'cpu  1 2 3\nbtime 1700000000\nprocesses 9\n',
+    };
+    expect(linuxStarted(42, (f) => files[f]!)).toBe(1_700_000_000_000 + 123_450);
+    expect(linuxStarted(7, () => { throw new Error('gone'); })).toBeUndefined();
   });
 });

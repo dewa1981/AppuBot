@@ -232,12 +232,12 @@ describe('Hey Appu on and off', () => {
   it('stays off without the Mac helper', () => {
     Object.defineProperty(process, 'platform', { value: 'darwin' });
     expect((() => { const { ctx } = app(true, null); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();
-    Object.defineProperty(process, 'platform', { value: 'linux' });
+    Object.defineProperty(process, 'platform', { value: 'freebsd' });
     expect((() => { const { ctx } = app(true, fakePipe().transport); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();
   });
 
-  it('runs on Windows over the desktop helper, and not without its host', () => {
-    Object.defineProperty(process, 'platform', { value: 'win32' });
+  it.each(['win32', 'linux'])('runs on %s over the desktop helper, and not without its host', (os) => {
+    Object.defineProperty(process, 'platform', { value: os });
     const bare = app(true, null);
     runHeyAppu(bare.ctx, models);
     expect(bare.ctx.s.heyAppu).toBeUndefined();
@@ -245,7 +245,6 @@ describe('Hey Appu on and off', () => {
     (ctx.deps as unknown as Record<string, unknown>).heyAppuDesktop = {
       screen: { displays: () => [], pointer: () => ({ x: 0, y: 0 }) },
       hooks: { available: async () => ({ ok: false, reason: 'none' }) },
-      tempFile: () => 'x', removeFile: () => undefined,
     };
     (ctx.s as unknown as Record<string, unknown>).computer = { ...(ctx.s.computer as object), cuaCall: async () => null };
     const stop = runHeyAppu(ctx, models);

@@ -280,7 +280,7 @@ async function main(): Promise<void> {
     agentCursor: computerUseSupported(process.platform) && agentCursorSupported() ? createAgentCursorHost() : undefined,
     // Hey Appu's crops for inspect and copy (nativeImage)
     heyAppuImages: heyAppuFrameImages,
-    heyAppuDesktop: process.platform === 'win32' ? createHeyAppuDesktop(log) : undefined,
+    heyAppuDesktop: process.platform === 'win32' || process.platform === 'linux' ? createHeyAppuDesktop(log) : undefined,
     // while a bot on another of the person's computers uses this one: which bot, doing what, and Stop
     controlBar: createControlBarHost(),
     // teach mode's recording: the Swift helper on macOS, global hooks elsewhere (uiohook-napi, loaded on first use)

@@ -1,6 +1,6 @@
 /**
- * Hey Appu put together: the session over the real parts. The helper (macOS: the Swift helper over its pipe; Windows:
- * `desktop/helper.ts` over Electron, the global hooks, Cua and the UI Automation reader), frames and element tables
+ * Hey Appu put together: the session over the real parts. The helper (macOS: the Swift helper over its pipe; Windows
+ * and Linux: `desktop/helper.ts` over Electron, the global hooks, Cua, and on Windows the UI Automation reader), frames and element tables
  * from its stream, the gate, the grammar and instant commands, the agent cursor, the draw layer (the `heyAppu.draw`
  * event), the one-actor lease shared with the bots, Private mode's app, and the person's models. Element tables are
  * read from the helper when a turn asks for the frame's table; held frames come from its events.
@@ -156,12 +156,16 @@ function helperFor(ctx: CoreCtx, clock: Clock): { helper: HeyAppuHelper & Partia
     const helper = new DesktopHeyAppuHelper({ platform: 'windows', host, cua: () => ctx.s.computer.cuaCall(), uia, clock });
     return { helper, platform: 'windows', close: () => { helper.close(); uia.stop(); } };
   }
+  if (process.platform === 'linux' && host) {
+    const helper = new DesktopHeyAppuHelper({ platform: 'linux', host, cua: () => ctx.s.computer.cuaCall(), clock });
+    return { helper, platform: 'linux', close: () => helper.close() };
+  }
   return undefined;
 }
 
 /**
  * Runs Hey Appu while it's on in Settings, where this computer has a helper for it (macOS: the Swift helper;
- * Windows: the desktop helper): the session starts when the switch turns on and is put away when it turns off.
+ * Windows and Linux: the desktop helper): the session starts when the switch turns on and is put away when it turns off.
  * Returns the stop for shutdown.
  */
 export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: () => HeyAppuRecords): () => void {

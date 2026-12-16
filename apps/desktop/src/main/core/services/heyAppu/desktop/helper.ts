@@ -14,6 +14,7 @@
  *   again right before (role, name and bounds unchanged). A send made before a stop never goes out.
  * - After each send the focused element is read and reported, tagged with the line that caused it.
  */
+import { readFileSync } from 'node:fs';
 import type { HeyAppuAppRef, HeyAppuElementTable, HeyAppuFrameMeta, HeyAppuPlatform, HeyAppuTolerance } from '@appubot/protocol';
 import type { Clock, FocusReport, HelperEvent, HeyAppuHelper, SendRefusal, SendRequest, SendResult } from '../contracts';
 import type { RunningApp, RunningApps } from '../private';
@@ -73,6 +74,21 @@ export function cuaKey(key: string, platform: 'windows' | 'linux'): string {
 }
 
 const MODS = new Set(['cmd', 'ctrl', 'alt', 'shift', 'fn']);
+
+const isSecureRole = (role: unknown): boolean => typeof role === 'string' && /^password[ _]?text$/i.test(role.trim());
+
+/** Linux: when a process started (ms since 1970), from /proc (its start in clock ticks after boot). */
+export function linuxStarted(pid: number, read: (path: string) => string = (p) => readFileSync(p, 'utf8'), ticks = 100): number | undefined {
+  try {
+    const stat = read(`/proc/${Math.trunc(pid)}/stat`);
+    const after = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    const start = Number(after[19]);
+    const boot = Number(/^btime (\d+)$/m.exec(read('/proc/stat'))?.[1]);
+    return Number.isFinite(start) && Number.isFinite(boot) ? boot * 1000 + Math.round((start * 1000) / ticks) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Cua's UI Automation was busy with another call, and says it sent nothing */
 const untried = (e: unknown): boolean => e instanceof CuaCallError && e.code === 'background_unavailable' && /\bbusy\b/.test(e.message) && /No fallback input was sent/.test(e.message);
@@ -178,8 +194,16 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
     else if (d.kind === 'takeover') this.emit({ kind: 'takeover', input: d.input, at: this.clock.now() });
   }
 
-  /** Windows: the window in front; an administrator's window there blinds the tap until it's gone. */
+  /**
+   * The window in front that isn't AppuBot's. Windows: from the reader, and an administrator's window there blinds
+   * the tap until it's gone. Linux: the top of Cua's window list.
+   */
   private async readFront(): Promise<void> {
+    if (this.platform === 'linux') {
+      const top = (await this.windows().catch(() => [])).find((w) => !this.own.has(w.pid));
+      if (top) this.front = { pid: top.pid, hwnd: top.windowId, elevated: false };
+      return;
+    }
     const uia = this.opts.uia;
     if (!uia || !this.unhook) return;
     const f = await uia.front(FOCUS_MS).catch(() => undefined);
@@ -203,7 +227,7 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
     this.pace.reset();
     this.guard.reset();
     this.metas.length = 0;
-    if (this.platform === 'windows') await this.readFront();
+    await this.readFront();
     const s = this.stream;
     const loop = async (): Promise<void> => {
       if (s.stopped) return;
@@ -241,6 +265,7 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
       area = crop;
       keep = windows;
     }
+    if (this.platform === 'linux' && !s.private) await this.readFront();
     const scope: SecureScope = s.private ? { kind: 'app', pid: s.private.pid } : { kind: 'screen', ...(this.front ? { front: this.front.pid } : {}) };
     const verdict = await this.guard.verdict(scope);
     if ('hold' in verdict) { this.held(verdict.hold); return; }
@@ -294,8 +319,10 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
   /* ---------- password fields ---------- */
 
   private async focusedField(scope: SecureScope): Promise<FocusedField> {
+    // X11: the keyboard is in the window in front, whose app's password fields the scan finds; with no front known, hold
+    if (this.platform === 'linux') return scope.kind === 'app' || scope.front !== undefined ? { kind: 'none' } : { kind: 'unknown' };
     const uia = this.opts.uia;
-    if (this.platform !== 'windows' || !uia) return { kind: 'no-access' };
+    if (!uia) return { kind: 'no-access' };
     try {
       const f = await uia.focus(FOCUS_MS);
       if (scope.kind === 'app' && f.pid !== scope.pid) return { kind: 'none' };
@@ -312,9 +339,35 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
   }
 
   private async scanFields(pid: number): Promise<ScreenRect[]> {
+    if (this.platform === 'linux') return this.atspiFields(pid);
     const uia = this.opts.uia;
-    if (this.platform !== 'windows' || !uia) throw new Error('no reader of password fields here');
+    if (!uia) throw new Error('no reader of password fields here');
     return (await uia.scan(pid, SCAN_MS)).map((r) => this.host.screen.toPoints(r));
+  }
+
+  /** Linux: the password fields (AT-SPI's own role for them) in every window the app shows, from Cua's walk. */
+  private async atspiFields(pid: number): Promise<ScreenRect[]> {
+    const call = await this.cua();
+    const out: ScreenRect[] = [];
+    for (const w of (await this.windows()).filter((x) => x.pid === pid)) {
+      const r = await call('get_window_state', { pid, window_id: w.windowId, full_output: true, max_elements: 3_000, include_screenshot: false });
+      if (!Array.isArray(r.structured?.elements)) throw new Error('the window could not be read');
+      for (const e of r.structured.elements) {
+        const o = obj(e);
+        const f = obj(o?.frame);
+        if (!o || !isSecureRole(o.role)) continue;
+        const x = num(f?.x), y = num(f?.y), width = num(f?.w), height = num(f?.h);
+        if (x === undefined || y === undefined || !width || !height) throw new Error('a password field has no bounds');
+        out.push(this.host.screen.toPoints({ x, y, width, height }));
+      }
+    }
+    return out;
+  }
+
+  /** When a process started (ms since 1970): Windows from the reader, Linux from /proc. */
+  private async startedAt(pid: number): Promise<number | undefined> {
+    if (this.platform === 'linux') return linuxStarted(pid);
+    return (await this.opts.uia?.process(pid, FOCUS_MS).catch(() => undefined))?.started;
   }
 
   /* ---------- windows and tables ---------- */
@@ -370,11 +423,11 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
   }
 
   private async frontApp(): Promise<HeyAppuAppRef | undefined> {
-    if (this.platform === 'windows') await this.readFront();
+    await this.readFront();
     const pid = this.front?.pid ?? (await this.windows()).find((w) => !this.own.has(w.pid))?.pid;
     if (pid === undefined) return undefined;
     const w = await this.windowOf(pid);
-    const started = this.platform === 'windows' ? (await this.opts.uia?.process(pid, FOCUS_MS).catch(() => undefined))?.started : undefined;
+    const started = await this.startedAt(pid);
     return { pid, name: (w?.app ?? w?.title ?? '').slice(0, 120), ...(started ? { startedAt: started } : {}) };
   }
 
@@ -676,7 +729,7 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
       const o = obj(a);
       const pid = num(o?.pid);
       if (!o || pid === undefined || pid <= 0 || o.running === false || this.own.has(pid)) continue;
-      const started = this.platform === 'windows' ? (await this.opts.uia?.process(pid, FOCUS_MS).catch(() => undefined))?.started : undefined;
+      const started = await this.startedAt(pid);
       const name = typeof o.name === 'string' ? o.name : '';
       const id = typeof o.bundle_id === 'string' && o.bundle_id ? o.bundle_id : name;
       out.push({ pid, name: name.slice(0, 120), ...(id ? { bundleId: id.slice(0, 255) } : {}), ...(started ? { startedAt: started } : {}), windows: shown.get(pid) ?? 0 });
