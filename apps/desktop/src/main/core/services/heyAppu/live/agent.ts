@@ -142,8 +142,11 @@ export interface LiveOptions {
   tickMs?: number;
 }
 
+/** a picture's base64 at most, so one event fits a WebRTC data channel message (256 KiB) */
+export const LIVE_IMAGE_CHARS = 240_000;
+
 const DEFAULTS: Required<LiveOptions> = {
-  busyGapMs: 1_000, idleGapMs: 3_000, toolHoldMs: 4_000, voiceHoldMs: 1_000, keepaliveMs: 60_000, keepImages: 2, maxImageChars: 240_000, tickMs: 100,
+  busyGapMs: 1_000, idleGapMs: 3_000, toolHoldMs: 4_000, voiceHoldMs: 1_000, keepaliveMs: 60_000, keepImages: 2, maxImageChars: LIVE_IMAGE_CHARS, tickMs: 100,
 };
 
 /** lines one `act` or `draw` call may carry */

@@ -10,10 +10,12 @@ import {
   type HeyAppuGateReason, type HeyAppuLine, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
   type HeyAppuRunStatus, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuStatus, type HeyAppuStep, type HeyAppuVerdict,
 } from '@appubot/protocol';
+import { RpcError } from '../../util';
 import type {
   ActorLease, Clock, CreateLineParser, CursorPort, DrawPort, ElementStore, FocusReport, Frame, FrameStore, Gate, HelperEvent, HeyAppuHelper,
-  MatchInstant, ModelChoice, ModelResolver,
+  MatchInstant, ModelChoice, ModelResolver, PlannerModel,
 } from './contracts';
+import type { LiveHost } from './live/agent';
 import { errorText, runMessage, stepLabel } from './messages';
 import { placeDrawing, placeRect } from './place';
 import { runPlanner, type LineOutcome, type PlannerResult } from './planner';
@@ -48,6 +50,17 @@ export interface SessionParts {
 
 export type StartResult = { status: 'started' | 'queued' | 'busy'; runId?: string };
 
+type Ended = { status: HeyAppuRunStatus; message?: string };
+
+/**
+ * A Live run as it starts (`beginLive`): the host the Live agent acts through, the planner model the person agreed may
+ * see the screen (for pointing at targets), `call` to mark the call on the state, and `end` (once; a second is
+ * nothing). Or why it couldn't start.
+ */
+export type LiveStart =
+  | { ok: true; host: LiveHost; grounder?: PlannerModel; call(callId: string): void; end(result?: Ended): void }
+  | { ok: false; status: HeyAppuRunStatus; message: string };
+
 interface Request { text: string; origin: HeyAppuRequestOrigin; pointer?: HeyAppuPoint; at: number; runId: string }
 
 interface Run {
@@ -61,6 +74,8 @@ interface Run {
   typedLine: string;
   previous?: HeyAppuLine;
   choice?: ModelChoice;
+  /** a Live mode call's run */
+  live?: boolean;
 }
 
 /** queued requests beyond the one running */
@@ -123,6 +138,7 @@ export class HeyAppuSession {
   private consenting?: { company: string; answer: (allow: boolean | 'stopped') => void };
   private lastScroll?: { line: HeyAppuLine; at: number };
   private feedback: HeyAppuDrawFeedback[] = [];
+  private readonly frameListeners = new Set<(frame: Frame) => void>();
   private readonly off: () => void;
   private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   /** the run going on, finished (tests wait on it) */
@@ -164,7 +180,7 @@ export class HeyAppuSession {
   start(text: string, origin: HeyAppuRequestOrigin, pointer?: HeyAppuPoint): StartResult {
     const req: Request = { text: text.slice(0, HEY_APPU_LIMITS.typedLineChars), origin, ...(pointer ? { pointer } : {}), at: this.parts.clock.now(), runId: `ha${Date.now().toString(36)}${(++this.runs).toString(36)}` };
     if (this.run) {
-      if (this.queue.length >= QUEUE) return { status: 'busy' };
+      if (this.liveAsking() || this.queue.length >= QUEUE) return { status: 'busy' };
       this.queue.push(req);
       return { status: 'queued', runId: req.runId };
     }
@@ -193,6 +209,9 @@ export class HeyAppuSession {
     if (this.consenting?.company === company) this.consenting.answer(allow);
   }
 
+  /** A Live run's confirm pill is up: nothing else starts or changes until the person answers. */
+  liveAsking(): boolean { return !!this.run?.live && !!this.confirming; }
+
   /** Ask whether `company` may receive the screen; no countdown, and a stop answers. */
   private askConsent(run: Run, company: string): Promise<boolean | 'stopped'> {
     return new Promise((done) => {
@@ -212,6 +231,7 @@ export class HeyAppuSession {
 
   /** The mode for the next run (a run's mode never changes while it runs). */
   mode(mode: HeyAppuMode): HeyAppuState {
+    if (this.liveAsking()) throw new RpcError('busy', 'Hey Appu is waiting for your answer.');
     this.nextMode = this.clampMode(mode);
     if (!this.run) this.set({ mode: this.nextMode });
     return this.get();
@@ -258,7 +278,13 @@ export class HeyAppuSession {
       case 'takeover':
         if (this.run?.mode === 'drive') { this.stop(); this.set({ paused: { reason: 'took-over' } }); }
         return;
-      case 'frame': this.parts.frames.push(e.frame); return;
+      case 'frame': {
+        this.parts.frames.push(e.frame);
+        // only a frame the store took and would plan on (blacked out, not held) goes on to Live
+        const f = this.parts.frames.latest();
+        if (f && f.meta.seq === e.frame.meta.seq) for (const l of this.frameListeners) l(f);
+        return;
+      }
       case 'focus': this.focus = e.report; return;
       default: return;
     }
@@ -291,20 +317,9 @@ export class HeyAppuSession {
     const { parts } = this;
     const task = this.tasks.add(req.text, req.origin === 'outside' ? 'model' : 'person', true);
     this.set({ tasks: this.tasks.list() });
-    const settings = parts.settings();
-    let only: HeyAppuAppRef | undefined;
-    if (settings.privateApp) {
-      const setting = settings.privateApp;
-      const name = (setting.includes('/') ? setting.split('/').filter(Boolean).pop()?.replace(/\.app$/i, '') : setting.split('.').pop()) || setting;
-      const got = parts.resolvePrivate ? await parts.resolvePrivate(settings.privateApp) : undefined;
-      if (!got) return { status: 'failed', message: "Private mode isn't ready on this computer." };
-      if (!got.ok) return { status: 'failed', message: got.reason === 'ambiguous' ? `More than one ${name} is open.` : got.reason === 'no-window' ? `${name} has no window.` : `Open ${name} first.` };
-      only = got.app;
-    }
-    await parts.helper.startTap(settings.tolerance);
-    await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
-    if (run.ctl.signal.aborted) return { status: 'stopped' };
-    const frame = parts.frames.latest() ?? await parts.frames.after(0, 1_000, run.ctl.signal);
+    const opened = await this.open(run);
+    if (!opened.ok) return opened.result;
+    const { frame } = opened;
     const instant = parts.matchInstant(req.text, {
       platform: parts.platform,
       ...(req.pointer && frame ? { pointer: { x: Math.round((req.pointer.x - frame.meta.origin.x) / frame.meta.scale), y: Math.round((req.pointer.y - frame.meta.origin.y) / frame.meta.scale) } } : {}),
@@ -314,12 +329,8 @@ export class HeyAppuSession {
     });
     if (instant?.kind === 'stop') { this.tasks.stop([task.id]); return { status: 'stopped' }; }
     if (instant?.kind === 'refused') return { status: 'denied', message: runMessage('denied', instant.reason) };
-    const acting = run.mode !== 'guide' && run.mode !== 'dry-run';
-    if (acting) {
-      const got = parts.lease.acquire({ kind: 'heyAppu', name: 'Hey Appu' });
-      if (!got.ok) return { status: 'busy', message: runMessage('busy', got.holder.name) };
-      run.release = got.release;
-    }
+    const busy = this.hold(run);
+    if (busy) return busy;
     if (instant?.kind === 'lines') {
       this.set({ status: 'working', instant: instant.chip });
       if (!frame) return { status: 'failed', message: runMessage('failed', 'no picture of the screen yet') };
@@ -335,19 +346,13 @@ export class HeyAppuSession {
       }
       return { status: 'done' };
     }
-    const agreed = (company: string): boolean => company === ON_THIS_COMPUTER || parts.settings().consent.some((c) => c.company === company);
     let choice = await parts.models.resolve();
-    const ask = [...new Set([...(choice.needsConsent ?? []), ...choice.planners.map((p) => p.company)])].filter((c) => !agreed(c));
-    let allowed = false;
-    for (const company of ask) {
-      const allow = await this.askConsent(run, company);
-      if (allow === 'stopped') return { status: 'stopped' };
-      allowed ||= allow;
-    }
-    if (allowed) choice = await parts.models.resolve();
+    const consent = await this.agree(run, [...(choice.needsConsent ?? []), ...choice.planners.map((p) => p.company)]);
+    if (consent === 'stopped') return { status: 'stopped' };
+    if (consent.allowed) choice = await parts.models.resolve();
     run.choice = choice;
-    const planners = choice.planners.filter((p) => agreed(p.company));
-    if (!planners.length) return ask.length ? { status: 'denied', message: 'You said no.' } : { status: 'failed', message: 'Pick a model for Hey Appu in Settings.' };
+    const planners = choice.planners.filter((p) => this.agreed(p.company));
+    if (!planners.length) return consent.asked ? { status: 'denied', message: 'You said no.' } : { status: 'failed', message: 'Pick a model for Hey Appu in Settings.' };
     this.set({ screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
     const limits = parts.settings().limits;
     return runPlanner({
@@ -374,6 +379,114 @@ export class HeyAppuSession {
     });
   }
 
+  /** Private mode's app, the tap and the stream for a run, then its first frame. */
+  private async open(run: Run): Promise<{ ok: true; frame: Frame | undefined } | { ok: false; result: Ended }> {
+    const { parts } = this;
+    const settings = parts.settings();
+    let only: HeyAppuAppRef | undefined;
+    if (settings.privateApp) {
+      const setting = settings.privateApp;
+      const name = (setting.includes('/') ? setting.split('/').filter(Boolean).pop()?.replace(/\.app$/i, '') : setting.split('.').pop()) || setting;
+      const got = parts.resolvePrivate ? await parts.resolvePrivate(settings.privateApp) : undefined;
+      if (!got) return { ok: false, result: { status: 'failed', message: "Private mode isn't ready on this computer." } };
+      if (!got.ok) return { ok: false, result: { status: 'failed', message: got.reason === 'ambiguous' ? `More than one ${name} is open.` : got.reason === 'no-window' ? `${name} has no window.` : `Open ${name} first.` } };
+      only = got.app;
+    }
+    await parts.helper.startTap(settings.tolerance);
+    await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
+    if (run.ctl.signal.aborted) return { ok: false, result: { status: 'stopped' } };
+    return { ok: true, frame: parts.frames.latest() ?? await parts.frames.after(0, 1_000, run.ctl.signal) };
+  }
+
+  /** The computer held for a run that acts (one actor at a time); why not, when another holds it. */
+  private hold(run: Run): Ended | undefined {
+    if (run.mode === 'guide' || run.mode === 'dry-run') return undefined;
+    const got = this.parts.lease.acquire({ kind: 'heyAppu', name: 'Hey Appu' });
+    if (!got.ok) return { status: 'busy', message: runMessage('busy', got.holder.name) };
+    run.release = got.release;
+    return undefined;
+  }
+
+  private agreed(company: string): boolean {
+    return company === ON_THIS_COMPUTER || this.parts.settings().consent.some((c) => c.company === company);
+  }
+
+  /** Asks the person about each of `companies` not yet agreed to receive the screen: how many were asked, and whether any was allowed. */
+  private async agree(run: Run, companies: readonly string[]): Promise<{ asked: number; allowed: boolean } | 'stopped'> {
+    const ask = [...new Set(companies)].filter((c) => !this.agreed(c));
+    let allowed = false;
+    for (const company of ask) {
+      const allow = await this.askConsent(run, company);
+      if (allow === 'stopped') return 'stopped';
+      allowed ||= allow;
+    }
+    return { asked: ask.length, allowed };
+  }
+
+  /**
+   * A Live mode run: a realtime voice call (`callCompany` hears the person and sees the screen) that acts through this
+   * session. It holds the computer like any run, asks consent for the call's company before anything leaves the
+   * computer, and lasts until `end` or a stop. Its lines come through `host.dispatch`, the same path as every line.
+   */
+  async beginLive(callCompany: string): Promise<LiveStart> {
+    if (this.run) return { ok: false, status: 'busy', message: 'Hey Appu is busy.' };
+    const { parts } = this;
+    const mode = this.clampMode(this.nextMode ?? parts.settings().mode);
+    const at = parts.clock.now();
+    const run: Run = { id: `ha${Date.now().toString(36)}${(++this.runs).toString(36)}`, request: 'Live', gen: this.gen, mode, ctl: new AbortController(), steps: [], typedLine: '', live: true };
+    this.run = run;
+    this.held.clear();
+    this.set({
+      status: 'thinking', mode, runId: run.id, request: { text: 'Live', origin: 'voice', at }, heard: undefined, instant: undefined,
+      steps: [], confirm: undefined, consent: undefined, answer: undefined, handoff: undefined, paused: undefined, result: undefined,
+    });
+    parts.cursor?.state('thinking');
+    let ended!: (result: Ended) => void;
+    const over = new Promise<Ended>((done) => { ended = done; });
+    run.ctl.signal.addEventListener('abort', () => ended({ status: 'stopped' }), { once: true });
+    this.idle = (async () => {
+      let result = await over;
+      if (run.ctl.signal.aborted) result = { status: 'stopped' };
+      await this.finish(run, result);
+    })();
+    const refuse = (result: Ended): LiveStart => { ended(result); return { ok: false, status: result.status, message: result.message ?? runMessage(result.status) ?? 'Live mode could not start.' }; };
+    let grounder: PlannerModel | undefined;
+    try {
+      const opened = await this.open(run);
+      if (!opened.ok) return refuse(opened.result);
+      const busy = this.hold(run);
+      if (busy) return refuse(busy);
+      let choice = await parts.models.resolve();
+      const consent = await this.agree(run, [callCompany, ...(choice.needsConsent ?? []), ...choice.planners.map((p) => p.company)]);
+      if (consent === 'stopped' || run.ctl.signal.aborted) return refuse({ status: 'stopped' });
+      if (!this.agreed(callCompany)) return refuse({ status: 'denied', message: 'You said no.' });
+      if (consent.allowed) choice = await parts.models.resolve();
+      run.choice = choice;
+      grounder = choice.planners.find((p) => this.agreed(p.company));
+    } catch (e) {
+      return refuse({ status: 'failed', message: runMessage('failed', errorText(e)) });
+    }
+    this.set({ status: 'working', screenTo: callCompany });
+    parts.cursor?.state('working');
+    const host: LiveHost = {
+      runId: run.id, platform: parts.platform, clock: parts.clock, frames: parts.frames, elements: parts.elements, createParser: parts.createParser,
+      tasks: this.tasks, signal: run.ctl.signal,
+      decider: () => run.choice?.decider,
+      onFrame: (listener) => { this.frameListeners.add(listener); return () => { this.frameListeners.delete(listener); }; },
+      dispatch: (cmd, frame) => this.dispatch(run, cmd, frame),
+      confirming: () => this.run === run && !!this.confirming,
+      say: (text) => { if (this.run === run) this.set({ answer: { text: text.slice(0, HEY_APPU_LIMITS.answerChars), spoken: parts.settings().speak } }); },
+      tasksChanged: () => { if (this.run === run) this.set({ tasks: this.tasks.list() }); },
+      heard: (text) => { if (this.run === run) this.set({ heard: text.slice(-2_000) }); },
+      sleep: this.sleep,
+    };
+    return {
+      ok: true, host, ...(grounder ? { grounder } : {}),
+      call: (callId) => { if (this.run === run) this.set({ live: { callId } }); },
+      end: (result) => ended(result ?? { status: 'done' }),
+    };
+  }
+
   private async finish(run: Run, result: { status: HeyAppuRunStatus; message?: string; answer?: string }): Promise<void> {
     await this.parts.helper.release(this.gen).catch(() => undefined);
     this.held.clear();
@@ -388,7 +501,7 @@ export class HeyAppuSession {
     this.run = undefined;
     const message = result.message ?? runMessage(result.status);
     this.set({
-      status, confirm: undefined, consent: undefined, tasks: this.tasks.list(),
+      status, confirm: undefined, consent: undefined, live: undefined, tasks: this.tasks.list(),
       result: { status: result.status, ...(message ? { message } : {}) },
       ...(result.answer ? { answer: { text: result.answer, spoken: this.parts.settings().speak } } : {}),
     });
