@@ -14,6 +14,7 @@ import type { CreateLineParser, ElementStore, ModelResolver } from './contracts'
 import { HeyAppuHistory, readHistory } from './history';
 import { emptyMemory, HeyAppuMemoryStore, readMemory } from './memory';
 import { HeyAppuOutside } from './outside';
+import type { RunningApp } from './private';
 import { readRoutines, replayLead, RoutineStore } from './routines';
 import type { HeyAppuSession, SessionParts } from './session';
 
@@ -36,6 +37,8 @@ export class HeyAppuRecords {
   readonly routines: RoutineStore;
   readonly history: HeyAppuHistory;
   private waiters = new Map<string, Set<(r: HeyAppuRunRecord | undefined) => void>>();
+  /** the apps open now (the Mac helper's, set while a session runs) */
+  runningApps?: () => Promise<RunningApp[]>;
   private readonly now: () => number;
 
   constructor(private readonly deps: RecordsDeps) {

@@ -839,6 +839,7 @@ const Ok = z.object({ ok: z.literal(true) });
  * - `heyAppu.routines` / `heyAppu.routineSave` / `heyAppu.routineDelete`: saved routines; a run is saved by name when
  *   its history row is `saveable`.
  * - `heyAppu.memory` / `heyAppu.memoryClear`: what Memory keeps, and forgetting it (earlier tasks too).
+ * - `heyAppu.apps`: the apps open now with a window, for Private mode's app and notes per app (empty off the Mac).
  */
 export const HeyAppuMethods = {
   'heyAppu.get': { params: z.object({}), result: HeyAppuStateSchema },
@@ -863,6 +864,7 @@ export const HeyAppuMethods = {
   'heyAppu.routineDelete': { params: z.object({ name: z.string().min(1).max(HEY_APPU_LIMITS.routineNameChars) }), result: Ok },
   'heyAppu.memory': { params: z.object({}), result: HeyAppuMemorySchema },
   'heyAppu.memoryClear': { params: z.object({}), result: Ok },
+  'heyAppu.apps': { params: z.object({}), result: z.object({ apps: z.array(z.object({ name: z.string().max(120), bundleId: z.string().max(255).optional(), path: z.string().max(1024).optional() })).max(200) }) },
 } as const;
 
 /** Hey Appu's events: its state (whole, on each change), the gate deciding about a line, and drawings for the draw layer. */

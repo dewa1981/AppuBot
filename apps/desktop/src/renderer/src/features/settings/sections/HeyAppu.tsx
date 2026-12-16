@@ -17,6 +17,8 @@ import { refreshComputerStatus } from '../../computer/PermissionRows';
 import { shortcutLabel } from '../../floating/shortcut';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../nav';
 import { HeyAppuSetup, heyAppuTried, useHeyAppuPermissionsMissing } from './HeyAppuSetup';
+import { KeptGroup, NotesGroup, PrivateAppRow, useOpenApps } from './HeyAppuKept';
+import { call } from '../../../lib/actions';
 import { SectionLoading, SettingRow, SettingsGroup } from './shared';
 
 type Keys = Awaited<ReturnType<ReturnType<typeof native>['heyAppuKeys']>>;
@@ -114,6 +116,7 @@ export function HeyAppuSection() {
   const keys = useHeyAppuKeys(h);
   const missing = useHeyAppuPermissionsMissing();
   const [setup, setSetup] = useState(false);
+  const apps = useOpenApps(!!h?.enabled);
   useEffect(() => { void refreshComputerStatus(); }, []);
   if (!h) return <SectionLoading />;
   const off = !h.enabled;
@@ -158,6 +161,7 @@ export function HeyAppuSection() {
         <SettingRow title={t('heyAppu.settings.speak')}>
           <Switch label={t('heyAppu.settings.speak')} checked={h.speak} disabled={off} onChange={(speak) => update({ speak })} />
         </SettingRow>
+        <PrivateAppRow h={h} apps={apps} update={update} />
       </SettingsGroup>
 
       {missing ? (
@@ -188,9 +192,14 @@ export function HeyAppuSection() {
           <Switch label={t('heyAppu.settings.seeAppu')} checked={h.seeAppu} disabled={off} onChange={(seeAppu) => update({ seeAppu })} />
         </SettingRow>
         <SettingRow title={t('heyAppu.settings.memory')}>
+          {h.memory ? <Button size="sm" variant="secondary" disabled={off} onClick={() => void call('heyAppu.memoryClear', {})}>{t('heyAppu.settings.clear')}</Button> : null}
           <Switch label={t('heyAppu.settings.memory')} checked={h.memory} disabled={off} onChange={(memory) => update({ memory })} />
         </SettingRow>
       </SettingsGroup>
+
+      <NotesGroup h={h} apps={apps} update={update} />
+
+      <KeptGroup h={h} />
 
       {h.consent.length ? (
         <SettingsGroup title={t('heyAppu.settings.screenTo')}>

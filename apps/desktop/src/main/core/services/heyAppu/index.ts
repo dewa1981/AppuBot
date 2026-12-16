@@ -61,6 +61,7 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
     },
   };
   const host = ctx.deps.agentCursor;
+  if (parts.records) parts.records.runningApps = () => helper.runningApps();
   if (parts.records) heyAppuOutsideFor(ctx, parts.records, {
     createParser: createLineParser,
     elements,

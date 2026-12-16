@@ -517,6 +517,14 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     },
     'heyAppu.memory': () => heyAppuRecordsFor(ctx).memory.get(),
     'heyAppu.memoryClear': () => { heyAppuRecordsFor(ctx).memory.clear(); return { ok: true as const }; },
+    'heyAppu.apps': async () => {
+      const list = await heyAppuRecordsFor(ctx).runningApps?.().catch(() => []) ?? [];
+      const seen = new Set<string>();
+      const apps = list.filter((a) => a.windows > 0 && a.name && !seen.has(a.bundleId ?? a.path ?? a.name) && seen.add(a.bundleId ?? a.path ?? a.name))
+        .map((a) => ({ name: a.name.slice(0, 120), ...(a.bundleId ? { bundleId: a.bundleId } : {}), ...(a.path ? { path: a.path } : {}) }))
+        .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 200);
+      return { apps };
+    },
     // a bot's own browser (services/browser/botBrowser.ts): its steps, and a device watching it or taking control
     'browser.act': (p, cx) => {
       const threadId = cx.agent?.threadId ?? p.threadId;
