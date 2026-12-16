@@ -15,7 +15,7 @@ export * from './workflowTemplates';
 export * from './workflowChat';
 export * from './workflowFields';
 export * from './workflowSend';
-export * from './sideThreads';
+export * from './threadList';
 export * from './diff';
 export * from './computerSummary';
 export * from './toolText';

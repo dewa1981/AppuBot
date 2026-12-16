@@ -231,28 +231,6 @@ export type BackupReason = z.infer<typeof BackupReason>;
 export const BOT_FOLLOWS = ['model', 'mode'] as const;
 export type BotFollow = (typeof BOT_FOLLOWS)[number];
 
-/**
- * Side threads: a chat of a bot starts chats of the same bot for parts of a task (`start_thread`), each on the agent and
- * model it picks, working on its own until it reports back (`ThreadTask`). The caps that hold a task's tree, and the
- * most a person may set each to.
- */
-export const SIDE_THREAD_DEFAULTS = { atOnce: 3, depth: 2, perTask: 20, turns: 30, hours: 6, tokens: 3_000_000 } as const;
-export const SIDE_THREAD_MAX = { atOnce: 8, depth: 3, perTask: 50, turns: 100, hours: 24 } as const;
-/**
- * A bot's own side-thread settings (`Bot.threads`), from before side threads became how every bot works: computers
- * now read none of it (on is always on, the rest is the computer's `Settings.threads`). Kept so old data still parses.
- */
-export const BotThreadsSchema = z.object({
-  on: z.boolean().default(true),
-  /** the agents its side threads may run on: any signed-in one, or only its own */
-  agents: z.enum(['any', 'own']).catch('any').default('any'),
-  /** what a side thread runs on when the bot doesn't say (absent: the bot's own agent and model) */
-  model: BackupModelSchema.optional().catch(undefined),
-  atOnce: z.number().int().min(1).max(SIDE_THREAD_MAX.atOnce).optional().catch(undefined),
-  depth: z.number().int().min(1).max(SIDE_THREAD_MAX.depth).optional().catch(undefined),
-});
-export type BotThreads = z.infer<typeof BotThreadsSchema>;
-
 /** how long a bot's title may be (`Bot.title`) */
 export const BOT_TITLE_MAX = 40;
 /** how long a roster folder's name may be (`Bot.folder`, `Group.folder`, `Settings.rosterFolders`) */
@@ -350,11 +328,9 @@ export const BotSchema = z.object({
    * value is the bot's own. Plain strings, so a key a newer version adds still parses.
    */
   follows: z.array(z.string()).optional(),
-  /** side threads' settings from before they were the computer's (`BotThreadsSchema`); read by none now. Unreadable: absent. */
-  threads: BotThreadsSchema.optional().catch(undefined),
   /**
-   * The bot's main thread: the one chat the person talks to it in, which starts and follows its threads. Opening the bot
-   * opens it; it is never listed, deleted, renamed or archived. Absent: an older computer, where every chat is a chat.
+   * The bot's main thread: the one chat the person talks to it in, named after it. Opening the bot opens it; it is
+   * never listed, deleted, renamed or archived. Absent: an older computer, where every chat is a chat.
    */
   mainThreadId: Id.optional().catch(undefined),
   createdAt: Timestamp,
@@ -394,75 +370,6 @@ export const GOAL_TURNS_DEFAULT = 20;
 export const GOAL_TURNS_MAX = 100;
 /** the longest a goal may run, in hours */
 export const GOAL_HOURS_MAX = 24;
-
-/**
- * Where a side thread stands. `queued`: waiting for a free slot; `working`; `waiting`: on the person (an approval, a
- * question) or for the screen; `blocked`: asked the thread that started it and waits for its answer; then `done`,
- * `failed` or `stopped`. Sent as a plain string (`ThreadTask.state`) so a state a later version adds never fails a
- * parse: chat-core `taskState` reads one it doesn't know as `working`.
- */
-export const TASK_STATES = ['queued', 'working', 'waiting', 'blocked', 'done', 'failed', 'stopped'] as const;
-export type TaskState = (typeof TASK_STATES)[number];
-/** how a side thread's report ends: what it says of its work (`report_to_parent`), or AppuBot's word for it */
-export const TASK_REPORT_STATUSES = ['done', 'failed', 'blocked', 'stopped', 'question'] as const;
-export type TaskReportStatus = (typeof TASK_REPORT_STATUSES)[number];
-
-export const TaskReportSchema = z.object({
-  /** a `TaskReportStatus`, as a plain string */
-  status: z.string(),
-  summary: z.string(),
-  files: z.array(z.string()).max(20).optional(),
-  at: Timestamp,
-});
-export type TaskReport = z.infer<typeof TaskReportSchema>;
-
-/**
- * A side thread's task (`Thread.task`): which thread started it and how deep it sits under the chat at the top, what it
- * was asked, where it stands, its caps, and its last report. Only side threads have one. Its `live`/`total` count the
- * side threads under it, kept by the computer for the lists.
- */
-export const ThreadTaskSchema = z.object({
-  parentId: Id,
-  rootId: Id,
-  depth: z.number().int().positive(),
-  state: z.string(),
-  brief: z.string().default(''),
-  /** who started it: the bot (`start_thread`) or the person */
-  by: z.string().default('bot'),
-  /** the starter's own key for this start (`start_thread` `key`): the same start again returns this thread */
-  key: z.string().max(120).optional(),
-  /**
-   * What it may use of its bot's tools, when its starter narrowed them (absent: the bot's own): computer use, its own
-   * browser, the connected apps it may use (by slug). Never more than the bot has.
-   */
-  tools: z.object({ computer: z.boolean().optional(), browser: z.boolean().optional(), apps: z.array(z.string()).max(100).optional() }).optional().catch(undefined),
-  maxTurns: z.number().int().positive().default(SIDE_THREAD_DEFAULTS.turns),
-  until: Timestamp.optional(),
-  turns: z.number().int().nonnegative().default(0),
-  usage: z.object({ inputTokens: z.number().nonnegative().default(0), outputTokens: z.number().nonnegative().default(0) }).optional(),
-  report: TaskReportSchema.optional().catch(undefined),
-  live: z.number().int().nonnegative().default(0),
-  total: z.number().int().nonnegative().default(0),
-  startedAt: Timestamp,
-  endedAt: Timestamp.optional(),
-});
-export type ThreadTask = z.infer<typeof ThreadTaskSchema>;
-
-/**
- * A side thread's report as it shows in the thread that started it: a `system` part whose `text` is the summary (what an
- * app without the card reads) and this, which the card draws.
- */
-export const TaskReportRefSchema = z.object({
-  threadId: Id,
-  reportId: Id,
-  /** a `TaskReportStatus`, as a plain string */
-  status: z.string(),
-  title: z.string(),
-  providerId: Id.optional(),
-  modelId: z.string().optional(),
-  tookMs: z.number().nonnegative().optional(),
-});
-export type TaskReportRef = z.infer<typeof TaskReportRefSchema>;
 
 /**
  * A chat on one of its bot's backup models (`Bot.backups`): its own agent, model and settings as they were, to go
@@ -562,12 +469,7 @@ export const ThreadSchema = z.object({
    */
   archivedAt: Timestamp.optional().catch(undefined),
   /**
-   * A side thread's task (`ThreadTaskSchema`): absent on every other thread. A side thread is never its bot's current
-   * one (`lastActiveAt` stays 0, like a group's). Unreadable: absent.
-   */
-  task: ThreadTaskSchema.optional().catch(undefined),
-  /**
-   * A workflow step's thread (workflows.ts): the workflow and the run it is for. Like a side thread it is never its
+   * A workflow step's thread (workflows.ts): the workflow and the run it is for. Like a group's it is never its
    * bot's current one. Unreadable: absent.
    */
   workflow: z.object({ id: Id, runId: Id }).optional().catch(undefined),
@@ -801,10 +703,6 @@ export const PartSchema = z.discriminatedUnion('type', [
      * chat's own model again (`back`). `text` says it in words for apps that don't read this.
      */
     model: z.object({ providerId: Id, modelId: z.string().optional(), reason: z.enum(['limit', 'sign-in', 'down', 'back']) }).optional(),
-    /** a side thread's report in the thread that started it (`TaskReportRefSchema`); `text` holds its summary. Unreadable: absent. */
-    task: TaskReportRefSchema.optional().catch(undefined),
-    /** the threads this turn started, in order; `text` names them for apps that don't read this. Unreadable: absent. */
-    started: z.object({ threadIds: z.array(Id).min(1) }).optional().catch(undefined),
   }),
   /**
    * Speech: the user's recording behind a spoken message (`kind: 'recording'`; the bot only ever got its text) or the
@@ -1639,22 +1537,6 @@ export const SettingsSchema = z.object({
     /** `glance` on every screen at once (`all`), or only on the main one */
     glanceScreens: z.enum(['all', 'main']).default('all'),
   }).default({ talk: true, talkShortcut: '', glance: true, dock: false, dockSide: 'right', glanceScreens: 'all' }),
-  /**
-   * Side threads on this computer, for every bot: the agents they may run on (any signed-in one, or only the bot's
-   * own), what they run on when the bot doesn't say (`model`; absent: the bot's own agent and model), and the caps for
-   * every task's tree. `tokens`: a task's usage, where its agents report it, before AppuBot asks to keep going (0:
-   * never asks). Absent: `SIDE_THREAD_DEFAULTS`, any agent, the bot's own model. Unreadable: absent.
-   */
-  threads: z.object({
-    agents: z.enum(['any', 'own']).optional().catch(undefined),
-    model: BackupModelSchema.optional().catch(undefined),
-    atOnce: z.number().int().min(1).max(SIDE_THREAD_MAX.atOnce).default(SIDE_THREAD_DEFAULTS.atOnce),
-    depth: z.number().int().min(1).max(SIDE_THREAD_MAX.depth).default(SIDE_THREAD_DEFAULTS.depth),
-    perTask: z.number().int().min(1).max(SIDE_THREAD_MAX.perTask).default(SIDE_THREAD_DEFAULTS.perTask),
-    turns: z.number().int().min(1).max(SIDE_THREAD_MAX.turns).default(SIDE_THREAD_DEFAULTS.turns),
-    hours: z.number().positive().max(SIDE_THREAD_MAX.hours).default(SIDE_THREAD_DEFAULTS.hours),
-    tokens: z.number().int().nonnegative().default(SIDE_THREAD_DEFAULTS.tokens),
-  }).optional().catch(undefined),
   /** Hey Appu, the notch's voice and screen mode (heyAppu.ts): off until `enabled`. Absent: its defaults. */
   heyAppu: HeyAppuSettingsSchema.default(HEY_APPU_SETTINGS_DEFAULTS),
 });

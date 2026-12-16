@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CLOUD_PARAGRAPH, languageName, renderAgentInstructions, renderInstructionsPreface } from './bots';
 import { BOTS } from './fixtures/instructionBots';
-import { THREADS_FIRST_RULE, renderThreadsGuide } from '@appubot/chat-core';
 
 const fixture = (): string => readFileSync(join(__dirname, 'fixtures', 'instructions.darwin.txt'), 'utf8');
 const rendered = (cloud: boolean): string => BOTS.map((b) => `${'='.repeat(8)} ${b.name} ${'='.repeat(8)}\n${renderAgentInstructions(b, { cloud })}`).join('');
@@ -39,15 +38,8 @@ describe('the generated instructions', () => {
     expect(renderInstructionsPreface(BOTS[0]!, false)).not.toContain('## Where you run');
   });
 
-  it('lead with splitting big jobs into side threads where they are on, and say nothing of them where they are off', () => {
-    const threads = { depthLeft: 2, atOnce: 3, perTask: 20 };
-    for (const b of BOTS) {
-      const off = renderAgentInstructions(b);
-      const on = renderAgentInstructions(b, { threads });
-      expect(off).not.toContain(THREADS_FIRST_RULE);
-      expect(on.indexOf(THREADS_FIRST_RULE)).toBe(on.indexOf('## How you work\n') + '## How you work\n'.length);
-      expect(on).toContain(renderThreadsGuide({ ...threads, side: false }));
-    }
+  it('say nothing of side threads or their tools: a bot splits work with its own agent\'s subagents', () => {
+    for (const b of BOTS) expect(renderAgentInstructions(b)).not.toMatch(/side thread|start_thread|wait_threads|report_to_parent|list_agents|main thread/i);
   });
 
   it('put the instructions for every bot before the bot’s own, and nothing when there are none', () => {

@@ -54,8 +54,6 @@ export function todayItems(i: TodayInput): TodayItem[] {
     const item = (group: TodayGroup, reason: TodayReason): TodayItem => ({ threadId: t.id, botId: t.botId, group, reason, at, ...(routine ? { routine } : {}) });
     if (i.waiting.has(t.id)) { out.push(item('needs', 'approval')); continue; }
     if (t.status === 'waiting') { out.push(item('needs', 'question')); continue; }
-    // a side thread otherwise reports to the chat that started it, which is what Home lists
-    if (t.task) continue;
     if (at < since || t.status === 'running' || !t.lastMessagePreview.trim()) continue;
     if (t.status === 'error') out.push(item('needs', 'error'));
     else if (t.goal?.status === 'blocked') out.push(item('needs', 'blocked'));

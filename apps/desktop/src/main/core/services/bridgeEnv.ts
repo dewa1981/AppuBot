@@ -9,8 +9,6 @@ export interface BridgeOptions {
   botId: string;
   botName: string;
   computerUse: boolean;
-  /** false: a side thread started without the browser; the bridge leaves its tools out (`APPUBOT_BROWSER=0`) */
-  browser?: boolean;
   /** the bot may use connected apps (Composio): the bridge offers its apps tools */
   apps?: boolean;
   /** the bot may use some custom connector's tools: the bridge offers them (`APPUBOT_CONNECTORS=1`) */
@@ -19,10 +17,6 @@ export interface BridgeOptions {
   macFiles?: string;
   /** an AppuBot Cloud computer: the computer tools name the apps its image has (`APPUBOT_CLOUD=1`) */
   cloud?: boolean;
-  /** side threads are on for the bot: the bridge offers their tools (`APPUBOT_THREADS=1`) */
-  threads?: boolean;
-  /** this chat is a side thread: the bridge also offers `report_to_parent` and `ask_parent` (`APPUBOT_SIDE_THREAD=1`) */
-  sideThread?: boolean;
   launcher?: { command: string; env: Record<string, string> };
 }
 
@@ -55,12 +49,9 @@ export function buildBridgeServer(o: BridgeOptions): McpServerStdio {
       APPUBOT_BOT_NAME: o.botName,
       APPUBOT_COMPUTER_USE: o.computerUse ? '1' : '0',
       APPUBOT_APPS: o.apps ? '1' : '0',
-      ...(o.browser === false ? { APPUBOT_BROWSER: '0' } : {}),
       ...(o.connectors ? { APPUBOT_CONNECTORS: '1' } : {}),
       ...(o.cloud ? { APPUBOT_CLOUD: '1' } : {}),
       ...(o.macFiles ? { APPUBOT_MAC_FILES: o.macFiles } : {}),
-      ...(o.threads ? { APPUBOT_THREADS: '1' } : {}),
-      ...(o.sideThread ? { APPUBOT_SIDE_THREAD: '1' } : {}),
     },
   };
 }
