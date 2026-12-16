@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { APPUBOT_AI_PROVIDER_ID, CLAUDE_MODEL_CATALOG, profileId, providerBase } from '@appubot/protocol';
 import { createAgentRuntime } from './index';
-import { APPROVAL_MODES, BUILTIN_PROVIDERS, CLAUDE_MCP_BLOCKING, CODEX_SESSION_CONFIG, builtinInstallHint, emptyStatus, withBuiltinLogins, adapterCli, agentModeFor, providerRuntimeEnv, providerSessionMeta, isNoAskMode, permissionChoice, profileSpec, providerModes, toOfferedMode } from './providers';
+import { APPROVAL_MODES, BUILTIN_PROVIDERS, CLAUDE_MCP_BLOCKING, builtinInstallHint, emptyStatus, withBuiltinLogins, adapterCli, agentModeFor, providerRuntimeEnv, providerSessionMeta, isNoAskMode, permissionChoice, profileSpec, providerModes, toOfferedMode } from './providers';
 
 const CLAUDE = ['default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions'].map((id) => ({ id, name: id }));
 
@@ -116,23 +116,14 @@ describe('the CLIs Claude Code and Codex drive', () => {
   });
 });
 
-describe("the agents' own subagents, off where AppuBot runs side threads", () => {
+describe("the agents' own subagents", () => {
   const claude = BUILTIN_PROVIDERS.find((p) => p.id === 'claude-code')!;
   const codex = BUILTIN_PROVIDERS.find((p) => p.id === 'codex')!;
   const options = (m: unknown) => (m as { claudeCode: { options: Record<string, unknown> } }).claudeCode.options;
 
-  it('Claude Code: its Agent and Task tools are disallowed for the session', () => {
-    expect(options(providerSessionMeta(claude, undefined, undefined, true)).disallowedTools).toEqual(['Agent', 'Task', 'Workflow']);
+  it('stay on: Claude Code disallows none of its tools, and Codex gets no session config of ours', async () => {
     expect(options(providerSessionMeta(claude)).disallowedTools).toBeUndefined();
-    expect(providerSessionMeta(codex, undefined, undefined, true)).toBeUndefined();
-  });
-
-  it("Codex: its multi-agent features are off in every session's config, unless CODEX_CONFIG is already set", async () => {
-    const env = await providerRuntimeEnv(codex, { CODEX_PATH: '/x/codex' });
-    expect(JSON.parse(env.CODEX_CONFIG!)).toEqual(CODEX_SESSION_CONFIG);
-    expect(CODEX_SESSION_CONFIG.features.multi_agent).toBe(false);
-    expect(await providerRuntimeEnv(codex, { CODEX_PATH: '/x/codex', CODEX_CONFIG: '{}' })).toEqual({});
-    expect((await providerRuntimeEnv(claude, { CLAUDE_CODE_EXECUTABLE: '/x/claude' })).CODEX_CONFIG).toBeUndefined();
+    expect((await providerRuntimeEnv(codex, { CODEX_PATH: '/x/codex' })).CODEX_CONFIG).toBeUndefined();
   });
 
   it('Claude Code: waits for its MCP servers before the first turn, so AppuBot\'s tools are there from the start', async () => {

@@ -1,7 +1,6 @@
 /** RPC method table + role gating + hello snapshot. */
 import type { z } from 'zod';
 import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
-import { treeOf } from '@appubot/chat-core';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
 import { RpcError } from './util';
@@ -9,7 +8,6 @@ import { t } from './i18n';
 import { controlKey, type Watcher } from './services/liveView';
 import { setTheme } from './services/themes';
 import { encodeOggOpus } from './audio/opus';
-import { gateSnapshot, snapshotThreads } from './sideThreadsGate';
 
 export interface CallCtx {
   role: Role;
@@ -49,7 +47,7 @@ export type Handlers = { [M in MethodName]: (p: Params<M>, cx: CallCtx) => Metho
 
 const LIMITED_ALLOWED = new Set<MethodName>([
   'bots.list', 'bots.memory.get', 'user.about.get', 'bots.history', 'characters.list', 'characters.photo', 'threads.list', 'threads.get', 'threads.commands', 'threads.messages', 'threads.history', 'threads.create', 'search.messages',
-  'threads.start', 'threads.warm', 'threads.goal', 'threads.tree', 'threads.task', 'threads.archive', 'threads.startSide',
+  'threads.start', 'threads.warm', 'threads.goal', 'threads.archive',
   'chat.send', 'chat.cancel', 'chat.hold', 'chat.answer', 'chat.answerForm', 'chat.react', 'permissions.list', 'permissions.respond', 'providers.list', 'providers.catalog', 'providers.choices', 'providers.limits', 'providers.limitsHistory',
   'computer.status', 'computer.pause', 'computer.resume', 'skills.list', 'skills.get', 'teach.status',
   // watching the screen (using it from afar stays with full access)
@@ -76,7 +74,6 @@ const AGENT_ALLOWED = new Set<MethodName>([
   'agent.workflows.list', 'agent.workflows.get', 'agent.workflows.create', 'agent.workflows.update', 'agent.workflows.edit', 'agent.workflows.run', 'agent.workflows.runs',
   'agent.library.folders', 'agent.library.organize',
   'agent.bots.message', 'agent.bots.broadcast', 'agent.groups.list', 'agent.groups.post', 'agent.groups.create', 'agent.goal.start', 'agent.goal.finish',
-  'agent.threads.start', 'agent.threads.list', 'agent.threads.read', 'agent.threads.message', 'agent.threads.update', 'agent.threads.stop', 'agent.threads.wait', 'agent.threads.agents', 'agent.threads.report', 'agent.threads.ask',
   'agent.vault.list', 'agent.vault.fill', 'agent.vault.key', 'agent.vault.request',
   'agent.connectors.tools', 'agent.connectors.call',
   'agent.mac.list', 'agent.mac.find', 'agent.mac.fetch', 'agent.mac.put', 'agent.desktop.control',
@@ -195,21 +192,18 @@ function agentCtx(cx: CallCtx): AgentContext {
 }
 
 /**
- * Throws `forbidden` for a bot's computer step while computer use is off for it: its own switch, the computer's, a
- * side thread started without the computer, or a computer that has none (the bridge then offers no computer tools).
+ * Throws `forbidden` for a bot's computer step while computer use is off for it: its own switch, the computer's, or a
+ * computer that has none (the bridge then offers no computer tools).
  */
 function checkAgentComputer(ctx: CoreCtx, a: AgentContext): void {
   const s = ctx.s;
   const bot = s.bots.get(a.botId);
-  if (bot?.computerUse && s.settings.get().computer.enabled && computerUseSupported(process.platform) && s.threads.get(a.threadId)?.task?.tools?.computer !== false) return;
+  if (bot?.computerUse && s.settings.get().computer.enabled && computerUseSupported(process.platform)) return;
   throw new RpcError('forbidden', `${bot?.name ?? 'This bot'} can't use the computer. The user can turn computer use on in the bot's settings.`);
 }
 
 /** what a Hey Appu method answers until its session runs (services/heyAppu/README.md) */
 const heyAppuOff = (): never => { throw new RpcError('unavailable', 'Hey Appu is off on this computer'); };
-
-/** what a side-thread method answers on a computer that doesn't run them yet */
-const sideThreadsOff = (): never => { throw new RpcError('unavailable', 'Side threads are not available on this computer yet'); };
 
 export function buildHandlers(ctx: CoreCtx): Handlers {
   const s = ctx.s;
@@ -307,22 +301,13 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       else s.chat.warm(p.botId, p.threadId, { session: p.session });
       return { ok: true as const };
     },
-    // side threads (services/tasks.ts): `unavailable` while this computer doesn't run them
-    'threads.tree': (p) => { s.threads.require(p.id); return treeOf(s.threads.list({ limit: 100_000 }), p.id); },
-    'threads.task': (p) => (s.tasks.on ? s.tasks.act(p.id, p.action) : sideThreadsOff()),
     'threads.archive': (p) => s.threads.archive(p.id, p.archived),
-    'threads.startSide': (p, cx) => (s.tasks.on ? s.tasks.startSide(p, cx.role === 'owner' ? 'desktop' : 'mobile') : sideThreadsOff()),
 
     'chat.send': (p, cx) => {
       s.analytics?.fromDevice(cx.deviceId);
       return s.chat.send(p, cx.role === 'owner' ? 'desktop' : 'mobile', { device: cx.deviceId });
     },
-    'chat.cancel': (p) => {
-      // the person's Stop stops the chat's side threads too (a side thread's: everything under it); taking one message
-      // back stops nothing
-      if (!p.keepQueued && !p.messageId) s.tasks.personStopped(p.threadId);
-      return s.chat.cancel(p.threadId, { keepQueued: p.keepQueued, messageId: p.messageId });
-    },
+    'chat.cancel': (p) => s.chat.cancel(p.threadId, { keepQueued: p.keepQueued, messageId: p.messageId }),
     'chat.hold': (p, cx) => s.chat.answerHold(p, cx.role),
     'chat.answer': (p, cx) => s.chat.answer(p, cx.deviceId),
     'chat.answerForm': (p, cx) => s.chat.answerForm(p, cx.role, cx.deviceId),
@@ -499,8 +484,6 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       const threadId = cx.agent?.threadId ?? p.threadId;
       const botId = cx.agent?.botId ?? (threadId ? s.threads.get(threadId)?.botId : undefined);
       if (!botId) throw new RpcError('invalid_params', 'browser.act needs the thread of a bot');
-      // a side thread started without the browser (the bridge offers it no browser tools)
-      if (cx.agent && s.threads.get(cx.agent.threadId)?.task?.tools?.browser === false) throw new RpcError('forbidden', 'This thread was started without the browser.');
       return s.browsers.act(botId, threadId, p.action);
     },
     'browser.status': (p) => s.browsers.status(p.botId),
@@ -696,16 +679,6 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'agent.bots.broadcast': (p, cx) => s.agentBridge.broadcast(agentCtx(cx), { ...p, text: stripCitations(p.text) }),
     'agent.groups.list': (_p, cx) => s.agentBridge.listGroups(agentCtx(cx)),
     'agent.groups.post': (p, cx) => s.agentBridge.postToGroup(agentCtx(cx), p.group, stripCitations(p.text)),
-    'agent.threads.start': (p, cx) => (s.tasks.on ? s.tasks.agentStart(agentCtx(cx), p) : sideThreadsOff()),
-    'agent.threads.list': (p, cx) => (s.tasks.on ? s.tasks.agentList(agentCtx(cx), p) : sideThreadsOff()),
-    'agent.threads.read': (p, cx) => (s.tasks.on ? s.tasks.agentRead(agentCtx(cx), p) : sideThreadsOff()),
-    'agent.threads.message': (p, cx) => (s.tasks.on ? s.tasks.agentMessage(agentCtx(cx), { ...p, text: stripCitations(p.text) }) : sideThreadsOff()),
-    'agent.threads.update': (p, cx) => (s.tasks.on ? s.tasks.agentUpdate(agentCtx(cx), p) : sideThreadsOff()),
-    'agent.threads.stop': (p, cx) => (s.tasks.on ? s.tasks.agentStop(agentCtx(cx), p) : sideThreadsOff()),
-    'agent.threads.wait': (p, cx) => (s.tasks.on ? s.tasks.agentWait(agentCtx(cx), p) : sideThreadsOff()),
-    'agent.threads.agents': (_p, cx) => (s.tasks.on ? s.tasks.agentAgents(agentCtx(cx)) : sideThreadsOff()),
-    'agent.threads.report': (p, cx) => (s.tasks.on ? s.tasks.agentReport(agentCtx(cx), { ...p, summary: stripCitations(p.summary) }) : sideThreadsOff()),
-    'agent.threads.ask': (p, cx) => (s.tasks.on ? s.tasks.agentAsk(agentCtx(cx), p) : sideThreadsOff()),
     'agent.goal.start': (p, cx) => s.agentBridge.startGoal(agentCtx(cx), p),
     'agent.goal.finish': (p, cx) => s.agentBridge.finishGoal(agentCtx(cx), p),
     'agent.groups.create': (p, cx) => s.agentBridge.createGroup(agentCtx(cx), p),
@@ -842,19 +815,19 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
   };
 }
 
-/**
- * What a connection gets in its hello. `features`: what it named in its connect frame; side threads only go to one
- * that named `threads` (sideThreadsGate.ts), and never push its newest chats out.
- */
-export function buildSnapshot(ctx: CoreCtx, role: Role, features?: readonly string[]): Snapshot {
+/** the chats a snapshot carries: the newest by activity */
+export const SNAPSHOT_CHATS = 200;
+
+/** What a connection gets in its hello: the newest `SNAPSHOT_CHATS` chats among the rest. */
+export function buildSnapshot(ctx: CoreCtx, role: Role): Snapshot {
   const s = ctx.s;
   const base = { computer: s.computer.status(), settings: s.settings.get(), system: s.system.info() };
   if (role === 'agent') {
     return { bots: [], threads: [], providers: [], pendingPermissions: [], devices: [], routines: [], channels: [], skills: [], ...base };
   }
-  return gateSnapshot({
+  return {
     bots: s.bots.list(),
-    threads: snapshotThreads(s.threads.list({ limit: 100_000 }), s.tasks.on ? features : undefined),
+    threads: s.threads.list({ limit: SNAPSHOT_CHATS }),
     providers: s.providers.list(),
     pendingPermissions: s.chat.listPermissions(),
     devices: s.devices.list(),
@@ -867,5 +840,5 @@ export function buildSnapshot(ctx: CoreCtx, role: Role, features?: readonly stri
     characters: s.characters.list(),
     limits: s.limits.list(),
     ...base,
-  }, s.tasks.on ? features : undefined, (id) => s.tasks.isSideThread(id));
+  };
 }

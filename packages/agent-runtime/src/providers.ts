@@ -290,19 +290,9 @@ export async function adapterCli(spec: ProviderSpec, baseEnv: NodeJS.ProcessEnv 
   return shim && 'exe' in shim ? shim.exe : found;
 }
 
-/** Claude Code's own subagent tools: `Agent`, `Task` as older versions name it, and `Workflow`, whose scripts run agents of their own. */
-export const CLAUDE_SUBAGENT_TOOLS = ['Agent', 'Task', 'Workflow'] as const;
-
-/**
- * Codex's config for every session codex-acp starts (`CODEX_CONFIG`): its own subagents off (`multi_agent`, and
- * `multi_agent_v2` where a version has it), so a bot hands parallel work to AppuBot's side threads, which the person
- * sees and can steer, instead of background agents only Codex knows of. A version without one of them ignores it.
- */
-export const CODEX_SESSION_CONFIG = { features: { multi_agent: false, multi_agent_v2: false } } as const;
-
 /**
  * Claude Code connects to MCP servers in the background and builds the first turn's prompt without the ones still
- * starting, so a bot's first turn could go without AppuBot's tools (side threads among them). Off, it waits for them
+ * starting, so a bot's first turn could go without AppuBot's tools. Off, it waits for them
  * (up to its connect timeout) before the first turn.
  */
 export const CLAUDE_MCP_BLOCKING = { MCP_CONNECTION_NONBLOCKING: 'false' } as const;
@@ -310,14 +300,12 @@ export const CLAUDE_MCP_BLOCKING = { MCP_CONNECTION_NONBLOCKING: 'false' } as co
 /**
  * Provider-specific runtime env (computed at spawn time, PATH-dependent): the user's own CLI for an adapter to drive
  * (`adapterCli`: `CLAUDE_CODE_EXECUTABLE` for Claude Code, `CODEX_PATH` for Codex, so the CLI you install
- * and update is the one that runs), Codex's session config (`CODEX_SESSION_CONFIG`) and Claude Code's wait for its MCP
- * servers before the first turn (`CLAUDE_MCP_BLOCKING`). Values already present in
- * the inherited/spec env win.
+ * and update is the one that runs), and Claude Code's wait for its MCP servers before the first turn
+ * (`CLAUDE_MCP_BLOCKING`). Values already present in the inherited/spec env win.
  */
 export async function providerRuntimeEnv(spec: ProviderSpec, baseEnv: NodeJS.ProcessEnv): Promise<Record<string, string>> {
   const base = providerBase(spec.id);
-  const config: Record<string, string> = base === 'codex' && !baseEnv.CODEX_CONFIG && !spec.env.CODEX_CONFIG ? { CODEX_CONFIG: JSON.stringify(CODEX_SESSION_CONFIG) }
-    : base === 'claude-code' && !baseEnv.MCP_CONNECTION_NONBLOCKING && !spec.env.MCP_CONNECTION_NONBLOCKING ? { ...CLAUDE_MCP_BLOCKING } : {};
+  const config: Record<string, string> = base === 'claude-code' && !baseEnv.MCP_CONNECTION_NONBLOCKING && !spec.env.MCP_CONNECTION_NONBLOCKING ? { ...CLAUDE_MCP_BLOCKING } : {};
   const cli = ADAPTER_CLI[base];
   if (!cli || baseEnv[cli.env] || spec.env[cli.env]) return config;
   const path = await adapterCli(spec, baseEnv);
@@ -330,17 +318,15 @@ export async function providerRuntimeEnv(spec: ProviderSpec, baseEnv: NodeJS.Pro
  * too, not only each family's newest (AppuBot AI: only the Sonnet and Haiku ones). `sessionSettings` are switches of
  * Claude Code's own settings the caller starts the session with (`CreateSessionOptions.sessionSettings`); what AppuBot
  * sets itself wins over them. `floorHook`: the command line of AppuBot's floor hook (the bridge's `--floor-hook`).
- * `noSubagents`: its own subagent tools (`CLAUDE_SUBAGENT_TOOLS`) are off, so the bot hands
- * parallel work to AppuBot's side threads.
  */
-export function providerSessionMeta(spec: ProviderSpec, sessionSettings?: Record<string, boolean>, floorHook?: string, noSubagents?: boolean): Record<string, unknown> | undefined {
+export function providerSessionMeta(spec: ProviderSpec, sessionSettings?: Record<string, boolean>, floorHook?: string): Record<string, unknown> | undefined {
   if (providerBase(spec.id) !== 'claude-code') return undefined;
   // AppuBot AI (the launch bonus) pays for Sonnet and Haiku only, each at its own context window: the older Fable and
   // Opus rows aren't added, nor a model's row for a wider window
   const settings = spec.id === APPUBOT_AI_PROVIDER_ID ? claudeSessionSettings((model) => creditModelAllowed(model) && !model.endsWith(']')) : claudeSessionSettings();
   // AppuBot's floor as a pre-tool hook: Claude Code runs it before every shell command, in Auto and Bypass too
   const hooks = floorHook ? { hooks: { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: floorHook, timeout: 10 }] }] } } : {};
-  return { claudeCode: { options: { settings: { ...sessionSettings, ...settings, ...hooks }, ...(noSubagents ? { disallowedTools: [...CLAUDE_SUBAGENT_TOOLS] } : {}) } } };
+  return { claudeCode: { options: { settings: { ...sessionSettings, ...settings, ...hooks } } } };
 }
 
 /** Default interactive login command per provider (used when the agent did not advertise terminal auth). */

@@ -196,19 +196,16 @@ const preview = (t: Pick<Thread, 'lastMessagePreview'> | undefined): string => {
   return p ? stripMarkdown(p) : '';
 };
 
-/**
- * The bot's latest chats, listed before anything is typed: its side threads sit under them in the sidebar and the
- * Threads tab, and a search still finds them.
- */
+/** The bot's latest chats, listed before anything is typed. */
 export function recentChats<T extends Thread>(threads: readonly T[], botId: string): T[] {
-  return botThreads(threads, botId).filter((t) => !t.task).slice(0, RECENT_THREADS);
+  return botThreads(threads, botId).slice(0, RECENT_THREADS);
 }
 
-/** A thread's row: its bot named when `withBot` (a search across bots), else its latest message; a side thread with the Threads bar's icon. */
+/** A thread's row: its bot named when `withBot` (a search across bots), else its latest message. */
 function threadRow(t: Thread, botName: string, withBot: boolean): Row {
   const last = preview(t);
   return {
-    key: `thread:${t.id}`, icon: t.task ? Workflow : MessageSquare, label: threadTitle(t), sub: withBot ? botName : last, time: t.updatedAt, midWord: true,
+    key: `thread:${t.id}`, icon: MessageSquare, label: threadTitle(t), sub: withBot ? botName : last, time: t.updatedAt, midWord: true,
     find: [keywords(botName, 0.25), keywords(last, 0.4)], run: () => void openThread(t.id), verb: 'Open',
   };
 }

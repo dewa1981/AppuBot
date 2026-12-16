@@ -96,13 +96,6 @@ export const en = {
   'chat.goal.drop': 'Drop it',
   'chat.goal.resume': 'Resume',
   'chat.goal.dismiss': 'Dismiss',
-  // side threads: a report in the chat that started it, the bar above the composer
-  'chat.task.open': 'Open',
-  'chat.task.question': 'Question',
-  'chat.task.done': '{count} done',
-  'chat.task.started_one': 'Started a thread',
-  'chat.task.started_other': 'Started {count} threads',
-  'chat.task.stopAll': 'Stop all',
   'chat.markdown.copy': 'Copy',
   'chat.markdown.copied': 'Copied',
   'chat.markdown.copyTableMd': 'Copy the table as Markdown',

@@ -74,8 +74,8 @@ describe("Cursor's names for AppuBot's tools", () => {
     for (const t of ['mcp__appubot__transcribe_audio', 'mcp__appubot__send_voice', 'appubot-send_voice: send_voice']) expect(isOwnTool(t)).toBe(true);
   });
 
-  it('takes the side-thread tools as its own, like goals', () => {
-    for (const t of ['mcp__appubot__start_thread', 'mcp__appubot__wait_threads', 'mcp__appubot__report_to_parent', 'appubot-ask_parent: ask_parent']) expect(isOwnTool(t)).toBe(true);
+  it('takes the goal tools as its own', () => {
+    for (const t of ['mcp__appubot__start_goal', 'appubot-finish_goal: finish_goal']) expect(isOwnTool(t)).toBe(true);
   });
 
   it('takes the Dashboard tools as its own: a card\'s refresh waits for the user\'s Allow on the card instead', () => {

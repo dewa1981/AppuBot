@@ -1,17 +1,15 @@
 // The bot chat's header: no bar, only the bot itself floating at the top centre of the chat, its live face in a round
 // glass orb with its name in a glass pill under it. Pressing it opens or closes the bot's side panel (its threads first,
-// then its settings; ⌥⌘B, Settings › Keyboard). A side thread's way back to its chat sits at the start, the bot's live
-// browser at the end. The strip it sits in drags the window. A right click on the bot opens its menu (Threads, Bot
+// then its settings; ⌥⌘B, Settings › Keyboard). The bot's live browser sits at the end. The strip it sits in drags the window. A right click on the bot opens its menu (Threads, Bot
 // settings, Rename, Pin, Find in chat, Copy bot ID), and a dot on the orb marks a reply unread in another thread.
 import { useEffect, type MouseEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { Bot, Thread } from '@appubot/protocol';
-import { threadTitle } from '@appubot/chat-core';
 import { BotAvatar, Icon, Tooltip, claimContextMenu, openContextMenu } from '../../components/ui';
 import { useWorkKind, useWorkMood } from '../../lib/workMood';
 import './chatIdentity.css';
-import { ChevronLeft, GlobeSimple } from '../../components/ui/icons';
-import { openThread, setPinned } from '../../lib/actions';
+import { GlobeSimple } from '../../components/ui/icons';
+import { setPinned } from '../../lib/actions';
 import { getState, ui, useStore } from '../../lib/store';
 import { closeRightPanel } from '../../components/layout/closeRightPanel';
 import { commandLabel } from '../../lib/keys';
@@ -58,7 +56,7 @@ export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefin
   return (
     <header className="app-header chat-identity drag">
       <h1 className="sr-only">{bot.name}</h1>
-      <div className="chat-identity-side no-drag">{thread?.task ? <ParentLink thread={thread} /> : null}</div>
+      <div className="chat-identity-side no-drag" />
       <Tooltip label={t('chat.header.botDetails')} keys={commandLabel('panel')} side="bottom">
         <motion.button
           type="button"
@@ -90,20 +88,5 @@ export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefin
         ) : null}
       </div>
     </header>
-  );
-}
-
-/** A side thread's way back to the chat it came from, at the header's start: the chat's name after a back chevron. */
-export function ParentLink({ thread }: { thread: Thread }) {
-  const t = useT();
-  const parentId = thread.task?.parentId;
-  const parent = useStore((s) => (parentId ? s.threads.find((x) => x.id === parentId) : undefined));
-  if (!parentId) return null;
-  const title = parent ? threadTitle(parent) : t('common.back');
-  return (
-    <button type="button" data-parent-link onClick={() => void openThread(parentId)} title={title} className="page-top-btn min-w-0">
-      <Icon icon={ChevronLeft} size={15} className="shrink-0 text-muted" data-rtl-mirror />
-      <span className="max-w-[14rem] truncate">{title}</span>
-    </button>
   );
 }
