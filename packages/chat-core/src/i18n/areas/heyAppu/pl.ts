@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': 'Przytrzymaj {keys} i powiedz „scroll down”.',
   'heyAppu.setup.tryNoKey': 'Powiedz Appu: „scroll down”.',
   'heyAppu.setup.worked': 'Gotowe. Appu przewinął za ciebie.',
+  'heyAppu.setup.seeScreen': 'Pozwala Appu widzieć ekran. Obrazy trafiają do wybranego modelu tylko wtedy, gdy Appu dla ciebie pracuje.',
 } satisfies Translation<typeof en>;

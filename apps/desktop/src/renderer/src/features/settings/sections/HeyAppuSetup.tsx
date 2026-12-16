@@ -49,7 +49,7 @@ export function HeyAppuSetup({ open, talkKey, onClose }: { open: boolean; talkKe
         : <Button variant={worked ? 'primary' : 'secondary'} data-autofocus onClick={done}>{t('prefs.common.done')}</Button>}
     >
       {step === 'permissions' ? (
-        <PermissionRows settings stopTap className="pt-2 pb-1" />
+        <PermissionRows settings heyAppu className="pt-2 pb-1" />
       ) : (
         <div className="flex flex-col items-center gap-3 px-2 pt-4 pb-3 text-center">
           {worked ? <Icon icon={CircleCheck} size={28} className="text-success" /> : null}

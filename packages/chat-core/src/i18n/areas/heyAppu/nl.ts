@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': 'Houd {keys} ingedrukt en zeg “scroll down”.',
   'heyAppu.setup.tryNoKey': 'Zeg tegen Appu: “scroll down”.',
   'heyAppu.setup.worked': 'Dat is alles. Appu scrolde voor je.',
+  'heyAppu.setup.seeScreen': 'Laat Appu het scherm zien. Beelden gaan alleen naar het gekozen model terwijl Appu voor je werkt.',
 } satisfies Translation<typeof en>;

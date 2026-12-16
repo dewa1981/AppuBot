@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': '{keys} दबाए रखें और कहें “नीचे स्क्रॉल करो”।',
   'heyAppu.setup.tryNoKey': 'Appu से कहें “नीचे स्क्रॉल करो”।',
   'heyAppu.setup.worked': 'बस इतना ही। Appu ने आपके लिए स्क्रॉल किया।',
+  'heyAppu.setup.seeScreen': 'Appu को स्क्रीन देखने देता है। फ़्रेम सिर्फ़ तब आपके चुने मॉडल को जाते हैं जब Appu आपके लिए काम कर रहा हो।',
 } satisfies Translation<typeof en>;

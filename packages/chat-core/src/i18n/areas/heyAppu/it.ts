@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': 'Tieni premuto {keys} e di’ «scroll down».',
   'heyAppu.setup.tryNoKey': 'Di’ ad Appu: «scroll down».',
   'heyAppu.setup.worked': 'Fatto. Appu ha scorso per te.',
+  'heyAppu.setup.seeScreen': 'Permette ad Appu di vedere lo schermo. Le immagini vanno al modello scelto solo mentre Appu lavora per te.',
 } satisfies Translation<typeof en>;

@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': 'กด {keys} ค้างไว้แล้วพูดว่า “scroll down”',
   'heyAppu.setup.tryNoKey': 'บอก Appu ว่า “scroll down”',
   'heyAppu.setup.worked': 'เรียบร้อย Appu เลื่อนให้คุณแล้ว',
+  'heyAppu.setup.seeScreen': 'ให้ Appu เห็นหน้าจอ ภาพจะส่งไปยังโมเดลที่คุณเลือกเฉพาะตอนที่ Appu ทำงานให้คุณเท่านั้น',
 } satisfies Translation<typeof en>;

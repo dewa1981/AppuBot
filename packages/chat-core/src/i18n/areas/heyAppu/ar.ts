@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': 'اضغط مطولًا على {keys} وقل «scroll down».',
   'heyAppu.setup.tryNoKey': 'قل لـ Appu: «scroll down».',
   'heyAppu.setup.worked': 'هذا كل شيء. مرّر Appu الصفحة لك.',
+  'heyAppu.setup.seeScreen': 'يتيح لـ Appu رؤية الشاشة. تُرسل اللقطات إلى النموذج الذي تختاره فقط أثناء عمل Appu لأجلك.',
 } satisfies Translation<typeof en>;

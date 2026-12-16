@@ -61,4 +61,5 @@ export const en = {
   'heyAppu.setup.try': 'Hold {keys} and say “scroll down”.',
   'heyAppu.setup.tryNoKey': 'Say “scroll down” to Appu.',
   'heyAppu.setup.worked': 'That’s it. Appu scrolled for you.',
+  'heyAppu.setup.seeScreen': 'Lets Appu see the screen. Frames go to the model you pick only while Appu works for you.',
 } as const;

@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': '按住 {keys} 并说“scroll down”。',
   'heyAppu.setup.tryNoKey': '对 Appu 说“scroll down”。',
   'heyAppu.setup.worked': '好了。Appu 已帮你滚动。',
+  'heyAppu.setup.seeScreen': '让 Appu 看到屏幕。只有在 Appu 为你工作时，画面才会发送给你选择的模型。',
 } satisfies Translation<typeof en>;

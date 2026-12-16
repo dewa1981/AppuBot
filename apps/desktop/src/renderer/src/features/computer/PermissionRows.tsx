@@ -117,12 +117,15 @@ function RowIcon({ icon, tone }: { icon: typeof Accessibility; tone: 'ok' | 'mis
  * Accessibility / Screen Recording / Input Monitoring rows with their state at the end (macOS). Windows and Linux:
  * what computer use reaches apps through, working or not, with what to do.
  */
-export function PermissionRows({ className, dense, settings, stopTap }: {
+export function PermissionRows({ className, dense, settings, heyAppu }: {
   className?: string; dense?: boolean;
   /** drawn as a settings card (Settings › Permissions, whose group carries Check again) instead of a glass card */
   settings?: boolean;
-  /** Hey Appu's setup: Input Monitoring is needed, for the key that stops a run */
-  stopTap?: boolean;
+  /**
+   * Hey Appu's first run: its own reasons (its frames go to the model the person picks while it works; Input
+   * Monitoring is needed, for the key that stops a run)
+   */
+  heyAppu?: boolean;
 }) {
   useT();
   const perms = useStore((s) => s.computer?.permissions);
@@ -179,7 +182,9 @@ export function PermissionRows({ className, dense, settings, stopTap }: {
     <div className={cn('flex flex-col gap-1.5', className)}>
       <Shell className={shell}>
         {ROWS.map((row0) => {
-          const r = stopTap && row0.key === 'inputMonitoring' ? { ...row0, why: 'heyAppu.setup.stopTap', optional: false } : row0;
+          const r = !heyAppu ? row0
+            : row0.key === 'inputMonitoring' ? { ...row0, why: 'heyAppu.setup.stopTap', optional: false }
+            : row0.key === 'screenRecording' ? { ...row0, why: 'heyAppu.setup.seeScreen' } : row0;
           const state = perms?.[r.key];
           const ok = state === true;
           // the gateway may not report Input Monitoring; then it is just a shortcut to System Settings

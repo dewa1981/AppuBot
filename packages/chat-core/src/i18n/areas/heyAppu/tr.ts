@@ -60,4 +60,5 @@ export default {
   'heyAppu.setup.try': '{keys} tuşlarını basılı tut ve “scroll down” de.',
   'heyAppu.setup.tryNoKey': 'Appu’ya “scroll down” de.',
   'heyAppu.setup.worked': 'İşte bu kadar. Appu senin için kaydırdı.',
+  'heyAppu.setup.seeScreen': 'Appu’nun ekranı görmesini sağlar. Görüntüler yalnızca Appu senin için çalışırken seçtiğin modele gider.',
 } satisfies Translation<typeof en>;
