@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Anda mengambil alih',
   'heyAppu.paused.framesHeld': 'Ada kolom kata sandi di layar',
   'heyAppu.paused.busy': 'Komputer sedang dipakai',
+  'heyAppu.stopBlind': 'Esc tidak bisa menghentikan Hey Appu di sini',
   'heyAppu.paused.busyBy': '{name} sedang memakai komputer',
   'heyAppu.handedOff': 'Dikirim ke {name}',
   'heyAppu.voiceLocal': 'Di perangkat ini',

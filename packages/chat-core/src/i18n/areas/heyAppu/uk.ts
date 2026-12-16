@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Ви взяли керування',
   'heyAppu.paused.framesHeld': 'На екрані поле пароля',
   'heyAppu.paused.busy': 'Комп’ютер зайнятий',
+  'heyAppu.stopBlind': 'Тут Esc не зупинить Hey Appu',
   'heyAppu.paused.busyBy': '{name} використовує комп’ютер',
   'heyAppu.handedOff': 'Надіслано: {name}',
   'heyAppu.voiceLocal': 'На цьому пристрої',

@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': '직접 조작을 시작했어요',
   'heyAppu.paused.framesHeld': '화면에 비밀번호 입력란이 있어요',
   'heyAppu.paused.busy': '컴퓨터 사용 중',
+  'heyAppu.stopBlind': '여기서는 Esc로 Hey Appu를 멈출 수 없음',
   'heyAppu.paused.busyBy': '{name}이(가) 컴퓨터를 사용 중',
   'heyAppu.handedOff': '{name}에게 보냈어요',
   'heyAppu.voiceLocal': '이 기기에서만',

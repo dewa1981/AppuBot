@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Bạn đã tiếp quản',
   'heyAppu.paused.framesHeld': 'Có ô mật khẩu trên màn hình',
   'heyAppu.paused.busy': 'Máy tính đang bận',
+  'heyAppu.stopBlind': 'Esc không dừng được Hey Appu ở đây',
   'heyAppu.paused.busyBy': '{name} đang dùng máy tính',
   'heyAppu.handedOff': 'Đã gửi cho {name}',
   'heyAppu.voiceLocal': 'Trên thiết bị này',

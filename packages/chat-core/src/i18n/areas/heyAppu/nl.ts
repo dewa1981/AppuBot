@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Je nam het over',
   'heyAppu.paused.framesHeld': 'Wachtwoordveld in beeld',
   'heyAppu.paused.busy': 'Computer in gebruik',
+  'heyAppu.stopBlind': 'Esc kan Hey Appu hier niet stoppen',
   'heyAppu.paused.busyBy': '{name} gebruikt de computer',
   'heyAppu.handedOff': 'Naar {name} gestuurd',
   'heyAppu.voiceLocal': 'Op dit apparaat',

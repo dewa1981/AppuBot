@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'คุณเข้าควบคุมแล้ว',
   'heyAppu.paused.framesHeld': 'มีช่องรหัสผ่านบนหน้าจอ',
   'heyAppu.paused.busy': 'คอมพิวเตอร์ไม่ว่าง',
+  'heyAppu.stopBlind': 'ที่นี่กด Esc เพื่อหยุด Hey Appu ไม่ได้',
   'heyAppu.paused.busyBy': '{name} กำลังใช้คอมพิวเตอร์',
   'heyAppu.handedOff': 'ส่งให้ {name} แล้ว',
   'heyAppu.voiceLocal': 'บนอุปกรณ์นี้',

@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Vous avez repris la main',
   'heyAppu.paused.framesHeld': 'Champ de mot de passe à l’écran',
   'heyAppu.paused.busy': 'Ordinateur occupé',
+  'heyAppu.stopBlind': 'Échap ne peut pas arrêter Hey Appu ici',
   'heyAppu.paused.busyBy': '{name} utilise l’ordinateur',
   'heyAppu.handedOff': 'Envoyé à {name}',
   'heyAppu.voiceLocal': 'Sur cet appareil',

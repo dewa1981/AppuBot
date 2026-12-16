@@ -19,7 +19,7 @@ import { AnswerCard } from './AnswerCard';
 import { ConfirmPill, ConsentPill } from './ConfirmPill';
 import { ModeControl } from './ModeControl';
 import { StepTimeline } from './StepTimeline';
-import { Announcer, orbOf, resultLook } from './heyAppuModel';
+import { Announcer, orbOf, resultLook, stopBlindShows } from './heyAppuModel';
 import { talkCancel, talkTap } from './useHeyAppuTalk';
 import './heyAppu.css';
 
@@ -93,6 +93,8 @@ function announcement(s: HeyAppuState): { text: string; urgent: boolean } | null
   if (s.confirm) return { text: s.confirm.summary, urgent: true };
   if (s.consent) return { text: t('heyAppu.consent.ask', { company: s.consent.company }), urgent: true };
   if (s.paused) return { text: pausedWords(s.paused), urgent: false };
+  // said as the run starts, before its first step
+  if (stopBlindShows(s) && !s.steps.length) return { text: t('heyAppu.stopBlind'), urgent: false };
   if (s.result) return { text: s.result.message ?? t(resultLook(s.result.status).key), urgent: false };
   if (s.answer) return { text: s.answer.text.slice(0, 200), urgent: false };
   const live = s.steps.at(-1);
@@ -175,6 +177,7 @@ export function SessionPanel({ state, cells, width, left, top, measure }: {
       </AnimatePresence>
       {state.answer ? <AnswerCard text={state.answer.text} onInsert={state.runId ? () => call(rpc('heyAppu.insert', { runId: state.runId! })) : null} /> : null}
       {state.paused ? <Note icon={PauseCircle} tone="wait">{pausedWords(state.paused)}</Note> : null}
+      {stopBlindShows(state) ? <Note icon={AlertTriangle} tone="wait">{t('heyAppu.stopBlind')}</Note> : null}
       {state.handoff ? (
         <motion.div className="ha-note ha-handoff" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING, opacity: { duration: 0.16 } } }}>
           {bot ? <BotAvatar bot={bot.bot} size={20} compact mood="working" /> : <Icon icon={Send} size={15} className="ha-note-mark" />}

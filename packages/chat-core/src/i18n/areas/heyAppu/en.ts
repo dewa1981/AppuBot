@@ -19,6 +19,7 @@ export const en = {
   'heyAppu.paused.tookOver': 'You took over',
   'heyAppu.paused.framesHeld': 'Password field on screen',
   'heyAppu.paused.busy': 'Computer in use',
+  'heyAppu.stopBlind': 'Esc can’t stop Hey Appu here',
   'heyAppu.paused.busyBy': '{name} is using the computer',
   'heyAppu.handedOff': 'Sent to {name}',
   'heyAppu.voiceLocal': 'On this device',

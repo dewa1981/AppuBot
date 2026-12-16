@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'আপনি নিয়ন্ত্রণ নিয়েছেন',
   'heyAppu.paused.framesHeld': 'স্ক্রিনে পাসওয়ার্ড ফিল্ড',
   'heyAppu.paused.busy': 'কম্পিউটার ব্যবহৃত হচ্ছে',
+  'heyAppu.stopBlind': 'এখানে Esc দিয়ে Hey Appu থামানো যায় না',
   'heyAppu.paused.busyBy': '{name} কম্পিউটার ব্যবহার করছে',
   'heyAppu.handedOff': '{name}-কে পাঠানো হয়েছে',
   'heyAppu.voiceLocal': 'এই ডিভাইসেই',

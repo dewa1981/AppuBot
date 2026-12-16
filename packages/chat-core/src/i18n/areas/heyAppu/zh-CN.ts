@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': '你已接管',
   'heyAppu.paused.framesHeld': '屏幕上有密码栏',
   'heyAppu.paused.busy': '电脑正在使用中',
+  'heyAppu.stopBlind': '此处无法用 Esc 停止 Hey Appu',
   'heyAppu.paused.busyBy': '{name} 正在使用电脑',
   'heyAppu.handedOff': '已发给 {name}',
   'heyAppu.voiceLocal': '仅在本设备',

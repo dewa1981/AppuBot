@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': '操作を引き継ぎました',
   'heyAppu.paused.framesHeld': '画面にパスワード欄があります',
   'heyAppu.paused.busy': 'コンピュータは使用中',
+  'heyAppu.stopBlind': 'ここでは Esc で Hey Appu を止められません',
   'heyAppu.paused.busyBy': '{name} がコンピュータを使用中',
   'heyAppu.handedOff': '{name} に送信しました',
   'heyAppu.voiceLocal': 'このデバイス上',

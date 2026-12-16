@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HeyAppuRunStatus, heyAppuIdle, type HeyAppuState, type HeyAppuStep } from '@appubot/protocol';
 import { en } from '@appubot/chat-core';
 import { islandSize, islandState } from '../glanceModel';
-import { ANNOUNCE_MS, Announcer, countdown, expired, hold, left, orbOf, pillAnswer, resultLook, sessionShows, shareLeft, visibleSteps } from './heyAppuModel';
+import { ANNOUNCE_MS, Announcer, countdown, expired, hold, left, orbOf, pillAnswer, resultLook, sessionShows, shareLeft, stopBlindShows, visibleSteps } from './heyAppuModel';
 
 const notch = { notchWidth: 185, notchHeight: 32, band: 37, virtual: false };
 const on = (patch: Partial<HeyAppuState>): HeyAppuState => ({ ...heyAppuIdle(true), ...patch });
@@ -15,6 +15,15 @@ describe('the session on the island', () => {
     for (const status of ['listening', 'heard', 'thinking', 'working', 'asking', 'answer', 'handed-off', 'paused', 'done', 'error'] as const) {
       expect(sessionShows(on({ status })), status).toBe(true);
     }
+  });
+
+  it('says Esc can’t stop it while the stop can’t see the window, until the run ends', () => {
+    expect(stopBlindShows(on({ status: 'working' }))).toBe(false);
+    expect(stopBlindShows(on({ status: 'working', stopBlind: 'elevated' }))).toBe(true);
+    expect(stopBlindShows(on({ status: 'thinking', stopBlind: 'no-global-input' }))).toBe(true);
+    /* a run refused for it says so in its result already */
+    expect(stopBlindShows(on({ status: 'error', stopBlind: 'no-global-input', result: { status: 'denied', message: "Esc can't stop Hey Appu here" } }))).toBe(false);
+    expect(en['heyAppu.stopBlind']).toBe('Esc can’t stop Hey Appu here');
   });
 
   it('outranks every bot: asks and news wait for the run to end', () => {

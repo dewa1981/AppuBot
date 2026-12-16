@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Kontrolü sen aldın',
   'heyAppu.paused.framesHeld': 'Ekranda parola alanı var',
   'heyAppu.paused.busy': 'Bilgisayar kullanımda',
+  'heyAppu.stopBlind': 'Esc burada Hey Appu\'yu durduramaz',
   'heyAppu.paused.busyBy': '{name} bilgisayarı kullanıyor',
   'heyAppu.handedOff': '{name} adlı bota gönderildi',
   'heyAppu.voiceLocal': 'Bu cihazda',

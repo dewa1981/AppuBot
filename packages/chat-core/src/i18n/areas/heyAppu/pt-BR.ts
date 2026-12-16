@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'Você assumiu',
   'heyAppu.paused.framesHeld': 'Campo de senha na tela',
   'heyAppu.paused.busy': 'Computador em uso',
+  'heyAppu.stopBlind': 'Esc não consegue parar o Hey Appu aqui',
   'heyAppu.paused.busyBy': '{name} está usando o computador',
   'heyAppu.handedOff': 'Enviado para {name}',
   'heyAppu.voiceLocal': 'Neste dispositivo',

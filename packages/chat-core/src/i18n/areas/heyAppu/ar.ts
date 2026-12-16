@@ -18,6 +18,7 @@ export default {
   'heyAppu.paused.tookOver': 'توليت التحكم',
   'heyAppu.paused.framesHeld': 'حقل كلمة مرور على الشاشة',
   'heyAppu.paused.busy': 'الكمبيوتر قيد الاستخدام',
+  'heyAppu.stopBlind': 'لا يمكن لزر Esc إيقاف Hey Appu هنا',
   'heyAppu.paused.busyBy': '{name} يستخدم الكمبيوتر',
   'heyAppu.handedOff': 'أُرسل إلى {name}',
   'heyAppu.voiceLocal': 'على هذا الجهاز',

@@ -8,6 +8,11 @@ export function sessionShows(s: HeyAppuState | null): boolean {
   return !!s?.enabled && s.status !== 'idle';
 }
 
+/** Esc can't stop the run here (an admin window in front on Windows, no global keys on Wayland): said until it ends. */
+export function stopBlindShows(s: HeyAppuState): boolean {
+  return !!s.stopBlind && !s.result;
+}
+
 /** The light in the island's band (listening has its own mark): how the run ended once it has, else its status. */
 export function orbOf(status: HeyAppuStatus, ended?: HeyAppuRunStatus): OrbState | null {
   if (ended) return resultLook(ended).tone === 'ok' ? 'done' : 'stopped';
