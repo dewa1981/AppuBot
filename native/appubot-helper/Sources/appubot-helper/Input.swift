@@ -61,8 +61,9 @@ func postMouse(_ type: CGEventType, _ pt: CGPoint, _ button: CGMouseButton, clic
     let types = mouseTypes(button)
     let held = "button:\(button.rawValue)"
     if type == types.down {
+        // a button still down when it has to be let go goes up where it went down, not over whatever it was dragged onto
         Held.down(held) {
-            guard let up = CGEvent(mouseEventSource: eventSource, mouseType: types.up, mouseCursorPosition: currentCursor(), mouseButton: button) else { return }
+            guard let up = CGEvent(mouseEventSource: eventSource, mouseType: types.up, mouseCursorPosition: pt, mouseButton: button) else { return }
             sendEvent(up, to: nil)
         }
     } else if type == types.up {
@@ -247,7 +248,8 @@ func cmdDrag(_ p: Params) throws -> Any {
 }
 
 /// Scroll convention: dy > 0 scrolls DOWN (content moves up, like reading further down a page);
-/// dx > 0 scrolls RIGHT. Units are pixels unless "lines": true.
+/// dx > 0 scrolls RIGHT. Units are pixels unless "lines": true; with "clicks": true too, one event per line, as a
+/// mouse wheel's clicks.
 func cmdScroll(_ p: Params) throws -> Any {
     let dx = try p.double("dx") ?? 0
     let dy = try p.double("dy") ?? 0
@@ -262,7 +264,8 @@ func cmdScroll(_ p: Params) throws -> Any {
         try moveMouse(to: pt, durationMs: 0)
         sleepMs(20)
     }
-    let maxChunk: Double = lines ? 5 : 120
+    let clicks = try p.bool("clicks") ?? false
+    let maxChunk: Double = lines ? (clicks ? 1 : 5) : 120
     let chunks = max(1, Int((max(abs(dx), abs(dy)) / maxChunk).rounded(.up)))
     var sentX = 0, sentY = 0
     let totalX = Int(dx.rounded()), totalY = Int(dy.rounded())
@@ -279,7 +282,7 @@ func cmdScroll(_ p: Params) throws -> Any {
         e.location = pt
         try watch.check("the scroll stopped part-way")
         sendEvent(e, to: nil)
-        if i < chunks { sleepMs(10) }
+        if i < chunks { sleepMs(clicks ? 15 : 10) }
     }
     var r: [String: Any] = ["x": r2(pt.x), "y": r2(pt.y), "dx": totalX, "dy": totalY, "units": lines ? "lines" : "pixels",
                             "convention": "dy>0 scrolls down (content moves up); dx>0 scrolls right"]
