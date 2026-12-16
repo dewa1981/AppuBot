@@ -326,6 +326,7 @@ export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
       ...(changed ? { changedRect: { x: changed.x, y: changed.y, w: changed.w, h: changed.h } } : {}),
       windows: m.windows,
       ...(num(m.masked) ? { masked: m.masked } : {}),
+      ...(Array.isArray(m.secure) ? { secure: m.secure.slice(0, 64).map((r) => { const o = obj(r); return { x: o?.x, y: o?.y, w: o?.w, h: o?.h }; }) } : {}),
       ...(m.private === true ? { private: true } : {}),
     });
     if (!parsed.success) return undefined;

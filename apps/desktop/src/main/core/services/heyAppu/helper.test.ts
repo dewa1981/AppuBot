@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HeyAppuCommand, HeyAppuLine } from '@appubot/protocol';
+import { HeyAppuFrameMetaSchema, type HeyAppuCommand, type HeyAppuLine } from '@appubot/protocol';
 import type { HelperTransport } from '../nativeHelper';
 import { HelperError } from '../nativeHelper';
 import type { HelperEvent, SendRequest } from './contracts';
@@ -81,6 +81,18 @@ describe("the helper's events", () => {
     expect(frame.meta).toMatchObject({ seq: 1, width: 1280, height: 800, displayId: 1, origin: { x: 0, y: 0 }, changedRect: { x: 10, y: 20, w: 30, h: 40 }, masked: 1, private: true, windows: 3 });
     expect([...frame.jpeg]).toEqual([0xff, 0xd8, 0xff, 0xd9]);
     expect(frame.meta.capturedAt).toBeLessThan(Date.now() - 900);
+  });
+
+  it("passes the password fields' rects on as the contract reads them", () => {
+    const h = fakeHelper();
+    const helper = new MacHeyAppuHelper(h.transport, { clock });
+    const seen: HelperEvent[] = [];
+    helper.on((e) => seen.push(e));
+    const secure = [{ x: 100, y: 200, w: 180, h: 24 }];
+    h.push(frameEvent(1, { masked: 1, secure }));
+    const meta = (seen[0] as Extract<HelperEvent, { kind: 'frame' }>).frame.meta;
+    const read = HeyAppuFrameMetaSchema.parse({ ...meta, secure });
+    expect(meta).toEqual(read);
   });
 
   it('reports what has the focus, tagged with its line, and a password field with no name', () => {

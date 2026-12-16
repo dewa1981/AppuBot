@@ -208,7 +208,10 @@ final class SessionStream: NSObject, SCStreamOutput, SCStreamDelegate, @unchecke
             "display_id": Int(display.id), "origin": ["x": Int(area.x.rounded()), "y": Int(area.y.rounded())], "scale": area.scale, "windows": windows,
         ]
         if let changed = pending { meta["changed_rect"] = changed.json }
-        if !masks.isEmpty { meta["masked"] = masks.count }
+        if !masks.isEmpty {
+            meta["masked"] = masks.count
+            meta["secure"] = masks.prefix(64).map(\.json)
+        }
         if bound != nil { meta["private"] = true }
         pending = nil
         heyAppuEvent("frame", ["meta": meta, "jpeg": jpeg.base64EncodedString()])

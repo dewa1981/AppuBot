@@ -461,7 +461,8 @@ Events, `{"event":"heyappu","kind":…}`:
 * `takeover` `{input: "mouse"|"key", at}`: the person used the mouse or keyboard while busy (Drive pauses), past the
   tolerance for pointer moves (`sensitive` 2 moves in 0.25 s, `standard` 3, `assistive` 3 in 0.5 s over 48 points).
 * `tap` `{on, reason?: "no-permission"|"disabled-by-system"}`.
-* `frame` `{meta: {seq, width, height, captured_at, display_id, origin, scale, windows, changed_rect?, masked?, private?}, jpeg}`:
+* `frame` `{meta: {seq, width, height, captured_at, display_id, origin, scale, windows, changed_rect?, masked?, secure?, private?}, jpeg}`
+  (`secure`: the blacked-out password fields, in frame pixels, at most 64):
   at most 4 a second when the screen changes (a 256 x 160 luma grid, threshold 6, against the last frame sent), a
   heartbeat a second when it doesn't. Long edge 1280, JPEG 0.7.
 * `held` `{reason, since}` / `released` `{at}`: frames stop because a password field may show and can't be blacked out
