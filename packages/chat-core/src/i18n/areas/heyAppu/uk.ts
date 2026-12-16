@@ -1,0 +1,38 @@
+// Ukrainian: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Запитати Appu',
+  'heyAppu.talk': 'Говорити',
+  'heyAppu.stop': 'Зупинити',
+  'heyAppu.insert': 'Вставити',
+  'heyAppu.answer': 'Відповідь',
+  'heyAppu.listening': 'Слухає',
+  'heyAppu.thinking': 'Думає',
+  'heyAppu.mode': 'Режим',
+  'heyAppu.mode.background': 'У фоні',
+  'heyAppu.mode.drive': 'Керування',
+  'heyAppu.mode.guide': 'Підказки',
+  'heyAppu.mode.dryRun': 'Пробний запуск',
+  'heyAppu.paused.tookOver': 'Ви взяли керування',
+  'heyAppu.paused.framesHeld': 'На екрані поле пароля',
+  'heyAppu.paused.busy': 'Комп’ютер зайнятий',
+  'heyAppu.paused.busyBy': '{name} використовує комп’ютер',
+  'heyAppu.handedOff': 'Надіслано: {name}',
+  'heyAppu.voiceLocal': 'На цьому пристрої',
+  'heyAppu.screenTo': 'Екран → {company}',
+  'heyAppu.result.done': 'Готово',
+  'heyAppu.result.handedOff': 'Надіслано боту',
+  'heyAppu.result.stopped': 'Зупинено',
+  'heyAppu.result.denied': 'Не дозволено',
+  'heyAppu.result.stuck': 'Застряг',
+  'heyAppu.result.turnLimit': 'Кроки закінчилися',
+  'heyAppu.result.timeLimit': 'Час вийшов',
+  'heyAppu.result.unverified': 'Не вдалося підтвердити',
+  'heyAppu.result.unreadable': 'Спробуйте іншу модель',
+  'heyAppu.result.held': 'Екран лишився прихованим',
+  'heyAppu.result.busy': 'Комп’ютер зайнятий',
+  'heyAppu.result.modelFailed': 'Модель не відповіла',
+  'heyAppu.result.failed': 'Щось пішло не так',
+} satisfies Translation<typeof en>;

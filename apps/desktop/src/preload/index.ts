@@ -133,6 +133,11 @@ const api: AppuBotDesktopApi = {
     ipcRenderer.on('appubot:glancePointer', h);
     return () => ipcRenderer.off('appubot:glancePointer', h);
   },
+  onHeyAppuOpen: (cb) => {
+    const h = () => cb();
+    ipcRenderer.on('appubot:heyAppuOpen', h);
+    return () => ipcRenderer.off('appubot:heyAppuOpen', h);
+  },
   onEndVoice: (cb) => {
     const h = () => cb();
     ipcRenderer.on('appubot:endVoice', h);

@@ -12,10 +12,11 @@ import { en as cloud } from './areas/cloud/en';
 import { en as chat } from './areas/chat/en';
 import { en as shell } from './areas/shell/en';
 import { en as main } from './areas/main/en';
+import { en as heyAppu } from './areas/heyAppu/en';
 
 /** each area's English, by area (for the check that every language has every key) */
-export const EN_AREAS = { core, shared, prefs, cloud, chat, shell, main } as const;
+export const EN_AREAS = { core, shared, prefs, cloud, chat, shell, main, heyAppu } as const;
 
-export const en = { ...core, ...shared, ...prefs, ...cloud, ...chat, ...shell, ...main } as const;
+export const en = { ...core, ...shared, ...prefs, ...cloud, ...chat, ...shell, ...main, ...heyAppu } as const;
 
 export type MessageKey = keyof typeof en;

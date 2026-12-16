@@ -1,0 +1,38 @@
+// Italian: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Chiedi ad Appu',
+  'heyAppu.talk': 'Parla',
+  'heyAppu.stop': 'Ferma',
+  'heyAppu.insert': 'Inserisci',
+  'heyAppu.answer': 'Risposta',
+  'heyAppu.listening': 'In ascolto',
+  'heyAppu.thinking': 'Sta pensando',
+  'heyAppu.mode': 'Modalità',
+  'heyAppu.mode.background': 'In background',
+  'heyAppu.mode.drive': 'Alla guida',
+  'heyAppu.mode.guide': 'Guida',
+  'heyAppu.mode.dryRun': 'Prova a vuoto',
+  'heyAppu.paused.tookOver': 'Hai preso il controllo',
+  'heyAppu.paused.framesHeld': 'Campo password sullo schermo',
+  'heyAppu.paused.busy': 'Computer in uso',
+  'heyAppu.paused.busyBy': '{name} sta usando il computer',
+  'heyAppu.handedOff': 'Inviato a {name}',
+  'heyAppu.voiceLocal': 'Su questo dispositivo',
+  'heyAppu.screenTo': 'Schermo → {company}',
+  'heyAppu.result.done': 'Fatto',
+  'heyAppu.result.handedOff': 'Inviato a un bot',
+  'heyAppu.result.stopped': 'Fermato',
+  'heyAppu.result.denied': 'Non consentito',
+  'heyAppu.result.stuck': 'Bloccato',
+  'heyAppu.result.turnLimit': 'Passi esauriti',
+  'heyAppu.result.timeLimit': 'Tempo esaurito',
+  'heyAppu.result.unverified': 'Impossibile verificare',
+  'heyAppu.result.unreadable': 'Prova un altro modello',
+  'heyAppu.result.held': 'Lo schermo è rimasto nascosto',
+  'heyAppu.result.busy': 'Computer in uso',
+  'heyAppu.result.modelFailed': 'Il modello non ha risposto',
+  'heyAppu.result.failed': 'Qualcosa è andato storto',
+} satisfies Translation<typeof en>;

@@ -1,0 +1,38 @@
+// Simplified Chinese: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': '问问 Appu',
+  'heyAppu.talk': '说话',
+  'heyAppu.stop': '停止',
+  'heyAppu.insert': '插入',
+  'heyAppu.answer': '回答',
+  'heyAppu.listening': '正在听',
+  'heyAppu.thinking': '正在思考',
+  'heyAppu.mode': '模式',
+  'heyAppu.mode.background': '后台',
+  'heyAppu.mode.drive': '操控',
+  'heyAppu.mode.guide': '指引',
+  'heyAppu.mode.dryRun': '试运行',
+  'heyAppu.paused.tookOver': '你已接管',
+  'heyAppu.paused.framesHeld': '屏幕上有密码栏',
+  'heyAppu.paused.busy': '电脑正在使用中',
+  'heyAppu.paused.busyBy': '{name} 正在使用电脑',
+  'heyAppu.handedOff': '已发给 {name}',
+  'heyAppu.voiceLocal': '仅在本设备',
+  'heyAppu.screenTo': '屏幕 → {company}',
+  'heyAppu.result.done': '完成',
+  'heyAppu.result.handedOff': '已发给一个机器人',
+  'heyAppu.result.stopped': '已停止',
+  'heyAppu.result.denied': '不允许',
+  'heyAppu.result.stuck': '卡住了',
+  'heyAppu.result.turnLimit': '步数已用完',
+  'heyAppu.result.timeLimit': '时间已用完',
+  'heyAppu.result.unverified': '无法确认是否成功',
+  'heyAppu.result.unreadable': '换个模型试试',
+  'heyAppu.result.held': '屏幕一直被隐藏',
+  'heyAppu.result.busy': '电脑正在使用中',
+  'heyAppu.result.modelFailed': '模型没有回应',
+  'heyAppu.result.failed': '出了点问题',
+} satisfies Translation<typeof en>;

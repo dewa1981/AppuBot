@@ -1,0 +1,38 @@
+// German: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Appu fragen',
+  'heyAppu.talk': 'Sprechen',
+  'heyAppu.stop': 'Stopp',
+  'heyAppu.insert': 'Einfügen',
+  'heyAppu.answer': 'Antwort',
+  'heyAppu.listening': 'Hört zu',
+  'heyAppu.thinking': 'Denkt nach',
+  'heyAppu.mode': 'Modus',
+  'heyAppu.mode.background': 'Hintergrund',
+  'heyAppu.mode.drive': 'Steuern',
+  'heyAppu.mode.guide': 'Zeigen',
+  'heyAppu.mode.dryRun': 'Probelauf',
+  'heyAppu.paused.tookOver': 'Du hast übernommen',
+  'heyAppu.paused.framesHeld': 'Passwortfeld auf dem Bildschirm',
+  'heyAppu.paused.busy': 'Computer belegt',
+  'heyAppu.paused.busyBy': '{name} nutzt den Computer',
+  'heyAppu.handedOff': 'An {name} gesendet',
+  'heyAppu.voiceLocal': 'Auf diesem Gerät',
+  'heyAppu.screenTo': 'Bildschirm → {company}',
+  'heyAppu.result.done': 'Erledigt',
+  'heyAppu.result.handedOff': 'An einen Bot gesendet',
+  'heyAppu.result.stopped': 'Gestoppt',
+  'heyAppu.result.denied': 'Nicht erlaubt',
+  'heyAppu.result.stuck': 'Festgefahren',
+  'heyAppu.result.turnLimit': 'Keine Schritte mehr',
+  'heyAppu.result.timeLimit': 'Keine Zeit mehr',
+  'heyAppu.result.unverified': 'Nicht bestätigt',
+  'heyAppu.result.unreadable': 'Anderes Modell wählen',
+  'heyAppu.result.held': 'Bildschirm blieb verborgen',
+  'heyAppu.result.busy': 'Computer belegt',
+  'heyAppu.result.modelFailed': 'Das Modell hat nicht geantwortet',
+  'heyAppu.result.failed': 'Etwas ist schiefgelaufen',
+} satisfies Translation<typeof en>;

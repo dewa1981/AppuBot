@@ -1,0 +1,38 @@
+// Brazilian Portuguese: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Pergunte ao Appu',
+  'heyAppu.talk': 'Falar',
+  'heyAppu.stop': 'Parar',
+  'heyAppu.insert': 'Inserir',
+  'heyAppu.answer': 'Resposta',
+  'heyAppu.listening': 'Ouvindo',
+  'heyAppu.thinking': 'Pensando',
+  'heyAppu.mode': 'Modo',
+  'heyAppu.mode.background': 'Em segundo plano',
+  'heyAppu.mode.drive': 'No comando',
+  'heyAppu.mode.guide': 'Guia',
+  'heyAppu.mode.dryRun': 'Simulação',
+  'heyAppu.paused.tookOver': 'Você assumiu',
+  'heyAppu.paused.framesHeld': 'Campo de senha na tela',
+  'heyAppu.paused.busy': 'Computador em uso',
+  'heyAppu.paused.busyBy': '{name} está usando o computador',
+  'heyAppu.handedOff': 'Enviado para {name}',
+  'heyAppu.voiceLocal': 'Neste dispositivo',
+  'heyAppu.screenTo': 'Tela → {company}',
+  'heyAppu.result.done': 'Pronto',
+  'heyAppu.result.handedOff': 'Enviado para um bot',
+  'heyAppu.result.stopped': 'Parado',
+  'heyAppu.result.denied': 'Não permitido',
+  'heyAppu.result.stuck': 'Travado',
+  'heyAppu.result.turnLimit': 'Acabaram os passos',
+  'heyAppu.result.timeLimit': 'Acabou o tempo',
+  'heyAppu.result.unverified': 'Não deu para confirmar',
+  'heyAppu.result.unreadable': 'Tente outro modelo',
+  'heyAppu.result.held': 'A tela ficou oculta',
+  'heyAppu.result.busy': 'Computador em uso',
+  'heyAppu.result.modelFailed': 'O modelo não respondeu',
+  'heyAppu.result.failed': 'Algo deu errado',
+} satisfies Translation<typeof en>;

@@ -1,0 +1,38 @@
+// Arabic: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'اسأل Appu',
+  'heyAppu.talk': 'تحدّث',
+  'heyAppu.stop': 'إيقاف',
+  'heyAppu.insert': 'إدراج',
+  'heyAppu.answer': 'الإجابة',
+  'heyAppu.listening': 'يستمع',
+  'heyAppu.thinking': 'يفكّر',
+  'heyAppu.mode': 'الوضع',
+  'heyAppu.mode.background': 'في الخلفية',
+  'heyAppu.mode.drive': 'قيادة',
+  'heyAppu.mode.guide': 'إرشاد',
+  'heyAppu.mode.dryRun': 'تجربة',
+  'heyAppu.paused.tookOver': 'توليت التحكم',
+  'heyAppu.paused.framesHeld': 'حقل كلمة مرور على الشاشة',
+  'heyAppu.paused.busy': 'الكمبيوتر قيد الاستخدام',
+  'heyAppu.paused.busyBy': '{name} يستخدم الكمبيوتر',
+  'heyAppu.handedOff': 'أُرسل إلى {name}',
+  'heyAppu.voiceLocal': 'على هذا الجهاز',
+  'heyAppu.screenTo': 'الشاشة ← {company}',
+  'heyAppu.result.done': 'تم',
+  'heyAppu.result.handedOff': 'أُرسل إلى بوت',
+  'heyAppu.result.stopped': 'توقف',
+  'heyAppu.result.denied': 'غير مسموح',
+  'heyAppu.result.stuck': 'عالق',
+  'heyAppu.result.turnLimit': 'نفدت الخطوات',
+  'heyAppu.result.timeLimit': 'نفد الوقت',
+  'heyAppu.result.unverified': 'تعذّر التأكد من النجاح',
+  'heyAppu.result.unreadable': 'جرّب نموذجًا آخر',
+  'heyAppu.result.held': 'بقيت الشاشة مخفية',
+  'heyAppu.result.busy': 'الكمبيوتر قيد الاستخدام',
+  'heyAppu.result.modelFailed': 'لم يُجب النموذج',
+  'heyAppu.result.failed': 'حدث خطأ ما',
+} satisfies Translation<typeof en>;

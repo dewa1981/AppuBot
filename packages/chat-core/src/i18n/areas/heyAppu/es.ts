@@ -1,0 +1,38 @@
+// Spanish: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Pregunta a Appu',
+  'heyAppu.talk': 'Hablar',
+  'heyAppu.stop': 'Detener',
+  'heyAppu.insert': 'Insertar',
+  'heyAppu.answer': 'Respuesta',
+  'heyAppu.listening': 'Escuchando',
+  'heyAppu.thinking': 'Pensando',
+  'heyAppu.mode': 'Modo',
+  'heyAppu.mode.background': 'En segundo plano',
+  'heyAppu.mode.drive': 'Al mando',
+  'heyAppu.mode.guide': 'Guía',
+  'heyAppu.mode.dryRun': 'Simulación',
+  'heyAppu.paused.tookOver': 'Tomaste el control',
+  'heyAppu.paused.framesHeld': 'Campo de contraseña en pantalla',
+  'heyAppu.paused.busy': 'Ordenador en uso',
+  'heyAppu.paused.busyBy': '{name} está usando el ordenador',
+  'heyAppu.handedOff': 'Enviado a {name}',
+  'heyAppu.voiceLocal': 'En este dispositivo',
+  'heyAppu.screenTo': 'Pantalla → {company}',
+  'heyAppu.result.done': 'Hecho',
+  'heyAppu.result.handedOff': 'Enviado a un bot',
+  'heyAppu.result.stopped': 'Detenido',
+  'heyAppu.result.denied': 'No permitido',
+  'heyAppu.result.stuck': 'Atascado',
+  'heyAppu.result.turnLimit': 'Sin pasos restantes',
+  'heyAppu.result.timeLimit': 'Sin tiempo',
+  'heyAppu.result.unverified': 'No se pudo confirmar',
+  'heyAppu.result.unreadable': 'Prueba otro modelo',
+  'heyAppu.result.held': 'La pantalla siguió oculta',
+  'heyAppu.result.busy': 'Ordenador en uso',
+  'heyAppu.result.modelFailed': 'El modelo no respondió',
+  'heyAppu.result.failed': 'Algo salió mal',
+} satisfies Translation<typeof en>;

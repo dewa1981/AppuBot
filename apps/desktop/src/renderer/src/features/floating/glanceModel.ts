@@ -116,8 +116,21 @@ export function gridScrolls(tiles: number, width: number): boolean {
   return Math.ceil(tiles / perRow) > GRID.rows;
 }
 
-/** `none`: no bots, nothing drawn; `rest`: nothing to say (in the housing); `awake`: out of it; `open`: the panel. */
-export type IslandState = 'none' | 'rest' | 'awake' | 'open';
+/**
+ * `none`: nothing to show (no bots, Hey Appu off), nothing drawn; `rest`: nothing to say (in the housing); `awake`: out
+ * of it; `open`: the panel; `session`: a Hey Appu run, its steps, confirm pill and answer, the panel's size.
+ */
+export type IslandState = 'none' | 'rest' | 'awake' | 'open' | 'session';
+
+/**
+ * The island's state. A Hey Appu run outranks everything: it shows whatever bots ask meanwhile (they wait their turn
+ * and come out when the run is over). With Hey Appu on and no bots the island still rests in the housing, to open.
+ */
+export function islandState(o: { bots: boolean; heyAppu: boolean; session: boolean; open: boolean; awake: boolean }): IslandState {
+  if (o.session) return 'session';
+  if (!o.bots && !o.heyAppu) return 'none';
+  return o.open ? 'open' : o.awake ? 'awake' : 'rest';
+}
 
 /** The open panel's width. */
 export const openWidth = (shape: GlanceShape): number => Math.max(OPEN_MIN, shape.notchWidth + 2 * SIDE + OPEN_EXTRA);
@@ -131,7 +144,8 @@ export function islandSize(shape: GlanceShape, state: IslandState, o: { nudge?: 
     case 'none':
     case 'rest': return shape.virtual ? { width: shape.notchWidth, height: shape.notchHeight } : { width: shape.notchWidth - 2, height: shape.notchHeight - 1 };
     case 'awake': return { width: shape.notchWidth + 2 * SIDE + (o.nudge ? NUDGE : 0), height: shape.band };
-    case 'open': return { width: openWidth(shape), height: Math.min(shape.band + (o.content ?? 0), WINDOW.height - BOTTOM_ROOM) };
+    case 'open':
+    case 'session': return { width: openWidth(shape), height: Math.min(shape.band + (o.content ?? 0), WINDOW.height - BOTTOM_ROOM) };
   }
 }
 

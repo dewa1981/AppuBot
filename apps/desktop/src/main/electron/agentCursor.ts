@@ -129,6 +129,16 @@ export function createAgentCursorHost(): AgentCursorHost {
     react(kind) { call(`window.__cursor.react(${JSON.stringify(kind)})`); },
     activity(kind) { call(`window.__cursor.activity(${JSON.stringify(kind)})`); },
     mood(m) { call(`window.__cursor.mood(${JSON.stringify(m)})`); },
+    heyAppu(state) { call(`window.__cursor.ha(${JSON.stringify(state)})`); },
+    level(v) { call(`window.__cursor.level(${Number.isFinite(v) ? v : 0})`); },
+    preview(gx, gy) {
+      const { x, y } = toDip(gx, gy);
+      const target = screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) });
+      if (target.id !== display.id) cover(target);
+      const p = toPage(x, y);
+      call(`window.__cursor.preview(${p.x}, ${p.y})`);
+    },
+    unpreview() { call('window.__cursor.unpreview()'); },
     hide() {
       shown = false;
       if (!win || win.isDestroyed()) return;

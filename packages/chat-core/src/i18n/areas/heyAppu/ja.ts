@@ -1,0 +1,38 @@
+// Japanese: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Appu に聞く',
+  'heyAppu.talk': '話す',
+  'heyAppu.stop': '停止',
+  'heyAppu.insert': '挿入',
+  'heyAppu.answer': '回答',
+  'heyAppu.listening': '聞いています',
+  'heyAppu.thinking': '考えています',
+  'heyAppu.mode': 'モード',
+  'heyAppu.mode.background': 'バックグラウンド',
+  'heyAppu.mode.drive': '操作',
+  'heyAppu.mode.guide': 'ガイド',
+  'heyAppu.mode.dryRun': 'ドライラン',
+  'heyAppu.paused.tookOver': '操作を引き継ぎました',
+  'heyAppu.paused.framesHeld': '画面にパスワード欄があります',
+  'heyAppu.paused.busy': 'コンピュータは使用中',
+  'heyAppu.paused.busyBy': '{name} がコンピュータを使用中',
+  'heyAppu.handedOff': '{name} に送信しました',
+  'heyAppu.voiceLocal': 'このデバイス上',
+  'heyAppu.screenTo': '画面 → {company}',
+  'heyAppu.result.done': '完了',
+  'heyAppu.result.handedOff': 'ボットに送信しました',
+  'heyAppu.result.stopped': '停止しました',
+  'heyAppu.result.denied': '許可されていません',
+  'heyAppu.result.stuck': '行き詰まりました',
+  'heyAppu.result.turnLimit': 'ステップが上限に達しました',
+  'heyAppu.result.timeLimit': '時間切れです',
+  'heyAppu.result.unverified': 'うまくいったか確認できません',
+  'heyAppu.result.unreadable': '別のモデルを試してください',
+  'heyAppu.result.held': '画面が隠れたままでした',
+  'heyAppu.result.busy': 'コンピュータは使用中',
+  'heyAppu.result.modelFailed': 'モデルが応答しませんでした',
+  'heyAppu.result.failed': '問題が発生しました',
+} satisfies Translation<typeof en>;

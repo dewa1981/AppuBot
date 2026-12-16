@@ -1,0 +1,38 @@
+// Vietnamese: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Hỏi Appu',
+  'heyAppu.talk': 'Nói',
+  'heyAppu.stop': 'Dừng',
+  'heyAppu.insert': 'Chèn',
+  'heyAppu.answer': 'Câu trả lời',
+  'heyAppu.listening': 'Đang nghe',
+  'heyAppu.thinking': 'Đang nghĩ',
+  'heyAppu.mode': 'Chế độ',
+  'heyAppu.mode.background': 'Chạy nền',
+  'heyAppu.mode.drive': 'Điều khiển',
+  'heyAppu.mode.guide': 'Hướng dẫn',
+  'heyAppu.mode.dryRun': 'Chạy thử',
+  'heyAppu.paused.tookOver': 'Bạn đã tiếp quản',
+  'heyAppu.paused.framesHeld': 'Có ô mật khẩu trên màn hình',
+  'heyAppu.paused.busy': 'Máy tính đang bận',
+  'heyAppu.paused.busyBy': '{name} đang dùng máy tính',
+  'heyAppu.handedOff': 'Đã gửi cho {name}',
+  'heyAppu.voiceLocal': 'Trên thiết bị này',
+  'heyAppu.screenTo': 'Màn hình → {company}',
+  'heyAppu.result.done': 'Xong',
+  'heyAppu.result.handedOff': 'Đã gửi cho một bot',
+  'heyAppu.result.stopped': 'Đã dừng',
+  'heyAppu.result.denied': 'Không được phép',
+  'heyAppu.result.stuck': 'Bị kẹt',
+  'heyAppu.result.turnLimit': 'Hết số bước',
+  'heyAppu.result.timeLimit': 'Hết thời gian',
+  'heyAppu.result.unverified': 'Không xác nhận được kết quả',
+  'heyAppu.result.unreadable': 'Hãy thử mô hình khác',
+  'heyAppu.result.held': 'Màn hình vẫn bị ẩn',
+  'heyAppu.result.busy': 'Máy tính đang bận',
+  'heyAppu.result.modelFailed': 'Mô hình không trả lời',
+  'heyAppu.result.failed': 'Đã có lỗi xảy ra',
+} satisfies Translation<typeof en>;

@@ -7,6 +7,7 @@ import cloud from '../areas/cloud/ja';
 import chat from '../areas/chat/ja';
 import shell from '../areas/shell/ja';
 import main from '../areas/main/ja';
+import heyAppu from '../areas/heyAppu/ja';
 
-const strings: Dictionary = { ...core, ...shared, ...prefs, ...cloud, ...chat, ...shell, ...main };
+const strings: Dictionary = { ...core, ...shared, ...prefs, ...cloud, ...chat, ...shell, ...main, ...heyAppu };
 export default strings;

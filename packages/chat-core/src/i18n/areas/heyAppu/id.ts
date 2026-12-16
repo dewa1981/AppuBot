@@ -1,0 +1,38 @@
+// Indonesian: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Tanya Appu',
+  'heyAppu.talk': 'Bicara',
+  'heyAppu.stop': 'Hentikan',
+  'heyAppu.insert': 'Sisipkan',
+  'heyAppu.answer': 'Jawaban',
+  'heyAppu.listening': 'Mendengarkan',
+  'heyAppu.thinking': 'Berpikir',
+  'heyAppu.mode': 'Mode',
+  'heyAppu.mode.background': 'Latar belakang',
+  'heyAppu.mode.drive': 'Kemudi',
+  'heyAppu.mode.guide': 'Panduan',
+  'heyAppu.mode.dryRun': 'Uji coba',
+  'heyAppu.paused.tookOver': 'Anda mengambil alih',
+  'heyAppu.paused.framesHeld': 'Ada kolom kata sandi di layar',
+  'heyAppu.paused.busy': 'Komputer sedang dipakai',
+  'heyAppu.paused.busyBy': '{name} sedang memakai komputer',
+  'heyAppu.handedOff': 'Dikirim ke {name}',
+  'heyAppu.voiceLocal': 'Di perangkat ini',
+  'heyAppu.screenTo': 'Layar → {company}',
+  'heyAppu.result.done': 'Selesai',
+  'heyAppu.result.handedOff': 'Dikirim ke bot',
+  'heyAppu.result.stopped': 'Dihentikan',
+  'heyAppu.result.denied': 'Tidak diizinkan',
+  'heyAppu.result.stuck': 'Macet',
+  'heyAppu.result.turnLimit': 'Langkah habis',
+  'heyAppu.result.timeLimit': 'Waktu habis',
+  'heyAppu.result.unverified': 'Tidak bisa dipastikan berhasil',
+  'heyAppu.result.unreadable': 'Coba model lain',
+  'heyAppu.result.held': 'Layar tetap tersembunyi',
+  'heyAppu.result.busy': 'Komputer sedang dipakai',
+  'heyAppu.result.modelFailed': 'Model tidak menjawab',
+  'heyAppu.result.failed': 'Terjadi kesalahan',
+} satisfies Translation<typeof en>;

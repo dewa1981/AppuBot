@@ -1,0 +1,38 @@
+// Russian: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Спросить Appu',
+  'heyAppu.talk': 'Говорить',
+  'heyAppu.stop': 'Остановить',
+  'heyAppu.insert': 'Вставить',
+  'heyAppu.answer': 'Ответ',
+  'heyAppu.listening': 'Слушает',
+  'heyAppu.thinking': 'Думает',
+  'heyAppu.mode': 'Режим',
+  'heyAppu.mode.background': 'В фоне',
+  'heyAppu.mode.drive': 'Управление',
+  'heyAppu.mode.guide': 'Подсказки',
+  'heyAppu.mode.dryRun': 'Пробный запуск',
+  'heyAppu.paused.tookOver': 'Вы взяли управление',
+  'heyAppu.paused.framesHeld': 'На экране поле пароля',
+  'heyAppu.paused.busy': 'Компьютер занят',
+  'heyAppu.paused.busyBy': '{name} использует компьютер',
+  'heyAppu.handedOff': 'Отправлено: {name}',
+  'heyAppu.voiceLocal': 'На этом устройстве',
+  'heyAppu.screenTo': 'Экран → {company}',
+  'heyAppu.result.done': 'Готово',
+  'heyAppu.result.handedOff': 'Отправлено боту',
+  'heyAppu.result.stopped': 'Остановлено',
+  'heyAppu.result.denied': 'Не разрешено',
+  'heyAppu.result.stuck': 'Застрял',
+  'heyAppu.result.turnLimit': 'Шаги закончились',
+  'heyAppu.result.timeLimit': 'Время вышло',
+  'heyAppu.result.unverified': 'Не удалось подтвердить',
+  'heyAppu.result.unreadable': 'Попробуйте другую модель',
+  'heyAppu.result.held': 'Экран остался скрытым',
+  'heyAppu.result.busy': 'Компьютер занят',
+  'heyAppu.result.modelFailed': 'Модель не ответила',
+  'heyAppu.result.failed': 'Что-то пошло не так',
+} satisfies Translation<typeof en>;

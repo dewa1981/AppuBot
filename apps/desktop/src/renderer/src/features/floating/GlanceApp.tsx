@@ -8,7 +8,7 @@
 //
 // The window is fixed and see-through; the island is one black layer the size of the open panel, revealed by a single
 // animated clip, so its width, height and corners move together without a layout per frame.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue, type TargetAndTransition } from 'motion/react';
 import { holdTime, sentBubble, timeAgo } from '@appubot/chat-core';
 import type { BotMood } from '@appubot/chat-core';
@@ -22,16 +22,25 @@ import { optimisticCall } from '../../lib/optimistic';
 import { useThemeSync } from '../../lib/theme';
 import { t, useT } from '../../lib/i18n';
 import { useGlanceDemo, type GlanceDemo } from '../../dev/glanceDemo';
+import { heyAppuDemo, heyAppuScene } from '../../dev/heyAppuDemo';
+import { useStore } from '../../lib/store';
 import { ApprovalPreview } from '../chat/ApprovalBar';
 import { SEND } from '../chat/Composer';
 import { Chip } from '../chat/FormCard';
 import { SENT_BUBBLE } from '../chat/UserMessage';
 import { LiveElapsed } from '../chat/LiveTimer';
 import type { GlanceShape } from '../../../../preload/api';
-import { EAR, WINDOW, cornerRadius, earSize, gridScrolls, islandSize, needOf, onIsland, openWidth, type IslandState, type Reason, type Wake } from './glanceModel';
+import { EAR, WINDOW, cornerRadius, earSize, gridScrolls, islandSize, islandState, needOf, onIsland, openWidth, type Reason, type Wake } from './glanceModel';
+import { AskAppu, SessionBand, SessionPanel } from './heyAppu/IslandSession';
+import { sessionShows } from './heyAppu/heyAppuModel';
+import { useHeyAppu } from './heyAppu/useHeyAppu';
+import type { HeyAppuState } from '@appubot/protocol';
 import { useGlance, type Ask, type BotCell, type Glance, type Live, type Room } from './glanceNews';
 import './floating.css';
 import './glance.css';
+
+/** Hey Appu alone on the island: the bots aren't asked for there (Settings › General › On your screen) */
+const BOTS_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bots') === 'off';
 
 /** the most bots at work the panel lists */
 const WORK_ROWS = 3;
@@ -387,10 +396,11 @@ function Asks({ asks, cells, sent, demo, onSent, onPin }: {
 }
 
 /** The open panel: what waits on the person, then every bot. */
-function Panel({ g, shape, measure, cheer, demo, onOpen, onOpenWork, onPin }: {
-  g: Glance; shape: GlanceShape; measure: (el: HTMLElement | null) => void; cheer: number; demo: GlanceDemo | null;
-  onOpen: (c: BotCell) => void; onOpenWork: (l: Live) => void; onPin: (on: boolean) => void;
+function Panel({ g, ha, shape, measure, cheer, demo, askFocus, onOpen, onOpenWork, onPin }: {
+  g: Glance; ha: HeyAppuState | null; shape: GlanceShape; measure: (el: HTMLElement | null) => void; cheer: number; demo: GlanceDemo | null;
+  askFocus: number; onOpen: (c: BotCell) => void; onOpenWork: (l: Live) => void; onPin: (on: boolean) => void;
 }) {
+  const driveAllowed = useStore((s) => !!s.settings?.heyAppu?.driveAllowed);
   const [sent, setSent] = useState<Sent[]>([]);
   const { handled } = g;
   const onSent = useCallback((s: Sent) => {
@@ -413,6 +423,9 @@ function Panel({ g, shape, measure, cheer, demo, onOpen, onOpenWork, onPin }: {
       animate={{ opacity: 1, y: 0, transition: { opacity: { duration: 0.16, ease: OUT, delay: 0.05 }, y: OPEN_SPRING } }}
       exit={{ opacity: 0, y: -6, transition: { opacity: { duration: 0.2, ease: OUT }, y: { duration: 0.42, ease: SOFT } } }}
     >
+      <AnimatePresence initial={false}>
+        {ha?.enabled ? <AskAppu key="ask" state={ha} driveAllowed={driveAllowed} focus={askFocus} onPin={onPin} /> : null}
+      </AnimatePresence>
       <AnimatePresence initial={false}>
         {open.length || shownSent.length ? <Asks key="asks" asks={open} cells={g.cells} sent={shownSent} demo={demo} onSent={onSent} onPin={onPin} /> : null}
       </AnimatePresence>
@@ -456,10 +469,15 @@ export function GlanceApp() {
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const demo = useGlanceDemo();
-  const g = useGlance(demo?.seed);
+  const all = useGlance(demo?.seed);
+  const g = useMemo<Glance>(() => (BOTS_OFF ? { ...all, cells: [], wakes: [], asks: [], working: [] } : all), [all]);
+  const haScene = heyAppuScene();
+  const ha = useHeyAppu(useMemo(() => heyAppuDemo(haScene), [haScene]));
+  const haOn = !!ha?.enabled;
+  const session = sessionShows(ha);
   const reduced = useReducedMotion() ?? false;
   const hasBots = g.cells.length > 0;
-  useEffect(() => { native().floatShow(hasBots); }, [hasBots]);
+  useEffect(() => { native().floatShow(hasBots || haOn); }, [hasBots, haOn]);
 
   const shown = useSteady(g.wakes[0] ?? null);
   // the moment after the last thing is handled: a smile, then back into the notch
@@ -493,7 +511,7 @@ export function GlanceApp() {
   }, [wakeKeys]);
 
   const [open, setOpen] = useState(!!demo?.open);
-  const state: IslandState = !hasBots ? 'none' : open ? 'open' : shown || clear ? 'awake' : 'rest';
+  const state = islandState({ bots: hasBots, heyAppu: haOn, session, open, awake: !!(shown || clear) });
   const [content, setContent] = useState(0);
   const observer = useRef<ResizeObserver | null>(null);
   const measure = useCallback((el: HTMLElement | null) => {
@@ -593,11 +611,13 @@ export function GlanceApp() {
   }, [pointer, close, demo]);
 
   // in use from opening until the close has settled: main keeps it on this screen and lets it hold the keyboard
+  // a run on the island never holds the keyboard: the person keeps typing in their own app
+  const holds = open && state !== 'session';
   useEffect(() => {
-    if (open) { native().glanceActive(true); return; }
+    if (holds) { native().glanceActive(true); return; }
     const timer = setTimeout(() => native().glanceActive(false), SETTLED_MS);
     return () => clearTimeout(timer);
-  }, [open]);
+  }, [holds]);
   useEffect(() => { if (state === 'none' && !demo?.open) close(); }, [state, close, demo]);
 
   const onPickBot = useCallback((c: BotCell) => {
@@ -611,29 +631,37 @@ export function GlanceApp() {
     close();
   }, [close]);
   const onPin = useCallback((on: boolean) => { pinned.current = on; }, []);
+  // the open shortcut: the panel opens here with the caret in the ask box, and stays open while it is typed in
+  const [askFocus, setAskFocus] = useState(0);
+  useEffect(() => native().onHeyAppuOpen(() => {
+    clearTimeout(leaveTimer.current);
+    leaveTimer.current = undefined;
+    pinned.current = true;
+    setOpen(true);
+    setAskFocus((n) => n + 1);
+  }), []);
 
   const count = Math.max(0, g.wakes.length - 1);
   const still = !useLively(`${shown?.key ?? ''}|${clear?.n ?? ''}`, open);
-  if (!hasBots) return null;
+  if (state === 'none') return null;
+  const slots = { left: leftSlot, right: rightSlot, top: (shape.band - 20) / 2 };
   return (
     <MotionConfig reducedMotion="user">
       <div className="glance" style={{ width: WINDOW.width, height: WINDOW.height, zoom: 1 / zoom }}>
-        <motion.div className="glance-island" style={{ clipPath: clip }} onClick={() => setOpen(true)}>
+        <motion.div className="glance-island" style={{ clipPath: clip }} onClick={() => { if (state !== 'session') setOpen(true); }}>
           <AnimatePresence>
-            {!open && (shown || clear) ? (
-              <Compact
-                key="compact"
-                wake={shown}
-                clear={clear?.botId ?? null}
-                cells={g.cells}
-                count={shown ? count : 0}
-                still={still}
-                slots={{ left: leftSlot, right: rightSlot, top: (shape.band - 20) / 2 }}
-              />
+            {state === 'session' && ha ? (
+              <SessionBand key="band" state={ha} slots={slots} />
+            ) : !open && (shown || clear) ? (
+              <Compact key="compact" wake={shown} clear={clear?.botId ?? null} cells={g.cells} count={shown ? count : 0} still={still} slots={slots} />
             ) : null}
           </AnimatePresence>
           <AnimatePresence>
-            {open ? <Panel key="panel" g={g} shape={shape} measure={measure} cheer={clear?.n ?? 0} demo={demo} onOpen={onPickBot} onOpenWork={onPickWork} onPin={onPin} /> : null}
+            {state === 'session' && ha ? (
+              <SessionPanel key="session" state={ha} cells={all.cells} width={openWidth(shape)} left={(WINDOW.width - openWidth(shape)) / 2} top={shape.band} measure={measure} />
+            ) : open ? (
+              <Panel key="panel" g={g} ha={ha} shape={shape} measure={measure} cheer={clear?.n ?? 0} demo={demo} askFocus={askFocus} onOpen={onPickBot} onOpenWork={onPickWork} onPin={onPin} />
+            ) : null}
           </AnimatePresence>
         </motion.div>
         <motion.span className="glance-ear" data-side="left" style={{ x: leftEar, scale: earScale }} />

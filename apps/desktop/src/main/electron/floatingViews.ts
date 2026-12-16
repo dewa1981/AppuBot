@@ -14,9 +14,9 @@ import { applyGlance } from './glance';
 import { applyTalk, registerTalkIpc, stopTalk, talkStatus } from './talkPanel';
 import { isHeadless, mainWindow, showMainWindow } from './window';
 
-function apply(f: Settings['floating'], log: Logger): void {
+function apply(f: Settings['floating'], h: Settings['heyAppu'] | undefined, log: Logger): void {
   applyTalk(f, log);
-  applyGlance(f.glance, f.glanceScreens);
+  applyGlance(f.glance, f.glanceScreens, { enabled: !!h?.enabled, seeAppu: !!h?.seeAppu });
   applyDock(f.dock, f.dockSide);
 }
 
@@ -40,11 +40,12 @@ export function startFloating(core: Core, log: Logger): () => void {
   if (isHeadless()) return () => undefined;
   let last = '';
   const check = (): void => {
-    const f = core.services.settings.get().floating;
-    const key = JSON.stringify(f);
+    const all = core.services.settings.get();
+    const f = all.floating;
+    const key = JSON.stringify([f, all.heyAppu?.enabled, all.heyAppu?.seeAppu]);
     if (key === last) return;
     last = key;
-    apply(f, log);
+    apply(f, all.heyAppu, log);
   };
   check();
   const off = core.ctx.bus.on(({ event }) => { if (event === 'settings.updated') check(); });

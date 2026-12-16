@@ -1,0 +1,38 @@
+// French: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Demander à Appu',
+  'heyAppu.talk': 'Parler',
+  'heyAppu.stop': 'Arrêter',
+  'heyAppu.insert': 'Insérer',
+  'heyAppu.answer': 'Réponse',
+  'heyAppu.listening': 'Écoute',
+  'heyAppu.thinking': 'Réflexion',
+  'heyAppu.mode': 'Mode',
+  'heyAppu.mode.background': 'Arrière-plan',
+  'heyAppu.mode.drive': 'Pilote',
+  'heyAppu.mode.guide': 'Guide',
+  'heyAppu.mode.dryRun': 'Essai à blanc',
+  'heyAppu.paused.tookOver': 'Vous avez repris la main',
+  'heyAppu.paused.framesHeld': 'Champ de mot de passe à l’écran',
+  'heyAppu.paused.busy': 'Ordinateur occupé',
+  'heyAppu.paused.busyBy': '{name} utilise l’ordinateur',
+  'heyAppu.handedOff': 'Envoyé à {name}',
+  'heyAppu.voiceLocal': 'Sur cet appareil',
+  'heyAppu.screenTo': 'Écran → {company}',
+  'heyAppu.result.done': 'Terminé',
+  'heyAppu.result.handedOff': 'Envoyé à un bot',
+  'heyAppu.result.stopped': 'Arrêté',
+  'heyAppu.result.denied': 'Refusé',
+  'heyAppu.result.stuck': 'Bloqué',
+  'heyAppu.result.turnLimit': 'Plus d’étapes',
+  'heyAppu.result.timeLimit': 'Plus de temps',
+  'heyAppu.result.unverified': 'Impossible de vérifier',
+  'heyAppu.result.unreadable': 'Essayez un autre modèle',
+  'heyAppu.result.held': 'L’écran est resté masqué',
+  'heyAppu.result.busy': 'Ordinateur occupé',
+  'heyAppu.result.modelFailed': 'Le modèle n’a pas répondu',
+  'heyAppu.result.failed': 'Une erreur est survenue',
+} satisfies Translation<typeof en>;

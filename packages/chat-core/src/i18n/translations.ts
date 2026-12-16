@@ -12,8 +12,9 @@ import { cloud } from './areas/cloud';
 import { chat } from './areas/chat';
 import { shell } from './areas/shell';
 import { main } from './areas/main';
+import { heyAppu } from './areas/heyAppu';
 
 /** each area's translations, by area */
-export const TRANSLATION_AREAS = { core, shared, prefs, cloud, chat, shell, main } as const satisfies Record<string, AreaTranslations>;
+export const TRANSLATION_AREAS = { core, shared, prefs, cloud, chat, shell, main, heyAppu } as const satisfies Record<string, AreaTranslations>;
 
 export const TRANSLATIONS = joinAreas(Object.values(TRANSLATION_AREAS));

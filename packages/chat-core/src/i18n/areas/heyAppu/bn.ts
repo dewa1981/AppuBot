@@ -1,0 +1,38 @@
+// Bengali: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Appu-কে জিজ্ঞেস করুন',
+  'heyAppu.talk': 'বলুন',
+  'heyAppu.stop': 'থামান',
+  'heyAppu.insert': 'বসান',
+  'heyAppu.answer': 'উত্তর',
+  'heyAppu.listening': 'শুনছে',
+  'heyAppu.thinking': 'ভাবছে',
+  'heyAppu.mode': 'মোড',
+  'heyAppu.mode.background': 'ব্যাকগ্রাউন্ডে',
+  'heyAppu.mode.drive': 'চালনা',
+  'heyAppu.mode.guide': 'গাইড',
+  'heyAppu.mode.dryRun': 'পরীক্ষামূলক রান',
+  'heyAppu.paused.tookOver': 'আপনি নিয়ন্ত্রণ নিয়েছেন',
+  'heyAppu.paused.framesHeld': 'স্ক্রিনে পাসওয়ার্ড ফিল্ড',
+  'heyAppu.paused.busy': 'কম্পিউটার ব্যবহৃত হচ্ছে',
+  'heyAppu.paused.busyBy': '{name} কম্পিউটার ব্যবহার করছে',
+  'heyAppu.handedOff': '{name}-কে পাঠানো হয়েছে',
+  'heyAppu.voiceLocal': 'এই ডিভাইসেই',
+  'heyAppu.screenTo': 'স্ক্রিন → {company}',
+  'heyAppu.result.done': 'হয়ে গেছে',
+  'heyAppu.result.handedOff': 'একটি বটকে পাঠানো হয়েছে',
+  'heyAppu.result.stopped': 'থামানো হয়েছে',
+  'heyAppu.result.denied': 'অনুমতি নেই',
+  'heyAppu.result.stuck': 'আটকে গেছে',
+  'heyAppu.result.turnLimit': 'ধাপ শেষ',
+  'heyAppu.result.timeLimit': 'সময় শেষ',
+  'heyAppu.result.unverified': 'কাজ হয়েছে কিনা নিশ্চিত হওয়া যায়নি',
+  'heyAppu.result.unreadable': 'অন্য মডেল চেষ্টা করুন',
+  'heyAppu.result.held': 'স্ক্রিন লুকানো ছিল',
+  'heyAppu.result.busy': 'কম্পিউটার ব্যবহৃত হচ্ছে',
+  'heyAppu.result.modelFailed': 'মডেল উত্তর দেয়নি',
+  'heyAppu.result.failed': 'কিছু একটা ভুল হয়েছে',
+} satisfies Translation<typeof en>;

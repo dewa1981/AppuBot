@@ -1,0 +1,38 @@
+// Korean: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Appu에게 묻기',
+  'heyAppu.talk': '말하기',
+  'heyAppu.stop': '중지',
+  'heyAppu.insert': '삽입',
+  'heyAppu.answer': '답변',
+  'heyAppu.listening': '듣는 중',
+  'heyAppu.thinking': '생각 중',
+  'heyAppu.mode': '모드',
+  'heyAppu.mode.background': '백그라운드',
+  'heyAppu.mode.drive': '조종',
+  'heyAppu.mode.guide': '안내',
+  'heyAppu.mode.dryRun': '시험 실행',
+  'heyAppu.paused.tookOver': '직접 조작을 시작했어요',
+  'heyAppu.paused.framesHeld': '화면에 비밀번호 입력란이 있어요',
+  'heyAppu.paused.busy': '컴퓨터 사용 중',
+  'heyAppu.paused.busyBy': '{name}이(가) 컴퓨터를 사용 중',
+  'heyAppu.handedOff': '{name}에게 보냈어요',
+  'heyAppu.voiceLocal': '이 기기에서만',
+  'heyAppu.screenTo': '화면 → {company}',
+  'heyAppu.result.done': '완료',
+  'heyAppu.result.handedOff': '봇에게 보냈어요',
+  'heyAppu.result.stopped': '중지됨',
+  'heyAppu.result.denied': '허용되지 않음',
+  'heyAppu.result.stuck': '막혔어요',
+  'heyAppu.result.turnLimit': '단계를 모두 썼어요',
+  'heyAppu.result.timeLimit': '시간이 다 됐어요',
+  'heyAppu.result.unverified': '제대로 됐는지 확인할 수 없어요',
+  'heyAppu.result.unreadable': '다른 모델을 써 보세요',
+  'heyAppu.result.held': '화면이 계속 가려졌어요',
+  'heyAppu.result.busy': '컴퓨터 사용 중',
+  'heyAppu.result.modelFailed': '모델이 응답하지 않았어요',
+  'heyAppu.result.failed': '문제가 생겼어요',
+} satisfies Translation<typeof en>;

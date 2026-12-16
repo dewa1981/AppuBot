@@ -9,6 +9,7 @@ import { same as cloudSame } from './areas/cloud/same';
 import { same as chatSame } from './areas/chat/same';
 import { same as shellSame } from './areas/shell/same';
 import { same as mainSame } from './areas/main/same';
+import { same as heyAppuSame } from './areas/heyAppu/same';
 
 addTranslations(TRANSLATIONS);
 
@@ -100,7 +101,7 @@ describe('translating', () => {
   });
 });
 
-const SAME = { core: coreSame, shared: sharedSame, prefs: prefsSame, cloud: cloudSame, chat: chatSame, shell: shellSame, main: mainSame } as const;
+const SAME = { core: coreSame, shared: sharedSame, prefs: prefsSame, cloud: cloudSame, chat: chatSame, shell: shellSame, main: mainSame, heyAppu: heyAppuSame } as const;
 const areas = Object.keys(EN_AREAS) as (keyof typeof EN_AREAS)[];
 const others = LOCALES.filter((l) => l.code !== 'en');
 

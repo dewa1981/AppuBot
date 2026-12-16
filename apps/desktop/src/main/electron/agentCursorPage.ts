@@ -18,7 +18,11 @@
  *          .ab-bot-look > each .ab-bot-eye and .ab-bot-smile                                  botSolid.ts (drawn facing you)
  *   #cur              the pointer's position (tip at 0,0), gliding on a curve; ripples       transform
  *    #tip             appear / hide around the tip; press and hold                            transform, opacity; scale
+ *     #ha            Hey Appu's states around the tip (data-ha on #w): voice rings, thinking dots, the waiting ring,  transform, opacity
+ *                    the paused badge, the error shake and the done burst
+ *   #ghost           the preview flight's mark where a step will land while it is checked                   transform, opacity
  * Reduce motion: no loops, wobble, squash or tilt; the glide (it carries information), the ripples and fades stay.
+ * Hey Appu's glides jump instead (its controller passes 0 ms), and its states hold still.
  */
 import { BOT_MIDDLE, BOT_MOTION, botAvatarLook, botPointerInk, characterKey, type BotFigure } from '@appubot/chat-core';
 import { BOT_MOTION_CSS, BOT_MOTION_VARS, botVariety } from '../../renderer/src/components/ui/botAvatarMotion';
@@ -57,6 +61,11 @@ export function cursorLook(o: { figure: BotFigure; color: string; seed: number; 
   };
 }
 
+/** How long a Hey Appu error or done shows before the cursor rests again (ms). */
+export const HEY_APPU_RESET_MS = 4_000;
+/** The voice rings follow the level up this fast and down this slow (ms). */
+const LEVEL = { attack: 40, release: 180 };
+
 /* The pointer: an arrow with its tip at (3, 2.3) of its box, so the box sits at (-3, -2) to put the tip on the point. */
 const ARROW = 'M3 2.3v17.5c0 .7.8 1 1.3.5l4.3-4.2 2.9 6.6c.2.5.8.7 1.3.5l2.4-1.1c.5-.2.7-.8.5-1.3l-2.9-6.5h6.1c.7 0 1-.8.5-1.3L4.2 1.6C3.7 1.1 3 1.5 3 2.3z';
 
@@ -81,16 +90,53 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 #squash.boing{animation:ab-bot-boing var(--ab-boing) cubic-bezier(.3,.7,.4,1)}
 .cb-gaze{transform-box:fill-box;transform-origin:center}
 .r{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid var(--col);pointer-events:none}
+#ha{position:absolute;left:0;top:0;pointer-events:none}
+#ha>*{position:absolute;opacity:0;transition:opacity .16s cubic-bezier(.22,1,.36,1)}
+.ha-ring{left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2px solid var(--col);box-sizing:border-box}
+#lv{transition:opacity .16s,transform ${LEVEL.release}ms cubic-bezier(.22,1,.36,1)}
+#lv.up{transition:opacity .16s,transform ${LEVEL.attack}ms linear}
+#lv2{transform:scale(1.35);opacity:0;border-width:1.5px}
+#dots{left:-16px;top:-16px;width:32px;height:32px}
+#dots i{position:absolute;left:14px;top:-1px;width:4px;height:4px;border-radius:50%;background:var(--col)}
+#dots i:nth-child(2){transform:rotate(120deg);transform-origin:2px 17px;opacity:.7}
+#dots i:nth-child(3){transform:rotate(240deg);transform-origin:2px 17px;opacity:.45}
+#wait{border-color:#ffb94a}
+#pause{left:12px;top:-18px;width:16px;height:16px;border-radius:50%;background:#3a3a3c;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#pause::before,#pause::after{content:'';position:absolute;top:4.5px;width:2px;height:7px;border-radius:1px;background:#f5f5f5}
+#pause::before{left:5px}#pause::after{left:9px}
+.ha-badge{left:12px;top:-18px;width:16px;height:16px;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.35);display:grid;place-items:center}
+.ha-badge svg{width:10px;height:10px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#okb{background:#00ba69}#errb{background:#e5484d}
+#w[data-ha=done] #okb,#w[data-ha=error] #errb{opacity:1}
+#burst{left:0;top:0}
+#burst i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:#00ba69}
+#w[data-ha=listening] :is(#lv,#lv2){opacity:1}
+#w[data-ha=listening] #lv2{opacity:.35}
+#w[data-ha=thinking] #dots{opacity:1}
+#w[data-ha=waiting] #wait{opacity:1}
+#w[data-ha=paused] #pause{opacity:1}
+#w[data-ha=paused] #tip{opacity:.55}
+#w:not(.calm)[data-ha=thinking] #dots{animation:ha-spin 1.1s linear infinite}
+#w:not(.calm)[data-ha=waiting] #wait{animation:ha-pulse 1.4s ease-in-out infinite}
+@keyframes ha-spin{to{transform:rotate(360deg)}}
+@keyframes ha-pulse{50%{transform:scale(1.18);opacity:.45}}
+#ghost{position:absolute;left:0;top:0;opacity:0;pointer-events:none}
+#ghost::before{content:'';position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:2px dashed var(--col);box-sizing:border-box}
+#ghost.on{opacity:.9}
+.tr{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--col);pointer-events:none}
 </style></head><body><div id="w">
 <div id="pal"><div id="side"><div id="pop"><div id="lean"><div id="squash"><div id="bot" class="ab-bot" data-mood="rest"></div></div></div></div></div></div>
-<div id="cur"><div id="tip"><svg width="24" height="26" viewBox="0 0 24 26"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop id="g0" offset="0"/><stop id="g1" offset=".55"/><stop id="g2" offset="1"/></linearGradient></defs><path id="edge" d="${ARROW}" fill="url(#cg)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
+<div id="ghost"></div>
+<div id="cur"><div id="ha"><div id="lv2" class="ha-ring"></div><div id="lv" class="ha-ring"></div><div id="dots"><i></i><i></i><i></i></div><div id="wait" class="ha-ring"></div><div id="pause"></div><div id="okb" class="ha-badge"><svg viewBox="0 0 10 10"><path d="M2.2 5.3l1.9 1.9 3.7-4"/></svg></div><div id="errb" class="ha-badge"><svg viewBox="0 0 10 10"><path d="M5 2.4v3.2M5 7.6v.1"/></svg></div><div id="burst"></div></div><div id="tip"><svg width="24" height="26" viewBox="0 0 24 26"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop id="g0" offset="0"/><stop id="g1" offset=".55"/><stop id="g2" offset="1"/></linearGradient></defs><path id="edge" d="${ARROW}" fill="url(#cg)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
 </div><script>
 const $=(id)=>document.getElementById(id);
 const w=$('w'),cur=$('cur'),tip=$('tip'),pal=$('pal'),side=$('side'),pop=$('pop'),lean=$('lean'),squash=$('squash'),bot=$('bot');
 const M=${JSON.stringify(BOT_MOTION)},LAG=${LAG},EDGE=${EDGE},SIDE=${JSON.stringify(SIDE)},HALF=${SIZE / 2},DODGE=${JSON.stringify(DODGE)};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const soft='cubic-bezier(.45,0,.55,1)',Z='0px 0px';
-let ox=0,oy=0,on=false,key='',flipX=false,gaze=null;
+let ox=0,oy=0,on=false,key='',flipX=false,gaze=null,ha='',lvAt=0,resetT=0;
+const ghost=$('ghost'),lv=$('lv'),lv2=$('lv2'),burst=$('burst'),RESET=${HEY_APPU_RESET_MS};
+if(calm.matches)w.classList.add('calm');calm.addEventListener('change',()=>w.classList.toggle('calm',calm.matches));
 /* both eyes' .cb-gaze, moved as one: animate() returns something stop() can cancel; at() reads the first */
 const both=(els)=>({at:(p)=>now(els[0],p,Z),animate:(f,o)=>{const a=els.map((e)=>e.animate(f,o));return{cancel(){for(const x of a)x.cancel()}}}});
 /* running animations by owner: the glide (pointer, avatar, tilt, gaze), a held grab, the typing loop, the hide */
@@ -127,7 +173,7 @@ const dodge=(pts,ms,ux,uy,s0,s1,d0)=>{const T=ms+LAG+120,t=(i)=>LAG+i/20*ms,R=DO
 const render=(l)=>{key=l.key;bot.innerHTML=l.html;const g=[...bot.querySelectorAll('.cb-gaze')];gaze=g.length?both(g):null;
   for(const [k,v] of Object.entries(l.vars))bot.style.setProperty(k,String(v));
   $('g0').setAttribute('stop-color',l.fill[0]);$('g1').setAttribute('stop-color',l.fill[1]);$('g2').setAttribute('stop-color',l.fill[2]);
-  $('edge').setAttribute('stroke',l.edge);cur.style.setProperty('--col',l.ripple)};
+  $('edge').setAttribute('stroke',l.edge);w.style.setProperty('--col',l.ripple)};
 const ripple=(n,dashed)=>{for(let i=0;i<n;i++){const r=document.createElement('div');r.className='r';
   if(dashed)r.style.borderStyle='dashed';cur.appendChild(r);
   r.animate([{transform:'scale(.35)',opacity:.95},{transform:'scale(1.9)',opacity:0}],{duration:520,delay:i*130,easing:'cubic-bezier(.23,1,.32,1)',fill:'both'}).onfinish=()=>r.remove()}};
@@ -167,6 +213,8 @@ window.__cursor={
     arrow.onfinish=arrow.oncancel=()=>res();
     glide.push(arrow,pal.animate([{transform:tr(b.x,b.y)},...path.map((transform,i)=>({transform,offset:(LAG+i/20*ms)/all}))],{duration:all}));
     const aside=dodge(pts,ms,ux,uy,s0,s1,d0);if(aside)glide.push(aside);
+    if(ha==='working'&&!calm.matches)for(let i=2;i<20;i+=3){const p=pts[i],d=document.createElement('div');d.className='tr';d.style.transform=tr(p.x,p.y);w.insertBefore(d,cur);
+      d.animate([{opacity:0,scale:'1'},{opacity:.5,scale:'1',offset:.15},{opacity:0,scale:'.4'}],{duration:420,delay:ease(i/20)*ms,easing:'ease-out',fill:'both'}).onfinish=()=>d.remove()}
     if(calm.matches||!gaze)return;
     const tilt=ux*3*Math.min(1,d/320),T=all+420,o=(t)=>t/T;
     glide.push(lean.animate(eased([{rotate:r0,translate:t0},{rotate:deg(tilt),translate:Z,offset:o(all*.3)},{rotate:deg(tilt*.7),translate:Z,offset:o(all*.85)},
@@ -194,9 +242,23 @@ window.__cursor={
         gaze.animate(eased([{translate:'-4px 1px'},{translate:'4px 1px',offset:.8},{translate:'-4px 1px'}],soft),{duration:1100,delay:160,iterations:Infinity}));return}
     if(g0){gaze.animate([{translate:g0},{translate:Z}],{duration:200,easing:'ease-out'});nod()}},
   mood(m){bot.dataset.mood=m},
+  /* Hey Appu's state around the tip; error shakes once and done bursts once, then both rest again after RESET */
+  ha(s){clearTimeout(resetT);const was=ha;ha=s==='idle'?'':s;if(ha)w.dataset.ha=ha;else delete w.dataset.ha;
+    if(s==='listening'&&was!=='listening')this.level(0);
+    if(s==='error'){if(!calm.matches)tip.animate([0,-5,5,-4,4,-2,0].map((x)=>({translate:x+'px 0px'})),{duration:420,easing:'ease-in-out'});
+      const r=document.createElement('div');r.className='r';r.style.borderColor='#ff6b66';cur.appendChild(r);
+      r.animate([{transform:'scale(.5)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:560,easing:'cubic-bezier(.23,1,.32,1)',fill:'both'}).onfinish=()=>r.remove()}
+    if(s==='done'){burst.style.opacity='1';burst.replaceChildren();for(let i=0;i<8;i++){const d=document.createElement('i'),a=i/8*Math.PI*2,n=calm.matches?10:22;burst.appendChild(d);
+      d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+(Math.cos(a)*n).toFixed(1)+'px,'+(Math.sin(a)*n).toFixed(1)+'px) scale(.3)',opacity:0}],{duration:calm.matches?300:760,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'})}}
+    if(s==='error'||s==='done')resetT=setTimeout(()=>{if(ha===s){ha='';delete w.dataset.ha}},RESET)},
+  /* the voice level, 0..1: the rings follow it up fast and down slow */
+  level(v){v=Math.max(0,Math.min(1,+v||0));lv.classList.toggle('up',v>lvAt);lvAt=v;lv.style.transform='scale('+(1+v*.7).toFixed(3)+')';lv2.style.transform='scale('+(1.35+v*1.1).toFixed(3)+')'},
+  /* the preview flight: a dashed mark where the step will land while it is checked; gone when it is decided */
+  preview(x,y){ghost.style.transform=tr(x,y);ghost.classList.add('on');ghost.animate(pops(true),{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'})},
+  unpreview(){if(!ghost.classList.contains('on'))return;ghost.classList.remove('on');ghost.animate([{opacity:.9},{opacity:0}],{duration:160,easing:'ease-out'})},
   /* shrink and fade; a glide in flight lands meanwhile. Gone, the avatar's loops stop too: the hidden window stays
      loaded and unthrottled, so they would tick at display rate for as long as the app runs */
-  hide(){if(!on)return;on=false;stop(held);stop(loop);w.classList.remove('on');
+  hide(){if(!on)return;on=false;stop(held);stop(loop);w.classList.remove('on');clearTimeout(resetT);ha='';delete w.dataset.ha;ghost.classList.remove('on');
     outro=[tip.animate(pops(false),{duration:220,easing:'cubic-bezier(.4,0,.7,.2)'}),pop.animate(pops(false),{duration:220,easing:'cubic-bezier(.4,0,.7,.2)'})];
     outro[1].onfinish=()=>{bot.dataset.still=''}}
 };

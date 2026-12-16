@@ -1,0 +1,38 @@
+// Polish: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Zapytaj Appu',
+  'heyAppu.talk': 'Mów',
+  'heyAppu.stop': 'Zatrzymaj',
+  'heyAppu.insert': 'Wstaw',
+  'heyAppu.answer': 'Odpowiedź',
+  'heyAppu.listening': 'Słucha',
+  'heyAppu.thinking': 'Myśli',
+  'heyAppu.mode': 'Tryb',
+  'heyAppu.mode.background': 'W tle',
+  'heyAppu.mode.drive': 'Sterowanie',
+  'heyAppu.mode.guide': 'Przewodnik',
+  'heyAppu.mode.dryRun': 'Próba',
+  'heyAppu.paused.tookOver': 'Przejąłeś kontrolę',
+  'heyAppu.paused.framesHeld': 'Pole hasła na ekranie',
+  'heyAppu.paused.busy': 'Komputer zajęty',
+  'heyAppu.paused.busyBy': '{name} używa komputera',
+  'heyAppu.handedOff': 'Wysłano do: {name}',
+  'heyAppu.voiceLocal': 'Na tym urządzeniu',
+  'heyAppu.screenTo': 'Ekran → {company}',
+  'heyAppu.result.done': 'Gotowe',
+  'heyAppu.result.handedOff': 'Wysłano do bota',
+  'heyAppu.result.stopped': 'Zatrzymano',
+  'heyAppu.result.denied': 'Niedozwolone',
+  'heyAppu.result.stuck': 'Utknął',
+  'heyAppu.result.turnLimit': 'Skończyły się kroki',
+  'heyAppu.result.timeLimit': 'Skończył się czas',
+  'heyAppu.result.unverified': 'Nie udało się potwierdzić',
+  'heyAppu.result.unreadable': 'Wybierz inny model',
+  'heyAppu.result.held': 'Ekran pozostał ukryty',
+  'heyAppu.result.busy': 'Komputer zajęty',
+  'heyAppu.result.modelFailed': 'Model nie odpowiedział',
+  'heyAppu.result.failed': 'Coś poszło nie tak',
+} satisfies Translation<typeof en>;

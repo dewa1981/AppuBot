@@ -189,6 +189,8 @@ export interface AppuBotDesktopApi {
   glanceActive(active: boolean): void;
   /** Linux, which forwards no pointer moves to a click-through window: where the pointer is, in the window's px. */
   onGlancePointer(cb: (p: { x: number; y: number }) => void): () => void;
+  /** Hey Appu's open shortcut: open the island's panel with the caret in its ask box */
+  onHeyAppuOpen(cb: () => void): () => void;
   /** The main window: a menu bar call opened, so voice mode here ends (one conversation at a time). */
   onEndVoice(cb: () => void): () => void;
   /**

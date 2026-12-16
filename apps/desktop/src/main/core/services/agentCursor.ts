@@ -10,7 +10,7 @@
  * bot is working.
  */
 import { botFigure, characterKey, motionSeed, type BotFigure, type BotMood } from '@appubot/chat-core';
-import type { ComputerAction, EventPayload } from '@appubot/protocol';
+import type { ComputerAction, EventPayload, HeyAppuCursorState } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
 import { errMsg } from '../util';
 
@@ -61,6 +61,13 @@ export interface AgentCursorHost {
   activity(kind: 'typing' | null): void;
   /** The avatar's mood: `rest` while it acts, `tool` while it thinks, `needs-you` while it waits for you. */
   mood(mood: BotMood): void;
+  /** Hey Appu's state around the tip (heyAppu/cursor.ts): voice rings, thinking dots, waiting, paused, error, done. */
+  heyAppu?(state: HeyAppuCursorState): void;
+  /** the voice level while listening, 0..1 */
+  level?(level: number): void;
+  /** A dashed mark where a step will land (global screen points) while the gate decides; `unpreview` takes it away. */
+  preview?(x: number, y: number): void;
+  unpreview?(): void;
   hide(): void;
   dispose(): void;
 }

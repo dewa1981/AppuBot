@@ -12,6 +12,10 @@
  * and on a Mac holds the keyboard without bringing AppuBot forward), and shows its window only while there are bots
  * (`appubot:floatShow`). The windows sit above the menu bar but under system alerts, and step aside for full-screen
  * apps on their screen, but not for AppuBot's own: with its window full screen they join every full-screen Space.
+ *
+ * With Hey Appu on (`settings.heyAppu.enabled`) the islands are there even when the bots aren't asked for (then they
+ * show Hey Appu alone), they are kept out of screen captures unless the person lets the model see AppuBot
+ * (`seeAppu`), and its open shortcut opens the island under the pointer with the keyboard in its ask box.
  */
 import { ipcMain, screen, type BrowserWindow, type Display } from 'electron';
 import type { Settings } from '@appubot/protocol';
@@ -47,6 +51,10 @@ let pointerTimer: NodeJS.Timeout | null = null;
 /** AppuBot's own window is full screen: the islands show over full-screen Spaces too */
 let overFullScreen = false;
 let offFullScreen: (() => void) | null = null;
+/** the bots show on the islands (off: Hey Appu alone) */
+let bots = true;
+/** kept out of screen captures: Hey Appu is on and its model may not see AppuBot's own windows */
+let hidden = false;
 
 const measuredOf = (d: Display): NotchSize | null | undefined => (notches.has(d.id) ? notches.get(d.id) : undefined);
 
@@ -76,7 +84,7 @@ function create(d: Display): void {
   const shape = shapeOf(d);
   const w = createFloatingWindow({
     view: 'glance',
-    query: { notchWidth: String(shape.notchWidth), notchHeight: String(shape.notchHeight), band: String(shape.band), ...(shape.virtual ? { virtual: '1' } : {}) },
+    query: { notchWidth: String(shape.notchWidth), notchHeight: String(shape.notchHeight), band: String(shape.band), ...(shape.virtual ? { virtual: '1' } : {}), ...(bots ? {} : { bots: 'off' }) },
     title: t('main.glance.title'),
     bounds: boundsOf(d),
     anchor: 'top',
@@ -87,6 +95,7 @@ function create(d: Display): void {
     onClosed: () => { if (islands.get(d.id)?.win === w) islands.delete(d.id); },
   });
   w.setIgnoreMouseEvents(true, { forward: true });
+  w.setContentProtection(hidden);
   w.webContents.setBackgroundThrottling(true);
   islands.set(d.id, { win: w, displayId: d.id, active: false, moveWaiting: false });
 }
@@ -190,9 +199,30 @@ function stop(): void {
   islands.clear();
 }
 
-export function applyGlance(glance: boolean, which: Screens | undefined): void {
+export function applyGlance(glance: boolean, which: Screens | undefined, heyAppu?: { enabled: boolean; seeAppu: boolean }): void {
   screens = which ?? 'all';
-  if (glance && !on) { on = true; start(); }
-  else if (!glance && on) { on = false; stop(); return; }
+  const want = glance || !!heyAppu?.enabled;
+  const hide = !!heyAppu?.enabled && !heyAppu.seeAppu;
+  if (hide !== hidden) {
+    hidden = hide;
+    for (const { win } of islands.values()) if (!win.isDestroyed()) win.setContentProtection(hidden);
+  }
+  // the islands' pages are told at creation whether the bots show: a change makes them again
+  if (on && want && glance !== bots) { bots = glance; stop(); start(); sync(); return; }
+  bots = glance;
+  if (want && !on) { on = true; start(); }
+  else if (!want && on) { on = false; stop(); return; }
   sync();
+}
+
+/** Hey Appu's open shortcut: the island on the pointer's screen opens with the keyboard in its ask box. */
+export function openHeyAppuBox(): boolean {
+  if (!on) return false;
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const island = islands.get(d.id) ?? [...islands.values()][0];
+  if (!island || island.win.isDestroyed()) return false;
+  island.win.setIgnoreMouseEvents(false);
+  island.win.focus();
+  island.win.webContents.send('appubot:heyAppuOpen');
+  return true;
 }

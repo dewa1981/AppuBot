@@ -1,0 +1,38 @@
+// Turkish: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Appu’ya sor',
+  'heyAppu.talk': 'Konuş',
+  'heyAppu.stop': 'Durdur',
+  'heyAppu.insert': 'Ekle',
+  'heyAppu.answer': 'Yanıt',
+  'heyAppu.listening': 'Dinliyor',
+  'heyAppu.thinking': 'Düşünüyor',
+  'heyAppu.mode': 'Mod',
+  'heyAppu.mode.background': 'Arka planda',
+  'heyAppu.mode.drive': 'Sürüş',
+  'heyAppu.mode.guide': 'Rehber',
+  'heyAppu.mode.dryRun': 'Deneme',
+  'heyAppu.paused.tookOver': 'Kontrolü sen aldın',
+  'heyAppu.paused.framesHeld': 'Ekranda parola alanı var',
+  'heyAppu.paused.busy': 'Bilgisayar kullanımda',
+  'heyAppu.paused.busyBy': '{name} bilgisayarı kullanıyor',
+  'heyAppu.handedOff': '{name} adlı bota gönderildi',
+  'heyAppu.voiceLocal': 'Bu cihazda',
+  'heyAppu.screenTo': 'Ekran → {company}',
+  'heyAppu.result.done': 'Bitti',
+  'heyAppu.result.handedOff': 'Bir bota gönderildi',
+  'heyAppu.result.stopped': 'Durduruldu',
+  'heyAppu.result.denied': 'İzin verilmedi',
+  'heyAppu.result.stuck': 'Takıldı',
+  'heyAppu.result.turnLimit': 'Adımlar bitti',
+  'heyAppu.result.timeLimit': 'Süre doldu',
+  'heyAppu.result.unverified': 'Doğrulanamadı',
+  'heyAppu.result.unreadable': 'Başka bir model dene',
+  'heyAppu.result.held': 'Ekran gizli kaldı',
+  'heyAppu.result.busy': 'Bilgisayar kullanımda',
+  'heyAppu.result.modelFailed': 'Model yanıt vermedi',
+  'heyAppu.result.failed': 'Bir şeyler ters gitti',
+} satisfies Translation<typeof en>;

@@ -1,0 +1,38 @@
+// Hindi: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Appu से पूछें',
+  'heyAppu.talk': 'बोलें',
+  'heyAppu.stop': 'रोकें',
+  'heyAppu.insert': 'डालें',
+  'heyAppu.answer': 'जवाब',
+  'heyAppu.listening': 'सुन रहा है',
+  'heyAppu.thinking': 'सोच रहा है',
+  'heyAppu.mode': 'मोड',
+  'heyAppu.mode.background': 'बैकग्राउंड',
+  'heyAppu.mode.drive': 'ड्राइव',
+  'heyAppu.mode.guide': 'गाइड',
+  'heyAppu.mode.dryRun': 'ड्राई रन',
+  'heyAppu.paused.tookOver': 'आपने कंट्रोल ले लिया',
+  'heyAppu.paused.framesHeld': 'स्क्रीन पर पासवर्ड फ़ील्ड है',
+  'heyAppu.paused.busy': 'कंप्यूटर इस्तेमाल में है',
+  'heyAppu.paused.busyBy': '{name} कंप्यूटर इस्तेमाल कर रहा है',
+  'heyAppu.handedOff': '{name} को भेजा',
+  'heyAppu.voiceLocal': 'इसी डिवाइस पर',
+  'heyAppu.screenTo': 'स्क्रीन → {company}',
+  'heyAppu.result.done': 'हो गया',
+  'heyAppu.result.handedOff': 'एक बॉट को भेजा',
+  'heyAppu.result.stopped': 'रोका गया',
+  'heyAppu.result.denied': 'अनुमति नहीं',
+  'heyAppu.result.stuck': 'अटक गया',
+  'heyAppu.result.turnLimit': 'स्टेप खत्म हो गए',
+  'heyAppu.result.timeLimit': 'समय खत्म हो गया',
+  'heyAppu.result.unverified': 'पक्का नहीं हो सका कि काम हुआ',
+  'heyAppu.result.unreadable': 'कोई और मॉडल आज़माएँ',
+  'heyAppu.result.held': 'स्क्रीन छिपी रही',
+  'heyAppu.result.busy': 'कंप्यूटर इस्तेमाल में है',
+  'heyAppu.result.modelFailed': 'मॉडल ने जवाब नहीं दिया',
+  'heyAppu.result.failed': 'कुछ गड़बड़ हो गई',
+} satisfies Translation<typeof en>;

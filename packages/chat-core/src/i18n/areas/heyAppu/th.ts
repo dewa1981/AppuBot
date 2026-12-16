@@ -1,0 +1,38 @@
+// Thai: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'ถาม Appu',
+  'heyAppu.talk': 'พูด',
+  'heyAppu.stop': 'หยุด',
+  'heyAppu.insert': 'แทรก',
+  'heyAppu.answer': 'คำตอบ',
+  'heyAppu.listening': 'กำลังฟัง',
+  'heyAppu.thinking': 'กำลังคิด',
+  'heyAppu.mode': 'โหมด',
+  'heyAppu.mode.background': 'เบื้องหลัง',
+  'heyAppu.mode.drive': 'ควบคุม',
+  'heyAppu.mode.guide': 'แนะนำ',
+  'heyAppu.mode.dryRun': 'ทดลองรัน',
+  'heyAppu.paused.tookOver': 'คุณเข้าควบคุมแล้ว',
+  'heyAppu.paused.framesHeld': 'มีช่องรหัสผ่านบนหน้าจอ',
+  'heyAppu.paused.busy': 'คอมพิวเตอร์ไม่ว่าง',
+  'heyAppu.paused.busyBy': '{name} กำลังใช้คอมพิวเตอร์',
+  'heyAppu.handedOff': 'ส่งให้ {name} แล้ว',
+  'heyAppu.voiceLocal': 'บนอุปกรณ์นี้',
+  'heyAppu.screenTo': 'หน้าจอ → {company}',
+  'heyAppu.result.done': 'เสร็จแล้ว',
+  'heyAppu.result.handedOff': 'ส่งให้บอตแล้ว',
+  'heyAppu.result.stopped': 'หยุดแล้ว',
+  'heyAppu.result.denied': 'ไม่อนุญาต',
+  'heyAppu.result.stuck': 'ติดขัด',
+  'heyAppu.result.turnLimit': 'ขั้นตอนหมดแล้ว',
+  'heyAppu.result.timeLimit': 'หมดเวลา',
+  'heyAppu.result.unverified': 'ยืนยันผลไม่ได้',
+  'heyAppu.result.unreadable': 'ลองโมเดลอื่น',
+  'heyAppu.result.held': 'หน้าจอยังถูกซ่อน',
+  'heyAppu.result.busy': 'คอมพิวเตอร์ไม่ว่าง',
+  'heyAppu.result.modelFailed': 'โมเดลไม่ตอบ',
+  'heyAppu.result.failed': 'เกิดข้อผิดพลาด',
+} satisfies Translation<typeof en>;

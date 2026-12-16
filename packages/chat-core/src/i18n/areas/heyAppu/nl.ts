@@ -1,0 +1,38 @@
+// Dutch: Hey Appu's strings (en.ts beside this is the source)
+import type { Translation } from '../../types';
+import type { en } from './en';
+
+export default {
+  'heyAppu.ask': 'Vraag het Appu',
+  'heyAppu.talk': 'Praten',
+  'heyAppu.stop': 'Stoppen',
+  'heyAppu.insert': 'Invoegen',
+  'heyAppu.answer': 'Antwoord',
+  'heyAppu.listening': 'Luistert',
+  'heyAppu.thinking': 'Denkt na',
+  'heyAppu.mode': 'Modus',
+  'heyAppu.mode.background': 'Achtergrond',
+  'heyAppu.mode.drive': 'Besturen',
+  'heyAppu.mode.guide': 'Wijzen',
+  'heyAppu.mode.dryRun': 'Proefrun',
+  'heyAppu.paused.tookOver': 'Je nam het over',
+  'heyAppu.paused.framesHeld': 'Wachtwoordveld in beeld',
+  'heyAppu.paused.busy': 'Computer in gebruik',
+  'heyAppu.paused.busyBy': '{name} gebruikt de computer',
+  'heyAppu.handedOff': 'Naar {name} gestuurd',
+  'heyAppu.voiceLocal': 'Op dit apparaat',
+  'heyAppu.screenTo': 'Scherm → {company}',
+  'heyAppu.result.done': 'Klaar',
+  'heyAppu.result.handedOff': 'Naar een bot gestuurd',
+  'heyAppu.result.stopped': 'Gestopt',
+  'heyAppu.result.denied': 'Niet toegestaan',
+  'heyAppu.result.stuck': 'Vastgelopen',
+  'heyAppu.result.turnLimit': 'Geen stappen meer',
+  'heyAppu.result.timeLimit': 'Geen tijd meer',
+  'heyAppu.result.unverified': 'Niet bevestigd',
+  'heyAppu.result.unreadable': 'Probeer een ander model',
+  'heyAppu.result.held': 'Scherm bleef verborgen',
+  'heyAppu.result.busy': 'Computer in gebruik',
+  'heyAppu.result.modelFailed': 'Het model gaf geen antwoord',
+  'heyAppu.result.failed': 'Er ging iets mis',
+} satisfies Translation<typeof en>;
