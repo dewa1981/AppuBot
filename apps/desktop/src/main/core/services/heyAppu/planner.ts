@@ -46,6 +46,8 @@ export interface PlannerDeps {
   /** the app that gets the input, and its front window's title */
   target(): { name: string; window?: string } | undefined;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
+  /** what the planner should hear at the start of a turn (what the person did to its drawings) */
+  heard?(): string[];
   events?: PlannerEvents;
 }
 
@@ -241,6 +243,7 @@ export class PlannerLoop {
     const model = run.planners[this.plannerIndex];
     if (!model) throw new RunOver({ status: 'model-failed' });
     const table = await deps.elements.forFrame(frame.meta.seq, 300, run.signal).catch(() => undefined);
+    this.feedback.push(...(deps.heard?.() ?? []));
     const ctl = new AbortController();
     const stop = (): void => ctl.abort();
     let late = false;

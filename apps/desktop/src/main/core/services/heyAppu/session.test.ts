@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HeyAppuSettingsSchema, type HeyAppuCommand, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuVerdict } from '@appubot/protocol';
+import { HeyAppuSettingsSchema, type HeyAppuCommand, type HeyAppuDrawEvent, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuVerdict } from '@appubot/protocol';
 import { ActorLeaseHolder } from '../actorLease';
 import type { Gate, HelperEvent, HeyAppuHelper, MatchInstant, SendRequest, SendResult } from './contracts';
 import { FakeClock, FakeDecider, FakeElements, FakeFrames, ScriptedPlanner, fakeParser, frameOf, type ScriptedReply } from './fakes';
@@ -69,19 +69,24 @@ function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings>
   const lease = new ActorLeaseHolder(90_000, () => clock.now());
   const states: HeyAppuState[] = [];
   const safety: HeyAppuSafety[] = [];
+  const drawn: HeyAppuDrawEvent[] = [];
   let fireCountdown: (() => void) | undefined;
   const s = HeyAppuSettingsSchema.parse({ enabled: true, consent: [{ company: 'Anthropic', at: 1 }], ...settings });
   const session = new HeyAppuSession({
     clock, platform: 'mac', settings: () => s, helper, frames, elements: new FakeElements(), gate,
     models: { resolve: async () => ({ planners: [model], decider }) },
-    createParser: fakeParser, matchInstant: instant, lease, ...(resolvePrivate ? { resolvePrivate } : {}),
+    createParser: fakeParser, matchInstant: instant, lease, ...(resolvePrivate ? { resolvePrivate } : {}), draw: { show: (e) => drawn.push(e) },
     emit: (event: string, payload: unknown) => { if (event === 'heyAppu.state') states.push(payload as HeyAppuState); else safety.push(payload as HeyAppuSafety); },
     sleep: (_ms, signal) => new Promise<void>((done) => { fireCountdown = done; signal.addEventListener('abort', () => done(), { once: true }); }),
   });
-  return { clock, frames, helper, gate, model, lease, states, safety, session, settings: s, countdown: () => fireCountdown?.(), last: () => session.get() };
+  return { clock, frames, helper, gate, model, lease, states, safety, drawn, session, settings: s, countdown: () => fireCountdown?.(), last: () => session.get() };
 }
 
-const tick = (): Promise<void> => new Promise((done) => setTimeout(done, 5));
+/** waits until `ready()` holds (a run's steps take a few turns of the event loop) */
+async function until(ready: () => boolean): Promise<void> {
+  for (let i = 0; i < 400 && !ready(); i++) await new Promise((done) => setTimeout(done, 5));
+  if (!ready()) throw new Error('timed out waiting');
+}
 
 describe('the Hey Appu session', () => {
   it('runs a request through the gate to the helper, in screen points, and ends done', async () => {
@@ -117,7 +122,7 @@ describe('the Hey Appu session', () => {
     h.gate.hold = new Promise((done) => { release = done; });
     h.session.start('click it', 'typed');
     h.session.start('then this', 'typed');
-    await tick();
+    await until(() => h.gate.checked.length > 0);
     expect(h.gate.checked).toEqual(['click 200 100']);
     h.helper.fire({ kind: 'escape', count: 2, at: 0 });
     release();
@@ -143,7 +148,7 @@ describe('the Hey Appu session', () => {
     const yes = setup(['press #4\ndone\n']);
     yes.gate.verdicts['press #4'] = 'confirm';
     yes.session.start('send it', 'typed');
-    await tick();
+    await until(() => yes.last().status === 'asking');
     expect(yes.last()).toMatchObject({ status: 'asking', confirm: { summary: 'Press "Send"', reason: 'chord-send', countdownS: 3 } });
     yes.session.confirm(yes.last().confirm!.confirmId, true);
     await yes.session.idle;
@@ -153,7 +158,7 @@ describe('the Hey Appu session', () => {
     const no = setup(['press #4\n']);
     no.gate.verdicts['press #4'] = 'confirm';
     no.session.start('send it', 'typed');
-    await tick();
+    await until(() => no.last().status === 'asking');
     no.session.confirm(no.last().confirm!.confirmId, false);
     await no.session.idle;
     expect(no.helper.sent).toHaveLength(0);
@@ -162,7 +167,7 @@ describe('the Hey Appu session', () => {
     const late = setup(['press #4\n']);
     late.gate.verdicts['press #4'] = 'confirm';
     late.session.start('send it', 'typed');
-    await tick();
+    await until(() => late.last().status === 'asking');
     late.countdown();
     await late.session.idle;
     expect(late.helper.sent).toHaveLength(0);
@@ -201,7 +206,7 @@ describe('the Hey Appu session', () => {
     let release!: () => void;
     h.gate.hold = new Promise((done) => { release = done; });
     h.session.start('click it', 'typed');
-    await tick();
+    await until(() => h.gate.checked.length > 0);
     expect(h.lease.acquire({ kind: 'bot', name: 'Ada', threadId: 't1' })).toMatchObject({ ok: false, holder: { name: 'Hey Appu' } });
     release();
     await h.session.idle;
@@ -236,7 +241,7 @@ describe('the Hey Appu session', () => {
     let release!: () => void;
     h.gate.hold = new Promise((done) => { release = done; });
     h.session.start('click it', 'typed');
-    await tick();
+    await until(() => h.gate.checked.length > 0);
     h.helper.fire({ kind: 'takeover', input: 'mouse', at: 0 });
     release();
     await h.session.idle;
@@ -278,7 +283,7 @@ describe('the Hey Appu session', () => {
     let release!: () => void;
     h.gate.hold = new Promise((done) => { release = done; });
     h.session.start('click twice', 'typed');
-    await tick();
+    await until(() => h.gate.checked.length > 0);
     expect(h.session.mode('drive').mode).toBe('dry-run');
     release();
     h.gate.hold = undefined;
@@ -286,5 +291,19 @@ describe('the Hey Appu session', () => {
     expect(h.helper.sent).toHaveLength(0);
     expect(h.last().result?.status).toBe('done');
     expect(h.session.get().mode).toBe('drive');
+  });
+
+  it('places what Guide shows on the screen in points, refuses what it cannot place, and tells the planner what the person did', async () => {
+    const h = setup(['point 400 40 "Search"\n'], { mode: 'guide' });
+    h.session.drawn({ kind: 'dismissed', ids: ['a', 'b'] });
+    h.session.drawn({ kind: 'cleared' });
+    h.session.start('where is search', 'typed');
+    await h.session.idle;
+    expect(h.drawn).toEqual([{ op: 'add', id: expect.any(String), drawing: { shape: 'label', at: { x: 300, y: 70 }, text: 'Search' }, displayId: 1, runId: h.last().runId }]);
+    expect(h.model.text(0)).toMatch(/The person dismissed 2 of your drawings\. \| The person cleared your drawings\./);
+    const lost = (h.session as unknown as { send: (...a: unknown[]) => Promise<{ kind: string; reason?: string }> }).send.bind(h.session);
+    const run = { id: 'r', request: 'x', gen: 0, mode: 'guide', ctl: new AbortController(), steps: [], typedLine: '' };
+    const cmd = { id: 'p', runId: 'r', turn: 1, index: 0, line: { verb: 'elPoint', el: 99 }, raw: 'point #99', origin: 'planner' };
+    expect(await lost(run, cmd, h.frames.latest(), {}, undefined, { cmdId: 'p', outcome: 'allow', reason: 'no-effect' })).toEqual({ kind: 'denied', reason: "that element isn't in this turn's list" });
   });
 });

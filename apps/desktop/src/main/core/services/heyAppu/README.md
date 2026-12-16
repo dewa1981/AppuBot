@@ -74,13 +74,16 @@ flowchart LR
 | `session.ts` | One request at a time and the queue; the stop generation; de-duplicated command ids; the stop check before each send; modes and their clamps; the `heyAppu.*` methods | everything above | 7 |
 | `planner.ts`, `prompt.ts`, `streamGuard.ts` | The loop: streamed dispatch, done and early done, asked, stuck, no change, replan, the unreadable-reply retry, recovery, budgets | `contracts.ts` `PlannerModel`, `LineParser`, `Gate`, `FrameStore` | 7 |
 | `tasks.ts`, `messages.ts` | The run's task list (ids for the app's lifetime); one-line failure messages, secrets redacted | P `HeyAppuTaskSchema`, `HeyAppuRunStatus` | 7 |
-| `M/core/services/computer.ts` | `ActorLease`: one actor on this computer, Hey Appu or a bot | `contracts.ts` `ActorLease` | 7 |
+| `place.ts` | A drawing placed on the screen in points, `#N` read from the turn's table | P `HeyAppuDrawingSchema` | 7 |
+| `fakes.ts` | A scripted planner, a fast check with set answers, frame and element stores and a small parser, for tests and the bench | `contracts.ts` | 7 |
+| `M/core/services/actorLease.ts`, `computer.ts` | `ActorLease`: one actor on this computer, Hey Appu or the bots; a bot's call is refused while Hey Appu runs | `contracts.ts` `ActorLease` | 7 |
 | `route.ts` | `Router`: the fast lane, a bot, or an answer; warm the bot when the island opens | `contracts.ts` `Router` | 11 |
 | `memory.ts`, `appNotes.ts`, `routines.ts` | Memory, notes per app, saved routines replayed against the current table | P settings `memory`, `appNotes` | 12 |
 | `private.ts` | Private mode: one app, bound to its process and start time | P `HeyAppuAppRefSchema` | 10 |
 | `live/agent.ts`, `live/resolve.ts` | Live mode's tools on the realtime call | – | 14 |
 | `R/features/floating/heyAppu/*` | The island's session view, confirm pill, step timeline, answer card, mode control | P `HeyAppuStateSchema`, `HeyAppuMethods`, `HeyAppuEvents`, `mockHeyAppu.ts` | 8 |
-| `M/electron/agentCursor.ts`, `M/electron/drawLayer.ts`, `R/features/floating/draw/*` | The cursor's states and preview flight; the draw layer | `contracts.ts` `CursorPort`, `DrawPort`, P `HeyAppuDrawEventSchema` | 8 |
+| `cursor.ts`, `M/electron/agentCursor.ts`, `M/electron/drawLayer.ts`, `R/features/floating/draw/*` | `CursorPort` (`HeyAppuCursor`): the cursor's states and preview flight; the draw layer, which takes `heyAppu.draw` events | `contracts.ts` `CursorPort`, `DrawPort`, P `HeyAppuDrawEventSchema` | 8 |
+| `indicator.ts`, `glance.ts` | Where the screen goes, for the tray; `openHeyAppuBox()` for the open shortcut | P `HeyAppuStateSchema` | 8 |
 | `R/features/settings/sections/HeyAppu.tsx` | Settings › Hey Appu, with chat's model picker for Planner and Fast checks | P `HeyAppuSettingsSchema` | 13 |
 | `public/packages/mcp-bridge/src/heyAppuTools.ts` | Tools for outside agents | P `HeyAppuMethods` | 15 |
 

@@ -15,6 +15,7 @@ import type {
   MatchInstant, ModelChoice, ModelResolver,
 } from './contracts';
 import { errorText, runMessage, stepLabel } from './messages';
+import { placeDrawing } from './place';
 import { runPlanner, type LineOutcome, type PlannerResult } from './planner';
 import { TaskList } from './tasks';
 
@@ -64,6 +65,8 @@ interface Run {
 const QUEUE = 3;
 /** step chips the island keeps */
 const STEPS = 12;
+/** the longest a confirm pill waits for the person, whatever the island does */
+const CONFIRM_CAP_MS = 60_000;
 
 /** A gate reason in plain words, for the planner's feedback and the confirm pill. */
 export const GATE_WORDS: Record<HeyAppuGateReason, string> = {
@@ -191,6 +194,24 @@ export class HeyAppuSession {
     if (this.feedback.length > 8) this.feedback.shift();
   }
 
+  /** What happened to the drawings since the planner last heard, in words for its next turn. */
+  private drawnWords(): string[] {
+    const out = this.feedback.map((f) => {
+      const n = f.ids?.length ?? 0;
+      const some = n ? `${n} of your drawing${n === 1 ? '' : 's'}` : 'your drawings';
+      switch (f.kind) {
+        case 'cleared': return 'The person cleared your drawings.';
+        case 'dismissed': return `The person dismissed ${some}.`;
+        case 'moved': return `The person moved ${some}.`;
+        case 'paused': return 'The person paused your drawings.';
+        case 'resumed': return 'The person resumed your drawings.';
+        default: return `${n ? `${n} drawing${n === 1 ? ' was' : 's were'}` : 'Drawings were'} not shown (over a password field, off screen, or past the limit).`;
+      }
+    });
+    this.feedback = [];
+    return out;
+  }
+
   /** Drive only when Settings allows it; otherwise Background. */
   private clampMode(mode: HeyAppuMode): HeyAppuMode {
     return mode === 'drive' && !this.parts.settings().driveAllowed ? 'background' : mode;
@@ -299,6 +320,7 @@ export class HeyAppuSession {
     return runPlanner({
       clock: parts.clock, createParser: parts.createParser, frames: parts.frames, elements: parts.elements,
       dispatch: (cmd, f) => this.dispatch(run, cmd, f),
+      heard: () => this.drawnWords(),
       held: () => [...this.held],
       target: () => { const t = parts.frames.latest() && this.focus?.app; return t ? { name: t.name } : undefined; },
       sleep: this.sleep,
@@ -450,6 +472,7 @@ export class HeyAppuSession {
   /** The confirm pill: the person's Yes or No, No when its time runs out, 'stopped' on a stop. */
   private ask(run: Run, cmd: HeyAppuCommand, verdict: HeyAppuVerdict, target: HeyAppuPoint | undefined): Promise<boolean | 'stopped'> {
     const countdownS = this.parts.settings().countdownS;
+    /* the island counts down (and holds while the pointer is on the pill) and answers No itself; this is only the cap */
     const confirm: HeyAppuConfirm = {
       confirmId: `${cmd.id}.c`, cmdId: cmd.id, summary: stepLabel(cmd.line, cmd.element).slice(0, 200), reason: verdict.reason, countdownS,
       startedAt: this.parts.clock.now(), ...(target ? { target } : {}),
@@ -466,7 +489,7 @@ export class HeyAppuSession {
       };
       this.confirming = { confirm, answer };
       this.set({ status: 'asking', confirm });
-      void this.sleep(countdownS * 1000, timer.signal).then(() => answer(false));
+      void this.sleep(CONFIRM_CAP_MS, timer.signal).then(() => answer(false));
       if (this.stopped(run)) answer('stopped');
     });
   }
@@ -478,14 +501,15 @@ export class HeyAppuSession {
     const now = (): number => parts.clock.now();
     if (run.mode === 'dry-run') return { kind: 'sent', at: now() };
     switch (line.verb) {
-      case 'point': case 'elPoint': case 'draw':
-        if (parts.draw) {
-          const drawing = line.verb === 'draw' ? line.drawing
-            : line.verb === 'point' ? { shape: 'label' as const, at: { x: line.x, y: line.y }, text: line.label || '•' }
-            : { shape: 'label' as const, at: { el: line.el }, text: line.label || '•' };
-          parts.draw.show({ op: 'add', id: cmd.id, drawing, displayId: frame.meta.displayId, runId: run.id });
-        }
+      case 'point': case 'elPoint': case 'draw': {
+        const written = line.verb === 'draw' ? line.drawing
+          : line.verb === 'point' ? { shape: 'label' as const, at: { x: line.x, y: line.y }, text: line.label || '•' }
+          : { shape: 'label' as const, at: { el: line.el }, text: line.label || '•' };
+        const drawing = placeDrawing(written, frame.meta, (n) => table?.rows.find((r) => r.n === n));
+        if (!drawing) return { kind: 'denied', reason: "that element isn't in this turn's list" };
+        parts.draw?.show({ op: 'add', id: cmd.id, drawing, displayId: frame.meta.displayId, runId: run.id });
         return { kind: 'sent', at: now() };
+      }
       case 'copy': {
         const image = await parts.frames.crop(parts.frames.latest() ?? frame, line.rect, false);
         await parts.helper.copyImage(new Uint8Array(Buffer.from(image.data, 'base64')));
