@@ -198,7 +198,8 @@ describe('the MCP server', () => {
     };
 
     const names = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(names).toEqual(['interrupt', 'list_bots', 'list_chats', 'list_models', 'read_chat', 'send_message', 'switch_model', 'wait_for_reply']);
+    expect(names.filter((n) => !n.startsWith('heyappu_'))).toEqual(['interrupt', 'list_bots', 'list_chats', 'list_models', 'read_chat', 'send_message', 'switch_model', 'wait_for_reply']);
+    expect(names.filter((n) => n.startsWith('heyappu_'))).toEqual(['heyappu_act', 'heyappu_decide', 'heyappu_observe', 'heyappu_run_task', 'heyappu_set_mode', 'heyappu_stop', 'heyappu_task_status', 'heyappu_tasks']);
 
     expect((await say('list_bots')).text).toContain(`Ada (id ${ada.id}): Writes`);
     expect((await say('send_message', { bot: 'Ada', text: 'ping, Ada' })).text).toBe('pong from Ada');

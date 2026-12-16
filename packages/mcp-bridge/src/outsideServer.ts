@@ -2,11 +2,13 @@
  * AppuBot as an MCP server for MCP clients on this computer (Claude Desktop, Cursor, Codex…): the bots, reached through
  * the app's own HTTP API (protocol `outside.ts`, desktop `core/outsideRoutes.ts`) with the MCP mode's key. It lists
  * bots, sends them work, waits for replies, reads chats, stops a turn and switches a bot's model. It never answers an
- * approval or a bot's question, and never deletes anything: those stay with the person, in the app.
+ * approval or a bot's question, and never deletes anything: those stay with the person, in the app. Hey Appu's tools
+ * (heyAppuTools.ts) look at the screen and act through Hey Appu's own checks.
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { API_PATH } from '@appubot/protocol';
+import { registerHeyAppuTools } from './heyAppuTools';
 
 /** where the app's API is and the key for it (the app writes them while its MCP switch is on) */
 export interface OutsideAccess { url: string; key: string }
@@ -40,13 +42,13 @@ export function replyText(r: Reply): string {
 const when = (ms: number): string => new Date(ms).toISOString().replace('T', ' ').slice(0, 16);
 
 export function createOutsideServer(access: () => OutsideAccess, fetchImpl: typeof fetch = fetch, version = '0.1.0'): McpServer {
-  const api = async <T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> => {
+  const api = async <T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> => {
     const a = access();
     let res: Response;
     try {
       res = await fetchImpl(`${a.url.replace(/\/+$/, '')}${API_PATH}${path}`, {
         method: init.method ?? 'GET',
-        headers: { authorization: `Bearer ${a.key}`, ...(init.body ? { 'content-type': 'application/json' } : {}) },
+        headers: { authorization: `Bearer ${a.key}`, ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers },
         ...(init.body ? { body: JSON.stringify(init.body) } : {}),
       });
     } catch { throw new Error('AppuBot isn\'t running. Open it, then try again.'); }
@@ -192,6 +194,8 @@ export function createOutsideServer(access: () => OutsideAccess, fetchImpl: type
       return text(`${a.bot} now uses ${r.model ?? 'its default model'}.`);
     } catch (e) { return err(e); }
   });
+
+  registerHeyAppuTools(server, api);
 
   return server;
 }

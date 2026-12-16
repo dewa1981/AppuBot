@@ -15,7 +15,10 @@ import { createGate } from './gate';
 import { createLineParser } from './grammar';
 import { MacHeyAppuHelper } from './helper';
 import { matchInstant } from './instant';
+import { coreModelDeps } from './models/fromCore';
+import { HeyAppuModels, plannerFor, THIS_COMPUTER } from './models';
 import { resolvePrivateApp } from './private';
+import { heyAppuOutsideFor, type HeyAppuRecords } from './records';
 import { HeyAppuSession } from './session';
 
 export interface HeyAppuParts {
@@ -24,6 +27,8 @@ export interface HeyAppuParts {
   /** crops for `inspect` and `copy` (Electron's nativeImage in the app) */
   images?: FrameImages;
   clock?: Clock;
+  /** memory, notes, routines and the history, and the outside agents' side (records.ts); absent: none kept */
+  records?: HeyAppuRecords;
 }
 
 /** how long a turn waits for the helper to read the frame's element table (ms) */
@@ -56,7 +61,19 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
     },
   };
   const host = ctx.deps.agentCursor;
+  if (parts.records) heyAppuOutsideFor(ctx, parts.records, {
+    createParser: createLineParser,
+    elements,
+    models: (planner) => (planner ? new HeyAppuModels({ ...coreModelDeps(ctx), settings: () => ({ ...settings(), planner }) }) : parts.models),
+    local: async (pick) => {
+      const got = await plannerFor(pick, coreModelDeps(ctx));
+      if (!('model' in got)) return false;
+      got.model.close();
+      return got.model.company === THIS_COMPUTER;
+    },
+  });
   return new HeyAppuSession({
+    ...parts.records?.hooks(),
     clock,
     platform: 'mac',
     settings,
@@ -83,14 +100,14 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
  * Runs Hey Appu while it's on in Settings, on a Mac with the Swift helper: the session starts when the switch turns
  * on and is put away when it turns off. Returns the stop for shutdown.
  */
-export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => void {
+export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: () => HeyAppuRecords): () => void {
   const sync = (): void => {
     const on = !!ctx.s.settings.get().heyAppu?.enabled;
     if (on && !ctx.s.heyAppu) {
       if (process.platform !== 'darwin') return;
       const transport = ctx.s.computer.helper();
       if (!transport) return;
-      ctx.s.heyAppu = createHeyAppu(ctx, { transport, models: models(), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
+      ctx.s.heyAppu = createHeyAppu(ctx, { transport, models: models(), ...(records ? { records: records() } : {}), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
     } else if (!on && ctx.s.heyAppu) {
       ctx.s.heyAppu.dispose();
       ctx.s.heyAppu = undefined;

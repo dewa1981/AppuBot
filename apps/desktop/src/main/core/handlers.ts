@@ -9,6 +9,8 @@ import { controlKey, type Watcher } from './services/liveView';
 import { setTheme } from './services/themes';
 import { encodeOggOpus } from './audio/opus';
 import type { HeyAppuSession } from './services/heyAppu/session';
+import { insertLead } from './services/heyAppu/insert';
+import { heyAppuRecordsFor } from './services/heyAppu/records';
 
 export interface CallCtx {
   role: Role;
@@ -484,8 +486,37 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'heyAppu.confirm': (p) => { heyAppu().confirm(p.confirmId, p.allow); return { ok: true as const }; },
     'heyAppu.consent': (p) => { heyAppu().consent(p.company, p.allow); return { ok: true as const }; },
     'heyAppu.mode': (p) => heyAppu().mode(p.mode),
-    'heyAppu.insert': () => { heyAppu(); throw new RpcError('unavailable', "Insert isn't ready yet"); },
+    'heyAppu.insert': (p) => {
+      const session = heyAppu();
+      const now = session.get();
+      const answer = (now.runId === p.runId ? now.answer?.text : undefined) ?? heyAppuRecordsFor(ctx).history.get(p.runId)?.answer;
+      if (!answer?.trim()) throw new RpcError('not_found', 'There is no answer to insert.');
+      const got = session.start('Insert the answer', 'typed', undefined, { lead: insertLead(answer) });
+      if (got.status === 'busy') throw new RpcError('conflict', 'Hey Appu is busy.');
+      return { ok: true as const };
+    },
     'heyAppu.drawn': (p) => { heyAppu().drawn(p); return { ok: true as const }; },
+    // what Hey Appu keeps on this computer (services/heyAppu/records.ts): readable and clearable while it is off too
+    'heyAppu.history': (p) => ({ runs: heyAppuRecordsFor(ctx).history.list(p.query, p.limit) }),
+    'heyAppu.historyRun': (p) => {
+      const run = heyAppuRecordsFor(ctx).history.get(p.runId);
+      if (!run) throw new RpcError('not_found', 'That run is no longer in the history.');
+      return run;
+    },
+    'heyAppu.historyClear': () => { heyAppuRecordsFor(ctx).history.clear(); return { ok: true as const }; },
+    'heyAppu.replay': (p) => {
+      const run = heyAppuRecordsFor(ctx).history.get(p.runId);
+      if (!run) throw new RpcError('not_found', 'That run is no longer in the history.');
+      return heyAppu().start(run.request.text, 'routine', undefined, { mode: 'dry-run' });
+    },
+    'heyAppu.routines': () => ({ routines: heyAppuRecordsFor(ctx).routines.list() }),
+    'heyAppu.routineSave': (p) => heyAppuRecordsFor(ctx).saveRoutine(p.runId, p.name),
+    'heyAppu.routineDelete': (p) => {
+      if (!heyAppuRecordsFor(ctx).routines.delete(p.name)) throw new RpcError('not_found', `No routine called ${p.name}.`);
+      return { ok: true as const };
+    },
+    'heyAppu.memory': () => heyAppuRecordsFor(ctx).memory.get(),
+    'heyAppu.memoryClear': () => { heyAppuRecordsFor(ctx).memory.clear(); return { ok: true as const }; },
     // a bot's own browser (services/browser/botBrowser.ts): its steps, and a device watching it or taking control
     'browser.act': (p, cx) => {
       const threadId = cx.agent?.threadId ?? p.threadId;

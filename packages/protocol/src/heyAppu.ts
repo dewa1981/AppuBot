@@ -93,6 +93,17 @@ export const HEY_APPU_LIMITS = {
   notesPerApp: 5,
   noteChars: 200,
   historyRuns: 200,
+  /** steps one history run keeps */
+  historySteps: 200,
+  /** context blocks for a planner turn (memory, earlier tasks, notes for the app in front) and characters in each */
+  contextBlocks: 6,
+  contextChars: 600,
+  /** saved routines, and steps in one */
+  routines: 32,
+  routineSteps: 40,
+  routineNameChars: 80,
+  /** an answer typed with Insert, in characters */
+  insertChars: 2_000,
 } as const;
 
 /** Where the fast checks decide (probabilities 0..1; a risk score is read on 0..1 too). */
@@ -111,6 +122,9 @@ export const HEY_APPU_THRESHOLDS = {
 
 /** How long each fast check may take before it counts as no answer (ms). Risk then falls back to the offline rules. */
 export const HEY_APPU_TIMEOUTS = { riskMs: 2_500, checkMs: 8_000 } as const;
+
+/** A run's id. */
+export const RunIdSchema = z.string().min(1).max(64);
 
 /* ---------- modes ---------- */
 
@@ -672,6 +686,74 @@ export const HeyAppuClocksSchema = z.object({
 });
 export type HeyAppuClocks = z.infer<typeof HeyAppuClocksSchema>;
 
+/* ---------- history, routines, memory ---------- */
+
+/**
+ * One line of a run as the history keeps it. `label` is in our words and never holds typed text (`Type 12 characters`);
+ * `reason`: the gate's, when it asked or refused; `clocks`: where its time went.
+ */
+export const HeyAppuStepRecordSchema = HeyAppuStepSchema.extend({
+  origin: HeyAppuLineOrigin,
+  reason: HeyAppuGateReason.optional(),
+  clocks: HeyAppuClocksSchema,
+});
+export type HeyAppuStepRecord = z.infer<typeof HeyAppuStepRecordSchema>;
+
+/**
+ * A step of a saved routine: an action on the element with this role and name in the current table, never coordinates
+ * or typed text. `type` only into a search field, with the request's `word` (1-based); `plan` hands that step to the
+ * planner.
+ */
+export const HeyAppuRoutineStepSchema = z.object({
+  action: z.enum(['press', 'focus', 'type', 'plan']),
+  role: z.string().max(48).optional(),
+  label: z.string().max(HEY_APPU_LIMITS.noteChars).optional(),
+  word: Int.min(1).max(64).optional(),
+});
+export type HeyAppuRoutineStep = z.infer<typeof HeyAppuRoutineStepSchema>;
+
+/** A saved routine: run it by saying "run" and its name. Replays ask again at every risky step. */
+export const HeyAppuRoutineSchema = z.object({
+  name: z.string().min(1).max(HEY_APPU_LIMITS.routineNameChars),
+  request: z.string().min(1).max(512),
+  app: z.string().max(120).optional(),
+  steps: z.array(HeyAppuRoutineStepSchema).min(1).max(HEY_APPU_LIMITS.routineSteps),
+  savedAt: z.number().min(0),
+});
+export type HeyAppuRoutine = z.infer<typeof HeyAppuRoutineSchema>;
+
+/**
+ * One finished run in the history (kept on this computer, the newest `historyRuns`). Secrets are redacted from its
+ * words, and typed text is never kept. `routine`: the steps it would save as, when it can be saved (a clean, finished,
+ * non-sensitive run); `replayOf`: the routine it replayed.
+ */
+export const HeyAppuRunRecordSchema = z.object({
+  runId: RunIdSchema,
+  request: z.object({ text: z.string().max(HEY_APPU_LIMITS.typedLineChars), origin: HeyAppuRequestOrigin, at: z.number().min(0) }),
+  mode: HeyAppuMode,
+  endedAt: z.number().min(0),
+  status: HeyAppuRunStatus,
+  message: z.string().max(300).optional(),
+  answer: z.string().max(HEY_APPU_LIMITS.answerChars).optional(),
+  app: z.string().max(120).optional(),
+  model: z.string().max(80).optional(),
+  turns: Int.min(0).optional(),
+  steps: z.array(HeyAppuStepRecordSchema).max(HEY_APPU_LIMITS.historySteps),
+  routine: z.array(HeyAppuRoutineStepSchema).max(HEY_APPU_LIMITS.routineSteps).optional(),
+  replayOf: z.string().max(HEY_APPU_LIMITS.routineNameChars).optional(),
+});
+export type HeyAppuRunRecord = z.infer<typeof HeyAppuRunRecordSchema>;
+
+/** A history row in a list: the run without its steps. */
+export const HeyAppuRunSummarySchema = HeyAppuRunRecordSchema.omit({ steps: true, routine: true }).extend({ steps: Int.min(0), saveable: z.boolean() });
+export type HeyAppuRunSummary = z.infer<typeof HeyAppuRunSummarySchema>;
+
+/** Something Memory keeps: a task the person asked for, or a preference they stated. */
+export const HeyAppuMemoryEntrySchema = z.object({ text: z.string().max(HEY_APPU_LIMITS.memoryChars), at: z.number().min(0) });
+export type HeyAppuMemoryEntry = z.infer<typeof HeyAppuMemoryEntrySchema>;
+export const HeyAppuMemorySchema = z.object({ tasks: z.array(HeyAppuMemoryEntrySchema).max(HEY_APPU_LIMITS.memoryTasks), prefs: z.array(HeyAppuMemoryEntrySchema).max(HEY_APPU_LIMITS.memoryPrefs) });
+export type HeyAppuMemory = z.infer<typeof HeyAppuMemorySchema>;
+
 /* ---------- Settings › Hey Appu ---------- */
 
 /** A model pick as chat's model picker saves one (the same shape as `BackupModel`). Absent: Automatic. */
@@ -733,7 +815,7 @@ export const HEY_APPU_SETTINGS_DEFAULTS: HeyAppuSettings = HeyAppuSettingsSchema
 
 /* ---------- gateway methods and events ---------- */
 
-const RunId = z.string().min(1).max(64);
+const RunId = RunIdSchema;
 const Ok = z.object({ ok: z.literal(true) });
 
 /**
@@ -751,6 +833,12 @@ const Ok = z.object({ ok: z.literal(true) });
  * - `heyAppu.mode`: the mode for the next run (Drive only when allowed; a run's mode never changes mid-run).
  * - `heyAppu.insert`: type a run's answer where the person is, through the gate.
  * - `heyAppu.drawn`: what the person did to drawings.
+ * - `heyAppu.history` / `heyAppu.historyRun` / `heyAppu.historyClear`: the runs kept on this computer, newest first
+ *   (`query` finds words of the request, the answer or the app), one run with its steps, and forgetting them all.
+ * - `heyAppu.replay`: the run's request again, as a dry run.
+ * - `heyAppu.routines` / `heyAppu.routineSave` / `heyAppu.routineDelete`: saved routines; a run is saved by name when
+ *   its history row is `saveable`.
+ * - `heyAppu.memory` / `heyAppu.memoryClear`: what Memory keeps, and forgetting it (earlier tasks too).
  */
 export const HeyAppuMethods = {
   'heyAppu.get': { params: z.object({}), result: HeyAppuStateSchema },
@@ -766,6 +854,15 @@ export const HeyAppuMethods = {
   'heyAppu.mode': { params: z.object({ mode: HeyAppuMode }), result: HeyAppuStateSchema },
   'heyAppu.insert': { params: z.object({ runId: RunId }), result: Ok },
   'heyAppu.drawn': { params: HeyAppuDrawFeedbackSchema, result: Ok },
+  'heyAppu.history': { params: z.object({ query: z.string().max(200).optional(), limit: Int.min(1).max(HEY_APPU_LIMITS.historyRuns).optional() }), result: z.object({ runs: z.array(HeyAppuRunSummarySchema) }) },
+  'heyAppu.historyRun': { params: z.object({ runId: RunId }), result: HeyAppuRunRecordSchema },
+  'heyAppu.historyClear': { params: z.object({}), result: Ok },
+  'heyAppu.replay': { params: z.object({ runId: RunId }), result: z.object({ status: z.enum(['started', 'queued', 'busy']), runId: RunId.optional() }) },
+  'heyAppu.routines': { params: z.object({}), result: z.object({ routines: z.array(HeyAppuRoutineSchema) }) },
+  'heyAppu.routineSave': { params: z.object({ runId: RunId, name: z.string().min(1).max(HEY_APPU_LIMITS.routineNameChars) }), result: HeyAppuRoutineSchema },
+  'heyAppu.routineDelete': { params: z.object({ name: z.string().min(1).max(HEY_APPU_LIMITS.routineNameChars) }), result: Ok },
+  'heyAppu.memory': { params: z.object({}), result: HeyAppuMemorySchema },
+  'heyAppu.memoryClear': { params: z.object({}), result: Ok },
 } as const;
 
 /** Hey Appu's events: its state (whole, on each change), the gate deciding about a line, and drawings for the draw layer. */
