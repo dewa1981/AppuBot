@@ -23,6 +23,7 @@ export * from './cloud';
 export * from './browser';
 export * from './heyAppu';
 export * from './heyAppuCloud';
+export * from './heyAppuModels';
 export * from './backup';
 export * from './dashboard';
 export * from './dashboardChartText';

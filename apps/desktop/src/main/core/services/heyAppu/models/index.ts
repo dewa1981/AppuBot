@@ -15,7 +15,7 @@
  * - Never widen: a model whose company hasn't been agreed to (`settings.heyAppu.consent`) is left out, and named in
  *   `needsConsent` so the island can ask; a failed model never changes what the gate allows.
  */
-import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID, providerBase, type HeyAppuModelPick, type HeyAppuPlanRequest, type HeyAppuSettings, type HeyAppuUsage } from '@appubot/protocol';
+import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID, heyAppuPickSupport, providerBase, type HeyAppuModelPick, type HeyAppuPickSupport, type HeyAppuPlanRequest, type HeyAppuSettings, type HeyAppuUsage } from '@appubot/protocol';
 import { join } from 'node:path';
 import type { CloudLane } from '../cloudLane';
 import { createDecider } from '../decider';
@@ -25,7 +25,7 @@ import { offlineDecider, type OfflineRiskScorer } from '../decider/offline';
 import { DecisionUnavailable, PlannerError, type Decider, type ModelChoice, type ModelResolver, type PlanDelta, type PlannerModel } from '../contracts';
 import { AnthropicKeyPlanner } from './anthropicKey';
 import { AppubotAiPlanner } from './appubotAi';
-import { claudeApiModel, claudeSlow, openCodeModel } from './catalog';
+import { claudeApiModel, openCodeModel } from './catalog';
 import { CLAUDE_CLI_PLANNER, ClaudeCliPlanner } from './claudeCli';
 import { CodexAppServerPlanner } from './codexAppServer';
 import { OpenAiCompatiblePlanner, isLocalUrl } from './openaiCompatible';
@@ -66,23 +66,9 @@ export interface ModelDeps {
   version?: string;
 }
 
-/** How a picked agent and model can serve Hey Appu, for the picker: `fast`, `slow` (marked Slow) or none (greyed). */
-export interface PickSupport { planner: 'fast' | 'slow' | 'none'; fastCheck: boolean }
-
-/** What the picker shows for an agent's model before any key is looked at (WS13 greys and tags rows with it). */
-export function pickSupport(providerId: string, modelId?: string): PickSupport {
-  const base = providerBase(providerId);
-  if (providerId === APPUBOT_AI_PROVIDER_ID) return { planner: claudeSlow(claudeApiModel(modelId)) ? 'slow' : 'fast', fastCheck: !claudeSlow(claudeApiModel(modelId)) };
-  if (base === 'claude-code') return { planner: claudeSlow(claudeApiModel(modelId)) ? 'slow' : 'fast', fastCheck: !claudeSlow(claudeApiModel(modelId)) };
-  if (base === 'codex') return { planner: 'slow', fastCheck: false };
-  if (base === 'grok') return { planner: 'fast', fastCheck: false };
-  if (base === 'opencode') {
-    const m = modelId ? openCodeModel(modelId) : undefined;
-    if (!m || m.provider === 'opencode') return { planner: 'none', fastCheck: false };
-    return { planner: m.provider === 'ollama' || m.provider === 'lmstudio' ? 'slow' : 'fast', fastCheck: false };
-  }
-  return { planner: 'none', fastCheck: false };
-}
+/** What the picker shows for an agent's model before any key is looked at (protocol's table, shared with Settings). */
+export const pickSupport = heyAppuPickSupport;
+export type PickSupport = HeyAppuPickSupport;
 
 const usable = (a: AgentState | undefined): boolean => !!a && a.installed && a.enabled && a.auth?.state !== 'logged_out' && a.authStatus !== 'needs_auth';
 
