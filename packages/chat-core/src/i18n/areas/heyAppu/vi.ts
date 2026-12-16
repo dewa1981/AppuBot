@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Nói với Appu: “scroll down”.',
   'heyAppu.setup.worked': 'Xong. Appu đã cuộn giúp bạn.',
   'heyAppu.setup.seeScreen': 'Cho Appu nhìn thấy màn hình. Khung hình chỉ được gửi tới mô hình bạn chọn khi Appu đang làm việc cho bạn.',
+  'heyAppu.consent.ask': 'Gửi màn hình tới {company}?',
+  'heyAppu.consent.notNow': 'Để sau',
 } satisfies Translation<typeof en>;

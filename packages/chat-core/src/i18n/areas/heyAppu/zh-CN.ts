@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': '对 Appu 说“scroll down”。',
   'heyAppu.setup.worked': '好了。Appu 已帮你滚动。',
   'heyAppu.setup.seeScreen': '让 Appu 看到屏幕。只有在 Appu 为你工作时，画面才会发送给你选择的模型。',
+  'heyAppu.consent.ask': '要把屏幕发送给 {company} 吗？',
+  'heyAppu.consent.notNow': '以后再说',
 } satisfies Translation<typeof en>;

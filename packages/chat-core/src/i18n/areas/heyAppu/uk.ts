@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Скажіть Appu: «scroll down».',
   'heyAppu.setup.worked': 'Готово. Appu прокрутив за вас.',
   'heyAppu.setup.seeScreen': 'Дає Appu бачити екран. Кадри надходять до вибраної моделі, лише поки Appu працює для вас.',
+  'heyAppu.consent.ask': 'Надсилати екран до {company}?',
+  'heyAppu.consent.notNow': 'Не зараз',
 } satisfies Translation<typeof en>;

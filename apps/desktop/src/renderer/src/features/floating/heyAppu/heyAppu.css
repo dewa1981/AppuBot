@@ -83,6 +83,8 @@
   transition: box-shadow 160ms;
 }
 .ha-confirm[data-held] { box-shadow: inset 0 0 0 1px rgb(255 185 74 / 0.45); }
+/* the consent pill asks about the screen, not a risky step: a quiet edge, not the ask's amber */
+.ha-consent { box-shadow: inset 0 0 0 1px rgb(245 245 245 / 0.1); }
 .ha-drain {
   position: absolute;
   inset: 0;

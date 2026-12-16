@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Di’ ad Appu: «scroll down».',
   'heyAppu.setup.worked': 'Fatto. Appu ha scorso per te.',
   'heyAppu.setup.seeScreen': 'Permette ad Appu di vedere lo schermo. Le immagini vanno al modello scelto solo mentre Appu lavora per te.',
+  'heyAppu.consent.ask': 'Inviare lo schermo a {company}?',
+  'heyAppu.consent.notNow': 'Non ora',
 } satisfies Translation<typeof en>;

@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Katakan ke Appu: “scroll down”.',
   'heyAppu.setup.worked': 'Selesai. Appu sudah menggulir untuk Anda.',
   'heyAppu.setup.seeScreen': 'Memungkinkan Appu melihat layar. Gambar hanya dikirim ke model pilihan Anda saat Appu bekerja untuk Anda.',
+  'heyAppu.consent.ask': 'Kirim layar ke {company}?',
+  'heyAppu.consent.notNow': 'Jangan sekarang',
 } satisfies Translation<typeof en>;

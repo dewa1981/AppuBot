@@ -61,4 +61,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Appu에게 “scroll down”이라고 말하세요.',
   'heyAppu.setup.worked': '완료! Appu가 대신 스크롤했어요.',
   'heyAppu.setup.seeScreen': 'Appu가 화면을 볼 수 있게 해요. 화면은 Appu가 일하는 동안에만 고른 모델로 전송돼요.',
+  'heyAppu.consent.ask': '화면을 {company}에 보낼까요?',
+  'heyAppu.consent.notNow': '나중에',
 } satisfies Translation<typeof en>;
