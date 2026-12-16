@@ -347,7 +347,7 @@ export class ComputerService {
       // window streams that made its pictures quick end (macOS's indicator goes off), and AppuBot comes back to the
       // front with the bot's answer, unless the bot worked in the background.
       this.ctx.s.chat.onTurnCompleted((e) => {
-        const behind = this.behind.delete(e.message.id);
+        const behind = this.behind.delete(e.message?.id ?? '');
         this.cursor.turnEnded(e.threadId);
         this.told.delete(e.threadId);
         // the next turn's first look at a window lists it whole again (the agent may have dropped this turn's from its context)
