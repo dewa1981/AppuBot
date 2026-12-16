@@ -83,7 +83,7 @@ describe('a group row’s right-click', () => {
 });
 
 const thread = (over: Partial<ThreadMenu> = {}): ThreadMenu => ({
-  unread: false, onScreen: false, on: acts('open', 'rename', 'markRead', 'markUnread', 'stop', 'retry', 'archive', 'remove'), ...over,
+  unread: false, onScreen: false, on: acts('open', 'rename', 'markRead', 'markUnread', 'archive', 'remove'), ...over,
 });
 
 describe('a thread row’s right-click', () => {
@@ -99,12 +99,6 @@ describe('a thread row’s right-click', () => {
     const rows = labels(threadMenuItems(thread({ unread: true, archive: 'unarchive' })));
     expect(rows).toContain('Mark as read');
     expect(rows).toContain('Unarchive');
-  });
-
-  it('a side thread stops while it goes or tries again once it failed, and takes no name', () => {
-    expect(labels(threadMenuItems(thread({ side: { live: true, failed: false } })))).toEqual(['Open', '—', 'Stop', 'Mark as unread', '—', 'Delete thread']);
-    expect(labels(threadMenuItems(thread({ side: { live: false, failed: true } })))).toContain('Try again');
-    expect(labels(threadMenuItems(thread({ side: { live: false, failed: false } })))).not.toContain('Rename');
   });
 });
 

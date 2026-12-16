@@ -1,14 +1,14 @@
 /**
  * A bot's main thread (`Bot.mainThreadId`): made with the bot and named after it, where turns that name no thread go,
  * never renamed or deleted on its own. A bot from before main threads gets one at start and keeps its chats as they
- * were. The threads a turn starts share one "started" line there; its side threads' caps count per run, so it can go
- * on starting them for good; near a full context its next session starts fresh, primed with its recent turns.
+ * were. Side threads saved before they were removed read as chats of their own, and their lines in the chat that
+ * started them are gone; near a full context its next session starts fresh, primed with its recent turns.
  */
 import { afterAll, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SIDE_THREAD_DEFAULTS, ThreadSchema, type Message } from '@appubot/protocol';
+import { ThreadSchema, type Message } from '@appubot/protocol';
 import { createCore, type Core } from '../app';
 import { FakeRuntime } from '../testing/fakeRuntime';
 import { silentLogger } from '../util';
@@ -30,7 +30,7 @@ async function boot(root?: string): Promise<{ core: Core; runtime: FakeRuntime; 
     runtime: (hooks) => (runtime = new FakeRuntime(hooks)),
     openExternal: () => undefined, openTerminal: () => undefined, nativeNotify: () => undefined,
     version: '0.0.0-test', hostName: 'test-mac', log: silentLogger, validate: true, port: 0, host: '127.0.0.1', quiet: true,
-    computerBackends: () => [], helperTransport: () => null, sideThreads: true,
+    computerBackends: () => [], helperTransport: () => null,
   });
   cores.push(core);
   await core.start();
@@ -98,7 +98,7 @@ describe('a bot\'s main thread', () => {
       first.core.ctx.store.threads.put(ThreadSchema.parse({ id, botId: bot.id, title, status, providerId: bot.providerId, cwd: bot.workspace, createdAt: now - 1000, updatedAt: now - 1000, lastActiveAt: now - 1000 }));
       s.threads.addMessage({ id: `${id}_m`, threadId: id, role: 'user', parts: [{ type: 'text', text: `about ${title}` }], status: 'complete', via: 'desktop', createdAt: now - 1000, updatedAt: now - 1000 });
     }
-    const before = s.threads.list({ botId: bot.id, limit: 100 }).filter((t) => t.id === 'thr_a' || t.id === 'thr_b').map((t) => ({ id: t.id, title: t.title, task: t.task }));
+    const before = s.threads.list({ botId: bot.id, limit: 100 }).filter((t) => t.id === 'thr_a' || t.id === 'thr_b').map((t) => ({ id: t.id, title: t.title }));
     first.core.ctx.store.flush();
     await first.core.stop();
 
@@ -107,36 +107,38 @@ describe('a bot\'s main thread', () => {
     const main = s2.threads.mainOf(bot.id)!;
     expect(['thr_a', 'thr_b']).not.toContain(main.id);
     expect(s2.threads.messages(main.id)).toHaveLength(0);
-    expect(s2.threads.list({ botId: bot.id, limit: 100 }).filter((t) => t.id === 'thr_a' || t.id === 'thr_b').map((t) => ({ id: t.id, title: t.title, task: t.task }))).toEqual(before);
+    expect(s2.threads.list({ botId: bot.id, limit: 100 }).filter((t) => t.id === 'thr_a' || t.id === 'thr_b').map((t) => ({ id: t.id, title: t.title }))).toEqual(before);
     expect(textOf(s2.threads.messages('thr_a')[0])).toBe('about Taxes');
   });
 
-  it('gathers the threads one turn starts on one line, and counts its side threads\' caps per run', async () => {
-    const { core } = await boot();
-    const s = core.services;
-    s.settings.update({ threads: { ...SIDE_THREAD_DEFAULTS, perTask: 2 } });
+  it('reads a side thread saved before they were removed as a chat of its own, and drops its lines from the chat that started it', async () => {
+    const first = await boot();
+    const s = first.core.services;
     const bot = s.bots.list()[0]!;
     const main = s.threads.mainFor(bot.id);
-    const start = (title: string) => s.tasks.startSide({ parentId: main.id, title, brief: `Look into ${title}` }, 'desktop');
-    const a = start('MacBook Air');
-    // a report after it (the apps don't draw those) doesn't split the line
-    s.threads.addMessage({ id: 'm_rep', threadId: main.id, role: 'agent', parts: [{ type: 'system', level: 'info', text: 'Done', task: { threadId: 'th_x', reportId: 'rep_x', status: 'done', title: 'X' } }], status: 'complete', via: 'system', createdAt: Date.now(), updatedAt: Date.now() });
-    const b = start('Zenbook');
-    const lines = s.threads.messages(main.id).filter((m) => m.via === 'system' && m.parts[0]?.type === 'system' && m.parts[0].started);
-    expect(lines).toHaveLength(1);
-    expect(lines[0]!.parts).toEqual([{ type: 'system', level: 'info', text: 'Started: MacBook Air, Zenbook', started: { threadIds: [a.id, b.id] } }]);
-    let last = s.threads.messages(main.id).at(-1)!;
-    // two going: this run is full
-    expect(() => start('Yoga')).toThrow(expect.objectContaining({ code: 'task_full' }));
-    // once they're done, the next start begins a new run
-    for (const t of [a, b]) s.tasks.act(t.id, 'stop');
-    await until(() => [a, b].every((t) => s.threads.get(t.id)?.task?.state === 'stopped'));
-    s.threads.addMessage({ id: 'm_user', threadId: main.id, role: 'user', parts: [{ type: 'text', text: 'and the Yoga?' }], status: 'complete', via: 'desktop', createdAt: Date.now(), updatedAt: Date.now() });
-    const c = start('Yoga');
-    last = s.threads.messages(main.id).at(-1)!;
-    expect(last.parts[0]).toMatchObject({ type: 'system', started: { threadIds: [c.id] } });
-    s.tasks.act(c.id, 'stop');
-    s.settings.update({ threads: undefined });
+    const now = Date.now();
+    first.core.ctx.store.threads.put(ThreadSchema.parse({ id: 'thr_side', botId: bot.id, title: 'MacBook Air', status: 'running', providerId: bot.providerId, cwd: bot.workspace, createdAt: now - 1000, updatedAt: now - 1000, lastActiveAt: 0 }));
+    s.threads.addMessage({ id: 'thr_side_m', threadId: 'thr_side', role: 'user', parts: [{ type: 'text', text: 'Look into the MacBook Air' }], status: 'complete', via: 'bot', createdAt: now - 1000, updatedAt: now - 1000 });
+    const line = (id: string, part: object) => ({ id, threadId: main.id, role: 'agent', parts: [{ type: 'system', level: 'info', text: 'x', ...part }], status: 'complete', via: 'system', createdAt: now - 900, updatedAt: now - 900 }) as unknown as Message;
+    s.threads.addMessage({ id: 'm_ask', threadId: main.id, role: 'user', parts: [{ type: 'text', text: 'Compare laptops' }], status: 'complete', via: 'desktop', createdAt: now - 950, updatedAt: now - 950 });
+    s.threads.addMessage(line('m_started', { started: { threadIds: ['thr_side'] } }));
+    s.threads.addMessage(line('m_report', { task: { threadId: 'thr_side', reportId: 'rep_1', status: 'done', title: 'MacBook Air' } }));
+    first.core.ctx.store.flush();
+    await first.core.stop();
+    // its task as an older version saved it
+    const index = join(first.root, 'data', 'threads.json');
+    const saved = JSON.parse(readFileSync(index, 'utf8')) as { id: string }[];
+    writeFileSync(index, JSON.stringify(saved.map((t) => (t.id === 'thr_side' ? { ...t, task: { parentId: main.id, rootId: main.id, depth: 1, state: 'working', brief: 'Look into the MacBook Air', startedAt: now - 1000 } } : t))));
+
+    const again = await boot(first.root);
+    const s2 = again.core.services;
+    const side = s2.threads.get('thr_side')!;
+    expect(side).not.toHaveProperty('task');
+    expect(side.status).toBe('idle');
+    expect(side.botId).toBe(bot.id);
+    expect(textOf(s2.threads.messages('thr_side')[0])).toBe('Look into the MacBook Air');
+    expect(s2.threads.messages(main.id).map((m) => m.id)).toEqual(['m_ask']);
+    expect(s2.threads.mainOf(bot.id)?.id).toBe(main.id);
   });
 
   it('starts a fresh session near a full context, primed with its recent turns', async () => {

@@ -1,11 +1,12 @@
 /**
  * Threads: CRUD, message storage, auto titles, status transitions. A bot has many threads, each its own agent
  * session (ChatService); its main thread (`Bot.mainThreadId`, `chatFor`) is where the person talks to it and takes
- * turns that name no thread; the others are threads it started and chats from before it had one. `history` still
+ * turns that name no thread; the others are chats the person started and chats from
+ * before it had one. `history` still
  * reads all of them as one (older phones, `read_bot_history`). Telegram chats are threads of their own.
  */
-import { ThreadSchema, messagePreview, newId, unreadMark, type Message, type MethodParams, type Part, type Thread, type ThreadTask } from '@appubot/protocol';
-import { NEW_THREAD_TITLE, isDefaultThreadTitle, isGoing, isLiveTask } from '@appubot/chat-core';
+import { ThreadSchema, messagePreview, newId, unreadMark, type Message, type MethodParams, type Part, type Thread } from '@appubot/protocol';
+import { NEW_THREAD_TITLE, isDefaultThreadTitle, isGoing } from '@appubot/chat-core';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CoreCtx } from '../context';
@@ -30,9 +31,7 @@ export function autoTitle(text: string): string {
 export interface CreateThreadOptions {
   botId: string; title?: string; cwd?: string;
   source?: Thread['source']; routineId?: string; channel?: string; groupId?: string; groupChatId?: string;
-  /** a side thread's task (`TasksService`): it never becomes its bot's current chat */
-  task?: ThreadTask;
-  /** a workflow step's thread (`WorkflowsService`): it never becomes its bot's current chat either */
+  /** a workflow step's thread (`WorkflowsService`): it never becomes its bot's current chat */
   workflow?: Thread['workflow'];
   /** another agent, model and effort than the bot's (a workflow step's model) */
   model?: { providerId?: string; modelId?: string; effort?: string };
@@ -121,8 +120,8 @@ export class ThreadsService {
   /** The thread was sent to: it becomes (or stays) its bot's current one. */
   markActive(id: string, at = Date.now()): Thread {
     const t = this.require(id);
-    // a group thread or a side thread never becomes current (it keeps lastActiveAt 0, so older apps never pick it either)
-    if (t.source === 'group' || t.task || t.workflow) return t;
+    // a group thread or a workflow step's never becomes current (it keeps lastActiveAt 0, so older apps never pick it either)
+    if (t.source === 'group' || t.workflow) return t;
     return this.update(id, { lastActiveAt: Math.max(at, t.lastActiveAt ?? 0) });
   }
 
@@ -167,13 +166,12 @@ export class ThreadsService {
       channel: o.channel,
       groupId: o.groupId,
       ...(o.groupChatId ? { groupChatId: o.groupChatId } : {}),
-      ...(o.task ? { task: o.task } : {}),
       ...(o.workflow ? { workflow: o.workflow } : {}),
       createdAt: now,
       updatedAt: now,
-      // a thread started now is its bot's current one; a group thread or a side thread never is: 0, which older apps
-      // (whose currentChat knows neither) sort last, so they never open one as the bot's chat
-      lastActiveAt: o.source === 'group' || o.task || o.workflow ? 0 : now,
+      // a thread started now is its bot's current one; a group thread or a workflow step's never is: 0, which older
+      // apps (whose currentChat knows neither) sort last, so they never open one as the bot's chat
+      lastActiveAt: o.source === 'group' || o.workflow ? 0 : now,
     });
     this.store.put(thread);
     this.ctx.bus.emit('thread.updated', thread);
@@ -201,7 +199,7 @@ export class ThreadsService {
   update(id: string, patch: Partial<Thread>, touch = true): Thread {
     const prev = this.require(id);
     // an archived thread that goes again leaves Archived
-    const going = patch.status === 'running' || patch.status === 'waiting' || (!!patch.task && isLiveTask({ task: patch.task }));
+    const going = patch.status === 'running' || patch.status === 'waiting';
     const next: Thread = { ...prev, ...patch, ...(going && prev.archivedAt ? { archivedAt: undefined } : {}), id, updatedAt: touch ? Date.now() : prev.updatedAt };
     this.store.put(next);
     this.ctx.bus.emit('thread.updated', next);
@@ -226,8 +224,6 @@ export class ThreadsService {
   async delete(id: string, o: { withBot?: boolean } = {}): Promise<{ ok: true }> {
     this.require(id);
     if (!o.withBot && this.isMain(id)) throw new RpcError('not_allowed', t('main.threads.mainStays'));
-    // the side threads it started go with it (`TasksService`)
-    await this.ctx.s.tasks?.beforeDelete(id);
     await this.ctx.s.chat.closeThread(id);
     this.store.delete(id);
     this.ctx.bus.emit('thread.deleted', { id });
@@ -318,8 +314,6 @@ export class ThreadsService {
   /** a message changed; `streaming`: text coming in, saved less often (`ThreadStoreOptions.streamingSaveMs`) */
   touchMessage(threadId: string, o: { streaming?: boolean } = {}): void { this.store.scheduleSave(threadId, o); }
   flush(threadId: string): void { this.store.flushThread(threadId); }
-  /** The thread (its file and the index) on disk now, before what depends on it (a side thread's state, `TasksService`). */
-  persist(threadId: string): void { this.store.flushThread(threadId); this.store.flushIndex(); }
 
   refreshPreview(threadId: string, msg: Message): void {
     // a routine's prompt never is the preview: its reply becomes it, unless that had nothing to say (ChatService.finish)

@@ -4,7 +4,7 @@
  * open it; name and edit it; pin, read state and place; what else it has; delete last, set apart. Callers pass the
  * actions, so the same rows run on the computer on screen or on one under All (features/cloud/awayActions.ts).
  */
-import { Archive, CircleCheck, Copy, CopyPlus, Download, Folder, FolderMinus, FolderOpen, FolderPlus, Mail, MessageCircle, MonitorUp, Pencil, Pin, RefreshCw, Settings, Square, Trash2, Unarchive, Users } from '../ui/icons';
+import { Archive, CircleCheck, Copy, CopyPlus, Download, Folder, FolderMinus, FolderOpen, FolderPlus, Mail, MessageCircle, MonitorUp, Pencil, Pin, Settings, Trash2, Unarchive, Users } from '../ui/icons';
 import type { MenuItem, MenuItems } from '../ui/Menu';
 import { tidy } from '../ui/contextMenuEvents';
 import { t } from '../../lib/i18n';
@@ -108,25 +108,21 @@ export function groupMenuItems(g: GroupMenu): MenuItems {
 }
 
 export interface ThreadMenu {
-  /** a side thread (a bot's own task): it stops or tries again instead of taking a name */
-  side?: { live: boolean; failed: boolean };
   unread: boolean;
   /** it is on screen (opening it does nothing new; it reads itself) */
   onScreen: boolean;
   /** Archive or Unarchive, where the Threads tab offers it (a finished chat that isn't the bot's main one) */
   archive?: 'archive' | 'unarchive';
-  on: { open: Act; rename: Act; markRead: Act; markUnread: Act; stop: Act; retry: Act; archive: Act; remove: Act };
+  on: { open: Act; rename: Act; markRead: Act; markUnread: Act; archive: Act; remove: Act };
 }
 
 export function threadMenuItems(m: ThreadMenu): MenuItems {
   const read = m.unread ? [{ label: t('ctx.markRead'), icon: CircleCheck, onSelect: m.on.markRead }]
     : m.onScreen ? [] : [{ label: t('ctx.markUnread'), icon: Mail, onSelect: m.on.markUnread }];
-  const task = m.side?.live ? [{ label: t('composer.stop'), icon: Square, onSelect: m.on.stop }]
-    : m.side?.failed ? [{ label: t('chat.failure.retry'), icon: RefreshCw, onSelect: m.on.retry }] : [];
   const archive = m.archive ? [{ label: t(m.archive === 'archive' ? 'chat.thread.archive' : 'chat.thread.unarchive'), icon: m.archive === 'archive' ? Archive : Unarchive, onSelect: m.on.archive }] : [];
   return tidy([
     ...(m.onScreen ? [] : [{ label: t('ctx.open'), icon: MessageCircle, onSelect: m.on.open }, sep]),
-    ...(m.side ? task : [{ label: t('common.rename'), icon: Pencil, onSelect: m.on.rename }]),
+    { label: t('common.rename'), icon: Pencil, onSelect: m.on.rename },
     ...read,
     ...archive,
     sep,

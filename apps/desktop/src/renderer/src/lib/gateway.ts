@@ -1,5 +1,5 @@
 import { GatewayClient, GatewayError, uploadFile, type CallOptions, type ConnectionState } from '@appubot/client';
-import { THREADS_FEATURE, safeGatewayPath, type EventName, type FileAttachment, type MethodName, type MethodParams, type MethodResult, type Snapshot } from '@appubot/protocol';
+import { safeGatewayPath, type EventName, type FileAttachment, type MethodName, type MethodParams, type MethodResult, type Snapshot } from '@appubot/protocol';
 import { native } from './native';
 import { MACHINE } from './platform';
 import { intlLocale } from '@appubot/chat-core';
@@ -26,8 +26,8 @@ export interface GatewayLike {
   role?: 'owner' | 'full' | 'limited' | null;
 }
 
-/** what this window reads beyond the protocol, named to every computer it connects to: side threads (`Thread.task`) */
-export const CLIENT_FEATURES: readonly string[] = [THREADS_FEATURE];
+/** what this window reads beyond the protocol, named to every computer it connects to */
+export const CLIENT_FEATURES: readonly string[] = [];
 
 /** What this window may do on the computer on screen: `owner` (the computer itself, or its owner), `full`, or `limited` (look only). */
 export function connectionRole(): 'owner' | 'full' | 'limited' | null {

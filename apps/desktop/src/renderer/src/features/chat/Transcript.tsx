@@ -7,7 +7,7 @@
 // Adapted from Synara (MIT; see THIRD_PARTY_NOTICES.md).
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { unreadMark, type Message } from '@appubot/protocol';
-import { conversationSeparators, foldRoutineRuns, hiddenThreadLine, isMemoryNotice, wroteSince, routineOf, waitingSends, type TranscriptItem } from '@appubot/chat-core';
+import { conversationSeparators, foldRoutineRuns, isMemoryNotice, isOldThreadLine, wroteSince, routineOf, waitingSends, type TranscriptItem } from '@appubot/chat-core';
 import { ArrowDown, ArrowUp } from '../../components/ui/icons';
 import { Button, Icon, Spinner, StatusOrb, cn } from '../../components/ui';
 import { rpc } from '../../lib/gateway';
@@ -247,10 +247,10 @@ export function Transcript({ threadId, botName, cwd, footer }: {
     return sig;
   });
   const notRead = useMemo(() => new Set(unreadSig.split(' ').filter(Boolean)), [unreadSig]);
-  // the thread lines that don't show: a side thread's report, and a Started line once its threads are all done
+  // the lines that don't show: a side thread's, from before they were removed
   const hiddenSig = useStore((s) => {
     const byId = s.convo[threadId]?.byId;
-    return byId ? ids.slice(start).filter((id) => byId[id]?.via === 'system' && hiddenThreadLine(byId[id]!, s.threads)).join(' ') : '';
+    return byId ? ids.slice(start).filter((id) => byId[id]?.via === 'system' && isOldThreadLine(byId[id]!)).join(' ') : '';
   });
   // a memory line an older computer still adds (memory works quietly now) never shows
   const visible = useMemo(() => {

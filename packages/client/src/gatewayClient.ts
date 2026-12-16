@@ -32,7 +32,7 @@ export interface GatewayClientOptions {
   /** a socket that hasn't said hello by then is dropped and retried (a dead address can hang a TCP connect for a minute) */
   connectTimeoutMs?: number;
   log?: (...args: unknown[]) => void;
-  /** features this app reads beyond `GATEWAY_FEATURES`, named in the connect frame (e.g. `THREADS_FEATURE`) */
+  /** features this app reads beyond `GATEWAY_FEATURES`, named in the connect frame (e.g. `WATCH_FEATURE`) */
   features?: readonly string[];
 }
 

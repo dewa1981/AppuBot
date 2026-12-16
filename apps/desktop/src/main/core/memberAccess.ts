@@ -68,7 +68,7 @@ type Need = 'use' | 'change';
 const USE_METHODS = new Set<string>([
   'bots.history', 'bots.memory.get', 'bots.duplicate', 'threads.list', 'threads.create', 'threads.start', 'threads.history', 'threads.get', 'threads.commands',
   'threads.messages', 'threads.rename', 'threads.setMode', 'threads.setModel', 'threads.setEffort', 'threads.setFast', 'threads.setOption',
-  'threads.goal', 'threads.tree', 'threads.task', 'threads.archive', 'threads.startSide', 'threads.warm', 'search.messages',
+  'threads.goal', 'threads.archive', 'threads.warm', 'search.messages',
   'chat.send', 'chat.cancel', 'chat.hold', 'chat.answer', 'chat.answerForm', 'chat.react', 'permissions.respond',
   'skills.list', 'skills.get', 'routines.list', 'routines.runs', 'files.list', 'files.library', 'files.open', 'files.pageView', 'files.saveToDownloads',
   'voice.speak', 'liveCall.start', 'liveCall.speak', 'liveCall.stop',

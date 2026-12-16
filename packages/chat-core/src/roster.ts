@@ -40,8 +40,7 @@ export function buildRoster<B extends Bot, T extends Thread>(
       const botThreads = threads.filter((t) => t.botId === b.id && ownThread(t));
       let latest: T | undefined;
       for (const t of botThreads) {
-        // a side thread's last words are its parent's to show (its report there); its state still counts below
-        if (t.task || !shownPreview(t.lastMessagePreview)) continue;
+        if (!shownPreview(t.lastMessagePreview)) continue;
         if (!latest || t.updatedAt > latest.updatedAt) latest = t;
       }
       return {

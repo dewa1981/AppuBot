@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
 import { GatewayClient } from '@appubot/client';
-import { THREADS_FEATURE, WATCH_CALLS_FEATURE, WATCH_FEATURE, type EventName } from '@appubot/protocol';
+import { WATCH_CALLS_FEATURE, WATCH_FEATURE, type EventName } from '@appubot/protocol';
 import { watchMayCall } from './gateway';
 import { createCore, type Core } from './app';
 import { FakeRuntime } from './testing/fakeRuntime';
@@ -68,7 +68,7 @@ const until = async (test: () => boolean, ms = 15_000): Promise<void> => {
 describe('a watch connection', () => {
   it('follows the list, and is never a device using the computer', async () => {
     const { token, deviceId } = await pairDevice('watching-mac');
-    const watch = await open(token, 'watching-mac', [THREADS_FEATURE, WATCH_FEATURE]);
+    const watch = await open(token, 'watching-mac', [WATCH_FEATURE]);
     expect(watch.serverFeatures).toContain(WATCH_FEATURE);
     expect(watch.serverFeatures).toContain(WATCH_CALLS_FEATURE);
     expect(watch.snapshot?.bots).toBeDefined();
@@ -101,7 +101,7 @@ describe('a watch connection', () => {
     expect(watch.state).toBe('connected');
 
     // the same device opening the computer for real is online; its watch closing doesn't take that away
-    const real = await open(token, 'watching-mac', [THREADS_FEATURE]);
+    const real = await open(token, 'watching-mac', []);
     expect(real.serverFeatures).toContain(WATCH_FEATURE);
     await until(() => core.gateway.onlineDevices().has(deviceId));
     watch.close();
