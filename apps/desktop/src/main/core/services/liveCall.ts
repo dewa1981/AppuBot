@@ -114,6 +114,8 @@ interface Call {
   threadId: string;
   ended: boolean;
   timer: NodeJS.Timeout;
+  /** where its events go instead of the event stream (Hey Appu's Live call) */
+  on?: (e: LiveCallEvent) => void;
 }
 
 export class LiveCallService {
@@ -151,6 +153,18 @@ export class LiveCallService {
   async start(p: { botId: string; sdp: string }, scope = ''): Promise<{ callId: string; sdp: string }> {
     const bot = this.ctx.s.bots.get(p.botId);
     if (!bot) throw new RpcError('not_found', `Bot not found: ${p.botId}`);
+    return this.open({ sdp: p.sdp, prompt: voicePrompt(bot.name), name: bot.name }, scope);
+  }
+
+  /**
+   * Starts Hey Appu's Live call: no bot, the voice gets `prompt` and its tools come over the caller's data channel.
+   * Its words and its end go to `on` alone, never to the event stream.
+   */
+  async startHeyAppu(p: { sdp: string; prompt: string; on: (e: LiveCallEvent) => void }, scope = ''): Promise<{ callId: string; sdp: string }> {
+    return this.open({ sdp: p.sdp, prompt: p.prompt, name: 'Hey Appu', on: p.on }, scope);
+  }
+
+  private async open(p: { sdp: string; prompt: string; name: string; on?: (e: LiveCallEvent) => void }, scope: string): Promise<{ callId: string; sdp: string }> {
     const status = await this.status(true, scope);
     if (!status.available) {
       const reason = status.reason ?? t('main.liveCall.noCodex');
@@ -178,7 +192,7 @@ export class LiveCallService {
     let refuse: ((e: Error) => void) | null = null;
     const answered = new Promise<string>((resolve, reject) => { answer = resolve; refuse = reject; });
     answered.catch(() => undefined);
-    const call: Call = { id, child, threadId: '', ended: false, timer: setTimeout(() => this.end(call, t('main.liveCall.tooLong')), CALL_MAX_MS), rpc: null as unknown as Rpc };
+    const call: Call = { id, child, threadId: '', ended: false, ...(p.on ? { on: p.on } : {}), timer: setTimeout(() => this.end(call, t('main.liveCall.tooLong')), CALL_MAX_MS), rpc: null as unknown as Rpc };
     call.rpc = new Rpc(child, (method, params) => {
       if (params.threadId !== undefined && params.threadId !== call.threadId) return;
       switch (method) {
@@ -199,7 +213,7 @@ export class LiveCallService {
           const final = method.endsWith('/done');
           const text = final ? params.text : params.delta;
           if (typeof text !== 'string' || !text) return;
-          this.emit({ callId: id, kind: params.role === 'user' ? 'heard' : 'said', text, final });
+          this.emit({ callId: id, kind: params.role === 'user' ? 'heard' : 'said', text, final }, call);
           return;
         }
         case 'turn/started': {
@@ -228,11 +242,11 @@ export class LiveCallService {
       call.threadId = started.thread.id;
       await call.rpc.ask('thread/realtime/start', {
         threadId: call.threadId, outputModality: 'audio', clientManagedHandoffs: true, includeStartupContext: false,
-        prompt: voicePrompt(bot.name), transport: { type: 'webrtc', sdp: p.sdp },
+        prompt: p.prompt, transport: { type: 'webrtc', sdp: p.sdp },
       });
       const sdp = await Promise.race([answered, new Promise<string>((_, reject) => setTimeout(() => reject(new RpcError('timeout', t('main.liveCall.noAnswer'))), CONNECT_MS))]);
       answer = null;
-      this.ctx.log.info(`live call: started with ${bot.name}`);
+      this.ctx.log.info(`live call: started with ${p.name}`);
       return { callId: id, sdp };
     } catch (e) {
       answer = null;
@@ -282,12 +296,13 @@ export class LiveCallService {
     if (this.call === call) this.call = null;
     killTree(call.child);
     if (call.threadId) {
-      this.emit({ callId: call.id, kind: error ? 'error' : 'closed', ...(why ? { text: why } : {}) });
+      this.emit({ callId: call.id, kind: error ? 'error' : 'closed', ...(why ? { text: why } : {}) }, call);
       this.ctx.log.info(`live call: ended${why ? ` (${why})` : ''}`);
     }
   }
 
-  private emit(e: LiveCallEvent): void {
+  private emit(e: LiveCallEvent, call?: Call): void {
+    if (call?.on) { try { call.on(e); } catch (err) { this.ctx.log.warn('live call: listener failed', errMsg(err)); } return; }
     this.ctx.bus.emit('liveCall.event', e);
   }
 

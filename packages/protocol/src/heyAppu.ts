@@ -642,6 +642,8 @@ export const HeyAppuStateSchema = z.object({
   fallback: z.string().max(40).optional(),
   screenTo: z.string().max(60).optional(),
   voiceLocal: z.boolean(),
+  /** a Live mode call is going (`heyAppu.live.*`) */
+  live: z.object({ callId: z.string().min(1).max(64) }).optional(),
 });
 export type HeyAppuState = z.infer<typeof HeyAppuStateSchema>;
 
@@ -818,6 +820,13 @@ export const HEY_APPU_SETTINGS_DEFAULTS: HeyAppuSettings = HeyAppuSettingsSchema
 const RunId = RunIdSchema;
 const Ok = z.object({ ok: z.literal(true) });
 
+/** Live mode: an event of the call's channel at most this long as JSON, and a WebRTC offer at most this long */
+export const HEY_APPU_LIVE_EVENT_CHARS = 64 * 1024;
+export const HEY_APPU_LIVE_SDP_CHARS = 64 * 1024;
+const CallId = z.string().min(1).max(64);
+/** one realtime event as JSON (`type` and its fields) */
+const LiveEvent = z.record(z.string(), z.unknown()).refine((e) => JSON.stringify(e).length <= HEY_APPU_LIVE_EVENT_CHARS, { message: 'Live event too long' });
+
 /**
  * Hey Appu's methods, for this computer's own windows only (a paired device can't start or steer a run). Every one but
  * `heyAppu.get` refuses while `settings.heyAppu.enabled` is off.
@@ -840,6 +849,14 @@ const Ok = z.object({ ok: z.literal(true) });
  *   its history row is `saveable`.
  * - `heyAppu.memory` / `heyAppu.memoryClear`: what Memory keeps, and forgetting it (earlier tasks too).
  * - `heyAppu.apps`: the apps open now with a window, for Private mode's app and notes per app (empty off the Mac).
+ * - `heyAppu.live.start`: Live mode, a realtime voice call that sees the screen and acts through Hey Appu's session:
+ *   `sdp` is this window's WebRTC offer (its microphone and an `oai-events` data channel), the answer comes back. The
+ *   run asks consent for the call's company first.
+ * - `heyAppu.live.event`: an event the call's data channel brought, passed on as it came.
+ * - `heyAppu.live.next`: the events to send on the data channel, once there are some (an empty list after a while
+ *   with none). This window asks again as soon as it has sent them. They never go through the event stream, so the
+ *   screen never reaches a phone or a replay.
+ * - `heyAppu.live.stop`: end the call and its run. `event`, `next` and `stop` refuse a call that isn't the current one.
  */
 export const HeyAppuMethods = {
   'heyAppu.get': { params: z.object({}), result: HeyAppuStateSchema },
@@ -865,6 +882,10 @@ export const HeyAppuMethods = {
   'heyAppu.memory': { params: z.object({}), result: HeyAppuMemorySchema },
   'heyAppu.memoryClear': { params: z.object({}), result: Ok },
   'heyAppu.apps': { params: z.object({}), result: z.object({ apps: z.array(z.object({ name: z.string().max(120), bundleId: z.string().max(255).optional(), path: z.string().max(1024).optional() })).max(200) }) },
+  'heyAppu.live.start': { params: z.object({ sdp: z.string().min(1).max(HEY_APPU_LIVE_SDP_CHARS) }), result: z.object({ callId: CallId, sdp: z.string() }) },
+  'heyAppu.live.event': { params: z.object({ callId: CallId, event: LiveEvent }), result: Ok },
+  'heyAppu.live.next': { params: z.object({ callId: CallId }), result: z.object({ events: z.array(z.record(z.string(), z.unknown())).max(64) }) },
+  'heyAppu.live.stop': { params: z.object({ callId: CallId }), result: Ok },
 } as const;
 
 /** Hey Appu's events: its state (whole, on each change), the gate deciding about a line, and drawings for the draw layer. */

@@ -11,6 +11,7 @@ import { encodeOggOpus } from './audio/opus';
 import type { HeyAppuSession } from './services/heyAppu/session';
 import { insertLead } from './services/heyAppu/insert';
 import { heyAppuRecordsFor } from './services/heyAppu/records';
+import type { HeyAppuLive } from './services/heyAppu/live/call';
 
 export interface CallCtx {
   role: Role;
@@ -214,6 +215,11 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
   const heyAppu = (): HeyAppuSession => {
     if (!s.settings.get().heyAppu?.enabled || !s.heyAppu) heyAppuOff();
     return s.heyAppu!;
+  };
+  const heyAppuLive = (): HeyAppuLive => {
+    heyAppu();
+    if (!s.heyAppuLive) heyAppuOff();
+    return s.heyAppuLive!;
   };
   /**
    * Which cloud computer a `cloudAccount.*` call is about, in the one word the service takes: a team's id, one more
@@ -488,6 +494,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'heyAppu.mode': (p) => heyAppu().mode(p.mode),
     'heyAppu.insert': (p) => {
       const session = heyAppu();
+      if (session.liveAsking()) throw new RpcError('busy', 'Hey Appu is waiting for your answer.');
       const now = session.get();
       const answer = (now.runId === p.runId ? now.answer?.text : undefined) ?? heyAppuRecordsFor(ctx).history.get(p.runId)?.answer;
       if (!answer?.trim()) throw new RpcError('not_found', 'There is no answer to insert.');
@@ -525,6 +532,10 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
         .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 200);
       return { apps };
     },
+    'heyAppu.live.start': (p, cx) => heyAppuLive().start(p.sdp, scopeOf(cx)),
+    'heyAppu.live.event': (p) => { heyAppuLive().event(p.callId, p.event); return { ok: true as const }; },
+    'heyAppu.live.next': (p) => heyAppuLive().next(p.callId),
+    'heyAppu.live.stop': async (p) => { await heyAppuLive().stop(p.callId); return { ok: true as const }; },
     // a bot's own browser (services/browser/botBrowser.ts): its steps, and a device watching it or taking control
     'browser.act': (p, cx) => {
       const threadId = cx.agent?.threadId ?? p.threadId;

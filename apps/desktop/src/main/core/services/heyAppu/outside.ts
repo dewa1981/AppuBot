@@ -113,7 +113,7 @@ export class HeyAppuOutside {
   async observe(sid: string, signal: AbortSignal): Promise<ObserveView> {
     this.caller(sid);
     const session = this.deps.session();
-    if (!(await session.agreed(OUTSIDE_COMPANY, signal))) throw new OutsideError(403, 'The person said no to showing the screen to outside agents.');
+    if (!(await session.allowScreen(OUTSIDE_COMPANY, signal))) throw new OutsideError(403, 'The person said no to showing the screen to outside agents.');
     const seen: Observed = await session.observe(signal);
     const view: ObserveView = { status: seen.state.status, mode: seen.state.mode, tasks: this.tasks(sid) };
     if (seen.held) return { ...view, held: `The screen can't be shown now (${seen.held}): a password field may be on it.` };
