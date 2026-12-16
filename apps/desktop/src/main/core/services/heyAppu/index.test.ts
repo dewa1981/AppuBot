@@ -114,6 +114,35 @@ describe('Hey Appu put together', () => {
   });
 });
 
+describe('Hey Appu hands over', () => {
+  it('gives a job named for a bot to its chat, marked from Hey Appu, and leaves AppuBot behind when its turn ends', async () => {
+    const { ctx, states } = core();
+    const sent: Array<{ p: Record<string, unknown>; via: string; o: Record<string, unknown> }> = [];
+    const behind: string[] = [];
+    const warmed: string[] = [];
+    Object.assign(ctx.s, {
+      bots: { list: () => [{ id: 'b1', name: 'Ledger' }, { id: 'b2', name: 'Scout' }] },
+      threads: { list: () => [{ id: 't2', botId: 'b2', source: 'desktop', createdAt: 1, lastActiveAt: 5 }, { id: 't1', botId: 'b1', source: 'desktop', createdAt: 1, lastActiveAt: 2 }] },
+      chat: {
+        send: (p: Record<string, unknown>, via: string, o: Record<string, unknown>) => { sent.push({ p, via, o }); return { userMessage: { threadId: `t-${String(p.botId)}` }, agentMessageId: 'a1' }; },
+        warm: (botId: string) => warmed.push(botId),
+      },
+    });
+    (ctx.s.computer as unknown as { stayBehind: (id: string) => void }).stayBehind = (id) => behind.push(id);
+    const pipe = fakePipe();
+    const session = createHeyAppu(ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [new ScriptedPlanner([])], decider }) } });
+    await session.warm();
+    expect(warmed).toEqual(['b2']);
+    session.start('ask Ledger to file my receipts', 'voice');
+    await session.settled();
+    expect(sent).toEqual([{ p: { botId: 'b1', text: 'ask Ledger to file my receipts', attachments: [], images: [] }, via: 'desktop', o: expect.objectContaining({ waits: true, heyAppu: { origin: 'voice' } }) }]);
+    expect(behind).toEqual(['a1']);
+    expect(states().at(-1)).toMatchObject({ status: 'handed-off', handoff: { botId: 'b1', threadId: 't-b1' } });
+    expect(pipe.sent()).toEqual([]);
+    session.dispose();
+  });
+});
+
 describe('Hey Appu on and off', () => {
   const platform = process.platform;
   afterEach(() => { Object.defineProperty(process, 'platform', { value: platform }); });

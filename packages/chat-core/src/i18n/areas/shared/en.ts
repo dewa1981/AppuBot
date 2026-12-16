@@ -491,6 +491,8 @@ export const en = {
   'shared.messageInfo.fromBot.note': 'A message from that bot',
   // {name}: the routine's name
   'shared.messageInfo.fromRoutine': 'From the routine {name}',
+  'shared.messageInfo.heyAppu.voice': 'Said to Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'Typed to Hey Appu',
   // row labels, and each row as one line ({value}: the date, a duration, "2 files")
   'shared.messageInfo.from': 'From',
   'shared.messageInfo.sent': 'Sent',

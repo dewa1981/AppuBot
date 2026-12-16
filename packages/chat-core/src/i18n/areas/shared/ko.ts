@@ -411,6 +411,8 @@ export default {
   'shared.messageInfo.fromBot': '{name}에서',
   'shared.messageInfo.fromBot.note': '그 봇이 보낸 메시지',
   'shared.messageInfo.fromRoutine': '루틴 {name}에서',
+  'shared.messageInfo.heyAppu.voice': 'Hey Appu에게 말함',
+  'shared.messageInfo.heyAppu.typed': 'Hey Appu에 입력함',
   'shared.messageInfo.from': '보낸 곳',
   'shared.messageInfo.sent': '보낸 시간',
   'shared.messageInfo.sent.text': '보낸 시간 {value}',

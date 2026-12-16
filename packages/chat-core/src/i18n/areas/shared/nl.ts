@@ -436,6 +436,8 @@ export default {
   'shared.messageInfo.fromBot': 'Van {name}',
   'shared.messageInfo.fromBot.note': 'Een bericht van die bot',
   'shared.messageInfo.fromRoutine': 'Vanuit de routine {name}',
+  'shared.messageInfo.heyAppu.voice': 'Gezegd tegen Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'Getypt in Hey Appu',
   'shared.messageInfo.from': 'Van',
   'shared.messageInfo.sent': 'Verstuurd',
   'shared.messageInfo.sent.text': 'Verstuurd {value}',

@@ -19,6 +19,9 @@ const SOURCES: Record<Message['via'], { source: InfoSource; key: string; note?: 
   bot: { source: 'bot', key: 'bot', note: true },
 };
 
+/** Hey Appu's name, the same in every language */
+const HEY_APPU = 'Hey Appu';
+
 /** the exact moment, seconds and year included */
 export const exactTime = (t: number) =>
   new Date(t).toLocaleString(intlLocale(), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', ...clockHours() });
@@ -30,8 +33,10 @@ export function messageInfo(msg: Message, machine: string): MessageInfo {
   const from = SOURCES[msg.via] ?? SOURCES.desktop;
   const k = `shared.messageInfo.${from.key}`;
   const note = from.note ? t(`${k}.note`) : undefined;
-  // a bot's message names the bot; a routine's prompt its routine (one from before routines were named on it: "A routine")
-  const sender = msg.via === 'bot' && msg.from ? { value: msg.from.name, text: t('shared.messageInfo.fromBot', { name: msg.from.name }), note: t('shared.messageInfo.fromBot.note') }
+  // a bot's message names the bot; a routine's prompt its routine (one from before routines were named on it: "A routine");
+  // a request Hey Appu handed over names Hey Appu, and whether it was said or typed
+  const sender = msg.heyAppu ? { value: HEY_APPU, text: t('shared.messageInfo.fromBot', { name: HEY_APPU }), note: t(`shared.messageInfo.heyAppu.${msg.heyAppu.origin}`) }
+    : msg.via === 'bot' && msg.from ? { value: msg.from.name, text: t('shared.messageInfo.fromBot', { name: msg.from.name }), note: t('shared.messageInfo.fromBot.note') }
     : msg.via === 'routine' && msg.routine?.name.trim() ? { value: msg.routine.name.trim(), text: t('shared.messageInfo.fromRoutine', { name: msg.routine.name.trim() }), note }
       : { value: t(`${k}.value`, { machine }), text: t(`${k}.from`, { machine }), note };
   const rows: MessageInfoRow[] = [

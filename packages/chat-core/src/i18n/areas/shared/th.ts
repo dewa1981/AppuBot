@@ -411,6 +411,8 @@ export default {
   'shared.messageInfo.fromBot': 'จาก {name}',
   'shared.messageInfo.fromBot.note': 'ข้อความจากบอทตัวนั้น',
   'shared.messageInfo.fromRoutine': 'จากรูทีน {name}',
+  'shared.messageInfo.heyAppu.voice': 'พูดกับ Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'พิมพ์ถึง Hey Appu',
   'shared.messageInfo.from': 'จาก',
   'shared.messageInfo.sent': 'ส่งเมื่อ',
   'shared.messageInfo.sent.text': 'ส่งเมื่อ {value}',

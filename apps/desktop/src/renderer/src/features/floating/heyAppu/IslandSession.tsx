@@ -20,6 +20,7 @@ import { ConfirmPill, ConsentPill } from './ConfirmPill';
 import { ModeControl } from './ModeControl';
 import { StepTimeline } from './StepTimeline';
 import { Announcer, orbOf, resultLook } from './heyAppuModel';
+import { talkCancel, talkTap } from './useHeyAppuTalk';
 import './heyAppu.css';
 
 const SPRING = { type: 'spring', stiffness: 380, damping: 34 } as const;
@@ -55,7 +56,7 @@ export function SessionBand({ state, slots }: { state: HeyAppuState; slots: { le
               type="button"
               aria-label={t('heyAppu.stop')}
               className="ha-stop"
-              onClick={(e) => { e.stopPropagation(); call(rpc('heyAppu.stop', {})); }}
+              onClick={(e) => { e.stopPropagation(); talkCancel(); call(rpc('heyAppu.stop', {})); }}
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1, transition: { ...SPRING, opacity: { duration: 0.16 } } }}
               exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }}
@@ -240,7 +241,7 @@ export function AskAppu({ state, driveAllowed, focus, onPin }: { state: HeyAppuS
               <Icon icon={ArrowUp} size={15} />
             </button>
           ) : (
-            <button type="button" aria-label={t('heyAppu.talk')} className="ha-talk" onClick={() => call(rpc('heyAppu.listen', { phase: 'start' }))}>
+            <button type="button" aria-label={t('heyAppu.talk')} className="ha-talk" onClick={talkTap}>
               <Icon icon={Mic} size={15} />
             </button>
           )}

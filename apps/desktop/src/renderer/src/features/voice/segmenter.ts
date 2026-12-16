@@ -60,8 +60,17 @@ export class Segmenter {
   /** the last frame the VAD judged was speech (its hysteresis) */
   private voiced = false;
 
+  /** non-quiet frames ever taken in (speech or other sound): it moves when anything audible comes */
+  private audible = 0;
+
   /** samples taken in so far */
   get total(): number { return this.taken; }
+
+  /** the quiet at the end, since the last speech or sound (ms) */
+  get quietMs(): number { return this.quietRun * FRAME_MS; }
+
+  /** how many speech or sound frames have come so far; unchanged means nothing audible came in between */
+  get audibleFrames(): number { return this.audible; }
 
   /**
    * Takes in samples, with the VAD's speech probability for them (its frames are the pushes; none: judged by
@@ -114,6 +123,7 @@ export class Segmenter {
     if (kind === 'quiet') this.quietRun++;
     else {
       this.quietRun = 0;
+      this.audible++;
       if (kind === 'speech') this.speechFrames++;
       else this.soundFrames++;
     }

@@ -743,7 +743,8 @@ const Ok = z.object({ ok: z.literal(true) });
  * - `heyAppu.warm`: the island opened or the talk key went down: open the planner's connection, warm the default bot.
  * - `heyAppu.listen`: listening started, heard more (the words so far) or ended, from the island's microphone.
  * - `heyAppu.start`: a request, typed or heard (`pointer`: where the pointer was when the talk key came up, in screen
- *   points, for "click"). One that comes while a run is going is queued, or answered `busy`.
+ *   points, for "click"). One that comes while a run is going is queued, or answered `busy`. A stop word (the whole
+ *   request) is answered `stopped`: it stops the run and the queue at once, and at rest does nothing.
  * - `heyAppu.stop`: stop the run (`all`: the queue too, as Esc twice does).
  * - `heyAppu.confirm`: the person's answer to the confirm pill.
  * - `heyAppu.consent`: the person's answer to `state.consent`: Allow adds the company to `settings.heyAppu.consent` and
@@ -758,7 +759,7 @@ export const HeyAppuMethods = {
   'heyAppu.listen': { params: z.object({ phase: z.enum(['start', 'partial', 'end']), text: z.string().max(2_000).optional() }), result: Ok },
   'heyAppu.start': {
     params: z.object({ text: z.string().min(1).max(HEY_APPU_LIMITS.typedLineChars), origin: HeyAppuRequestOrigin, pointer: HeyAppuPointSchema.optional() }),
-    result: z.object({ status: z.enum(['started', 'queued', 'busy']), runId: RunId.optional() }),
+    result: z.object({ status: z.enum(['started', 'queued', 'busy', 'stopped']), runId: RunId.optional() }),
   },
   'heyAppu.stop': { params: z.object({ all: z.boolean().optional() }), result: Ok },
   'heyAppu.confirm': { params: z.object({ confirmId: z.string().min(1).max(64), allow: z.boolean() }), result: Ok },

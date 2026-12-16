@@ -79,7 +79,8 @@ flowchart LR
 | `place.ts` | A drawing placed on the screen in points, `#N` read from the turn's table | P `HeyAppuDrawingSchema` | 7 |
 | `fakes.ts` | A scripted planner, a fast check with set answers, frame and element stores and a small parser, for tests and the bench | `contracts.ts` | 7 |
 | `M/core/services/actorLease.ts`, `computer.ts` | `ActorLease`: one actor on this computer, Hey Appu or the bots; a bot's call is refused while Hey Appu runs | `contracts.ts` `ActorLease` | 7 |
-| `route.ts` | `Router`: the fast lane, a bot, or an answer; warm the bot when the island opens | `contracts.ts` `Router` | 11 |
+| `route.ts` | `Router`: the fast lane, a bot (one named the way work is handed over, else the default or the last), or an answer (a Guide run); the hand-off by `chat.send`, marked `Message.heyAppu`, whose turn leaves AppuBot behind; warm the bot when the island opens | `contracts.ts` `Router` | 11 |
+| `R/features/floating/heyAppu/talkTurn.ts`, `useHeyAppuTalk.ts`, `M/electron/heyAppuKeys.ts` | The talk key: the island under the pointer listens (held: until the keys come up; tapped: until the speech ends); phrases heard as they are said, the last one already in a pause before the keys come up; silence and noise start nothing; cut at `talkSeconds`; answers read aloud on the island that is Hey Appu's voice | `heyAppu.listen`, `heyAppu.start`, `voice.transcribe`, `voice.speak` | 9 |
 | `memory.ts`, `appNotes.ts`, `routines.ts` | Memory, notes per app, saved routines replayed against the current table | P settings `memory`, `appNotes` | 12 |
 | `private.ts` | Private mode: one app, bound to its process and start time | P `HeyAppuAppRefSchema` | 10 |
 | `live/agent.ts`, `live/resolve.ts` | Live mode's tools on the realtime call | – | 14 |

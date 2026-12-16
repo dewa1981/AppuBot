@@ -3,8 +3,9 @@
  * and element tables from its stream, the gate, the grammar and instant commands, the agent cursor, the draw layer
  * (the `heyAppu.draw` event), the one-actor lease shared with the bots, Private mode's app, and the person's models.
  * Element tables are read from the helper when a turn asks for the frame's table; held frames come from its events.
+ * Requests are routed (route.ts): long jobs go to a bot through `chat.send`, and the bot's turn leaves AppuBot behind.
  */
-import { HEY_APPU_SETTINGS_DEFAULTS, type HeyAppuSettings } from '@appubot/protocol';
+import { HEY_APPU_SETTINGS_DEFAULTS, isCloudHearer, type HeyAppuSettings } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
 import type { HelperTransport } from '../nativeHelper';
 import type { Clock, ElementStore, ModelResolver } from './contracts';
@@ -16,6 +17,7 @@ import { createLineParser } from './grammar';
 import { MacHeyAppuHelper } from './helper';
 import { matchInstant } from './instant';
 import { resolvePrivateApp } from './private';
+import { HeyAppuRouter } from './route';
 import { HeyAppuSession } from './session';
 
 export interface HeyAppuParts {
@@ -56,7 +58,19 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
     },
   };
   const host = ctx.deps.agentCursor;
-  return new HeyAppuSession({
+  const router = new HeyAppuRouter({
+    bots: () => ctx.s.bots.list(),
+    defaultBot: () => settings().defaultBot,
+    recentBot: () => recentBot(ctx),
+    decider: async () => (await parts.models.resolve()).decider,
+    send: (botId, text, o) => {
+      const sent = ctx.s.chat.send({ botId, text, attachments: [], images: [] }, 'desktop', { preface: o.preface, waits: true, heyAppu: { origin: o.origin } });
+      return { threadId: sent.userMessage.threadId, agentMessageId: sent.agentMessageId };
+    },
+    warm: (botId) => { try { ctx.s.chat.warm(botId, undefined, { session: true }); } catch (e) { ctx.log.warn('hey appu: the bot did not warm', String(e)); } },
+    stayBehind: (id) => ctx.s.computer.stayBehind(id),
+  });
+  const session: HeyAppuSession = new HeyAppuSession({
     clock,
     platform: 'mac',
     settings,
@@ -76,7 +90,22 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
       const h = settings();
       ctx.s.settings.update({ heyAppu: { ...h, consent: [...h.consent.filter((c) => c.company !== company), { company, at: Date.now() }] } });
     },
+    route: router,
+    handoff: async (text, to) => router.handoff(text, to, session.get().request?.origin === 'voice' ? 'voice' : 'typed'),
+    voiceLocal: () => !isCloudHearer(ctx.s.settings.get().voice?.hearWith),
   });
+  return session;
+}
+
+/** The bot the person talked to last: the one whose chat was active most recently, leaving out groups and Telegram chats. */
+function recentBot(ctx: CoreCtx): string | undefined {
+  let best: { botId: string; at: number } | undefined;
+  for (const t of ctx.s.threads.list({ limit: 100 })) {
+    if (t.source === 'group' || t.source === 'channel') continue;
+    const at = t.lastActiveAt ?? t.createdAt;
+    if (!best || at > best.at) best = { botId: t.botId, at };
+  }
+  return best?.botId;
 }
 
 /**

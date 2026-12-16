@@ -536,6 +536,8 @@ export default {
   'shared.messageInfo.fromBot': 'من {name}',
   'shared.messageInfo.fromBot.note': 'رسالة من ذلك البوت',
   'shared.messageInfo.fromRoutine': 'من الروتين {name}',
+  'shared.messageInfo.heyAppu.voice': 'قيل لـ Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'كُتب لـ Hey Appu',
   'shared.messageInfo.from': 'من',
   'shared.messageInfo.sent': 'أُرسلت',
   'shared.messageInfo.sent.text': 'أُرسلت {value}',

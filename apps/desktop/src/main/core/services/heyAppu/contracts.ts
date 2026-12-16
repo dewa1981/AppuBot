@@ -275,4 +275,8 @@ export interface ActorLease {
 /* ---------- hand-off to bots (WS11: route.ts) ---------- */
 
 export type Route = { lane: 'quick' } | { lane: 'answer' } | { lane: 'bot'; botId?: string };
-export interface Router { route(text: string, app: HeyAppuAppRef | undefined, signal: AbortSignal): Promise<Route> }
+export interface Router {
+  route(text: string, app: HeyAppuAppRef | undefined, signal: AbortSignal): Promise<Route>;
+  /** the island opened or the talk key went down: start the bot a request would go to */
+  warm?(): void;
+}
