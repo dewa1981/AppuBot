@@ -3,7 +3,7 @@ import { SettingsSchema } from './entities';
 import { Events, Methods } from './wire';
 import {
   HEY_APPU_ACTING_VERBS, HEY_APPU_ELEMENT_VERBS, HEY_APPU_GUIDE_VERBS, HEY_APPU_QUESTIONS, HEY_APPU_SETTINGS_DEFAULTS, HeyAppuDrawingSchema, HeyAppuLineSchema, HeyAppuPlanEventSchema,
-  HeyAppuQuestionName, HeyAppuSettingsSchema, HeyAppuStateSchema, heyAppuActs, heyAppuGuideAllows, heyAppuIdle, type HeyAppuLine, type HeyAppuVerb,
+  HEY_APPU_LIVE_EVENT_CHARS, HeyAppuQuestionName, HeyAppuSettingsSchema, HeyAppuStateSchema, heyAppuActs, heyAppuGuideAllows, heyAppuIdle, type HeyAppuLine, type HeyAppuVerb,
 } from './heyAppu';
 
 /** one line of every verb */
@@ -102,6 +102,16 @@ describe('Hey Appu on the wire', () => {
     for (const e of ['heyAppu.state', 'heyAppu.safety', 'heyAppu.draw']) expect(e in Events).toBe(true);
     expect(HeyAppuStateSchema.parse(heyAppuIdle(false))).toEqual(heyAppuIdle(false));
     expect(Methods['heyAppu.start'].params.safeParse({ text: '', origin: 'typed' }).success).toBe(false);
+  });
+
+  it('carries Live mode\'s call: its events capped, its state optional', () => {
+    for (const m of ['heyAppu.live.start', 'heyAppu.live.event', 'heyAppu.live.next', 'heyAppu.live.stop']) expect(m in Methods).toBe(true);
+    const event = Methods['heyAppu.live.event'].params;
+    expect(event.safeParse({ callId: 'c1', event: { type: 'response.done', response: { id: 'r1', status: 'completed' } } }).success).toBe(true);
+    expect(event.safeParse({ callId: 'c1', event: { type: 'x', blob: 'a'.repeat(HEY_APPU_LIVE_EVENT_CHARS) } }).success).toBe(false);
+    expect(event.safeParse({ callId: 'c1', event: ['not', 'an', 'object'] }).success).toBe(false);
+    expect(HeyAppuStateSchema.parse({ ...heyAppuIdle(true), live: { callId: 'c1' } }).live).toEqual({ callId: 'c1' });
+    expect(HeyAppuStateSchema.parse(heyAppuIdle(true)).live).toBeUndefined();
   });
 
   it('words every fast-check question once, for every backend', () => {

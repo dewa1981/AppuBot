@@ -19,6 +19,7 @@ import { matchInstant } from './instant';
 import { resolvePrivateApp } from './private';
 import { HeyAppuRouter } from './route';
 import { HeyAppuSession } from './session';
+import { HeyAppuLive } from './live/call';
 
 export interface HeyAppuParts {
   transport: HelperTransport;
@@ -120,7 +121,10 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => voi
       const transport = ctx.s.computer.helper();
       if (!transport) return;
       ctx.s.heyAppu = createHeyAppu(ctx, { transport, models: models(), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
+      ctx.s.heyAppuLive = new HeyAppuLive({ session: ctx.s.heyAppu, calls: ctx.s.liveCall, platform: 'mac', ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}), log: ctx.log });
     } else if (!on && ctx.s.heyAppu) {
+      ctx.s.heyAppuLive?.dispose();
+      ctx.s.heyAppuLive = undefined;
       ctx.s.heyAppu.dispose();
       ctx.s.heyAppu = undefined;
     }
@@ -129,6 +133,8 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver): () => voi
   const off = ctx.s.settings.onChange(sync);
   return () => {
     off();
+    ctx.s.heyAppuLive?.dispose();
+    ctx.s.heyAppuLive = undefined;
     ctx.s.heyAppu?.dispose();
     ctx.s.heyAppu = undefined;
   };
