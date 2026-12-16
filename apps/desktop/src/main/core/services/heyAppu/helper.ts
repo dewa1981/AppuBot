@@ -129,7 +129,7 @@ export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
       app: appRef(reply.app) ?? target,
       rows,
       ...(reply.truncated === true ? { truncated: true } : {}),
-      ...(reply.unchanged === true && (!previous || previous.app.pid === target.pid) ? { unchanged: true } : {}),
+      ...(reply.unchanged === true && previous && previous.app.pid === target.pid ? { unchanged: true } : {}),
     });
     this.tables.set(frameSeq, table.id);
     if (this.tables.size > METAS) this.tables.delete(this.tables.keys().next().value as number);
