@@ -4,9 +4,9 @@
  * tokens.css: `ease-rare`, `ease-spring`…) and the press as `.ab-press` (index.css). Reduced motion is the root's
  * `MotionConfig reducedMotion="user"` (App.tsx) plus index.css's global rule, so nothing here checks it.
  *
- * The app's surfaces are instant (2026-11-27): the command palette, dialogs, menus, popovers and tooltips open and close
- * in one frame, with no fade, scale or blur, and a hover changes colour in the frame the pointer arrives. Settings,
- * tabs, panels and toasts keep short tweens, no springs, no blur, no sliding indicators.
+ * What a shortcut opens many times a day (the command palette, find in chat) is on screen in the frame it's pressed, and a
+ * hover changes colour in the frame the pointer arrives. Dialogs, Settings, menus and popovers come in with short CSS
+ * entrances (index.css .ab-*) and leave with a shorter fade (components/ui/leave.ts); toasts and notices tween here.
  */
 
 /** ease-out for anything that isn't a spring (fades, colour) */

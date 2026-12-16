@@ -58,13 +58,15 @@
 
 /* ---------- motion ---------- */
 /* Short entrances, played once as a thing appears, on transform and opacity alone (the compositor runs them, and
-   nothing around them moves); they leave at once. Reduce motion turns every one off.
-   .ab-pop      a menu, popover or submenu: a fade and a small drop from 97%, from the side it opens on (data-side)
+   nothing around them moves). Dialogs, Settings, menus and popovers leave with a shorter fade of a still copy
+   (components/ui/leave.ts); the rest leave at once. Reduce motion keeps only the fades.
+   .ab-pop      a menu, popover or submenu: a fade and a small drop from 97%, from the side it opens on (data-side),
+                growing from its trigger (an inline transform-origin, Menu.tsx and Popover.tsx)
    .ab-tip      a tooltip: a quick fade
    .ab-scrim    a dialog's backdrop: a fade
    .ab-sheet    a dialog: rises a little as it fades in over the backdrop
    .ab-chip     a suggestion chip: rises in, each --ab-i × 40 ms after the one before
-   .ab-dot      an unread or attention dot: pops in, a little past its size
+   .ab-dot      an unread or attention dot: pops in from half its size, a little past it
    .ab-round-in the composer's round button as it changes (send as you start typing, the mic once it's sent): pops in
    .chat-sent   your message landing: springs up from its corner as the chat moves up under it (Transcript.tsx)
    .chat-reply  a reply arriving, and each new bubble of one: springs in from its side */
@@ -72,7 +74,7 @@
 @keyframes ab-fade-in { from { opacity: 0; } }
 @keyframes ab-sheet-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 @keyframes ab-chip-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
-@keyframes ab-dot-in { from { transform: scale(0); } 60% { transform: scale(1.25); } to { transform: none; } }
+@keyframes ab-dot-in { from { opacity: 0; transform: scale(.5); } 60% { opacity: 1; transform: scale(1.2); } to { transform: none; } }
 @keyframes ab-sent-in { from { transform: translateY(14px) scale(.92); } }
 @keyframes ab-reply-in { from { transform: translate(var(--chat-in-x, -10px), 4px) scale(.95); } }
 @keyframes ab-round-in { from { opacity: 0; transform: scale(.6); } }
@@ -101,10 +103,13 @@
 [dir="rtl"] .chat-new-line:first-child { transform-origin: left center; }
 [dir="rtl"] .chat-new-line:last-child { transform-origin: right center; }
 /* a plan's steps coming back after a fold (Notices.tsx PlanChecklist): one after another, 28ms apart */
-@keyframes chat-plan-row { from { opacity: 0; transform: translateY(-4px) scale(.98); filter: blur(4px); } }
-.chat-plan-row { animation: chat-plan-row 320ms var(--ease-out-quint) both; animation-delay: calc(var(--i, 0) * 28ms); }
+@keyframes chat-plan-row { from { opacity: 0; transform: translateY(-4px) scale(.98); filter: blur(2px); } }
+.chat-plan-row { animation: chat-plan-row 240ms var(--ease-out-quint) both; animation-delay: calc(var(--i, 0) * 28ms); }
+/* Reduce motion: what opens only fades in (fewer and gentler, not none; the !important outlasts the blanket rule
+   below); messages land in place */
+@media (prefers-reduced-motion: reduce) { :is(.chat-sent, .chat-reply) { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
-  :is(.ab-pop, .ab-tip, .ab-scrim, .ab-sheet, .ab-chip, .ab-dot, .ab-round-in, .chat-sent, .chat-reply) { animation: none; }
+  :is(.ab-pop, .ab-tip, .ab-scrim, .ab-sheet, .ab-chip, .ab-dot, .ab-round-in) { animation: ab-fade-in 150ms ease-out both !important; }
   :is(.chat-new-word, .chat-new-line) { animation: none; }
   .chat-plan-row { animation: none; }
 }
@@ -187,9 +192,10 @@ html:not([data-theme="messages"]) .chat-composer[data-tall] .chat-composer-field
 
 /* ---------- press ---------- */
 /* What a control does under the pointer: its colours change in the frame the pointer arrives (no fade), and pressed it
-   gives a little, to 97%, and comes back the same way; a menu's or popover's trigger stays still. */
+   gives a little, to 97%, at once (a strong ease-out: most of the give in the first frames), and comes back the same
+   way; a menu's or popover's trigger stays still. */
 @layer components {
-  .ab-press { transition: transform 150ms var(--ease-t3); }
+  .ab-press { transition: transform 150ms var(--ease-out-quint); }
   .ab-press:active:not(:disabled):not([aria-haspopup]) { transform: scale(.97); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -607,3 +613,7 @@ button.gen-q-row:focus-visible { outline: 2px solid var(--ab-ring); outline-offs
   .task-halo::after { content: none; }
   .task-breathe, .task-draw path, .task-nudge { animation: none; }
 }
+
+/* the still copy a closed dialog, Settings, menu or popover leaves behind as it fades (components/ui/leave.ts): nothing
+   in it plays or eases (its parts' fades run on their own), and it never takes the pointer */
+.ab-ghost, .ab-ghost * { animation: none !important; transition: none !important; pointer-events: none !important; }

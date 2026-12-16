@@ -5,6 +5,8 @@ import { cn } from './cn';
 import { Icon } from './Icon';
 import { TYPE_AHEAD_MS, menuTarget, typeAheadTarget } from './menuKeys';
 import { claimContextMenu, tidy } from './contextMenuEvents';
+import { leaveFrom } from './leave';
+import { growsFrom } from './Popover';
 
 export interface MenuItem {
   label: string;
@@ -117,7 +119,7 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
 }) {
   const items = tidy(rows);
   const menu = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; minWidth?: number; up?: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; minWidth?: number; up?: boolean; origin?: string } | null>(null);
   /** what had focus when the menu opened (its trigger, usually), given it back when the menu closes from the keyboard */
   const returnTo = useRef<HTMLElement | null>(null);
   /** the item whose submenu is open, where it is, and whether its first item takes the focus (a key opened it) */
@@ -133,11 +135,19 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
 
   useLayoutEffect(() => {
     const h = menu.current?.offsetHeight ?? 0;
-    const p = place(menu.current?.offsetWidth ?? 220, h);
-    // over its trigger, it eases in from below (index.css .ab-pop)
+    const w = menu.current?.offsetWidth ?? 220;
+    const p = place(w, h);
+    // over its trigger, it eases in from below (index.css .ab-pop), growing from the trigger; at the pointer, from its corner
     const t = keep?.current?.getBoundingClientRect();
-    setPos({ ...p, up: !!t && p.top + h <= t.top + 1 });
+    const up = !!t && p.top + h <= t.top + 1;
+    setPos({ ...p, up, origin: t ? growsFrom(t, p.left, w, up) : '0 0' });
   }, [place]);
+
+  // closed, it is gone at once and a still copy of it (and its open submenu) fades out (leave.ts)
+  useLayoutEffect(() => {
+    const el = menu.current;
+    return () => { leaveFrom(el); leaveFrom(subMenu.current); };
+  }, []);
 
   // a page that scrolls under an open menu takes the menu along with its trigger
   useEffect(() => {
@@ -258,8 +268,9 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
           onKeyDown={onMenuKey}
           // a right-click on the menu itself is the menu's: no other menu opens over it
           onContextMenu={(e) => e.preventDefault()}
-          style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, minWidth: pos?.minWidth, maxHeight }}
+          style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, minWidth: pos?.minWidth, maxHeight, transformOrigin: pos?.origin }}
           data-side={pos?.up ? 'top' : undefined}
+          data-leave="pop"
           className={cn(MENU_PANEL, 'no-drag fixed z-[60] max-h-[min(420px,calc(100vh-16px))] max-w-[calc(100vw-16px)] min-w-[220px] overflow-y-auto overscroll-contain', className)}
         >
           {items.map((it, i) =>
@@ -359,7 +370,8 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
               aria-label={(items[sub.index] as MenuItem).moreLabel ?? (items[sub.index] as MenuItem).label}
               onKeyDown={onSubKey}
               onContextMenu={(e) => e.preventDefault()}
-              style={{ top: subPos?.top ?? -9999, left: subPos?.left ?? -9999 }}
+              style={{ top: subPos?.top ?? -9999, left: subPos?.left ?? -9999, transformOrigin: subPos && subPos.left < sub.rect.left ? 'right top' : 'left top' }}
+              data-leave="pop"
               className={cn(MENU_PANEL, 'no-drag fixed z-[61] min-w-[180px]')}
             >
               {((items[sub.index] as MenuItem).items ?? (items[sub.index] as MenuItem).more ?? []).map((s, n) => (

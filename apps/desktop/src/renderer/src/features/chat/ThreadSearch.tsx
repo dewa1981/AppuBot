@@ -1,4 +1,5 @@
-// Find in this chat (a bot's chat or a group's room): ⌘F opens a small bar over the transcript's top right;
+// Find in this chat (a bot's chat or a group's room): ⌘F opens a small bar over the transcript's top right, there in
+// the frame the keys are pressed (a shortcut used all day has no entrance);
 // typing marks every match in the messages loaded so far with the CSS Custom Highlight API (nothing in the messages is
 // rewritten), Enter / ↓ and Shift+Enter / ↑ step through them, scrolling each into view; Escape closes it.
 import { useEffect, useRef, useState } from 'react';
@@ -154,7 +155,7 @@ export function FindBar({ scope, root: rootOf, hasMore, onOpen, onJump, loadOlde
   const step = (d: number) => { if (count) { jump.current = true; setAt((a) => (a + d + count) % count); } };
   const older = !!q && !count && hasMore && !looking && budget <= 0;
   return (
-    <div role="search" className="glass-popover ab-pop ab-pill squircle absolute top-2 end-5 z-20 flex h-9 items-center gap-1 rounded-control-lg pe-1 ps-3">
+    <div role="search" className="glass-popover ab-pill squircle absolute top-2 end-5 z-20 flex h-9 items-center gap-1 rounded-control-lg pe-1 ps-3">
       <Icon icon={Search} size={14} className="shrink-0 text-muted" />
       <input
         ref={input}

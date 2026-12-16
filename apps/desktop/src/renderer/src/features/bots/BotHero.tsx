@@ -9,7 +9,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BOT_TITLE_MAX, type Bot } from '@appubot/protocol';
 import { BotAvatar, Popover, TitleTag, cn } from '../../components/ui';
-import { useStore } from '../../lib/store';
 import { updateBot } from '../../lib/actions';
 import { CharacterPicker, type Look } from './CharacterPicker';
 import { useT } from '../../lib/i18n';
@@ -124,8 +123,6 @@ function InlineField({ value, placeholder, label, max, required, onSave, classNa
 
 export function BotHero({ bot, working }: { bot: Bot; working: boolean }) {
   const t = useT();
-  // a computer from before titles drops them: no field there
-  const titles = useStore((s) => !!s.system?.botTitles);
   return (
     <div className="bot-hero flex w-full flex-col items-center">
       <HeroAvatar bot={bot} working={working} />
@@ -139,12 +136,11 @@ export function BotHero({ bot, working }: { bot: Bot; working: boolean }) {
           onSave={(name) => void updateBot(bot, { name }, { errorTitle: t('bots.renameFailed') })}
           className="font-display text-title font-medium tracking-heading text-fg"
         />
-        {titles || bot.title ? (
+        {bot.title ? (
           // the title shows only while the pointer is on the hero (or a field in it has focus): botHero.css
           <div className="bot-hero-title"><div className="min-h-0 overflow-hidden"><InlineField
             key={`title:${bot.id}`}
-            value={bot.title ?? ''}
-            placeholder={t('bots.title.placeholder')}
+            value={bot.title}
             label={t('bots.title')}
             max={BOT_TITLE_MAX}
             onSave={(title) => void updateBot(bot, { title }, { errorTitle: t('bots.title.saveFailed') })}

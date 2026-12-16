@@ -114,8 +114,9 @@ function ToastCard({ t, index, y, expanded, frontHeight, paused, onHeight }: Car
         y,
         scale: expanded ? 1 : 1 - Math.min(index, SHOWN - 1) * 0.05,
       }}
-      exit={{ opacity: 0, x: 'calc(100% + 16px)' }}
-      transition={{ duration: 0.5, ease: EASE_OUT }}
+      // in over 400ms; out faster, 220ms, as the system answers a dismiss
+      exit={{ opacity: 0, x: 'calc(100% + 16px)', transition: { duration: 0.22, ease: EASE_OUT } }}
+      transition={{ duration: 0.4, ease: EASE_OUT }}
       drag="x"
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={{ left: 0.05, right: 0.9 }}

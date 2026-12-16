@@ -1,9 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
+import { LeaveCopy } from './leave';
 
 const GAP = 6;
 const EDGE = 8;
+
+/**
+ * Where a panel placed at `left` (`width` wide) grows from: the middle of its trigger, kept on the panel, on the edge
+ * that meets the trigger.
+ */
+export function growsFrom(trigger: DOMRect, left: number, width: number, up: boolean): string {
+  const x = Math.min(Math.max(trigger.left + trigger.width / 2 - left, 0), width);
+  return `${Math.round(x)}px ${up ? '100%' : '0'}`;
+}
 
 /**
  * A panel anchored to its trigger (the pickers'), with a menu's surface and corners: in a portal, on its preferred side of the anchor unless the other
@@ -21,7 +31,7 @@ export function Popover({ open, onClose, anchor, side = 'bottom', align = 'start
   label?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; up: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; up: boolean; origin: string } | null>(null);
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -41,10 +51,12 @@ export function Popover({ open, onClose, anchor, side = 'bottom', align = 'start
       const up = side === 'top' ? h <= above || above >= below : h > below && above > below;
       const top = up ? r.top - GAP - h : r.bottom + GAP;
       const left = align === 'end' ? r.right - w : r.left;
+      const at = Math.min(Math.max(left, EDGE), Math.max(EDGE, vw - EDGE - w));
       setPos({
         top: Math.min(Math.max(top, EDGE), Math.max(EDGE, vh - EDGE - h)),
-        left: Math.min(Math.max(left, EDGE), Math.max(EDGE, vw - EDGE - w)),
+        left: at,
         up,
+        origin: growsFrom(r, at, w, up),
       });
     };
     place();
@@ -83,11 +95,15 @@ export function Popover({ open, onClose, anchor, side = 'bottom', align = 'start
       data-ab-popover=""
       aria-label={label}
       // placed off-screen until measured (not hidden: its search field takes focus as it opens)
-      style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}
+      style={pos ? { top: pos.top, left: pos.left, transformOrigin: pos.origin } : { top: -9999, left: -9999 }}
       data-side={pos?.up ? 'top' : undefined}
+      data-leave="pop"
+      // closed, it is gone at once and a still copy of it fades out (leave.ts)
+      data-leave-root=""
       className={cn('glass-popover ab-pop squircle no-drag fixed z-[70] flex max-h-[calc(100vh-16px)] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-menu', className)}
     >
       {children}
+      <LeaveCopy />
     </div>,
     document.body,
   );

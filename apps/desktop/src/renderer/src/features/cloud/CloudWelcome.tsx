@@ -58,7 +58,7 @@ type Step = 'start' | 'transfer' | 'next';
 const SLIDE = {
   enter: (dir: number) => ({ opacity: 0, x: dir * 28 }),
   center: { opacity: 1, x: 0, transition: { duration: 0.32, ease: EASE_OUT } },
-  exit: (dir: number) => ({ opacity: 0, x: dir * -28, transition: { duration: 0.18, ease: 'easeIn' as const } }),
+  exit: (dir: number) => ({ opacity: 0, x: dir * -28, transition: { duration: 0.18, ease: [0.23, 1, 0.32, 1] as const } }),
 };
 
 const size = (n: number) => bytes(n) || '0 B';
