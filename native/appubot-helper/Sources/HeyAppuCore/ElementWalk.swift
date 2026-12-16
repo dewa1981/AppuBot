@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// A node of an app's accessibility tree as the element table reads it: the live tree in the helper, a small tree
 /// of values in tests.

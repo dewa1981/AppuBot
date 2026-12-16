@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// How readily Drive pauses when the person touches the mouse: `sensitive` on two pointer moves in a quarter second,
 /// `standard` on three, `assistive` on three in half a second that also travel 48 points in a straight line, so a

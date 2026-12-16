@@ -431,6 +431,47 @@ events like these:
 * Password fields use secure input, so macOS does not deliver those keystrokes to the watcher.
 * To change the `mouse`/`keyboard` options, call `watch_stop` and then `watch_start` again.
 
+### Hey Appu
+
+The notch's voice and screen mode (off until `settings.heyAppu.enabled`). The rules with no system calls in them
+are the `HeyAppuCore` library (Sources/HeyAppuCore), unit tested on any machine with `swift test`; the commands are
+in Sources/appubot-helper (InputTap, SessionStream, SecureFields, ElementTable, HeyAppuSend). The desktop's side is
+apps/desktop/src/main/core/services/heyAppu/helper.ts. Times in events are ms since 1970.
+
+```jsonc
+ha_tap_start {"tolerance":"standard"}      → {"on":true}       // needs Input Monitoring
+ha_tap_busy {"busy":true}                  → {"busy":true}     // a run is sending: takeovers count
+ha_tap_stop {}                             → {"on":false}
+ha_stream_start {"display_id"?:1, "private"?:{"pid":42,"started_at":1700000000123}, "see_appu"?:false, "exclude_pids"?:[]}
+                                           → {"display_id":1, "bounds":{...}, "scale":2, "private"?:{...}}
+ha_stream_stop {}                          → {"stopped":true}
+ha_elements {"app":{"pid":42}, "area":{"x":0,"y":0,"width":1512,"height":982,"pixels_wide":1280,"pixels_high":831}, "frame_seq"?:7}
+                                           → {"id":"t3", "app":{...}, "rows":[{"n":1,"role":"menuitem","title":"Delete…","layer":"menu","enabled":true,"x":…}], "truncated"?:true, "unchanged"?:true}
+ha_send {"id":"c1", "gen":4, "mode":"background"|"drive", "line":{"verb":"click","at":{"x":300,"y":210},"button":"left","count":1},
+         "app"?:{"pid":42}, "private"?:true, "element"?:{"table":"t3","n":1}, "ax_only"?:true}
+                                           → {"ok":true, "route":"ax"|"posted"|"real", "at":…}  or  {"ok":false, "refused":"off-target", "detail":"…"}
+ha_release {"gen":5}                       → {"released":2}    // read as it arrives: lines made before gen 5 are never sent
+```
+
+Events, `{"event":"heyappu","kind":…}`:
+
+* `escape` `{count: 1|2, at}`: one Esc, or a second within a second (while busy, Esc twice also stops what is sending
+  at once and lets go of what is held).
+* `takeover` `{input: "mouse"|"key", at}`: the person used the mouse or keyboard while busy (Drive pauses), past the
+  tolerance for pointer moves (`sensitive` 2 moves in 0.25 s, `standard` 3, `assistive` 3 in 0.5 s over 48 points).
+* `tap` `{on, reason?: "no-permission"|"disabled-by-system"}`.
+* `frame` `{meta: {seq, width, height, captured_at, display_id, origin, scale, windows, changed_rect?, masked?, private?}, jpeg}`:
+  at most 4 a second when the screen changes (a 256 x 160 luma grid, threshold 6, against the last frame sent), a
+  heartbeat a second when it doesn't. Long edge 1280, JPEG 0.7.
+* `held` `{reason, since}` / `released` `{at}`: frames stop because a password field may show and can't be blacked out
+  (`focus-unknown`, `app-hung`, `no-accessibility`, `no-window`, `scan-failed`), and start again.
+* `focus` `{cmd_id, at, app, role, name, secure, dialog?}`: what has the focus after a line, tagged with it.
+
+Password fields are blacked out in every frame before it is encoded: the focused element (system-wide, checked
+every frame, given 0.1 s) and the front app's fields (scanned every 0.5 s, at most 1,500 elements or 0.3 s). Without
+Accessibility no frame is made at all. Private mode binds to the app's process and its start time, crops to its
+windows (8 points around them), blacks out everything else, and sends nothing while it shows no window.
+
 ## Implementation notes
 
 * The main thread runs `NSApplication` with the `.accessory` activation policy, so there is no

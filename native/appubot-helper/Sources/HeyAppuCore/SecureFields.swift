@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Why frames are held rather than sent. The raw values are the wire's (`HeyAppuHeldReason`).
 public enum HeldReason: String, Equatable, Sendable {

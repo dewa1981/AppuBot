@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Tells a changed frame from an unchanged one cheaply: a 256 x 160 grid of luma samples (one every ~5 px of a
 /// 1280 px frame), compared point by point with a threshold of 6 levels, so a few typed characters count and sensor

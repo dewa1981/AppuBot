@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// A process instance: its pid and when it started. A pid alone can be taken by another app once the first one
 /// exits; the pair can't.

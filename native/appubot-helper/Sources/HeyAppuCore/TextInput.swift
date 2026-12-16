@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 public enum TextInput {
     /// Typed text goes out in pieces of at most `size` UTF-16 units, never splitting a character (an emoji, an
