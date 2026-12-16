@@ -4,7 +4,7 @@ import type { ChildProcess } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID, HEY_APPU_SETTINGS_DEFAULTS, type HeyAppuAnswer, type HeyAppuCloudToken, type HeyAppuPlanRequest, type HeyAppuSettings } from '@appubot/protocol';
+import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID, HEY_APPU_SETTINGS_DEFAULTS, heyAppuCompany, type HeyAppuAnswer, type HeyAppuCloudToken, type HeyAppuPlanRequest, type HeyAppuSettings } from '@appubot/protocol';
 import type { CloudLane } from '../cloudLane';
 import { readAnswers } from '../decider';
 import { DecisionUnavailable, MalformedDecision, PlannerError, type Decider, type PlanDelta, type PlannerModel } from '../contracts';
@@ -12,7 +12,7 @@ import { AnthropicKeyPlanner } from './anthropicKey';
 import { claudeApiModel, claudeSlow, coordinateSpaceOf, modelLabel, openCodeModel } from './catalog';
 import { CLAUDE_CLI_PLANNER, claudeCliArgs } from './claudeCli';
 import { CodexAppServerPlanner, LINES_TOOL, toolLines } from './codexAppServer';
-import { FallbackPlanner, HeyAppuModels, chainDecider, pickSupport, plannerFor, type AgentState, type ModelDeps } from './index';
+import { FallbackPlanner, HeyAppuModels, chainDecider, fastCheckFor, pickSupport, plannerFor, type AgentState, type ModelDeps } from './index';
 import { OpenAiCompatiblePlanner, isLocalUrl } from './openaiCompatible';
 import { decisionsQuestion, openaiDecisionsDecider } from './openaiDecisions';
 import { IDLE_EXIT_MS, IdleTimer, type ProgramCli } from './process';
@@ -301,6 +301,25 @@ describe('resolving the pick', () => {
     expect(local.planners).toEqual([]);
     const withServer = await new HeyAppuModels({ ...world({ settings: { consent: [], planner: { providerId: 'opencode', modelId: 'ollama/qwen3' } }, agents: [agent('opencode')], lane: 'none' }), endpoint: () => ({ baseUrl: 'http://127.0.0.1:11434/v1' }) }).resolve();
     expect(withServer.planners.map((p) => [p.id, p.company, p.slow])).toEqual([['ollama:qwen3', 'This computer', true]]);
+  });
+});
+
+describe('consent', () => {
+  it('names the same company for a pick as the planner and fast check it makes', async () => {
+    const deps = world({
+      agents: [agent('claude-code'), agent('codex'), agent('grok'), agent('opencode')],
+      env: { 'claude-code': { ANTHROPIC_API_KEY: 'k' }, codex: { OPENAI_API_KEY: 'o' }, grok: { XAI_API_KEY: 'x' }, opencode: { OPENROUTER_API_KEY: 'r', GROQ_API_KEY: 'g', GEMINI_API_KEY: 'm' } },
+    });
+    const picks = [
+      { providerId: APPUBOT_AI_PROVIDER_ID }, { providerId: 'claude-code', modelId: 'haiku' }, { providerId: 'codex', modelId: 'gpt-5.5' }, { providerId: 'grok', modelId: 'grok-5-fast' },
+      { providerId: 'opencode', modelId: 'openrouter/google/gemini-3.1-flash-lite' }, { providerId: 'opencode', modelId: 'groq/llama-5' }, { providerId: 'opencode', modelId: 'google/gemini-3.1-flash' },
+    ];
+    for (const pick of picks) {
+      const got = await plannerFor(pick, deps);
+      expect('model' in got && got.model.company).toBe(heyAppuCompany(pick.providerId, pick.modelId));
+      const check = fastCheckFor(pick, deps);
+      if ('company' in check) expect(check.company).toBe(heyAppuCompany(pick.providerId, pick.modelId));
+    }
   });
 });
 

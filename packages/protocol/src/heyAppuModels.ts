@@ -56,3 +56,29 @@ export function heyAppuPickSupport(providerId: string, modelId?: string): HeyApp
   }
   return { planner: 'none', fastCheck: false };
 }
+
+/** the companies OpenCode reaches with the person's own key, by its provider key */
+const OPENCODE_COMPANIES: Record<string, string> = { openrouter: 'OpenRouter', groq: 'Groq', google: 'Google', openai: 'OpenAI', xai: 'xAI' };
+/** OpenCode providers that are servers on this computer */
+const LOCAL_PROVIDERS = new Set(['ollama', 'lmstudio']);
+
+/**
+ * The company a pick sends the screen to (consent is per company), as the desktop's planners and fast checks name it;
+ * null when no screen leaves this computer (a local server, or a pick with no fast path). Automatic (no pick) is
+ * AppuBot AI: Anthropic. A custom model server is its provider key unless the caller knows it runs on this computer.
+ */
+export function heyAppuCompany(providerId: string | undefined, modelId?: string, opts: { localServer?: boolean } = {}): string | null {
+  if (!providerId || providerId === APPUBOT_AI_PROVIDER_ID) return 'Anthropic';
+  const base = providerBase(providerId);
+  if (base === 'claude-code') return 'Anthropic';
+  if (base === 'codex') return 'OpenAI';
+  if (base === 'grok') return 'xAI';
+  if (base === 'opencode') {
+    const m = modelId ? openCodeModel(modelId) : undefined;
+    if (!m || m.provider === 'opencode') return null;
+    const known = OPENCODE_COMPANIES[m.provider];
+    if (known) return known;
+    return opts.localServer || LOCAL_PROVIDERS.has(m.provider) ? null : m.provider;
+  }
+  return null;
+}

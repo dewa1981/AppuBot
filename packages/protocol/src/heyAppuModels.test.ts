@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID } from './cloud';
-import { claudeApiModel, claudeSlow, heyAppuPickSupport, openCodeModel } from './heyAppuModels';
+import { claudeApiModel, claudeSlow, heyAppuCompany, heyAppuPickSupport, openCodeModel } from './heyAppuModels';
 
 describe("Hey Appu's model table", () => {
   it('maps the ids the picker saves to API model ids', () => {
@@ -25,5 +25,20 @@ describe("Hey Appu's model table", () => {
     expect(heyAppuPickSupport('opencode', 'opencode/big-pickle')).toEqual({ planner: 'none', fastCheck: false });
     expect(heyAppuPickSupport('opencode')).toEqual({ planner: 'none', fastCheck: false });
     expect(heyAppuPickSupport('cursor')).toEqual({ planner: 'none', fastCheck: false });
+  });
+
+  it('names the company a pick sends the screen to, or none when it stays here', () => {
+    expect(heyAppuCompany(undefined)).toBe('Anthropic');
+    expect(heyAppuCompany(APPUBOT_AI_PROVIDER_ID, 'sonnet')).toBe('Anthropic');
+    expect(heyAppuCompany('claude-code@work', 'haiku')).toBe('Anthropic');
+    expect(heyAppuCompany('codex', 'gpt-5.5')).toBe('OpenAI');
+    expect(heyAppuCompany('grok')).toBe('xAI');
+    expect(heyAppuCompany('opencode', 'openrouter/google/gemini-3.1-flash-lite')).toBe('OpenRouter');
+    expect(heyAppuCompany('opencode', 'google/gemini-3.1-flash')).toBe('Google');
+    expect(heyAppuCompany('opencode', 'ollama/qwen3')).toBeNull();
+    expect(heyAppuCompany('opencode', 'myserver/m')).toBe('myserver');
+    expect(heyAppuCompany('opencode', 'myserver/m', { localServer: true })).toBeNull();
+    expect(heyAppuCompany('opencode', 'opencode/big-pickle')).toBeNull();
+    expect(heyAppuCompany('cursor')).toBeNull();
   });
 });

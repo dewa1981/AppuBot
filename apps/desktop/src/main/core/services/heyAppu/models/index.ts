@@ -15,7 +15,7 @@
  * - Never widen: a model whose company hasn't been agreed to (`settings.heyAppu.consent`) is left out, and named in
  *   `needsConsent` so the island can ask; a failed model never changes what the gate allows.
  */
-import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID, heyAppuPickSupport, providerBase, type HeyAppuModelPick, type HeyAppuPickSupport, type HeyAppuPlanRequest, type HeyAppuSettings, type HeyAppuUsage } from '@appubot/protocol';
+import { APPUBOT_AI_DEFAULT_MODEL, APPUBOT_AI_PROVIDER_ID, heyAppuCompany, heyAppuPickSupport, providerBase, type HeyAppuModelPick, type HeyAppuPickSupport, type HeyAppuPlanRequest, type HeyAppuSettings, type HeyAppuUsage } from '@appubot/protocol';
 import { join } from 'node:path';
 import type { CloudLane } from '../cloudLane';
 import { createDecider } from '../decider';
@@ -70,15 +70,18 @@ export interface ModelDeps {
 export const pickSupport = heyAppuPickSupport;
 export type PickSupport = HeyAppuPickSupport;
 
+/** a local server's company: the screen stays here, so no consent is asked */
+export const THIS_COMPUTER = 'This computer';
+
 const usable = (a: AgentState | undefined): boolean => !!a && a.installed && a.enabled && a.auth?.state !== 'logged_out' && a.authStatus !== 'needs_auth';
 
 /** OpenCode's own key for a provider it reaches (`openrouter`, `groq`, `google`) */
-const OPENCODE_KEYS: Record<string, { env: string[]; baseUrl: string; company: string }> = {
-  openrouter: { env: ['OPENROUTER_API_KEY'], baseUrl: OPENROUTER_API, company: 'OpenRouter' },
-  groq: { env: ['GROQ_API_KEY'], baseUrl: GROQ_API, company: 'Groq' },
-  google: { env: ['GOOGLE_GENERATIVE_AI_API_KEY', 'GEMINI_API_KEY'], baseUrl: GOOGLE_OPENAI_API, company: 'Google' },
-  openai: { env: ['OPENAI_API_KEY'], baseUrl: OPENAI_API, company: 'OpenAI' },
-  xai: { env: ['XAI_API_KEY'], baseUrl: 'https://api.x.ai/v1', company: 'xAI' },
+const OPENCODE_KEYS: Record<string, { env: string[]; baseUrl: string }> = {
+  openrouter: { env: ['OPENROUTER_API_KEY'], baseUrl: OPENROUTER_API },
+  groq: { env: ['GROQ_API_KEY'], baseUrl: GROQ_API },
+  google: { env: ['GOOGLE_GENERATIVE_AI_API_KEY', 'GEMINI_API_KEY'], baseUrl: GOOGLE_OPENAI_API },
+  openai: { env: ['OPENAI_API_KEY'], baseUrl: OPENAI_API },
+  xai: { env: ['XAI_API_KEY'], baseUrl: 'https://api.x.ai/v1' },
 };
 
 /** A picked agent and model as a planner, or why it can't be one now. */
@@ -118,11 +121,11 @@ export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps): Promi
     if (known) {
       const key = known.env.map((k) => env[k]).find(Boolean);
       if (!key) return { reason: 'no-fast-path' };
-      return { model: new OpenAiCompatiblePlanner({ provider: m.provider, company: known.company, baseUrl: known.baseUrl, model: m.model, apiKey: key, ...(m.provider === 'openai' ? { completionTokens: true } : {}), ...f }) };
+      return { model: new OpenAiCompatiblePlanner({ provider: m.provider, company: heyAppuCompany(providerId, modelId)!, baseUrl: known.baseUrl, model: m.model, apiKey: key, ...(m.provider === 'openai' ? { completionTokens: true } : {}), ...f }) };
     }
     const server = deps.endpoint?.(m.provider);
     if (!server) return { reason: 'no-fast-path' };
-    return { model: new OpenAiCompatiblePlanner({ provider: m.provider, company: isLocalUrl(server.baseUrl) ? 'This computer' : server.name ?? m.provider, baseUrl: server.baseUrl, model: m.model, ...(server.apiKey ? { apiKey: server.apiKey } : {}), ...f }) };
+    return { model: new OpenAiCompatiblePlanner({ provider: m.provider, company: isLocalUrl(server.baseUrl) ? THIS_COMPUTER : m.provider, baseUrl: server.baseUrl, model: m.model, ...(server.apiKey ? { apiKey: server.apiKey } : {}), ...f }) };
   }
   return { reason: 'no-fast-path' };
 }
@@ -239,7 +242,7 @@ export class HeyAppuModels implements ModelResolver {
     const d = this.deps;
     const s = d.settings();
     const consented = new Set(s.consent.map((c) => c.company.toLowerCase()));
-    const ok = (company: string) => company === 'This computer' || consented.has(company.toLowerCase());
+    const ok = (company: string) => company === THIS_COMPUTER || consented.has(company.toLowerCase());
     const needsConsent = new Set<string>();
     const ready = await this.laneReady();
     let pickProblem: string | undefined;
