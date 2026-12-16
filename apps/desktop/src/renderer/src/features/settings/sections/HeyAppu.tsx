@@ -6,8 +6,8 @@
 // `?heyappu=on`.
 import { useCallback, useEffect, useState } from 'react';
 import { HEY_APPU_LIMITS, heyAppuPickSupport, type HeyAppuMode, type HeyAppuModelPick, type HeyAppuSettings, type HeyAppuTolerance } from '@appubot/protocol';
-import { Button, Select, SettingsSegmented, Switch } from '../../../components/ui';
-import { PLATFORM } from '../../../lib/platform';
+import { Button, Select, SettingsSegmented, Switch, TitleTag } from '../../../components/ui';
+import { MAC_WINDOW, PLATFORM } from '../../../lib/platform';
 import { native } from '../../../lib/native';
 import { useT } from '../../../lib/i18n';
 import { getState, macSettingsOf, ui, useStore } from '../../../lib/store';
@@ -25,10 +25,10 @@ type Keys = Awaited<ReturnType<ReturnType<typeof native>['heyAppuKeys']>>;
 
 const forced = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('heyappu') === 'on';
 
-/** The page shows while Hey Appu is on (off by default), and in the browser preview with `?heyappu=on`. */
+/** The page shows on a Mac (Hey Appu itself is off by default, in beta), while it is on, and in the browser preview with `?heyappu=on`. */
 export function useHeyAppuShown(): boolean {
   const on = useStore((s) => !!macSettingsOf(s)?.heyAppu?.enabled);
-  return on || forced();
+  return MAC_WINDOW || on || forced();
 }
 
 function update(patch: Partial<HeyAppuSettings>): void {
@@ -134,7 +134,7 @@ export function HeyAppuSection() {
   return (
     <div className="space-y-6">
       <SettingsGroup>
-        <SettingRow title={t('settings.page.heyAppu')}>
+        <SettingRow title={<span className="inline-flex items-center gap-2">{t('settings.page.heyAppu')}<TitleTag title="Beta" /></span>}>
           <Switch
             label={t('settings.page.heyAppu')}
             checked={h.enabled}
