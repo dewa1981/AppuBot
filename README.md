@@ -507,6 +507,7 @@ The companies that build and back AppuBot.
 <a href="https://www.agent37.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/agent37-dark.png"><img src="assets/readme/partners/agent37-light.png" alt="Cloud computers by Agent 37" height="64"></picture></a>
 <a href="https://loops.so/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/loops-dark.png"><img src="assets/readme/partners/loops-light.png" alt="Email by Loops" height="64"></picture></a>
 <a href="https://www.rareui.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/rareui-dark.png"><img src="assets/readme/partners/rareui-light.png" alt="Components by Rare UI" height="64"></picture></a>
+<a href="https://serveros.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/serveros-dark.png"><img src="assets/readme/partners/serveros-light.png" alt="Servers by ServerOS" height="64"></picture></a>
 </p>
 
 | Partner | What it does for AppuBot |
@@ -514,6 +515,7 @@ The companies that build and back AppuBot.
 | [Agent 37](https://www.agent37.com/?ref=appubot) | Hosts AppuBot Cloud: every plan's cloud computer, with its live desktop and nightly backups. |
 | [Loops](https://loops.so/?ref=appubot) | Sponsors AppuBot: the email platform for software companies. |
 | [Rare UI](https://www.rareui.com/?ref=appubot) | Animated React components used in the app, by Swami Malode. |
+| [ServerOS](https://serveros.com/?ref=appubot) | Sponsors AppuBot with servers. Runs every server from one place: connect any Linux server, then patch, back up and monitor it. |
 
 **Want your product here?** AI models, cloud computers, tools and the services apps are built on: partners and sponsors get a post on X, a badge here and on [appu.bot/partners](https://appu.bot/partners), a link to their site, a place in our ads, and the views and traffic that come with them. [✉️ Become a partner](mailto:sarthak@appubot.com?subject=Partnering%20with%20AppuBot).
 
