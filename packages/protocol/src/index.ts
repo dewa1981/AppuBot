@@ -22,6 +22,7 @@ export * from './hosts';
 export * from './cloud';
 export * from './browser';
 export * from './heyAppu';
+export * from './heyAppuCloud';
 export * from './backup';
 export * from './dashboard';
 export * from './dashboardChartText';

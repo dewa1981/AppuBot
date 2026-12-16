@@ -11,6 +11,7 @@ import {
   CloudNoticesSchema, CloudOverviewSchema, CloudPairResponseSchema, CloudPairedDevicesSchema, CloudPlanChangePreviewSchema, CloudPlanChangeResponseSchema, CloudPortalResponseSchema, CloudSessionSchema, CloudTeamSchema, CloudWorkspaceSchema,
   type CloudCreditSettings, type CloudPromo, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudAccessLog, type CloudAccount, type CloudAuthTokenResponse, type CloudCatalog, type CloudCheckoutRequest, type CloudCheckoutResponse, type CloudComputer, type CloudDesktopLink, type CloudDevice, type CloudErrorCode, type CloudPairedDevices, type CloudNotices, type CloudOverview, type CloudPairResponse, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudPortalResponse, type CloudSession, type CloudWorkspace,
 } from '@appubot/protocol';
+import { HeyAppuCloudTokenSchema, type HeyAppuCloudToken } from '@appubot/protocol';
 import { CloudServerClaimSchema, CloudServerClaimStatusSchema, CloudServerGrantSchema, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerGrant } from '@appubot/protocol';
 
 /** how long `pair` may take: the backend wakes the computer and waits for its gateway before it asks for the code */
@@ -177,6 +178,10 @@ export class CloudApi {
   promo(): Promise<CloudPromo> { return this.call('GET', '/promo', CloudPromoSchema, undefined, { auth: false }); }
   /** this account's place in the free day: the pass-through's address and the day's token (the same one however often it is asked) */
   startPromo(): Promise<CloudCreditSettings> { return this.call('POST', '/promo/start', CloudCreditSettingsSchema, {}); }
+
+  // --- Hey Appu on AppuBot AI ---
+  /** a short-lived token for Hey Appu's fast lane (its planner and fast checks on the plan's credit), and the lane's address */
+  heyAppuToken(): Promise<HeyAppuCloudToken> { return this.call('POST', '/heyappu/token', HeyAppuCloudTokenSchema, {}); }
 
   // --- billing (§6.6) ---
   /** the plans on sale with Dodo's prices (the apps never carry a price of their own) */

@@ -67,6 +67,7 @@ flowchart LR
 | `gate/risk.ts`, `gate/floors.ts`, `gate/words.ts` | The risk score with the offline words under it; the name, dialog and focus floors | P `HEY_APPU_THRESHOLDS`, `isPurchaseLabel` | 2 |
 | `decider.ts`, `decider/cloud.ts`, `decider/anthropicKey.ts`, `decider/offline.ts` | `Decider`: strict answers, timeouts, offline fallback, never lower than the offline score | P `HEY_APPU_QUESTIONS`, `HeyAppuAnswerSchema`, `HEY_APPU_TIMEOUTS` | 5 |
 | `models/index.ts`, `models/*.ts` | `ModelResolver` and the `PlannerModel`s: AppuBot AI, an Anthropic key, the ChatGPT plan, OpenAI-compatible servers; the fallback chain | P `HeyAppuPlanRequestSchema`, `HeyAppuPlanEventSchema`, settings `planner` / `fastCheck` | 5b |
+| `cloudLane.ts` | The cloud's fast lane from the desktop: the short-lived token (`cloudAccount.heyAppuToken`), streamed planner turns, fast checks, the warm-up | P `heyAppuCloud.ts` | 4 |
 | `cloud/ai/fastLane.ts` (private) | `POST /ai/heyappu/plan` (streamed) and `/check`, metered as `hey_appu` | P `HeyAppuPlanRequestSchema`, `HeyAppuCheckRequestSchema` | 4 |
 | `frames.ts` | `FrameStore`: the ring, settle by capture time, stale targets, held frames (pause at 2 s, end at 30 s), crops | `contracts.ts` `Frame`, P `HeyAppuFrameMetaSchema` | 6 |
 | `elements.ts` | `ElementStore`: tables per frame, rows for the prompt fenced as untrusted | P `HeyAppuElementTableSchema` | 6 |

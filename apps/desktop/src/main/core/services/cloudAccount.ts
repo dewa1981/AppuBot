@@ -34,7 +34,7 @@ import { WebSocket } from 'ws';
 import {
   ACCOUNT_URL, ROOM_ID_RE, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerConnection,
   CLOUD_NOTICES_POLL_MS, CLOUD_SIGNED_IN_LINK, ConnectTicketResponseSchema, fromBase64Url, newId, toBase64Url, type ConnectTicketResponse,
-  type CloudCreditSettings, type CloudPromo, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
+  type CloudCreditSettings, type CloudPromo, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
 import { cloudNoticeTitle, computerOfSlot, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
@@ -409,6 +409,17 @@ export class CloudAccountService {
   startPromo(): Promise<CloudCreditSettings> {
     if (!this.account) throw new RpcError('sign_in_required', t('main.cloudAccount.signInFirst'));
     return this.api.startPromo();
+  }
+
+  /* ------------------------------------------------- Hey Appu's fast lane */
+
+  /**
+   * A token for Hey Appu's fast lane on AppuBot AI, the plan's credit (`heyAppu/cloudLane.ts` keeps it in memory until it
+   * expires). Null signed out, and on an AppuBot Cloud computer, where Hey Appu doesn't run.
+   */
+  heyAppuToken(): Promise<HeyAppuCloudToken> | null {
+    if (this.ctx.deps.cloud || !this.account) return null;
+    return this.api.heyAppuToken();
   }
 
   /* --------------------------------------------------------------- view */
