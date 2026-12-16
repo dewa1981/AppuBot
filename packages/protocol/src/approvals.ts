@@ -190,8 +190,9 @@ function checkCommand(raw: string[], home: string | undefined, depth: number): F
 }
 
 function check(script: string, home: string | undefined, depth: number): FloorReason | undefined {
-  // a fork bomb: a function that pipes itself into itself in the background, then runs ( :(){ :|:& };: and its renamings )
-  if (/([^\s(){}|;&]+)\s*\(\s*\)\s*\{\s*\1\s*\|\s*\1\s*&\s*\}\s*;?\s*\1/.test(script) || /%0\s*\|\s*%0/.test(script)) return 'fork-bomb';
+  // a fork bomb: a function that pipes itself into itself in the background, then runs ( :(){ :|:& };: and its renamings );
+  // its name starts where a word starts, so a long run of characters is read once, not once per character
+  if (/(?<![^\s(){}|;&])([^\s(){}|;&]+)\s*\(\s*\)\s*\{\s*\1\s*\|\s*\1\s*&\s*\}\s*;?\s*\1/.test(script) || /%0\s*\|\s*%0/.test(script)) return 'fork-bomb';
   // writing straight onto a disk device
   if (/>\s*\/dev\/(r?disk\d|sd[a-z]|hd[a-z]|vd[a-z]|xvd[a-z]|nvme\d|mmcblk\d)/i.test(script)) return 'wipes-disk';
   for (const words of commandsOf(script)) {

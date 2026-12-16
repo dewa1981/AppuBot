@@ -81,6 +81,15 @@ describe('neverAllowed', () => {
     expect(neverAllowed(cmd, home)).toBeUndefined();
   });
 
+  it('reads a long run of characters in time that grows with its length', () => {
+    for (const unit of ['a', "'", '/', '-', '>']) {
+      const start = performance.now();
+      expect(neverAllowed(unit.repeat(20_000))).toBeUndefined();
+      expect(performance.now() - start).toBeLessThan(200);
+    }
+    expect(neverAllowed(`${'x'.repeat(5_000)} ; f(){ f|f& };f`)).toBe('fork-bomb');
+  });
+
   it('finds the command in a tool call input', () => {
     expect(commandOfInput({ command: 'rm -rf ~' })).toBe('rm -rf ~');
     expect(commandOfInput({ cmd: ['rm', '-rf', '/'] })).toBe('rm -rf /');
