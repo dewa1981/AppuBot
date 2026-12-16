@@ -67,8 +67,8 @@ export interface MockOptions {
   unread: boolean;
   /** `?threadlist=1`: Appu in the list (not pinned) with its threads open: more of them, two unread, one waiting on you */
   threadList: boolean;
-  /** `?main=1`: Appu has a main thread (`Bot.mainThreadId`) and chats from before it, one still running; `?main=upgrade`: Appu's first look after the upgrade (a fresh main thread, its old chats listed as threads) */
-  mainThread?: 'on' | 'upgrade';
+  /** `?main=1`: Appu has a main thread (`Bot.mainThreadId`) and chats from before it, one still running; `?main=upgrade`: Appu's first look after the upgrade (a fresh main thread, its old chats listed as threads); `?main=only`: Appu has its main thread and no other chat */
+  mainThread?: 'on' | 'upgrade' | 'only';
   /** `?main=1&done=1`: none of them still running */
   threadsDone?: boolean;
   /** `?editor=1` opens the side panel on Details (a bot's settings) for the bot on screen */
@@ -187,7 +187,7 @@ export function readOptions(): MockOptions {
     noChannels: q.get('channels') === 'none',
     unread: q.get('unread') === '1',
     threadList: q.get('threadlist') === '1',
-    mainThread: q.get('main') === '1' ? 'on' : q.get('main') === 'upgrade' ? 'upgrade' : undefined,
+    mainThread: q.get('main') === '1' ? 'on' : q.get('main') === 'upgrade' ? 'upgrade' : q.get('main') === 'only' ? 'only' : undefined,
     threadsDone: q.get('done') === '1',
     editor: q.get('editor') === '1',
     newBot: q.get('editor') === 'new',
@@ -606,7 +606,7 @@ export function buildSeed(opts: MockOptions): Seed {
   const messages = buildMessages(opts);
   // Appu has four threads (the current one last sent to), Ledger one, plus a Telegram chat of Ledger's (on its own)
   const threads: Thread[] = [
-    thread({ id: IDS.main, botId: IDS.appu, title: opts.mainThread === 'on' ? 'Appu' : 'Acme invoice and GST templates', status: opts.approval ? 'waiting' : opts.working ? 'running' : 'idle', createdAt: ago(3 * HOUR + MIN), lastActiveAt: ago(3 * MIN), ...(opts.held ? { held: mockHeld(messages[IDS.main] ?? [], opts.held, opts.limits) } : {}) }),
+    thread({ id: IDS.main, botId: IDS.appu, title: opts.mainThread === 'on' || opts.mainThread === 'only' ? 'Appu' : 'Acme invoice and GST templates', status: opts.approval ? 'waiting' : opts.working ? 'running' : 'idle', createdAt: ago(3 * HOUR + MIN), lastActiveAt: ago(3 * MIN), ...(opts.held ? { held: mockHeld(messages[IDS.main] ?? [], opts.held, opts.limits) } : {}) }),
     thread({ id: IDS.appuScreens, botId: IDS.appu, title: 'Tidy the Desktop screenshots', createdAt: ago(DAY + 2 * HOUR + MIN), lastActiveAt: ago(DAY + 2 * HOUR) }),
     thread({ id: IDS.appuGoa, botId: IDS.appu, title: 'Goa trip in December', createdAt: ago(3 * DAY + HOUR + MIN), lastActiveAt: ago(3 * DAY + HOUR) }),
     thread({ id: IDS.appuDaily, botId: IDS.appu, title: 'Everyday errands', createdAt: ago(40 * DAY), lastActiveAt: ago(4 * DAY) }),
@@ -642,6 +642,7 @@ export function buildSeed(opts: MockOptions): Seed {
   });
   const many = mockRosterMany() ? rosterExtras({ bot: bots[0]!, thread }) : null;
   if (many) threads.push(...many.threads);
+  if (opts.mainThread === 'only') threads.splice(0, threads.length, ...threads.filter((t) => t.botId !== IDS.appu || t.id === IDS.main));
 
   const characters = mockCharacters();
   const background = !!opts.computer && opts.computer !== 'on-screen';
@@ -670,7 +671,7 @@ export function buildSeed(opts: MockOptions): Seed {
         : opts.folders && (b.id === IDS.ledger || FILM_BOTS.some((f) => f.id === b.id)) ? { ...b, folder: b.id === IDS.ledger ? 'Ops' : 'Marketing' }
         : opts.longName && b.id === IDS.appu ? { ...b, name: 'Appu the Extraordinarily Thorough Bookkeeping Assistant' }
         : opts.unread && b.id === IDS.ledger ? { ...b, pinned: true }
-        : opts.mainThread && b.id === IDS.appu ? { ...b, pinned: false, mainThreadId: opts.mainThread === 'on' ? IDS.main : MAIN_NEW }
+        : opts.mainThread && b.id === IDS.appu ? { ...b, pinned: false, mainThreadId: opts.mainThread === 'upgrade' ? MAIN_NEW : IDS.main }
         : opts.threadList && b.id === IDS.appu ? { ...b, pinned: false }
         : prof && b.id === IDS.appu ? { ...b, providerId: prof.provider.id, modelId: 'claude-sonnet-5' }
         : (opts.backups === 'some' || (opts.thread === 'backup' && opts.backups !== 'default')) && b.id === IDS.appu ? { ...b, backups: [{ providerId: 'copilot', modelId: 'gpt-6.2', effort: 'medium' }, { providerId: 'claude-code', modelId: 'haiku' }, { providerId: 'codex' }] }
