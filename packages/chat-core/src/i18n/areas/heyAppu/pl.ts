@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'Pamięć',
   'heyAppu.settings.screenTo': 'Ekran wysyłany do',
   'heyAppu.settings.forget': 'Zapomnij',
+  'heyAppu.setup.title': 'Skonfiguruj Hey Appu',
+  'heyAppu.setup.stopTap': 'Esc od razu zatrzymuje Appu.',
+  'heyAppu.setup.try': 'Przytrzymaj {keys} i powiedz „scroll down”.',
+  'heyAppu.setup.tryNoKey': 'Powiedz Appu: „scroll down”.',
+  'heyAppu.setup.worked': 'Gotowe. Appu przewinął za ciebie.',
 } satisfies Translation<typeof en>;

@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'মেমরি',
   'heyAppu.settings.screenTo': 'স্ক্রিন পাঠানো হয়',
   'heyAppu.settings.forget': 'ভুলে যান',
+  'heyAppu.setup.title': 'Hey Appu সেট আপ করুন',
+  'heyAppu.setup.stopTap': 'Esc দিয়ে Appu সঙ্গে সঙ্গে থামে।',
+  'heyAppu.setup.try': '{keys} চেপে ধরে বলুন “scroll down”।',
+  'heyAppu.setup.tryNoKey': 'Appu-কে বলুন “scroll down”।',
+  'heyAppu.setup.worked': 'ব্যস। Appu আপনার জন্য স্ক্রল করেছে।',
 } satisfies Translation<typeof en>;

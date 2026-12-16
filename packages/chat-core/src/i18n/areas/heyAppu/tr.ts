@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'Hafıza',
   'heyAppu.settings.screenTo': 'Ekranın gittiği yer',
   'heyAppu.settings.forget': 'Unut',
+  'heyAppu.setup.title': 'Hey Appu’yu kur',
+  'heyAppu.setup.stopTap': 'Esc, Appu’yu anında durdurur.',
+  'heyAppu.setup.try': '{keys} tuşlarını basılı tut ve “scroll down” de.',
+  'heyAppu.setup.tryNoKey': 'Appu’ya “scroll down” de.',
+  'heyAppu.setup.worked': 'İşte bu kadar. Appu senin için kaydırdı.',
 } satisfies Translation<typeof en>;

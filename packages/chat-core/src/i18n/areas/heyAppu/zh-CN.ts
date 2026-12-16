@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': '记忆',
   'heyAppu.settings.screenTo': '屏幕发送至',
   'heyAppu.settings.forget': '忘记',
+  'heyAppu.setup.title': '设置 Hey Appu',
+  'heyAppu.setup.stopTap': '按 Esc 可立即让 Appu 停下。',
+  'heyAppu.setup.try': '按住 {keys} 并说“scroll down”。',
+  'heyAppu.setup.tryNoKey': '对 Appu 说“scroll down”。',
+  'heyAppu.setup.worked': '好了。Appu 已帮你滚动。',
 } satisfies Translation<typeof en>;

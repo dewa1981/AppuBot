@@ -56,4 +56,9 @@ export const en = {
   'heyAppu.settings.memory': 'Memory',
   'heyAppu.settings.screenTo': 'Screen sent to',
   'heyAppu.settings.forget': 'Forget',
+  'heyAppu.setup.title': 'Set up Hey Appu',
+  'heyAppu.setup.stopTap': 'Lets Esc stop Appu at once.',
+  'heyAppu.setup.try': 'Hold {keys} and say “scroll down”.',
+  'heyAppu.setup.tryNoKey': 'Say “scroll down” to Appu.',
+  'heyAppu.setup.worked': 'That’s it. Appu scrolled for you.',
 } as const;

@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'Пам’ять',
   'heyAppu.settings.screenTo': 'Екран надсилається до',
   'heyAppu.settings.forget': 'Забути',
+  'heyAppu.setup.title': 'Налаштувати Hey Appu',
+  'heyAppu.setup.stopTap': 'Esc одразу зупиняє Appu.',
+  'heyAppu.setup.try': 'Утримуйте {keys} і скажіть «scroll down».',
+  'heyAppu.setup.tryNoKey': 'Скажіть Appu: «scroll down».',
+  'heyAppu.setup.worked': 'Готово. Appu прокрутив за вас.',
 } satisfies Translation<typeof en>;

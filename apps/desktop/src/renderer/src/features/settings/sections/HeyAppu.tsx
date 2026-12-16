@@ -1,8 +1,9 @@
 // Settings › Hey Appu: on or off, the mode the next run starts in (Drive only once allowed) and how readily Drive
 // pauses for the person, the Planner and Fast checks models (chat's model picker, "Automatic" when none is picked),
 // the hold-to-talk and open shortcuts, the confirm pill and its countdown, what the model may see and keep, and the
-// companies the screen has gone to. This Mac's own settings (`settings.heyAppu`); the page shows only once Hey Appu
-// is on, or in the browser preview with `?heyappu=on`.
+// companies the screen has gone to. Turning it on opens its first run (HeyAppuSetup.tsx) until that is done. This
+// Mac's own settings (`settings.heyAppu`); the page shows only once Hey Appu is on, or in the browser preview with
+// `?heyappu=on`.
 import { useEffect, useState } from 'react';
 import { HEY_APPU_LIMITS, type HeyAppuMode, type HeyAppuModelPick, type HeyAppuSettings, type HeyAppuTolerance } from '@appubot/protocol';
 import { Button, Select, SettingsSegmented, Switch } from '../../../components/ui';
@@ -15,6 +16,7 @@ import { ModelPicker } from '../../providers/ModelPicker';
 import { refreshComputerStatus } from '../../computer/PermissionRows';
 import { shortcutLabel } from '../../floating/shortcut';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../nav';
+import { HeyAppuSetup, heyAppuTried, useHeyAppuPermissionsMissing } from './HeyAppuSetup';
 import { SectionLoading, SettingRow, SettingsGroup } from './shared';
 
 type Keys = Awaited<ReturnType<ReturnType<typeof native>['heyAppuKeys']>>;
@@ -67,17 +69,21 @@ function ModelRow({ title, pick, levels, onPick }: { title: string; pick: HeyApp
   );
 }
 
-function ShortcutsGroup({ h }: { h: HeyAppuSettings }) {
-  const t = useT();
+/** The shortcuts as main applies them, asked again once a change has landed (it registers the open one as it does). */
+function useHeyAppuKeys(h: HeyAppuSettings | undefined): Keys {
   const [keys, setKeys] = useState<Keys>(null);
   const ptt = useStore((s) => macSettingsOf(s)?.floating);
-  const key = `${h.enabled}:${h.talkShortcut}:${h.openShortcut}:${ptt?.talk}:${ptt?.talkShortcut}`;
-  // asked again once main has applied a change (it registers the open shortcut as the setting lands)
+  const key = `${h?.enabled}:${h?.talkShortcut}:${h?.openShortcut}:${ptt?.talk}:${ptt?.talkShortcut}`;
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => { void native().heyAppuKeys().then((k) => { if (live) setKeys(k); }).catch(() => undefined); }, 150);
     return () => { live = false; clearTimeout(timer); };
   }, [key]);
+  return keys;
+}
+
+function ShortcutsGroup({ h, keys }: { h: HeyAppuSettings; keys: Keys }) {
+  const t = useT();
   if (!keys?.choices.length) return null;
   const free = keys.choices.filter((c) => c !== keys.pushToTalk);
   const label = (c: string) => shortcutLabel(c, PLATFORM, t('general.onScreen.space'));
@@ -105,20 +111,23 @@ function ShortcutsGroup({ h }: { h: HeyAppuSettings }) {
 export function HeyAppuSection() {
   const t = useT();
   const h = useStore((s) => macSettingsOf(s)?.heyAppu);
-  const status = useStore((s) => s.computer);
+  const keys = useHeyAppuKeys(h);
+  const missing = useHeyAppuPermissionsMissing();
+  const [setup, setSetup] = useState(false);
   useEffect(() => { void refreshComputerStatus(); }, []);
   if (!h) return <SectionLoading />;
   const off = !h.enabled;
-  // the screen needs Accessibility and Screen Recording; the stop tap needs Input Monitoring
-  const p = status?.permissions;
-  const missing = !!p && (!p.accessibility || !p.screenRecording || p.inputMonitoring === false);
   const modes = MODES.filter((m) => m !== 'drive' || h.driveAllowed);
 
   return (
     <div className="space-y-6">
       <SettingsGroup>
         <SettingRow title={t('settings.page.heyAppu')}>
-          <Switch label={t('settings.page.heyAppu')} checked={h.enabled} onChange={(enabled) => update({ enabled })} />
+          <Switch
+            label={t('settings.page.heyAppu')}
+            checked={h.enabled}
+            onChange={(enabled) => { update({ enabled }); if (enabled && (missing || !heyAppuTried())) setSetup(true); }}
+          />
         </SettingRow>
         <SettingRow title={t('heyAppu.mode')} controlClassName={CONTROL}>
           <SettingsSegmented
@@ -164,7 +173,7 @@ export function HeyAppuSection() {
         <ModelRow title={t('heyAppu.settings.fastCheck')} pick={h.fastCheck} levels={false} onPick={(fastCheck) => update({ fastCheck })} />
       </SettingsGroup>
 
-      <ShortcutsGroup h={h} />
+      <ShortcutsGroup h={h} keys={keys} />
 
       <SettingsGroup title={t('heyAppu.settings.privacy')}>
         <SettingRow title={t('heyAppu.settings.confirm')}>
@@ -192,6 +201,8 @@ export function HeyAppuSection() {
           ))}
         </SettingsGroup>
       ) : null}
+
+      <HeyAppuSetup open={setup} talkKey={keys?.talk ?? null} onClose={() => setSetup(false)} />
     </div>
   );
 }

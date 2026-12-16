@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'Mémoire',
   'heyAppu.settings.screenTo': 'Écran envoyé à',
   'heyAppu.settings.forget': 'Oublier',
+  'heyAppu.setup.title': 'Configurer Hey Appu',
+  'heyAppu.setup.stopTap': 'Échap arrête Appu immédiatement.',
+  'heyAppu.setup.try': 'Maintenez {keys} et dites « scroll down ».',
+  'heyAppu.setup.tryNoKey': 'Dites à Appu : « scroll down ».',
+  'heyAppu.setup.worked': 'C’est tout. Appu a fait défiler pour vous.',
 } satisfies Translation<typeof en>;

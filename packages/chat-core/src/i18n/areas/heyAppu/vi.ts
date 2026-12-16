@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'Bộ nhớ',
   'heyAppu.settings.screenTo': 'Màn hình gửi tới',
   'heyAppu.settings.forget': 'Quên',
+  'heyAppu.setup.title': 'Thiết lập Hey Appu',
+  'heyAppu.setup.stopTap': 'Esc dừng Appu ngay lập tức.',
+  'heyAppu.setup.try': 'Giữ {keys} và nói “scroll down”.',
+  'heyAppu.setup.tryNoKey': 'Nói với Appu: “scroll down”.',
+  'heyAppu.setup.worked': 'Xong. Appu đã cuộn giúp bạn.',
 } satisfies Translation<typeof en>;

@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'मेमोरी',
   'heyAppu.settings.screenTo': 'स्क्रीन यहाँ भेजी गई',
   'heyAppu.settings.forget': 'भूल जाएँ',
+  'heyAppu.setup.title': 'Hey Appu सेट करें',
+  'heyAppu.setup.stopTap': 'Esc से Appu तुरंत रुक जाता है।',
+  'heyAppu.setup.try': '{keys} दबाए रखें और कहें “नीचे स्क्रॉल करो”।',
+  'heyAppu.setup.tryNoKey': 'Appu से कहें “नीचे स्क्रॉल करो”।',
+  'heyAppu.setup.worked': 'बस इतना ही। Appu ने आपके लिए स्क्रॉल किया।',
 } satisfies Translation<typeof en>;

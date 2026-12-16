@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': 'Memori',
   'heyAppu.settings.screenTo': 'Layar dikirim ke',
   'heyAppu.settings.forget': 'Lupakan',
+  'heyAppu.setup.title': 'Siapkan Hey Appu',
+  'heyAppu.setup.stopTap': 'Esc langsung menghentikan Appu.',
+  'heyAppu.setup.try': 'Tahan {keys} dan ucapkan “scroll down”.',
+  'heyAppu.setup.tryNoKey': 'Katakan ke Appu: “scroll down”.',
+  'heyAppu.setup.worked': 'Selesai. Appu sudah menggulir untuk Anda.',
 } satisfies Translation<typeof en>;

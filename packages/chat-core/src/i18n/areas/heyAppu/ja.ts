@@ -55,4 +55,9 @@ export default {
   'heyAppu.settings.memory': '記憶',
   'heyAppu.settings.screenTo': '画面の送信先',
   'heyAppu.settings.forget': '削除',
+  'heyAppu.setup.title': 'Hey Appu を設定',
+  'heyAppu.setup.stopTap': 'Esc で Appu をすぐ止められます。',
+  'heyAppu.setup.try': '{keys} を押したまま「scroll down」と言ってください。',
+  'heyAppu.setup.tryNoKey': 'Appu に「scroll down」と言ってください。',
+  'heyAppu.setup.worked': 'これで完了です。Appu がスクロールしました。',
 } satisfies Translation<typeof en>;
