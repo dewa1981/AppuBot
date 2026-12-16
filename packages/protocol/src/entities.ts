@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ProviderOptionSelection } from './model/contracts';
+import { HEY_APPU_SETTINGS_DEFAULTS, HeyAppuSettingsSchema } from './heyAppu';
 import { BotVoiceSchema, CallWith, CloudVoiceId, DEFAULT_VOICE_STT_MODEL, DEFAULT_VOICE_TTS_MODEL, HearWith, ReadWith, SpeechVoice, VoiceModelId, VoiceSttModelId, VoiceTtsModelId } from './voiceModels';
 
 /**
@@ -1654,6 +1655,8 @@ export const SettingsSchema = z.object({
     hours: z.number().positive().max(SIDE_THREAD_MAX.hours).default(SIDE_THREAD_DEFAULTS.hours),
     tokens: z.number().int().nonnegative().default(SIDE_THREAD_DEFAULTS.tokens),
   }).optional().catch(undefined),
+  /** Hey Appu, the notch's voice and screen mode (heyAppu.ts): off until `enabled`. Absent: its defaults. */
+  heyAppu: HeyAppuSettingsSchema.default(HEY_APPU_SETTINGS_DEFAULTS),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

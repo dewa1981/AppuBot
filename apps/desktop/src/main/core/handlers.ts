@@ -1,6 +1,6 @@
 /** RPC method table + role gating + hello snapshot. */
 import type { z } from 'zod';
-import { ACP_REGISTRY, VOICE_PCM_RATE, computerUseSupported, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
+import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
 import { treeOf } from '@appubot/chat-core';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
@@ -142,6 +142,8 @@ export function checkRole(method: MethodName, params: unknown, cx: CallCtx): voi
       if (method === 'skills.getShared' || (method === 'bots.export' && Array.isArray((params as { sharedSkills?: unknown[] } | undefined)?.sharedSkills) && (params as { sharedSkills: unknown[] }).sharedSkills.length)) deny();
       // a phone can't switch off or replace the tunnel it may be talking through
       if (method === 'connect.set' || method === 'connect.reset') deny();
+      // Hey Appu acts on this computer for the person in front of it: its own windows only
+      if (method.startsWith('heyAppu.')) deny();
       if (method === 'settings.update' && params && typeof params === 'object' && 'gateway' in params) deny();
       // a backup holds every person's work on a team's computer: its owner's call; a file or folder of the computer
       // itself is named from its own window only
@@ -202,6 +204,9 @@ function checkAgentComputer(ctx: CoreCtx, a: AgentContext): void {
   if (bot?.computerUse && s.settings.get().computer.enabled && computerUseSupported(process.platform) && s.threads.get(a.threadId)?.task?.tools?.computer !== false) return;
   throw new RpcError('forbidden', `${bot?.name ?? 'This bot'} can't use the computer. The user can turn computer use on in the bot's settings.`);
 }
+
+/** what a Hey Appu method answers until its session runs (services/heyAppu/README.md) */
+const heyAppuOff = (): never => { throw new RpcError('unavailable', 'Hey Appu is off on this computer'); };
 
 /** what a side-thread method answers on a computer that doesn't run them yet */
 const sideThreadsOff = (): never => { throw new RpcError('unavailable', 'Side threads are not available on this computer yet'); };
@@ -476,6 +481,19 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       const view = cx.conn ? s.screens.watchedBy(cx.conn.id)?.view : undefined;
       return (view ?? s.liveView).input(p, cx.conn?.id, legacy);
     },
+    // Hey Appu (services/heyAppu/): at rest and refusing until its session runs
+    'heyAppu.get': () => {
+      const h = s.settings.get().heyAppu ?? HEY_APPU_SETTINGS_DEFAULTS;
+      return heyAppuIdle(h.enabled, h.mode);
+    },
+    'heyAppu.warm': heyAppuOff,
+    'heyAppu.listen': heyAppuOff,
+    'heyAppu.start': heyAppuOff,
+    'heyAppu.stop': heyAppuOff,
+    'heyAppu.confirm': heyAppuOff,
+    'heyAppu.mode': heyAppuOff,
+    'heyAppu.insert': heyAppuOff,
+    'heyAppu.drawn': heyAppuOff,
     // a bot's own browser (services/browser/botBrowser.ts): its steps, and a device watching it or taking control
     'browser.act': (p, cx) => {
       const threadId = cx.agent?.threadId ?? p.threadId;

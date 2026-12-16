@@ -495,6 +495,11 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
     /* bots on a linked computer using this one: Settings › Transfer and the bar read it themselves */
     case 'macLink.control':
       return;
+    /* Hey Appu: the island and the draw layer read these themselves (features/floating) */
+    case 'heyAppu.state':
+    case 'heyAppu.safety':
+    case 'heyAppu.draw':
+      return;
 
     default: {
       const exhaustive: never = event;
