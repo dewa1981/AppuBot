@@ -35,7 +35,7 @@ const LOOK = { figure: 'circle' as const, color: '#F58056', seed: 0.5 };
 export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession {
   const clock = parts.clock ?? { now: () => Date.now() };
   const settings = (): HeyAppuSettings => ctx.s.settings.get().heyAppu ?? HEY_APPU_SETTINGS_DEFAULTS;
-  const helper = new MacHeyAppuHelper(parts.transport, { clock });
+  const helper = new MacHeyAppuHelper(parts.transport, { clock, genBase: Date.now() });
   const frames = new HeyAppuFrames({ clock, ...(parts.images ? { images: parts.images } : {}) });
   const tables = new HeyAppuElements();
   helper.on((e) => {
