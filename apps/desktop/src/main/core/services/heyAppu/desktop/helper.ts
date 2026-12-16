@@ -54,6 +54,9 @@ const SCAN_MS = 1_500;
 const FRONT_MS = 500;
 /** typing goes in pieces of this many characters, with the stop checked between them */
 const TYPE_CHUNK = 20;
+/** a call Cua's UI Automation turned away untried (another call was in it): tried again this many times, this far apart */
+const BUSY_TRIES = 4;
+const BUSY_MS = 250;
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const obj = (v: unknown): Record<string, unknown> | undefined => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
@@ -70,6 +73,9 @@ export function cuaKey(key: string, platform: 'windows' | 'linux'): string {
 }
 
 const MODS = new Set(['cmd', 'ctrl', 'alt', 'shift', 'fn']);
+
+/** Cua's UI Automation was busy with another call, and says it sent nothing */
+const untried = (e: unknown): boolean => e instanceof CuaCallError && e.code === 'background_unavailable' && /\bbusy\b/.test(e.message) && /No fallback input was sent/.test(e.message);
 
 export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
   private readonly clock: Clock;
@@ -94,6 +100,8 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
   private readonly tables: ReadTable[] = [];
   /** where each window's full-size picture starts on the screen (system pixels), from its newest walk */
   private readonly origins = new Map<number, { x: number; y: number }>();
+  /** the last Cua call made, so the next waits for it */
+  private cuaQueue: Promise<unknown> = Promise.resolve();
   private tableSeq = 0;
   /** the newest password bounds (points) per process, for the tables */
   private readonly secureOf = new Map<number, ScreenRect[]>();
@@ -311,10 +319,28 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
 
   /* ---------- windows and tables ---------- */
 
+  /**
+   * Cua, one call at a time: on Windows its UI Automation takes one call at once and turns the rest away as busy
+   * (the stream's window list would turn away a send). One turned away before anything was sent is tried again.
+   */
   private async cua(): Promise<CuaCall> {
     const call = await this.opts.cua();
     if (!call) throw new Error('computer use is not running');
-    return call;
+    const once = async (name: string, args: Record<string, unknown>) => {
+      for (let i = 1; ; i++) {
+        try {
+          return await call(name, args);
+        } catch (e) {
+          if (i >= BUSY_TRIES || !untried(e)) throw e;
+          await new Promise((r) => setTimeout(r, BUSY_MS));
+        }
+      }
+    };
+    return (name, args) => {
+      const run = this.cuaQueue.then(() => once(name, args));
+      this.cuaQueue = run.catch(() => undefined);
+      return run;
+    };
   }
 
   private async windows(): Promise<CuaWindow[]> {

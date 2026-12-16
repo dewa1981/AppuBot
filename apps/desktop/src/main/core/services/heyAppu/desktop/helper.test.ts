@@ -31,8 +31,21 @@ function desk(o: { hooks?: boolean } = {}) {
     },
   };
   let label = 'Send';
+  let busy = 0;
+  let inFlight = 0;
+  let overlapped = false;
   const cua = async (name: string, args: Record<string, unknown>) => {
     calls.push({ name, args });
+    if (inFlight++ > 0) overlapped = true;
+    try {
+      await new Promise((r) => setTimeout(r, 1));
+      return answer(name, args);
+    } finally {
+      inFlight--;
+    }
+  };
+  const answer = (name: string, _args: Record<string, unknown>) => {
+    if (name === 'click' && busy > 0) { busy--; throw new CuaCallError('UIA pixel click busy for pid 42. No fallback input was sent. The click effect is unknown.', 'background_unavailable'); }
     if (name === 'list_windows') return { text: '', structured: { windows: [{ pid: 42, window_id: 7, z_index: 5, app_name: 'Notes', bounds: { x: 100, y: 50, width: 800, height: 600 } }, { pid: 77, window_id: 9, z_index: 1, app_name: 'Other', bounds: { x: 0, y: 0, width: 1280, height: 800 } }] } };
     if (name === 'get_window_state') {
       return { text: '', structured: { elements: [
@@ -61,6 +74,8 @@ function desk(o: { hooks?: boolean } = {}) {
     setFocus: (f: () => Promise<UiaFocus>) => { focus = f; },
     setElevated: (v: boolean) => { elevated = v; },
     setLabel: (v: string) => { label = v; },
+    setBusy: (n: number) => { busy = n; },
+    overlapped: () => overlapped,
     setFill: (v: number) => { fill = v; },
     frames: () => events.flatMap((e) => (e.kind === 'frame' ? [e.frame] : [])),
   };
@@ -170,6 +185,19 @@ describe('Hey Appu\'s helper on Windows', () => {
     expect(d.calls.filter((c) => c.name === 'click').at(-1)!.args).toEqual({ x: 208, y: 210, pid: 42, window_id: 7, delivery_mode: 'background', button: 'right' });
     await until(() => d.events.some((e) => e.kind === 'focus'));
     expect(d.events.find((e) => e.kind === 'focus')).toMatchObject({ report: { cmdId: 'r.0.0', role: 'Edit', app: { pid: 42 } } });
+  });
+
+  it('makes one Cua call at a time, and tries a click again that Cua turned away untried', async () => {
+    const d = await started();
+    await until(() => d.frames().length > 0);
+    d.setBusy(2);
+    const clicks = () => d.calls.filter((c) => c.name === 'click').length;
+    expect(await d.helper.send(req({ verb: 'click', x: 0, y: 0, button: 'left', count: 1 }, { at: { x: 300, y: 260 } }))).toMatchObject({ ok: true });
+    expect(clicks()).toBe(3);
+    d.setBusy(9);
+    expect(await d.helper.send(req({ verb: 'click', x: 0, y: 0, button: 'left', count: 1 }, { at: { x: 300, y: 260 } }))).toMatchObject({ ok: false, refused: 'background-focus' });
+    expect(clicks()).toBe(7);
+    expect(d.overlapped()).toBe(false);
   });
 
   it('sends keys and text in Cua\'s names, in pieces, and nothing made before a stop', async () => {
