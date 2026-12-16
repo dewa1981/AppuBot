@@ -29,16 +29,19 @@ for (const [name, check] of CHECKS) {
   for (const prefix of PREFIXES) {
     for (const unit of UNITS) {
       const at = (n: number) => (prefix + unit.repeat(Math.ceil(n / unit.length))).slice(0, n);
-      // linear is 2× from half the cap to the cap, quadratic 4×; a pair that looks slow is timed again more carefully
+      // linear doubles at each doubling, quadratic quadruples: slow only when both doublings grow more than 3×, so one
+      // noisy timing can't fail it; a size that looks slow is timed again more carefully
+      check(at(CAP));
       const grows = (runs: number) => {
+        const quarter = best(check, at(CAP / 4), runs);
         const half = best(check, at(CAP / 2), runs);
         const full = best(check, at(CAP), runs);
-        return { half, full, slow: full > 2 && full > half * 3.2 };
+        return { quarter, half, full, slow: full > 2 && full > half * 3 && half > quarter * 3 };
       };
       let t = grows(3);
       if (t.slow) t = grows(15);
       worstMs = Math.max(worstMs, t.full);
-      if (t.slow) slow.push(`${name} ${JSON.stringify(prefix + unit)}: ${t.half.toFixed(2)} → ${t.full.toFixed(2)} ms`);
+      if (t.slow) slow.push(`${name} ${JSON.stringify(prefix + unit)}: ${t.quarter.toFixed(2)} → ${t.half.toFixed(2)} → ${t.full.toFixed(2)} ms`);
     }
   }
 }
