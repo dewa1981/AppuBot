@@ -1,12 +1,13 @@
 // The confirm pill: what the step does, in our words, then Deny and Allow. Allow drains as its countdown runs out; the
 // pointer on the pill (on any screen's island) holds it. Running out is No, and a pill that goes away unanswered (any
 // change of state) sends nothing, since main already counts it as No. It never takes the keyboard: a Return typed
-// into another app must never answer it.
+// into another app must never answer it. The consent pill asks once per company before the screen first goes there:
+// Not now and Allow, with no countdown, since the run waits on it.
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { HeyAppuConfirm } from '@appubot/protocol';
 import { Button, Icon } from '../../../components/ui';
-import { ShieldQuestion } from '../../../components/ui/icons';
+import { MonitorUp, ShieldQuestion } from '../../../components/ui/icons';
 import { t } from '../../../lib/i18n';
 import { countdown, expired, hold, shareLeft } from './heyAppuModel';
 
@@ -84,6 +85,32 @@ export function ConfirmPill({ confirm, onAnswer }: { confirm: HeyAppuConfirm; on
         <span ref={drain} aria-hidden className="ha-drain" />
         <span className="relative">{t('floating.glance.allow')}</span>
       </Button>
+    </motion.div>
+  );
+}
+
+/** Asks whether the screen may go to `company` (`state.consent`); the run waits for the answer. */
+export function ConsentPill({ company, onAnswer }: { company: string; onAnswer: (allow: boolean) => void }) {
+  const answered = useRef(false);
+  const send = (allow: boolean) => {
+    if (answered.current) return;
+    answered.current = true;
+    onAnswer(allow);
+  };
+  const ask = t('heyAppu.consent.ask', { company });
+  return (
+    <motion.div
+      role="group"
+      aria-label={ask}
+      className="ha-confirm ha-consent"
+      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 380, damping: 34, opacity: { duration: 0.16 } } }}
+      exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.14 } }}
+    >
+      <Icon icon={MonitorUp} size={16} className="shrink-0 text-fg-2" />
+      <span dir="auto" className="min-w-0 flex-1 truncate text-ui font-medium text-fg">{ask}</span>
+      <Button size="sm" variant="secondary" onClick={() => send(false)}>{t('heyAppu.consent.notNow')}</Button>
+      <Button size="sm" variant="primary" onClick={() => send(true)}>{t('floating.glance.allow')}</Button>
     </motion.div>
   );
 }

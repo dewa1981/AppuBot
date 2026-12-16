@@ -29,4 +29,18 @@ describe('the Hey Appu bench', () => {
     // the planned requests wait for the model's first line; the instant one doesn't
     expect(by.search!.first.p50).toBeGreaterThan(by.scroll!.first.p50);
   });
+
+  it('reads every recorded row of the real-model bench\'s screens into the element table', async () => {
+    const { SCENES, loadScene } = (await import(pathToFileURL(join(__dirname, '../../../../../bench/heyappu/live.mts')).href)) as {
+      SCENES: ReadonlyArray<{ name: string; request: string }>;
+      loadScene: (name: string, request: string) => { jpeg: string; table: { rows: Array<{ n: number; layer: string }> } };
+    };
+    for (const { name, request } of SCENES) {
+      const scene = loadScene(name, request);
+      expect(scene.table.rows).toHaveLength(150);
+      expect(scene.table.rows.map((r) => r.n)).toEqual(Array.from({ length: 150 }, (_, i) => i + 1));
+      expect(scene.jpeg.length).toBeGreaterThan(1000);
+    }
+    expect(loadScene('flights', 'x').table.rows.filter((r) => r.layer === 'popover').length).toBeGreaterThan(0);
+  });
 });

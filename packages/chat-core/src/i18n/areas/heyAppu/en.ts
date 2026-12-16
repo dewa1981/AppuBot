@@ -45,6 +45,8 @@ export const en = {
   'heyAppu.settings.models': 'Models',
   'heyAppu.settings.planner': 'Planner',
   'heyAppu.settings.fastCheck': 'Fast checks',
+  'heyAppu.settings.slow': 'Slow',
+  'heyAppu.settings.unsupported': 'Doesn’t work with Hey Appu',
   'heyAppu.settings.shortcuts': 'Shortcuts',
   'heyAppu.settings.talkKey': 'Hold to talk',
   'heyAppu.settings.openKey': 'Type to Appu',
@@ -62,4 +64,6 @@ export const en = {
   'heyAppu.setup.tryNoKey': 'Say “scroll down” to Appu.',
   'heyAppu.setup.worked': 'That’s it. Appu scrolled for you.',
   'heyAppu.setup.seeScreen': 'Lets Appu see the screen. Frames go to the model you pick only while Appu works for you.',
+  'heyAppu.consent.ask': 'Send the screen to {company}?',
+  'heyAppu.consent.notNow': 'Not now',
 } as const;

@@ -44,6 +44,8 @@ export default {
   'heyAppu.settings.models': 'Modellen',
   'heyAppu.settings.planner': 'Planner',
   'heyAppu.settings.fastCheck': 'Snelle controles',
+  'heyAppu.settings.slow': 'Traag',
+  'heyAppu.settings.unsupported': 'Werkt niet met Hey Appu',
   'heyAppu.settings.shortcuts': 'Sneltoetsen',
   'heyAppu.settings.talkKey': 'Ingedrukt houden om te praten',
   'heyAppu.settings.openKey': 'Typ naar Appu',
@@ -61,4 +63,6 @@ export default {
   'heyAppu.setup.tryNoKey': 'Zeg tegen Appu: “scroll down”.',
   'heyAppu.setup.worked': 'Dat is alles. Appu scrolde voor je.',
   'heyAppu.setup.seeScreen': 'Laat Appu het scherm zien. Beelden gaan alleen naar het gekozen model terwijl Appu voor je werkt.',
+  'heyAppu.consent.ask': 'Scherm naar {company} sturen?',
+  'heyAppu.consent.notNow': 'Niet nu',
 } satisfies Translation<typeof en>;
