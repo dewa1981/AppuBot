@@ -307,6 +307,26 @@ describe('what comes back after acting', () => {
     expect(r.text).toContain('the whole list (4)');
     expect(r.text).not.toContain('as you last read them');
   });
+
+  it('leaves AppuBot behind when a turn Hey Appu handed over ends, and brings it forward after any other', async () => {
+    const deps = (core.services.computer as unknown as { ctx: { deps: { showApp?: (threadId: string) => void } } }).ctx.deps;
+    const was = deps.showApp;
+    const shown: string[] = [];
+    deps.showApp = (threadId) => shown.push(threadId);
+    const listeners = (core.services.chat as unknown as { completedListeners: Set<(e: { threadId: string; message: { id: string } }) => void> }).completedListeners;
+    const end = (id: string) => { for (const fn of listeners) { try { fn({ threadId: chat, message: { id } }); } catch { /* not ours */ } } };
+    try {
+      core.services.computer.stayBehind('msg_handed');
+      await look();
+      end('msg_handed');
+      expect(shown).toEqual([]);
+      await look();
+      end('msg_other');
+      expect(shown).toEqual([chat]);
+    } finally {
+      deps.showApp = was;
+    }
+  });
 });
 
 describe('the picture after a step in a big window', () => {

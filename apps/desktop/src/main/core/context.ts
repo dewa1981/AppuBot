@@ -14,6 +14,7 @@ import type { AcpRegistryService, PackageRunner } from './services/acpRegistry';
 import type { ProviderUpdatesService, UpdateIo } from './services/providerUpdates';
 import type { ComputerService, ComputerBackend } from './services/computer';
 import type { HeyAppuSession } from './services/heyAppu/session';
+import type { HeyAppuLive } from './services/heyAppu/live/call';
 import type { FrameImages } from './services/heyAppu/frames';
 import type { BotScreenHost, BotScreens } from './services/botScreens';
 import type { LiveViewService } from './services/liveView';
@@ -427,6 +428,8 @@ export interface Services {
   computer: ComputerService;
   /** Hey Appu's session (`services/heyAppu/session.ts`): absent until its parts run on this computer */
   heyAppu?: HeyAppuSession;
+  /** Hey Appu's Live mode call (`services/heyAppu/live/call.ts`): with the session */
+  heyAppuLive?: HeyAppuLive;
   /** which screen a bot's computer use goes to: its own (your AppuBot computer), else `computer` */
   screens: BotScreens;
   liveView: LiveViewService;

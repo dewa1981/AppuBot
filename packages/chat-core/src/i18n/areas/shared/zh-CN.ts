@@ -411,6 +411,8 @@ export default {
   'shared.messageInfo.fromBot': '来自 {name}',
   'shared.messageInfo.fromBot.note': '来自那个机器人的消息',
   'shared.messageInfo.fromRoutine': '来自例行任务“{name}”',
+  'shared.messageInfo.heyAppu.voice': '对 Hey Appu 说的',
+  'shared.messageInfo.heyAppu.typed': '在 Hey Appu 中输入的',
   'shared.messageInfo.from': '来源',
   'shared.messageInfo.sent': '发送时间',
   'shared.messageInfo.sent.text': '发送于 {value}',

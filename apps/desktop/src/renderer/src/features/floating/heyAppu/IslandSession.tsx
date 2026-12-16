@@ -1,7 +1,8 @@
 // Hey Appu on the island. While a run goes it takes the island ahead of every bot's ask: the band wears a light for
 // how it is going on the left and a Stop circle on the right; under it, what the person said, the steps in our words,
-// the confirm pill when a step needs a yes, the written answer, and where the screen goes. At rest, the open panel
-// starts with the ask box (type a request, or talk) and the mode the next run starts in.
+// the confirm pill when a step needs a yes (or the consent pill before the screen first goes to a company), the
+// written answer, and where the screen goes. At rest, the open panel starts with the ask box (type a request, or talk)
+// and the mode the next run starts in.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionValue } from 'motion/react';
 import type { HeyAppuMode, HeyAppuState } from '@appubot/protocol';
@@ -15,10 +16,11 @@ import { native } from '../../../lib/native';
 import { SEND } from '../../chat/Composer';
 import type { BotCell } from '../glanceNews';
 import { AnswerCard } from './AnswerCard';
-import { ConfirmPill } from './ConfirmPill';
+import { ConfirmPill, ConsentPill } from './ConfirmPill';
 import { ModeControl } from './ModeControl';
 import { StepTimeline } from './StepTimeline';
 import { Announcer, orbOf, resultLook } from './heyAppuModel';
+import { talkCancel, talkTap } from './useHeyAppuTalk';
 import './heyAppu.css';
 
 const SPRING = { type: 'spring', stiffness: 380, damping: 34 } as const;
@@ -54,7 +56,7 @@ export function SessionBand({ state, slots }: { state: HeyAppuState; slots: { le
               type="button"
               aria-label={t('heyAppu.stop')}
               className="ha-stop"
-              onClick={(e) => { e.stopPropagation(); call(rpc('heyAppu.stop', {})); }}
+              onClick={(e) => { e.stopPropagation(); talkCancel(); call(rpc('heyAppu.stop', {})); }}
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1, transition: { ...SPRING, opacity: { duration: 0.16 } } }}
               exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }}
@@ -89,6 +91,7 @@ function pausedWords(p: NonNullable<HeyAppuState['paused']>): string {
 /** The words a screen reader hears when the session changes (the island announces them, a pill first). */
 function announcement(s: HeyAppuState): { text: string; urgent: boolean } | null {
   if (s.confirm) return { text: s.confirm.summary, urgent: true };
+  if (s.consent) return { text: t('heyAppu.consent.ask', { company: s.consent.company }), urgent: true };
   if (s.paused) return { text: pausedWords(s.paused), urgent: false };
   if (s.result) return { text: s.result.message ?? t(resultLook(s.result.status).key), urgent: false };
   if (s.answer) return { text: s.answer.text.slice(0, 200), urgent: false };
@@ -162,6 +165,12 @@ export function SessionPanel({ state, cells, width, left, top, measure }: {
             confirm={state.confirm}
             onAnswer={(allow) => call(rpc('heyAppu.confirm', { confirmId: state.confirm!.confirmId, allow }))}
           />
+        ) : state.consent ? (
+          <ConsentPill
+            key={`consent:${state.consent.company}`}
+            company={state.consent.company}
+            onAnswer={(allow) => call(rpc('heyAppu.consent', { company: state.consent!.company, allow }))}
+          />
         ) : null}
       </AnimatePresence>
       {state.answer ? <AnswerCard text={state.answer.text} onInsert={state.runId ? () => call(rpc('heyAppu.insert', { runId: state.runId! })) : null} /> : null}
@@ -232,7 +241,7 @@ export function AskAppu({ state, driveAllowed, focus, onPin }: { state: HeyAppuS
               <Icon icon={ArrowUp} size={15} />
             </button>
           ) : (
-            <button type="button" aria-label={t('heyAppu.talk')} className="ha-talk" onClick={() => call(rpc('heyAppu.listen', { phase: 'start' }))}>
+            <button type="button" aria-label={t('heyAppu.talk')} className="ha-talk" onClick={talkTap}>
               <Icon icon={Mic} size={15} />
             </button>
           )}

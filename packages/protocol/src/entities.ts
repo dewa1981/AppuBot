@@ -754,6 +754,11 @@ export const MessageSchema = z.object({
    * before it existed (or from an older computer): those read "Routine".
    */
   routine: z.object({ id: Id, name: z.string() }).optional(),
+  /**
+   * A request the person gave Hey Appu (spoken or typed at the notch) that it handed to this bot: the apps mark the
+   * message as coming from Hey Appu. `via` stays `desktop`, so apps from before it read it as an ordinary message.
+   */
+  heyAppu: z.object({ origin: z.enum(['voice', 'typed']).catch('typed') }).optional().catch(undefined),
   reactions: z.array(ReactionSchema).optional(),
   /**
    * What the person may want next, in their words: up to four short lines the bot wrote at the end of this reply

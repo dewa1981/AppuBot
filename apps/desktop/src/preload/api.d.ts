@@ -185,7 +185,7 @@ export interface AppuBotDesktopApi {
    * Settings › Hey Appu: its talk and open shortcuts as they apply (null: none free), the ones to pick from, push to
    * talk's (null: off), and whether the system gave AppuBot the open one. Null before the settings were first read.
    */
-  heyAppuKeys(): Promise<{ talk: string | null; open: string | null; choices: string[]; pushToTalk: string | null; openRegistered: boolean } | null>;
+  heyAppuKeys(): Promise<{ talk: string | null; open: string | null; choices: string[]; pushToTalk: string | null; openRegistered: boolean; talkRegistered?: boolean } | null>;
   /** The bots at the top of the screen moved to another screen: around its notch, or a pill. */
   onGlanceShape(cb: (shape: GlanceShape) => void): () => void;
   /** The pointer is on the island (it takes clicks) or not (clicks go through to what's behind). */
@@ -196,6 +196,14 @@ export interface AppuBotDesktopApi {
   onGlancePointer(cb: (p: { x: number; y: number }) => void): () => void;
   /** Hey Appu's open shortcut: open the island's panel with the caret in its ask box */
   onHeyAppuOpen(cb: () => void): () => void;
+  /** Hey Appu's talk key went down: this island listens (held: until the keys come up; tapped: until the speech ends). */
+  onHeyAppuTalk(cb: () => void): () => void;
+  /** This island listens (its mic button) or stopped listening (it gives the keyboard back). */
+  heyAppuTalking(on: boolean): void;
+  /** Where the pointer is now, in screen points (for "click" when the talk key comes up). */
+  heyAppuPointer(): Promise<{ x: number; y: number }>;
+  /** Whether this island is Hey Appu's voice (the last one talked to): it reads answers aloud. Asked at once. */
+  onHeyAppuVoice(cb: (here: boolean) => void): () => void;
   /** Hey Appu's drawings: the pointer is on a drawing's line or words (it takes clicks) or not (clicks go through). */
   drawHit(hit: boolean): void;
   /** Linux, which forwards no pointer moves to a click-through window: where the pointer is, in the drawing window's px. */

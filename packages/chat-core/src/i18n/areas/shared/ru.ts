@@ -486,6 +486,8 @@ export default {
   'shared.messageInfo.fromBot': 'От {name}',
   'shared.messageInfo.fromBot.note': 'Сообщение от этого бота',
   'shared.messageInfo.fromRoutine': 'Из рутины {name}',
+  'shared.messageInfo.heyAppu.voice': 'Сказано Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'Набрано в Hey Appu',
   'shared.messageInfo.from': 'От',
   'shared.messageInfo.sent': 'Отправлено',
   'shared.messageInfo.sent.text': 'Отправлено {value}',

@@ -147,6 +147,8 @@ export class ComputerService {
   /** the bot's pointer on the computer's screen (see agentCursor.ts) */
   readonly cursor: AgentCursorController;
   private cursorWired = false;
+  /** bot turns (by their reply's id) that leave AppuBot where it is when they end: Hey Appu handed them over */
+  private readonly behind = new Set<string>();
   /** background mode: a step waiting for the user to pause (in the status: the app and the tray say so) */
   private waiting: ComputerStatus['waiting'];
   /** ends that wait early when its turn ends */
@@ -345,6 +347,7 @@ export class ComputerService {
       // window streams that made its pictures quick end (macOS's indicator goes off), and AppuBot comes back to the
       // front with the bot's answer, unless the bot worked in the background.
       this.ctx.s.chat.onTurnCompleted((e) => {
+        const behind = this.behind.delete(e.message?.id ?? '');
         this.cursor.turnEnded(e.threadId);
         this.told.delete(e.threadId);
         // the next turn's first look at a window lists it whole again (the agent may have dropped this turn's from its context)
@@ -358,7 +361,7 @@ export class ComputerService {
         this.activeThreadId = undefined;
         this.emitStatus();
         void this.helper()?.request('window_stream_stop', {}, 2000).catch(() => undefined);
-        if (!this.background) this.ctx.deps.showApp?.(e.threadId);
+        if (!this.background && !behind) this.ctx.deps.showApp?.(e.threadId);
       });
       let background = this.background;
       this.ctx.s.settings.onChange((next) => {
@@ -480,6 +483,13 @@ export class ComputerService {
   private static withLine(text: string | undefined, line: string | undefined): string | undefined {
     if (!line) return text;
     return text ? `${line}\n${text}` : line;
+  }
+
+  /** The bot's turn answering with `agentMessageId` doesn't bring AppuBot forward when it ends (a hand-off from Hey Appu). */
+  stayBehind(agentMessageId: string): void {
+    this.behind.add(agentMessageId);
+    // a turn that never ended (a restart) isn't waited for forever
+    if (this.behind.size > 64) this.behind.delete(this.behind.values().next().value!);
   }
 
   emitStatus(): void {

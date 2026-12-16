@@ -34,6 +34,7 @@ import { EAR, WINDOW, cornerRadius, earSize, gridScrolls, islandSize, islandStat
 import { AskAppu, SessionBand, SessionPanel } from './heyAppu/IslandSession';
 import { sessionShows } from './heyAppu/heyAppuModel';
 import { useHeyAppu } from './heyAppu/useHeyAppu';
+import { useHeyAppuTalk } from './heyAppu/useHeyAppuTalk';
 import type { HeyAppuState } from '@appubot/protocol';
 import { useGlance, type Ask, type BotCell, type Glance, type Live, type Room } from './glanceNews';
 import './floating.css';
@@ -511,6 +512,7 @@ export function GlanceApp() {
   }, [wakeKeys]);
 
   const [open, setOpen] = useState(!!demo?.open);
+  useHeyAppuTalk(ha, { preview: !!haScene, open });
   const state = islandState({ bots: hasBots, heyAppu: haOn, session, open, awake: !!(shown || clear) });
   const [content, setContent] = useState(0);
   const observer = useRef<ResizeObserver | null>(null);

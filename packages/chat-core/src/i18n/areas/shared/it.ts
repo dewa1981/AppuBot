@@ -436,6 +436,8 @@ export default {
   'shared.messageInfo.fromBot': 'Da {name}',
   'shared.messageInfo.fromBot.note': 'Un messaggio da quel bot',
   'shared.messageInfo.fromRoutine': 'Dalla routine {name}',
+  'shared.messageInfo.heyAppu.voice': 'Detto a Hey Appu',
+  'shared.messageInfo.heyAppu.typed': 'Scritto a Hey Appu',
   'shared.messageInfo.from': 'Da',
   'shared.messageInfo.sent': 'Inviato',
   'shared.messageInfo.sent.text': 'Inviato {value}',

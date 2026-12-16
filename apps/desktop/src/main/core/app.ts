@@ -81,6 +81,7 @@ import { DeviceLoginService } from './services/deviceLogin';
 import { createHelperTransport } from './services/nativeHelper';
 import { runHeyAppu } from './services/heyAppu';
 import { heyAppuModelsFor } from './services/heyAppu/models/fromCore';
+import { heyAppuRecordsFor } from './services/heyAppu/records';
 import { traceMark } from './startupTrace';
 
 export interface Core {
@@ -253,7 +254,7 @@ export function createCore(deps: CoreDeps): Core {
       s.chat.restoreHolds();
       s.workflowChat.start();
       // Hey Appu: only on a Mac with the helper, while it's on in Settings
-      offHeyAppu = runHeyAppu(ctx, () => heyAppuModelsFor(ctx));
+      offHeyAppu = runHeyAppu(ctx, () => heyAppuModelsFor(ctx), () => heyAppuRecordsFor(ctx));
       traceMark('core:voice-routines');
       // AppuBot Connect runs only while a phone is paired (a no-op otherwise)
       void s.connect.start('launch');

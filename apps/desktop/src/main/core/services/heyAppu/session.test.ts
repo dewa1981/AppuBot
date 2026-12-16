@@ -3,7 +3,7 @@ import { HeyAppuSettingsSchema, type HeyAppuCommand, type HeyAppuDrawEvent, type
 import { ActorLeaseHolder } from '../actorLease';
 import type { Gate, HelperEvent, HeyAppuHelper, MatchInstant, SendRequest, SendResult } from './contracts';
 import { FakeClock, FakeDecider, FakeElements, FakeFrames, ScriptedPlanner, fakeParser, frameOf, type ScriptedReply } from './fakes';
-import { HeyAppuSession } from './session';
+import { HeyAppuSession, type SessionParts } from './session';
 
 class FakeHelper implements HeyAppuHelper {
   sent: SendRequest[] = [];
@@ -56,7 +56,7 @@ const instant: MatchInstant = (text, ctx) => {
 
 type Resolve = NonNullable<ConstructorParameters<typeof HeyAppuSession>[0]['resolvePrivate']>;
 
-function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}, resolvePrivate?: Resolve, needsConsent?: string[]) {
+function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings> = {}, resolvePrivate?: Resolve, needsConsent?: string[], more: Partial<SessionParts> = {}) {
   const clock = new FakeClock();
   const frames = new FakeFrames(clock);
   frames.frames[0] = frameOf(1, clock.now() - 10);
@@ -78,6 +78,7 @@ function setup(replies: ScriptedReply[] = [], settings: Partial<HeyAppuSettings>
     createParser: fakeParser, matchInstant: instant, lease, ...(resolvePrivate ? { resolvePrivate } : {}), draw: { show: (e) => drawn.push(e) }, agree: (company) => s.consent.push({ company, at: 1 }),
     emit: (event: string, payload: unknown) => { if (event === 'heyAppu.state') states.push(payload as HeyAppuState); else safety.push(payload as HeyAppuSafety); },
     sleep: (_ms, signal) => new Promise<void>((done) => { fireCountdown = done; signal.addEventListener('abort', () => done(), { once: true }); }),
+    ...more,
   });
   return { clock, frames, helper, gate, model, lease, states, safety, drawn, session, settings: s, countdown: () => fireCountdown?.(), last: () => session.get() };
 }
@@ -223,9 +224,9 @@ describe('the Hey Appu session', () => {
     h.session.start('open javascript:x', 'typed');
     await h.session.idle;
     expect(h.last().result).toMatchObject({ status: 'denied', message: 'Not allowed: that kind of link is not allowed' });
-    h.session.start('stop', 'voice');
+    expect(h.session.start('stop', 'voice')).toEqual({ status: 'stopped' });
     await h.session.idle;
-    expect(h.last().result?.status).toBe('stopped');
+    expect(h.last().result?.status).toBe('denied');
   });
 
   it('asks about a fast-check company the resolver left out, and runs without it on Not now', async () => {
@@ -331,5 +332,101 @@ describe('the Hey Appu session', () => {
     const run = { id: 'r', request: 'x', gen: 0, mode: 'guide', ctl: new AbortController(), steps: [], typedLine: '' };
     const cmd = { id: 'p', runId: 'r', turn: 1, index: 0, line: { verb: 'elPoint', el: 99 }, raw: 'point #99', origin: 'planner' };
     expect(await lost(run, cmd, h.frames.latest(), {}, undefined, { cmdId: 'p', outcome: 'allow', reason: 'no-effect' })).toEqual({ kind: 'denied', reason: "that element isn't in this turn's list" });
+  });
+});
+
+describe('stop words and routing', () => {
+  it('a stop word stops the run and the queue at once instead of waiting its turn', async () => {
+    const h = setup(['click 200 100\n']);
+    let release!: () => void;
+    h.gate.hold = new Promise((done) => { release = done; });
+    h.session.start('click it', 'voice');
+    h.session.start('then this', 'voice');
+    await until(() => h.gate.checked.length > 0);
+    expect(h.session.start('Stop!', 'voice')).toEqual({ status: 'stopped' });
+    release();
+    await h.session.settled();
+    expect(h.helper.sent).toHaveLength(0);
+    expect(h.model.requests).toHaveLength(1);
+    expect(h.last()).toMatchObject({ status: 'idle', result: { status: 'stopped' } });
+  });
+
+  it('at rest a stop word does nothing: no run, and not paused', async () => {
+    const h = setup();
+    expect(h.session.start('ruko', 'voice')).toEqual({ status: 'stopped' });
+    expect(h.session.start('cancel', 'typed')).toEqual({ status: 'stopped' });
+    await h.session.settled();
+    expect(h.helper.taps).toBe(0);
+    expect(h.last().status).toBe('idle');
+    expect(h.states).toHaveLength(0);
+  });
+
+  it('a long job goes to a bot: no lease, no planner, and the island says where it went', async () => {
+    const asked: Array<[string, string | undefined]> = [];
+    const h = setup([], {}, undefined, undefined, {
+      route: { route: async () => ({ lane: 'bot', botId: 'b1' }) },
+      handoff: async (text, to) => { asked.push([text, to]); return { botId: to ?? 'x', threadId: 't1' }; },
+    });
+    h.session.start('ask Ledger to file my receipts', 'voice');
+    await h.session.idle;
+    expect(asked).toEqual([['ask Ledger to file my receipts', 'b1']]);
+    expect(h.model.requests).toHaveLength(0);
+    expect(h.last()).toMatchObject({ status: 'handed-off', handoff: { botId: 'b1', threadId: 't1' }, result: { status: 'handed-off' } });
+    expect(h.lease.holder()).toBeUndefined();
+  });
+
+  it('a question plays in Guide: it never acts', async () => {
+    const h = setup(['click 200 100\nsay "The cheapest is the 9:40"\n'], {}, undefined, undefined, { route: { route: async () => ({ lane: 'answer' }) } });
+    h.session.start('which flight is cheapest', 'typed');
+    await h.session.idle;
+    expect(h.helper.sent).toHaveLength(0);
+    expect(h.states.some((x) => x.mode === 'guide' && x.runId)).toBe(true);
+    expect(h.last().result?.status).toBe('answered');
+  });
+
+  it('routes only what the person said or typed, never an instant command, a routine or an outside agent', async () => {
+    let routed = 0;
+    const h = setup(['say "ok"\n', 'say "ok"\n'], {}, undefined, undefined, { route: { route: async () => { routed++; return { lane: 'bot' }; } }, handoff: async () => ({ botId: 'b', threadId: 't' }) });
+    h.session.start('scroll down', 'voice');
+    h.session.start('check the news', 'routine');
+    h.session.start('check the weather', 'outside');
+    await h.session.settled();
+    expect(routed).toBe(0);
+    expect(h.model.requests).toHaveLength(2);
+  });
+
+  it('a saved routine said by name replays and is never routed', async () => {
+    let routed = 0;
+    const h = setup([], {}, undefined, undefined, { route: { route: async () => { routed++; return { lane: 'bot' }; } }, handoff: async () => ({ botId: 'b', threadId: 't' }), lead: () => async () => ({ status: 'done' }) });
+    h.session.start('morning tabs', 'voice');
+    await h.session.idle;
+    expect(routed).toBe(0);
+    expect(h.last().result?.status).toBe('done');
+  });
+
+  it('a router that fails or takes too long sends the request to the fast lane', async () => {
+    const failing = setup(['say "ok"\n'], {}, undefined, undefined, { route: { route: async () => { throw new Error('down'); } } });
+    failing.session.start('archive this', 'typed');
+    await failing.session.idle;
+    expect(failing.model.requests).toHaveLength(1);
+    const slow = setup(['say "ok"\n'], {}, undefined, undefined, { route: { route: (_t, _a, signal) => new Promise((done) => signal.addEventListener('abort', () => done({ lane: 'bot' }))) } });
+    slow.session.start('archive this', 'typed');
+    await until(() => slow.helper.taps > 0);
+    await new Promise((done) => setTimeout(done, 10));
+    slow.countdown();
+    await slow.session.idle;
+    expect(slow.model.requests).toHaveLength(1);
+    expect(slow.last().result?.status).not.toBe('handed-off');
+  });
+
+  it('warms the bot with the planner, and says whether speech stays on this computer', async () => {
+    let warmed = 0;
+    let local = true;
+    const h = setup([], {}, undefined, undefined, { route: { route: async () => ({ lane: 'quick' }), warm: () => { warmed++; } }, voiceLocal: () => local });
+    await h.session.warm();
+    expect(warmed).toBe(1);
+    expect(h.session.get().voiceLocal).toBe(true);
+    local = false;
+    expect(h.session.get().voiceLocal).toBe(false);
   });
 });

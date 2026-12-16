@@ -15,7 +15,9 @@
  *
  * With Hey Appu on (`settings.heyAppu.enabled`) the islands are there even when the bots aren't asked for (then they
  * show Hey Appu alone), they are kept out of screen captures unless the person lets the model see AppuBot
- * (`seeAppu`), and its open shortcut opens the island under the pointer with the keyboard in its ask box.
+ * (`seeAppu`), and its open shortcut opens the island under the pointer with the keyboard in its ask box. Its talk key
+ * makes the island under the pointer listen (`heyAppuTalk`); that island is Hey Appu's voice from then on, the one that
+ * reads answers aloud (at first the main screen's).
  */
 import { ipcMain, screen, type BrowserWindow, type Display } from 'electron';
 import type { Settings } from '@appubot/protocol';
@@ -38,6 +40,8 @@ interface Island {
   /** its page is in use (the pointer on it, or a close still settling): it isn't moved meanwhile */
   active: boolean;
   moveWaiting: boolean;
+  /** Hey Appu is listening there (the talk key): it isn't throttled, and on a Mac it hears the keys come up */
+  talking: boolean;
 }
 
 /** by display id */
@@ -55,6 +59,8 @@ let offFullScreen: (() => void) | null = null;
 let bots = true;
 /** kept out of screen captures: Hey Appu is on and its model may not see AppuBot's own windows */
 let hidden = false;
+/** the screen whose island is Hey Appu's voice (the last one talked to; at first the main screen): it reads answers aloud */
+let voiceDisplay: number | null = null;
 
 const measuredOf = (d: Display): NotchSize | null | undefined => (notches.has(d.id) ? notches.get(d.id) : undefined);
 
@@ -75,7 +81,7 @@ const islandOf = (e: Electron.IpcMainEvent): Island | undefined => [...islands.v
 /** Puts an island at the top centre of its screen with that screen's shape, unless its page is in use. */
 function place(island: Island, d: Display): void {
   if (island.win.isDestroyed()) return;
-  if (island.active) { island.moveWaiting = true; return; }
+  if (island.active || island.talking) { island.moveWaiting = true; return; }
   island.win.setBounds(boundsOf(d));
   island.win.webContents.send('appubot:glanceShape', shapeOf(d));
 }
@@ -97,7 +103,19 @@ function create(d: Display): void {
   w.setIgnoreMouseEvents(true, { forward: true });
   w.setContentProtection(hidden);
   w.webContents.setBackgroundThrottling(true);
-  islands.set(d.id, { win: w, displayId: d.id, active: false, moveWaiting: false });
+  islands.set(d.id, { win: w, displayId: d.id, active: false, moveWaiting: false, talking: false });
+}
+
+/** The island that speaks for Hey Appu: the last one talked to while it is there, else the main screen's. */
+function voiceIsland(): Island | undefined {
+  const live = (i: Island | undefined) => (i && !i.win.isDestroyed() ? i : undefined);
+  return live(voiceDisplay === null ? undefined : islands.get(voiceDisplay)) ?? live(islands.get(screen.getPrimaryDisplay().id)) ?? [...islands.values()].find((i) => !i.win.isDestroyed());
+}
+
+/** Tells every island whether it is Hey Appu's voice now. */
+function sendVoice(): void {
+  const voice = voiceIsland();
+  for (const i of islands.values()) if (!i.win.isDestroyed()) i.win.webContents.send('appubot:heyAppuVoice', i === voice);
 }
 
 /** One island per wanted screen: new screens get one, gone ones lose theirs, the rest are put right. */
@@ -110,6 +128,7 @@ function sync(): void {
     const island = islands.get(d.id);
     if (island) place(island, d); else create(d);
   }
+  sendVoice();
 }
 
 /** Measures the housings again when the screens (their sizes or scales) changed since the last time. */
@@ -144,20 +163,38 @@ function registerIpc(): void {
   ipcMain.on('appubot:glanceActive', (e, active: boolean) => {
     const island = islandOf(e);
     if (!island || island.active === !!active) return;
-    const w = island.win;
     island.active = !!active;
-    w.webContents.setBackgroundThrottling(!island.active);
-    // a panel takes the keyboard without bringing AppuBot forward (Escape, a typed answer); elsewhere it never takes it
-    if (process.platform === 'darwin') {
-      if (island.active && !w.isFocused()) w.focus();
-      else if (!island.active && w.isFocused()) w.blur();
-    }
-    if (!island.active && island.moveWaiting) {
-      island.moveWaiting = false;
-      const d = screen.getAllDisplays().find((x) => x.id === island.displayId);
-      if (d) place(island, d);
-    }
+    settle(island);
   });
+  ipcMain.on('appubot:heyAppuVoiceAsk', (e) => {
+    const island = islandOf(e);
+    if (island) island.win.webContents.send('appubot:heyAppuVoice', island === voiceIsland());
+  });
+  ipcMain.on('appubot:heyAppuTalking', (e, talking: boolean) => {
+    const island = islandOf(e);
+    if (!island || island.talking === !!talking) return;
+    island.talking = !!talking;
+    settle(island);
+  });
+  ipcMain.handle('appubot:heyAppuPointer', () => screen.getCursorScreenPoint());
+}
+
+/** An island in use or listening is awake and (on a Mac) holds the keyboard; one neither gives it back and may move. */
+function settle(island: Island): void {
+  const w = island.win;
+  if (w.isDestroyed()) return;
+  const busy = island.active || island.talking;
+  w.webContents.setBackgroundThrottling(!busy);
+  // a panel takes the keyboard without bringing AppuBot forward (Escape, a typed answer); elsewhere it never takes it
+  if (process.platform === 'darwin') {
+    if (busy && !w.isFocused()) w.focus();
+    else if (!busy && w.isFocused()) w.blur();
+  }
+  if (!busy && island.moveWaiting) {
+    island.moveWaiting = false;
+    const d = screen.getAllDisplays().find((x) => x.id === island.displayId);
+    if (d) place(island, d);
+  }
 }
 
 function setOverFullScreen(full: boolean): void {
@@ -221,8 +258,25 @@ export function openHeyAppuBox(): boolean {
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const island = islands.get(d.id) ?? [...islands.values()][0];
   if (!island || island.win.isDestroyed()) return false;
+  if (voiceDisplay !== island.displayId) { voiceDisplay = island.displayId; sendVoice(); }
   island.win.setIgnoreMouseEvents(false);
   island.win.focus();
   island.win.webContents.send('appubot:heyAppuOpen');
+  return true;
+}
+
+/**
+ * Hey Appu's talk key went down: the island on the pointer's screen listens (its page opens the mic) and becomes Hey
+ * Appu's voice. On a Mac it takes the keyboard without bringing AppuBot forward, so its page hears the keys come up;
+ * elsewhere a press listens until the speech ends or the key comes again.
+ */
+export function heyAppuTalk(): boolean {
+  if (!on) return false;
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const island = islands.get(d.id) ?? [...islands.values()][0];
+  if (!island || island.win.isDestroyed()) return false;
+  if (voiceDisplay !== island.displayId) { voiceDisplay = island.displayId; sendVoice(); }
+  if (!island.talking) { island.talking = true; settle(island); }
+  island.win.webContents.send('appubot:heyAppuTalk');
   return true;
 }

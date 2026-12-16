@@ -29,4 +29,9 @@ describe('messageInfo', () => {
     expect(messageInfo(msg({ via: 'routine', routine: { id: 'r1', name: 'Asana check' } }), 'PC').rows[0]).toMatchObject({ value: 'Asana check', text: 'From the routine Asana check', note: 'Sent on its schedule' });
     expect(messageInfo(msg({ via: 'channel' }), 'PC').rows[1]!.text).toMatch(/^Sent /);
   });
+
+  it('names Hey Appu on a request it handed to the bot, said or typed', () => {
+    expect(messageInfo(msg({ heyAppu: { origin: 'voice' } }), 'Mac')).toMatchObject({ source: 'computer', rows: [{ value: 'Hey Appu', text: 'From Hey Appu', note: 'Said to Hey Appu' }, { label: 'Sent' }] });
+    expect(messageInfo(msg({ heyAppu: { origin: 'typed' } }), 'Mac').rows[0]).toMatchObject({ note: 'Typed to Hey Appu' });
+  });
 });
