@@ -129,6 +129,13 @@ export class PlannerError extends Error {
 }
 
 /**
+ * A piece of a reply with its place in it, from a model whose transport can repeat itself (a retried request, a
+ * reconnect): `offset` in the reply's text, `attempt` counting the request's tries from 0. streamGuard.ts runs each
+ * line of the reply once whatever arrives twice. A model that can't repeat itself yields plain strings.
+ */
+export interface PlanDelta { text: string; offset: number; attempt: number }
+
+/**
  * A planner: one turn in, the model's text streamed out in chunks as it writes. Fresh context every turn. `company`
  * receives the screen (consent is per company). `slow`: marked Slow in the picker.
  */
@@ -140,7 +147,7 @@ export interface PlannerModel {
   readonly slow?: boolean;
   /** open the connection (and start a warm process) before the first turn */
   warm(): Promise<void>;
-  plan(request: HeyAppuPlanRequest, signal: AbortSignal): AsyncIterable<string>;
+  plan(request: HeyAppuPlanRequest, signal: AbortSignal): AsyncIterable<string | PlanDelta>;
   /** the last turn's usage, once its stream ended */
   usage?(): HeyAppuUsage | undefined;
   close(): void;
