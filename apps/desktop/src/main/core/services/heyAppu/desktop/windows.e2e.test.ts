@@ -47,6 +47,7 @@ describe.runIf(win)('Hey Appu on a real Windows desktop', () => {
   const lines: string[] = [];
   let reader: UiaReader;
   let cua: CuaCall;
+  const refusals: string[] = [];
 
   const said = async (want: string, ms = 15_000): Promise<void> => {
     const end = Date.now() + ms;
@@ -71,7 +72,7 @@ describe.runIf(win)('Hey Appu on a real Windows desktop', () => {
     const driver = mod.CuaDriver.create({ embedded: true });
     cua = async (name, args) => {
       const r = await driver.callTool(name, JSON.stringify(args));
-      if (r.isError) throw new CuaCallError(r.text, r.errorCode);
+      if (r.isError) { refusals.push(`${name} ${JSON.stringify(args)}: ${r.errorCode ?? ''} ${r.text}`); throw new CuaCallError(r.text, r.errorCode); }
       return { text: r.text, ...(r.structuredJson ? { structured: JSON.parse(r.structuredJson) as Record<string, unknown> } : {}) };
     };
   }, 120_000);
@@ -153,15 +154,15 @@ describe.runIf(win)('Hey Appu on a real Windows desktop', () => {
       expect(button).toBeDefined();
       const base = { runId: 'r', turn: 0, index: 0, origin: 'planner' as const, frameSeq: meta.seq };
       const pressed = await helper.send({ cmd: { ...base, id: 'r.0.0', line: { verb: 'elPress', el: button.n }, raw: 'press' }, mode: 'background', gen: 0, app });
-      expect(pressed).toMatchObject({ ok: true });
+      expect(pressed, JSON.stringify({ pressed, refusals })).toMatchObject({ ok: true });
       await said('clicked');
       lines.length = 0;
       const at = { x: shown.button.x + shown.button.width / 2, y: shown.button.y + shown.button.height / 2 };
       const clicked = await helper.send({ cmd: { ...base, id: 'r.0.1', line: { verb: 'click', x: 0, y: 0, button: 'left', count: 1 }, raw: 'click' }, mode: 'background', gen: 0, app, at });
-      expect(clicked).toMatchObject({ ok: true });
+      expect(clicked, JSON.stringify({ clicked, refusals })).toMatchObject({ ok: true });
       await said('clicked');
       const typed = await helper.send({ cmd: { ...base, id: 'r.0.2', line: { verb: 'elType', el: name.n, text: 'maya' }, raw: 'type' }, mode: 'background', gen: 0, app });
-      expect(typed).toMatchObject({ ok: true });
+      expect(typed, JSON.stringify({ typed, refusals })).toMatchObject({ ok: true });
       await said('name:maya');
     } finally {
       helper.close();
