@@ -58,6 +58,14 @@ let commandTable: [String: CommandHandler] = [
     "watch_start": cmdWatchStart,
     "watch_stop": cmdWatchStop,
     "notify": cmdNotify,
+    "ha_tap_start": cmdHeyAppuTapStart,
+    "ha_tap_busy": cmdHeyAppuTapBusy,
+    "ha_tap_stop": cmdHeyAppuTapStop,
+    "ha_stream_start": cmdHeyAppuStreamStart,
+    "ha_stream_stop": cmdHeyAppuStreamStop,
+    "ha_elements": cmdHeyAppuElements,
+    "ha_send": cmdHeyAppuSend,
+    "ha_release": cmdHeyAppuRelease,
     "quit": { _ in ["bye": true] },
 ]
 
@@ -83,7 +91,7 @@ func runCommand(id: Any?, cmd: String, params: [String: Any]) -> [String: Any] {
 
 /// Commands that send input: one that fails or is stopped part-way lets go of whatever is still held down.
 let inputCommands: Set<String> = ["mouse_move", "click", "mouse_down", "mouse_up", "drag", "scroll", "type_text", "key", "hotkey",
-                                  "window_click", "window_type", "window_key", "window_scroll"]
+                                  "window_click", "window_type", "window_key", "window_scroll", "ha_send"]
 
 /// Parses one protocol line and returns the response (nil for blank lines).
 func handleLine(_ line: String) -> (response: [String: Any], cmd: String?)? {

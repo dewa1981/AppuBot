@@ -23,11 +23,10 @@
  *               &needs=cloud|team|local a bot starts waiting on that computer just after launch: the rail's dot on a computer off screen)
  */
 import { APPUBOT_AI_NAME, APPUBOT_AI_PROVIDER_ID } from '@appubot/protocol';
-import { isLiveTask, threadStatusOf, treeOf } from '@appubot/chat-core';
 import {
-  DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, IMESSAGE_FEATURE, TASK_STATES, THREADS_FEATURE, WATCH_CALLS_FEATURE, WATCH_FEATURE, applyDelta, leanThread, newId, setPart,
+  DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, IMESSAGE_FEATURE, WATCH_CALLS_FEATURE, WATCH_FEATURE, applyDelta, leanThread, newId, setPart,
   type ComputerAction, type ComputerFrame, type EventName, type EventPayload, type FileAttachment, type MethodName,
-  type MethodParams, type MethodResult, type Message, type Part, type Snapshot, type TaskState, type Thread,
+  type MethodParams, type MethodResult, type Message, type Part, type Snapshot, type Thread,
 } from '@appubot/protocol';
 import { GatewayError, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { setState, ui } from '../lib/store';
@@ -81,13 +80,12 @@ export class MockGateway implements GatewayLike {
   /** the stand-in for the user's AppuBot Cloud computer (features/cloud), not this Mac */
   readonly cloud: boolean;
 
-  /** what this computer names in its hello: side threads with `?tasks=1` */
   /** `?role=full|limited` previews another device's access (the window itself is the owner) */
   get role(): 'owner' | 'full' | 'limited' {
     const r = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('role');
     return r === 'full' || r === 'limited' ? r : 'owner';
   }
-  get serverFeatures(): readonly string[] { return [IMESSAGE_FEATURE, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, ...(this.opts.tasks || this.opts.mainThread ? [THREADS_FEATURE] : []), ...(this.cloud && mockLive() ? [WATCH_FEATURE, WATCH_CALLS_FEATURE] : [])]; }
+  get serverFeatures(): readonly string[] { return [IMESSAGE_FEATURE, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, ...(this.cloud && mockLive() ? [WATCH_FEATURE, WATCH_CALLS_FEATURE] : [])]; }
 
   constructor(opts: { cloud?: boolean; hostName?: string } = {}) {
     this.cloud = !!opts.cloud;
@@ -258,7 +256,7 @@ export class MockGateway implements GatewayLike {
     const unread = Number(new URLSearchParams(location.search).get('serverunread') ?? 0);
     if (unread > 0) {
       this.later(() => {
-        const base = this.db.threads.find((t) => !t.task && t.source !== 'group');
+        const base = this.db.threads.find((t) => t.source !== 'group');
         const bot = this.db.bots[0];
         if (!base || !bot) return;
         const threads = Array.from({ length: unread }, (_, i) => ({ ...base, id: `thr_srv_${i + 1}`, botId: 'bot_srv_1', title: `Deploy ${i + 1}`, updatedAt: Date.now() - i * 60_000 }));
@@ -287,7 +285,7 @@ export class MockGateway implements GatewayLike {
   private liveReply = '';
   private atWork(step = 0): void {
     const bot = this.db.bots[0];
-    const chat = bot && this.db.threads.find((t) => t.botId === bot.id && !t.task && t.source !== 'group' && t.source !== 'channel');
+    const chat = bot && this.db.threads.find((t) => t.botId === bot.id && t.source !== 'group' && t.source !== 'channel');
     if (!chat) return;
     const lines = ['Reading the Q4 brief', 'Pulling last month’s numbers', 'Comparing Q3 and Q4', 'Writing the summary'];
     if (step < lines.length) {
@@ -341,8 +339,6 @@ export class MockGateway implements GatewayLike {
     if (this.opts.unread) ui.markUnread(IDS.ledgerChat, 'm_gst_2');
     if (this.opts.threadList) { ui.markUnread(IDS.appuScreens); ui.markUnread(IDS.appuGoa); }
     if (this.opts.editor) setState({ rightOpen: true, rightTab: 'bot' });
-    // renders and tests move a side thread on: `__setTask(id, state)`
-    if (this.opts.tasks) Object.assign(window, { __setTask: (id: string, state: string) => this.setTask(id, state) });
     if (this.opts.newBot) ui.openModal({ kind: 'new-bot' });
     if (this.opts.main) ui.openPage(this.opts.main, this.opts.search);
   }
@@ -361,16 +357,6 @@ export class MockGateway implements GatewayLike {
     const t = this.db.threads.find((x) => x.id === id);
     if (!t) throw new GatewayError('not_found', `Thread ${id} not found`);
     return t;
-  }
-
-  /** a side thread (and, when it ends, every one under it still going) to `state`, as the computer would */
-  setTask(id: string, state: string): Thread {
-    const ending = state === 'done' || state === 'failed' || state === 'stopped';
-    const under = ending ? treeOf(this.db.threads, id).filter((t) => isLiveTask(t)) : [];
-    for (const t of under) this.patchThread(t.id, { status: 'idle', task: { ...t.task!, state: 'stopped', endedAt: Date.now() } });
-    const t = this.thread(id);
-    const s = (TASK_STATES as readonly string[]).includes(state) ? state as TaskState : 'working';
-    return this.patchThread(id, { status: threadStatusOf(s), task: { ...t.task!, state, live: ending ? 0 : t.task!.live, ...(ending ? { endedAt: Date.now() } : {}) } });
   }
 
   patchThread(id: string, patch: Partial<Thread>): Thread {

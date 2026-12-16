@@ -17,6 +17,7 @@ for sig in [SIGTERM, SIGINT, SIGHUP] {
     let source = DispatchSource.makeSignalSource(signal: sig, queue: .global(qos: .userInitiated))
     source.setEventHandler {
         releaseInput()
+        Electron.restore()
         exit(0)
     }
     source.resume()
@@ -71,7 +72,7 @@ if argv.count >= 2 && argv[1] != "--stdio" {
     let reader = Thread {
         while let line = readLine(strippingNewline: true) {
             // a stop reaches a command that is still sending before its own turn in the queue comes
-            if stopsInput(line) { Interrupt.raise() }
+            if stopsInput(line) || heyAppuStop(line) { Interrupt.raise() }
             commandQueue.async {
                 autoreleasepool {
                     guard let (resp, cmd) = handleLine(line) else { return }
@@ -79,6 +80,7 @@ if argv.count >= 2 && argv[1] != "--stdio" {
                     if cmd == "quit" && (resp["ok"] as? Bool) == true {
                         _ = Watcher.shared.isRunning ? Watcher.shared.stop() : [:]
                         releaseInput()
+                        Electron.restore()
                         exit(0)
                     }
                 }
@@ -88,6 +90,7 @@ if argv.count >= 2 && argv[1] != "--stdio" {
         Interrupt.raise()
         commandQueue.sync {}
         releaseInput()
+        Electron.restore()
         exit(0)
     }
     reader.stackSize = 4 << 20

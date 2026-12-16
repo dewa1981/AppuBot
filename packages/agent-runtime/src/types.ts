@@ -106,13 +106,6 @@ export interface CreateSessionOptions extends LoginEnv {
    */
   floorHook?: string;
   /**
-   * The bot runs side threads through AppuBot's own tools (`start_thread`): the agent's built-in subagents are off,
-   * so parallel work becomes side threads the person sees, not background agents only the agent knows of. Claude Code
-   * takes it per session (its `Agent`, `Task` and `Workflow` tools disallowed); Codex and OpenCode have theirs off for every session
-   * (`providerRuntimeEnv`, the desktop's OpenCode config).
-   */
-  noSubagents?: boolean;
-  /**
    * Start the agent, and the commands it runs, apart from this app's macOS privacy permissions (Screen Recording,
    * Accessibility): for a bot without computer use. Takes effect where the runtime has `RuntimeOptions.apart`.
    */

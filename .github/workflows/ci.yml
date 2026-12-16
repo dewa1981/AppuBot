@@ -63,22 +63,38 @@ jobs:
   helper:
     name: Mac helper
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: swift build
-        working-directory: native/appubot-helper
+      - id: changes
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = pull_request ] && ! git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qvE '^(apps|packages)/'; then
             echo "Only apps/ and packages/ changed: the helper is as main has it."
-            exit 0
+            echo "helper=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "helper=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: swift build
+        if: steps.changes.outputs.helper == 'true'
+        working-directory: native/appubot-helper
+        shell: bash
+        run: |
           swift build -c release -q
           # the sidebar's glass module loads as a Node-API module and answers
           node -e "const m = { exports: {} }; process.dlopen(m, '.build/release/libappubot-glass.dylib'); console.log('glass available:', m.exports.available())"
+      # Hey Appu's rules in the helper, then the built helper against the bench's fixture window (those tests say
+      # when this runner's permissions skip them)
+      - name: swift test
+        if: steps.changes.outputs.helper == 'true'
+        working-directory: native/appubot-helper
+        shell: bash
+        run: |
+          .build/release/appubot-helper permissions
+          swiftc -O ../../apps/desktop/bench/computer/targets/mac_target.swift -o "$RUNNER_TEMP/mac_target"
+          HELPER_BIN="$PWD/.build/release/appubot-helper" FIXTURE_BIN="$RUNNER_TEMP/mac_target" swift test
 
   # the same on every OS, so once: types and the app's build
   build:

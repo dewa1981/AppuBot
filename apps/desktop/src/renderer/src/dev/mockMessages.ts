@@ -720,9 +720,8 @@ export function buildMessages(opts: MockOptions): Record<string, Message[]> {
       msg('m_inbox_2', appu, 'agent', ago(3 * HOUR) + 40_000, [
         text('**4 emails need you today:**\n\n1. **Priya (Ledgerworks)** - needs the September bank statement by Wednesday.\n2. **Acme Corp** - asking for the retainer invoice.\n3. **Razorpay** - settlement report for Oct 9 is ready.\n4. **Rahul** - lunch Thursday? I drafted a “yes, 1pm works”.\n\nThe other 11 are newsletters; I left them unread.'),
       ], { via: 'routine' }),
-      ...(opts.tasks ? taskMain(appu) : mainThread(opts)),
+      ...mainThread(opts),
     ], opts),
-    ...(opts.tasks ? taskSide() : {}),
     ...(opts.groupsFilm ? {
       [FILM_PIXEL_CHAT]: [
         msg('m_px_1', FILM_PIXEL_CHAT, 'user', ago(6 * MIN), [text('The launch thread goes out Friday at 9:00. Can you make a square version of the graphic for the first post, with the headline a little bigger?')], { via: 'bot', from: { botId: FILM_IDS.echo, name: 'Echo' } }),
@@ -746,56 +745,12 @@ export function buildMessages(opts: MockOptions): Record<string, Message[]> {
   };
 }
 
-/** a side thread's report where the chat that started it reads it: AppuBot's message with the card's part */
-function report(id: string, threadId: string, at: number, summary: string, task: NonNullable<Extract<Part, { type: 'system' }>['task']>): Message {
-  return msg(id, threadId, 'agent', at, [{ type: 'system', level: task.status === 'failed' ? 'error' : 'info', text: summary, task }], { via: 'system' });
-}
-
-/** `?tasks=1`: the chat that started side threads for October's GST filing, with their reports as they came in */
-function taskMain(id: string): Message[] {
-  return [
-    msg('m_task_1', id, 'user', ago(41 * MIN), [text('Get October’s GST filing ready: all invoices, vendor GSTINs checked, matched against the bank, and reminders for anything missing.')]),
-    msg('m_task_2', id, 'agent', ago(41 * MIN) + 8_000, [text('On it. I’ll start with the vendor list, the 2026 rate changes and the Acme contract, then pull the invoices.')]),
-    report('m_task_r1', id, ago(34 * MIN), 'Found 23 vendors billed in October; 3 are new this month (Brightline Studio, Kaveri Logistics, Nimbus Cloud). The list is in gst/oct/vendors.csv.',
-      { threadId: 'th_task_vendors', reportId: 'rep_th_task_vendors_1', status: 'done', title: 'List this month’s vendors', providerId: 'codex', modelId: 'gpt-6.2', tookMs: 6 * MIN }),
-    report('m_task_r2', id, ago(34 * MIN) + 2_000, 'Two changes apply from 1 October: SaaS stays at 18%, and courier services move from 18% to 12%. Kaveri Logistics invoices need the new rate.',
-      { threadId: 'th_task_rates', reportId: 'rep_th_task_rates_1', status: 'done', title: 'Find GST rate changes for 2026', providerId: 'claude-code', modelId: 'sonnet', tookMs: 4 * MIN }),
-    msg('m_task_3', id, 'agent', ago(34 * MIN) + 6_000, [text('Vendors and rates are in. Pulling invoices now, checking GSTINs and matching the bank in parallel.')]),
-    report('m_task_r3', id, ago(3 * MIN), 'The HDFC statement export needs a sign-in I can’t do: the bank asks for an OTP on your phone.',
-      { threadId: 'th_task_bank', reportId: 'rep_th_task_bank_1', status: 'failed', title: 'Reconcile with the HDFC statement', providerId: 'grok', modelId: 'grok-5', tookMs: 9 * MIN }),
-    msg('m_task_4', id, 'agent', ago(3 * MIN) + 5_000, [text('The bank match stopped at HDFC’s OTP. Download October’s statement as CSV into gst/oct/ and I’ll restart that thread; everything else keeps going.')]),
-  ];
-}
-
-/** `?tasks=1`: what the side threads said so far (the one pulling invoices has started two of its own) */
-function taskSide(): Record<string, Message[]> {
-  const pull = 'th_task_pull';
-  return {
-    [pull]: [
-      msg('m_pull_1', pull, 'user', ago(13 * MIN), [text('Pull every October invoice from Gmail (label: Invoices) and Zoho Books into gst/oct/invoices/, one PDF each, named by vendor and number.')], { via: 'bot', from: { botId: IDS.appu, name: 'Appu' } }),
-      msg('m_pull_2', pull, 'agent', ago(13 * MIN) + 20_000, [text('Gmail has 31 invoices under that label; downloading them now. Zoho and Razorpay have their own exports, so I’ve started a side thread for each.')]),
-      msg('m_pull_3', pull, 'agent', ago(2 * MIN), [
-        { type: 'tool_call', toolCallId: 'tc_pull_read', title: 'Read INV-2291.pdf', kind: 'read', status: 'in_progress', content: [], locations: [{ path: 'gst/oct/invoices/INV-2291.pdf' }], rawInput: { file_path: 'gst/oct/invoices/INV-2291.pdf' }, startedAt: ago(2 * MIN) },
-      ], { status: 'streaming' }),
-    ],
-  };
-}
-
-/** a turn's "started N threads" line where the main thread reads it: AppuBot's message with the part that carries them */
-function started(id: string, threadId: string, at: number, ids: string[], titles: string[]): Message {
-  return msg(id, threadId, 'agent', at, [{ type: 'system', level: 'info', text: `Started ${ids.length} thread${ids.length === 1 ? '' : 's'}: ${titles.join(', ')}`, started: { threadIds: ids } }], { via: 'system' });
-}
-
-/** `?main=1`: Appu's main thread: three laptops handed to threads, then Croma's offers, whose report is back */
+/** `?main=1`: Appu's main thread: three laptops compared, then Croma's offers */
 function laptopsMain(id: string): Message[] {
   return [
-    msg('m_main_1', id, 'user', ago(12 * MIN) - 20_000, [text('Research 3 laptops under ₹1 lakh for video editing and compare them, one thread each.')]),
-    msg('m_main_2', id, 'agent', ago(12 * MIN) - 6_000, [text('On it: one thread per laptop. I’ll compare them once all three are in.')]),
-    started('m_main_s1', id, ago(12 * MIN) + 3_000, ['th_lap_mac', 'th_lap_zen', 'th_lap_yoga'], ['MacBook Air 15″ (M5)', 'ASUS Zenbook 14 OLED', 'Lenovo Yoga Slim 7x']),
+    msg('m_main_1', id, 'user', ago(12 * MIN) - 20_000, [text('Research 3 laptops under ₹1 lakh for video editing and compare them.')]),
+    msg('m_main_2', id, 'agent', ago(12 * MIN) - 6_000, [text('On it. I’ll compare them once I have all three.')]),
     msg('m_main_3', id, 'user', ago(5 * MIN) - 15_000, [text('Also check if Croma has HDFC offers this week.')]),
-    started('m_main_s2', id, ago(5 * MIN), ['th_croma'], ['HDFC offers at Croma this week']),
-    report('m_main_r1', id, ago(2 * MIN), '10% off with HDFC credit cards, up to ₹7,500, till Sunday; no-cost EMI for 6 months on top.',
-      { threadId: 'th_croma', reportId: 'rep_th_croma_1', status: 'done', title: 'HDFC offers at Croma this week', providerId: 'claude-code', modelId: 'sonnet', tookMs: 3 * MIN }),
     msg('m_main_4', id, 'agent', ago(2 * MIN) + 5_000, [text('Croma takes 10% off with HDFC credit cards (up to ₹7,500) till Sunday, so any of the three gets cheaper there. The laptops are still being researched.')]),
   ];
 }

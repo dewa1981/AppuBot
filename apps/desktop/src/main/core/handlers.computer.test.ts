@@ -86,15 +86,6 @@ describe('an agent\'s computer calls', () => {
     await refused(agentCx(own()));
   });
 
-  it('are refused in a side thread started without the computer', async () => {
-    const parent = core.services.threads.chatFor(bot.id);
-    const side = core.services.threads.create({
-      botId: bot.id,
-      task: { parentId: parent.id, rootId: parent.id, depth: 1, state: 'running', brief: 'Look something up', by: 'bot', tools: { computer: false }, maxTurns: 10, turns: 0, live: 0, total: 0, startedAt: Date.now() },
-    });
-    await refused(agentCx({ botId: bot.id, threadId: side.id }));
-  });
-
   it('leave the app\'s own calls alone', async () => {
     core.services.bots.update(bot.id, { computerUse: false });
     await reaches({ role: 'owner', deviceId: 'mac' });

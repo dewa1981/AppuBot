@@ -1,5 +1,6 @@
 /** createCore(deps): wires store, event bus, auth, services, runtime and the gateway. Electron-free. */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CoreCtx, CoreDeps, Services } from './context';
 import { systemDirOf } from './context';
 import { relayReached } from './mode';
@@ -33,7 +34,6 @@ import { RoutinesService } from './services/routines';
 import { GroupsService } from './services/groups';
 import { HandoffService } from './services/handoffs';
 import { GoalsService } from './services/goals';
-import { TasksService } from './services/tasks';
 import { ChannelsService } from './services/channels';
 import { MessengersService } from './services/messengers';
 import { ComposioService } from './services/composio';
@@ -97,6 +97,8 @@ export function createCore(deps: CoreDeps): Core {
   for (const d of [paths.dataDir, paths.botsRoot, paths.filesDir, paths.logsDir]) mkdirSync(d, { recursive: true });
   // a restored backup goes in place before anything reads the data
   applyPendingRestore(paths, log);
+  // side threads' outbox, from before they were removed
+  rmSync(join(paths.dataDir, 'tasks.json'), { force: true });
   const store = new Store(paths.dataDir, log, systemDirOf(paths));
   const bus = new EventBus({ validate: deps.validate, log });
   const auth = new Auth(store);
@@ -179,7 +181,6 @@ export function createCore(deps: CoreDeps): Core {
   s.groups = new GroupsService(ctx);
   s.handoffs = new HandoffService(ctx);
   s.goals = new GoalsService(ctx);
-  s.tasks = new TasksService(ctx);
   s.channels = new ChannelsService(ctx);
   s.messengers = new MessengersService(ctx);
   s.cloudExport = new CloudExportService(ctx);
@@ -218,8 +219,7 @@ export function createCore(deps: CoreDeps): Core {
       // a team's computer: its bots from before Personal and Shared, settled once
       s.bots.settleSharing();
       traceMark('core:stores');
-      // threads that were mid-turn when the app quit (a side thread's own state, `Thread.task`, is kept: TasksService
-      // carries it on once it is up)
+      // threads that were mid-turn when the app quit
       for (const t of s.threads.list({ limit: 100_000 })) if (t.status !== 'idle') store.threads.put({ ...t, status: 'idle' });
       // every bot has its main thread (bots from before main threads get theirs now; their chats stay as they are)
       for (const b of s.bots.list()) s.threads.mainFor(b.id);
@@ -321,7 +321,6 @@ export function createCore(deps: CoreDeps): Core {
       s.desktopControl.shutdown();
       s.handoffs.shutdown();
       s.goals.shutdown();
-      s.tasks.shutdown();
       await step('channels', () => s.channels.stop(false));
       await step('apps', () => s.composio.shutdown());
       await step('connectors', () => s.connectors.shutdown());

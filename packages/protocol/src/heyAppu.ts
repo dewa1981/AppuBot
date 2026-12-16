@@ -376,6 +376,8 @@ export const HeyAppuFrameMetaSchema = z.object({
   changedRect: HeyAppuRectSchema.optional(),
   windows: Int.min(0),
   masked: Int.min(0).optional(),
+  /** where the blacked-out password fields are, in frame pixels: nothing is drawn over them */
+  secure: z.array(HeyAppuRectSchema).max(64).optional(),
   private: z.boolean().optional(),
 });
 export type HeyAppuFrameMeta = z.infer<typeof HeyAppuFrameMetaSchema>;
@@ -639,14 +641,18 @@ export type HeyAppuCursorState = z.infer<typeof HeyAppuCursorState>;
 
 /** A drawing for the draw layer, placed in screen points on a display; `clear` removes them all. */
 export const HeyAppuDrawEventSchema = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('add'), id: z.string().min(1).max(64), drawing: HeyAppuDrawingSchema, displayId: Int, runId: z.string().max(64) }),
+  /** `turn`: the planner turn it came from (the per-turn budgets count by it); `secure`: password fields on screen now, in points */
+  z.object({ op: z.literal('add'), id: z.string().min(1).max(64), drawing: HeyAppuDrawingSchema, displayId: Int, runId: z.string().max(64), turn: Int.min(0).optional(), secure: z.array(HeyAppuRectSchema).max(64).optional() }),
   z.object({ op: z.literal('remove'), ids: z.array(z.string().max(64)).max(64) }),
   z.object({ op: z.literal('clear') }),
 ]);
 export type HeyAppuDrawEvent = z.infer<typeof HeyAppuDrawEventSchema>;
 
-/** What the person did to drawings (the planner hears it next turn): cleared them (Esc), dismissed one (a click), moved, paused. */
-export const HeyAppuDrawFeedbackSchema = z.object({ kind: z.enum(['cleared', 'dismissed', 'moved', 'paused', 'resumed']), ids: z.array(z.string().max(64)).max(64).optional() });
+/**
+ * What happened to drawings (the planner hears it next turn): the person cleared them (Esc), dismissed one (a click),
+ * moved or paused them; or the draw layer refused them (over a password field, unplaceable, past a budget).
+ */
+export const HeyAppuDrawFeedbackSchema = z.object({ kind: z.enum(['cleared', 'dismissed', 'moved', 'paused', 'resumed', 'refused']), ids: z.array(z.string().max(64)).max(64).optional() });
 export type HeyAppuDrawFeedback = z.infer<typeof HeyAppuDrawFeedbackSchema>;
 
 /**

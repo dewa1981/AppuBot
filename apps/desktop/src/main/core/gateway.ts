@@ -37,13 +37,12 @@ import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
 import { getRequestListener, type HttpBindings } from '@hono/node-server';
 import { WebSocketServer, WebSocket, type RawData } from 'ws';
-import { BATCH_FEATURE, BATCH_ITEMS_MAX, ConnectFrameSchema, GATEWAY_FEATURES, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, IMESSAGE_FEATURE, IMESSAGE_SIGNED_IN_PATH, MIN_PROTOCOL_VERSION, Methods, PRESENCE_TTL_MS, PROTOCOL_VERSION, ReqFrameSchema, protocolMatch, SnapshotSchema, THREADS_FEATURE, UNSEND_FEATURE, WATCH_BOT_FIELDS, WATCH_CALLS_FEATURE, WATCH_EVENTS, WATCH_FEATURE, WATCH_METHODS, leanThread, type ConnectFrame, type EventPayload, type MethodName, type Thread } from '@appubot/protocol';
+import { BATCH_FEATURE, BATCH_ITEMS_MAX, ConnectFrameSchema, GATEWAY_FEATURES, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, IMESSAGE_FEATURE, IMESSAGE_SIGNED_IN_PATH, MIN_PROTOCOL_VERSION, Methods, PRESENCE_TTL_MS, PROTOCOL_VERSION, ReqFrameSchema, protocolMatch, SnapshotSchema, UNSEND_FEATURE, WATCH_BOT_FIELDS, WATCH_CALLS_FEATURE, WATCH_EVENTS, WATCH_FEATURE, WATCH_METHODS, leanThread, type ConnectFrame, type EventPayload, type MethodName, type Thread } from '@appubot/protocol';
 import type { CoreCtx } from './context';
 import { headless, publicDoor, relayReached } from './mode';
 import type { AgentContext, Role } from './auth';
 import { ACTIVITY_METHODS } from './services/updateRestart';
 import { buildHandlers, buildSnapshot, checkHiddenTurn, checkRole, checkWorking, type CallCtx, type Handlers } from './handlers';
-import { gateEvent, gateThreads } from './sideThreadsGate';
 import { checkAgentCall, checkMemberCall, checked, filterResult, filterSnapshot, hasTeam, personFor, seesEvent, seesThread, type Caller } from './memberAccess';
 import type { BusEvent } from './events';
 import { errMsg, RpcError } from './util';
@@ -93,7 +92,7 @@ interface Conn {
   desk?: boolean;
   /** its events and answers packed into fewer frames (a client that reads batches, on a route in BATCH_WINDOW_MS) */
   outbox?: Outbox;
-  /** the features it named in its connect frame (side threads go only to one that named `threads`: sideThreadsGate.ts) */
+  /** the features it named in its connect frame */
   features?: readonly string[];
   /** it named `watch`: it follows the list alone (WATCH_EVENTS), takes no requests, and is no device using this computer (`onlineDevices`) */
   watch?: boolean;
@@ -898,8 +897,7 @@ export class Gateway {
     }
     conn.isPairedDevice = a.kind === 'device';
     if (a.kind === 'device' && a.device.memberId && this.publicDoor) conn.member = a.device.memberId;
-    // side threads only while this computer runs them: it names `threads` back then
-    conn.features = (f.features ?? []).filter((x) => x !== THREADS_FEATURE || this.ctx.s.tasks.on);
+    conn.features = f.features ?? [];
     conn.watch = a.kind !== 'agent' && conn.features.includes(WATCH_FEATURE);
     const windowMs = f.features?.includes(BATCH_FEATURE) ? BATCH_WINDOW_MS[conn.route] ?? 0 : 0;
     if (windowMs > 0) conn.outbox = { windowMs, items: [], bytes: 0, sentAt: -Infinity };
@@ -922,7 +920,7 @@ export class Gateway {
     let snapshot;
     try {
       const caller = this.callerOfConn(conn);
-      snapshot = filterSnapshot(this.ctx, buildSnapshot(this.ctx, conn.role, conn.features), caller);
+      snapshot = filterSnapshot(this.ctx, buildSnapshot(this.ctx, conn.role), caller);
       // a team's computer: who this device is there, so its window knows which bots are its own
       const person = personFor(caller);
       if (person !== undefined) snapshot = { ...snapshot, person };
@@ -942,7 +940,7 @@ export class Gateway {
     const missed = resuming && (!f.bootId || f.bootId === bus.bootId) ? bus.since(f.lastSeq!) : null;
     this.send(conn, {
       type: 'hello', ok: true, serverVersion: this.ctx.deps.version, protocolVersion: PROTOCOL_VERSION, minProtocolVersion: MIN_PROTOCOL_VERSION, agreedProtocolVersion: agreed,
-      deviceId: conn.deviceId, role: conn.role, seq: bus.seq, bootId: bus.bootId, ...(resuming && !missed ? { gap: true } : {}), features: [...GATEWAY_FEATURES, WATCH_FEATURE, WATCH_CALLS_FEATURE, IMESSAGE_FEATURE, UNSEND_FEATURE, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE, ...(this.ctx.s.tasks.on ? [THREADS_FEATURE] : [])], snapshot,
+      deviceId: conn.deviceId, role: conn.role, seq: bus.seq, bootId: bus.bootId, ...(resuming && !missed ? { gap: true } : {}), features: [...GATEWAY_FEATURES, WATCH_FEATURE, WATCH_CALLS_FEATURE, IMESSAGE_FEATURE, UNSEND_FEATURE, DUPLICATE_FEATURE, DELETE_MESSAGE_FEATURE], snapshot,
     });
     if (missed) {
       // missed screenshots are stale: only the newest goes out, at this link's tier
@@ -1000,11 +998,7 @@ export class Gateway {
         result = r.data;
       }
       // thread lists to a paired device leave each thread's slash commands out (`threads.commands`)
-      if (m === 'threads.list' && Array.isArray(result)) {
-        // side threads only to a connection that reads them
-        result = gateThreads(result as Thread[], conn.features);
-        if (conn.isPairedDevice) result = (result as Thread[]).map(leanThread);
-      }
+      if (m === 'threads.list' && Array.isArray(result) && conn.isPairedDevice) result = (result as Thread[]).map(leanThread);
       this.send(conn, { type: 'res', id, ok: true, result });
     } catch (e) {
       if (e instanceof RpcError) return fail(e.code, e.message, e.data);
@@ -1117,16 +1111,15 @@ export class Gateway {
     }
   }
 
-  /** Whether `conn` gets an event: anything about a side thread only when it named `threads` (sideThreadsGate.ts). */
+  /** Whether `conn` gets an event. */
   private shows(conn: Conn, e: Pick<BusEvent, 'event' | 'payload'>): boolean {
     if (conn.watch && !WATCH_EVENTS.includes(e.event)) return false;
     if (conn.isPairedDevice) {
       const caller = this.callerOfConn(conn);
       if (checked(caller) && !seesEvent(this.ctx, e.event, e.payload, caller)) return false;
     }
-    const shown = gateEvent(e.event, e.payload, conn.features, (id) => this.ctx.s.tasks.isSideThread(id)) !== undefined;
-    if (shown && e.event === 'bot.updated') conn.bots?.add((e.payload as { id: string }).id);
-    return shown;
+    if (e.event === 'bot.updated') conn.bots?.add((e.payload as { id: string }).id);
+    return true;
   }
 
   /**

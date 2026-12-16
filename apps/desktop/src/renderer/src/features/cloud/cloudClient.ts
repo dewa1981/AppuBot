@@ -101,7 +101,7 @@ const EMPTY_COMPUTER: Partial<AppState> = {
   // its settings too: the last computer's showed in Settings until this one's hello, and a change made from them was
   // sent here whole (its notifications, its power) over this computer's own
   settings: null,
-  pendingPermissions: [], pairing: null, teach: null, files: [], filesBot: null, apps: null, voice: null, characters: [], charactersSupported: false, sideThreads: false,
+  pendingPermissions: [], pairing: null, teach: null, files: [], filesBot: null, apps: null, voice: null, characters: [], charactersSupported: false,
   frame: null, actionFrames: [], actions: [], lastAction: null, convo: {}, convoLru: [], remembered: {},
   selectedThreadId: null, voiceMode: null,
   // its agents' models, its Slack and Discord accounts, its plan limits and who this person is there: another

@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BACKUP_MODELS_MAX, CitationStream, FLOOR_TEXT, HOLD_GRACE_MS, HOLD_RECHECK_MS, approvalLevel, commandOfInput, levelAtLeast, neverAllowed, stripCitations, unreadStop, type ApprovalLevel } from '@appubot/protocol';
 import { AGENT_DEFAULT_EFFORT, DEFAULT_VARIANT_CHOICE_ID, applyDelta, claudePickStart, optionRowId, computerUseSupported, currentChat, effortSteps, fastModeSwitch, hasPermissionModes, reasoningSelect, withModelOption, freeModelsToTry, isFreeAgent, isRetiredModel, learntRetiredModels, nextFreeModel, noteRetiredModel, providerBase, retiredModelError, messagePreview, newId, setPart, threadActiveAt, ToolKind, type BackupModel, type BackupReason, type Bot, type Message, type MethodParams, type Part, type ClaudePickStart, type PermissionRequest, type Provider, type Thread, type ThreadFallback, type ThreadHold } from '@appubot/protocol';
-import { AGENT_IMAGE_TYPES, FollowUpsStream, agentDisplayName, approvalTitle, asksFirst, backupsOf, holdTime, isLiveTask, IMAGE_FIT_DIM, IMAGE_MAX_BASE64, IMAGE_SOURCE_MAX, cloudStateText, conversationPreface, failureKind, failureLine, fitPlan, fitsAgent, imageSize, isNothingNewRun, parseCleanup, parseMemoryChanges, providerLogin, reactionBack, splitFollowUps, transcriptText, withoutNoReply, type ProviderLoginKind } from '@appubot/chat-core';
+import { AGENT_IMAGE_TYPES, FollowUpsStream, agentDisplayName, approvalTitle, asksFirst, backupsOf, holdTime, IMAGE_FIT_DIM, IMAGE_MAX_BASE64, IMAGE_SOURCE_MAX, cloudStateText, conversationPreface, failureKind, failureLine, fitPlan, fitsAgent, imageSize, isNothingNewRun, parseCleanup, parseMemoryChanges, providerLogin, reactionBack, splitFollowUps, transcriptText, withoutNoReply, type ProviderLoginKind } from '@appubot/chat-core';
 import { elicitationContent, permissionChoice, toOfferedMode } from '@appubot/agent-runtime';
 import type { ElicitationAnswer, ElicitationAsk, PermissionAsk, PromptBlock, RuntimeHooks, SessionInfo, TurnOp } from '@appubot/agent-runtime';
 import type { CoreCtx } from '../context';
@@ -156,7 +156,7 @@ interface ThreadRun {
   modelNote?: number;
   /** a backup took over partway through this turn: what the model before it had done, for the next prompt */
   carry?: string;
-  /** what this turn's prompts used, where the agent says (`PromptResult.usage`): a side thread's task counts it */
+  /** what this turn's prompts used, where the agent says (`PromptResult.usage`): a workflow step counts it */
   usage?: TurnUsage;
   /** terminal output's throttled updates, by `<messageId>:<partIndex>` */
   termThrottle: Map<string, { last: number; timer: ReturnType<typeof setTimeout> | null; msg: Message; idx: number }>;
@@ -438,8 +438,8 @@ export class ChatService {
 
     const now = Date.now();
     // the thread sent to is the bot's current one now; the one it replaces is left (a Telegram chat or a group's
-    // thread never becomes current, nor does a side thread: it belongs to the chat that started it)
-    if (thread.source !== 'channel' && thread.source !== 'group' && !thread.task) this.makeCurrent(thread, now);
+    // thread never becomes current)
+    if (thread.source !== 'channel' && thread.source !== 'group') this.makeCurrent(thread, now);
     const userMsg: Message = { id: newId('msg'), threadId: thread.id, role: 'user', parts, status: 'complete', via, ...(opts.from ? { from: opts.from } : {}), ...(opts.routine && via === 'routine' ? { routine: opts.routine } : {}), ...(p.clientId ? { clientId: p.clientId } : {}), createdAt: now, updatedAt: now };
     this.ctx.s.threads.addMessage(userMsg);
     // a bot's main thread keeps its name (the bot's)
@@ -698,8 +698,6 @@ export class ChatService {
     const sid = this.liveSession(run.threadId);
     const bot = thread && this.ctx.s.bots.get(thread.botId);
     if (!thread || !bot || !sid || run.inflight || run.queue.length || this.ctx.s.appUpdate?.stopped) return;
-    // a side thread works on its brief and reports: what is worth remembering reaches the chat that started it
-    if (thread.task) return;
     if (run.userTurns < (why === 'idle' ? IDLE_SAVE_MIN_TURNS : 1)) return;
     run.userTurns = 0;
     this.markMemoryTurns(thread);
@@ -787,9 +785,8 @@ export class ChatService {
    */
   private async trimSessions(botId: string): Promise<void> {
     // an agent still starting (a new thread's) counts as up
-    // a live side thread keeps its agent until it ends (`TasksService` closes it then)
     const live = this.ctx.s.threads.conversationThreads(botId)
-      .filter((t) => { const r = this.runs.get(t.id); return !isLiveTask(t) && !!(r?.sessionId || r?.opening); })
+      .filter((t) => { const r = this.runs.get(t.id); return !!(r?.sessionId || r?.opening); })
       // its main thread's first, kept up whatever was active last
       .sort((a, b) => Number(this.ctx.s.threads.isMain(b.id)) - Number(this.ctx.s.threads.isMain(a.id)) || threadActiveAt(b) - threadActiveAt(a) || b.createdAt - a.createdAt);
     for (const t of live.slice(LIVE_THREADS_PER_BOT)) {
@@ -1052,11 +1049,11 @@ export class ChatService {
 
   /**
    * The usage limit a person's message would wait on (`Thread.held`): its bot asks first (`asksFirst`) and the model
-   * the chat is on is at its limit, with no other account of its agent able to answer (`Backups.pool`). A bot's side
-   * threads, groups and AppuBot's own turns never wait.
+   * the chat is on is at its limit, with no other account of its agent able to answer (`Backups.pool`). A bot's groups
+   * and AppuBot's own turns never wait.
    */
   private heldBy(job: Job, thread: Thread): Blocked | undefined {
-    if (!job.userMsg || job.stay || !HOLD_VIA.has(job.via) || thread.task || thread.source === 'group') return undefined;
+    if (!job.userMsg || job.stay || !HOLD_VIA.has(job.via) || thread.source === 'group') return undefined;
     const bot = this.ctx.s.bots.get(thread.botId);
     if (!bot || !asksFirst(bot, backupsOf(bot, this.ctx.s.settings.get()))) return undefined;
     const scope = this.ctx.s.logins.scopeOfBot(bot);
@@ -1389,10 +1386,7 @@ export class ChatService {
     const via = run.job?.via ?? 'desktop';
     // every finished turn is a notice: an OS notification while the app is away, else a toast, which the app skips
     // while that thread is on screen (renderer `events.ts`)
-    // a side thread's turns notify nobody: it reports to the chat that started it, and needs you only through its
-    // approvals and questions (their own notices); a chat with side threads still going is mid-task: the wake turn
-    // after the last report is the one that notifies
-    if (bot && status !== 'cancelled' && !((run.job?.quiet || this.ctx.s.tasks?.waitsOnSideThreads(thread.id)) && !error) && !run.job?.opener && !nothingNew && !thread.task) {
+    if (bot && status !== 'cancelled' && !(run.job?.quiet && !error) && !run.job?.opener && !nothingNew) {
       const body = error ? failed : (messagePreview(msg) || t('notify.push.done'));
       this.ctx.s.notifications.notify({
         title: bot.name,
@@ -1507,13 +1501,12 @@ export class ChatService {
     // its apps then, so turning one off or on needs no restart)
     // whose logins the agent runs with (§6.11): a team member's own home, keys and apps on a team's computer set so
     const scope = this.ctx.s.logins.scopeOfBot(bot);
-    // a side thread whose starter left it no apps (`ThreadTask.tools`) gets no apps tools
-    const apps = this.ctx.s.composioFor(scope).botApps(bot).length > 0 && thread.task?.tools?.apps?.length !== 0;
+    const apps = this.ctx.s.composioFor(scope).botApps(bot).length > 0;
     // the custom connectors' tools it may use (the bridge offers them as its own): a change restarts the agent, like apps
     const connectorsKey = this.ctx.s.connectors.signature(bot.id);
     const appsKey = `${apps ? 'apps' : ''}\n${connectorsKey}`;
     // macOS, Windows and Linux (computerUseSupported): elsewhere the bridge offers no computer tools
-    const computerUse = bot.computerUse && this.ctx.s.settings.get().computer.enabled && computerUseSupported(process.platform) && thread.task?.tools?.computer !== false;
+    const computerUse = bot.computerUse && this.ctx.s.settings.get().computer.enabled && computerUseSupported(process.platform);
     /** Quick turns (Settings › Computer use): a bot with computer use starts at low effort, in fast mode */
     const quick = computerUse && this.ctx.s.settings.get().computer.quick;
     // a change of logins (the team's setting, the bot's person) restarts the agent with its conversation resumed
@@ -1546,8 +1539,6 @@ export class ChatService {
     // least recently used make room; when every one is busy the turn is refused rather than the computer overcommitted
     await this.makeRoomForSession(run);
     const token = this.ctx.auth.issueAgentToken({ threadId: thread.id, botId: bot.id });
-    // side threads on for the bot (a group's or a channel's chat starts none): their tools, and the agent's own subagents off
-    const sideThreads = this.ctx.s.tasks.on && thread.source !== 'group' && thread.source !== 'channel';
     const mcp = buildBridgeServer({
       bridgePath: this.ctx.paths.bridgePath,
       port: this.ctx.gateway.port,
@@ -1556,14 +1547,11 @@ export class ChatService {
       botId: bot.id,
       botName: bot.name,
       computerUse,
-      browser: thread.task?.tools?.browser !== false,
       apps,
       connectors: !!connectorsKey,
       cloud: !!this.ctx.deps.cloud,
       // a linked computer's files (its name is in the instructions too, so linking restarts the agent: the profile key)
       macFiles: this.ctx.s.macFiles.linkedName(),
-      threads: sideThreads,
-      sideThread: !!thread.task,
       launcher: this.ctx.deps.bridgeLauncher,
     });
     const opts = {
@@ -1572,8 +1560,6 @@ export class ChatService {
       mcpServers: [mcp],
       // AppuBot's floor before each of Claude Code's shell commands, at every mode (`floorHook.ts` in the bridge)
       floorHook: floorHookCommand(this.ctx.deps.bridgeLauncher ?? defaultBridgeLauncher(), this.ctx.paths.bridgePath),
-      // parallel work goes to AppuBot's side threads, which the person sees, not the agent's own hidden subagents
-      ...(sideThreads ? { noSubagents: true } : {}),
       // without computer use, the agent and its commands don't share the app's screen and input permissions (macOS)
       ...(computerUse ? {} : { apart: true }),
       env: { APPUBOT_THREAD_ID: thread.id, APPUBOT_BOT_ID: bot.id },
@@ -1906,8 +1892,8 @@ export class ChatService {
         return;
       case 'title': {
         const title = stripCitations(op.title).trim();
-        // a side thread keeps the title it was started with: its cards and lists name it by that; a main thread its bot's
-        if (title && !thread.memoryTurns && !thread.task && !thread.workflow && !threads.isMain(threadId)) threads.update(threadId, { title: title.slice(0, 120) }, false);
+        // a main thread keeps its bot's name
+        if (title && !thread.memoryTurns && !thread.workflow && !threads.isMain(threadId)) threads.update(threadId, { title: title.slice(0, 120) }, false);
         return;
       }
       case 'usage':
@@ -2270,10 +2256,9 @@ export class ChatService {
 
   /**
    * A turn of AppuBot's own on a thread (a goal's next step): `text` is its prompt, never stored or shown; the bot's
-   * reply shows as its message. No "done" notification, unless `notify`: then its end notifies like a reply to the
-   * person (the last side-thread reports in, `TasksService`).
+   * reply shows as its message. No "done" notification.
    */
-  ownTurn(threadId: string, text: string, o: { notify?: boolean } = {}): string {
+  ownTurn(threadId: string, text: string): string {
     // a stopped version, or an AppuBot computer the backend paused, runs nothing of its own
     if (this.ctx.s.appUpdate?.stopped) throw new RpcError('update_required', this.ctx.s.appUpdate.stopped.message);
     if (!this.ctx.s.system.cloudWorking()) throw new RpcError('unavailable', t('main.chat.computerPaused'));
@@ -2281,7 +2266,7 @@ export class ChatService {
     // after whatever the thread holds now (the notice or the answer this turn follows), which may be stamped ahead of
     // the clock: messages made within the same millisecond are stamped one after another
     const newest = this.ctx.s.threads.messages(threadId, { limit: 1 }).at(-1)?.createdAt ?? 0;
-    this.start(threadId, { agentMessageId, text, images: [], attachments: [], via: 'system', after: Math.max(Date.now(), newest), ...(o.notify ? {} : { quiet: true }) });
+    this.start(threadId, { agentMessageId, text, images: [], attachments: [], via: 'system', after: Math.max(Date.now(), newest), quiet: true });
     return agentMessageId;
   }
 

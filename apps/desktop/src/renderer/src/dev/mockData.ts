@@ -2,13 +2,12 @@
  * Dev-only: seed data for the in-memory mock gateway.
  */
 import { mockRosterMany, rosterExtras } from './mockRoster';
-import { threadStatusOf } from '@appubot/chat-core';
 import {
-  SettingsSchema, TASK_STATES,
+  SettingsSchema,
   messagePreview,
   type Bot, type Channel, type Messenger, type ComputerStatus, type Device, type FileAttachment, type Message, type PermissionRequest,
   type Provider, type Routine, type Settings, type Skill, type Snapshot, type SystemInfo, type Thread, type ThreadHold,
-  type Group, type GroupMessage, type TaskState,
+  type Group, type GroupMessage,
   BotShape,
 } from '@appubot/protocol';
 import type { RightTab, SettingsSection } from '../lib/store';
@@ -68,11 +67,9 @@ export interface MockOptions {
   unread: boolean;
   /** `?threadlist=1`: Appu in the list (not pinned) with its threads open: more of them, two unread, one waiting on you */
   threadList: boolean;
-  /** `?tasks=1`: Appu's current chat started side threads, in every state (one with two of its own), and the computer names `threads` */
-  tasks: boolean;
-  /** `?main=1`: Appu has a main thread (`Bot.mainThreadId`) that started three threads; `?main=upgrade`: Appu's first look after the upgrade (a fresh main thread, its old chats listed as threads) */
-  mainThread?: 'on' | 'upgrade';
-  /** `?main=1&done=1`: every thread main started is done */
+  /** `?main=1`: Appu has a main thread (`Bot.mainThreadId`) and chats from before it, one still running; `?main=upgrade`: Appu's first look after the upgrade (a fresh main thread, its old chats listed as threads); `?main=only`: Appu has its main thread and no other chat */
+  mainThread?: 'on' | 'upgrade' | 'only';
+  /** `?main=1&done=1`: none of them still running */
   threadsDone?: boolean;
   /** `?editor=1` opens the side panel on Details (a bot's settings) for the bot on screen */
   editor: boolean;
@@ -190,8 +187,7 @@ export function readOptions(): MockOptions {
     noChannels: q.get('channels') === 'none',
     unread: q.get('unread') === '1',
     threadList: q.get('threadlist') === '1',
-    tasks: q.get('tasks') === '1',
-    mainThread: q.get('main') === '1' ? 'on' : q.get('main') === 'upgrade' ? 'upgrade' : undefined,
+    mainThread: q.get('main') === '1' ? 'on' : q.get('main') === 'upgrade' ? 'upgrade' : q.get('main') === 'only' ? 'only' : undefined,
     threadsDone: q.get('done') === '1',
     editor: q.get('editor') === '1',
     newBot: q.get('editor') === 'new',
@@ -610,7 +606,7 @@ export function buildSeed(opts: MockOptions): Seed {
   const messages = buildMessages(opts);
   // Appu has four threads (the current one last sent to), Ledger one, plus a Telegram chat of Ledger's (on its own)
   const threads: Thread[] = [
-    thread({ id: IDS.main, botId: IDS.appu, title: opts.mainThread === 'on' ? 'Appu' : opts.tasks ? 'October GST filing' : 'Acme invoice and GST templates', status: opts.approval ? 'waiting' : opts.working ? 'running' : 'idle', createdAt: ago(3 * HOUR + MIN), lastActiveAt: ago(opts.tasks ? 20_000 : 3 * MIN), ...(opts.tasks ? { updatedAt: ago(20_000) } : {}), ...(opts.held ? { held: mockHeld(messages[IDS.main] ?? [], opts.held, opts.limits) } : {}) }),
+    thread({ id: IDS.main, botId: IDS.appu, title: opts.mainThread === 'on' || opts.mainThread === 'only' ? 'Appu' : 'Acme invoice and GST templates', status: opts.approval ? 'waiting' : opts.working ? 'running' : 'idle', createdAt: ago(3 * HOUR + MIN), lastActiveAt: ago(3 * MIN), ...(opts.held ? { held: mockHeld(messages[IDS.main] ?? [], opts.held, opts.limits) } : {}) }),
     thread({ id: IDS.appuScreens, botId: IDS.appu, title: 'Tidy the Desktop screenshots', createdAt: ago(DAY + 2 * HOUR + MIN), lastActiveAt: ago(DAY + 2 * HOUR) }),
     thread({ id: IDS.appuGoa, botId: IDS.appu, title: 'Goa trip in December', createdAt: ago(3 * DAY + HOUR + MIN), lastActiveAt: ago(3 * DAY + HOUR) }),
     thread({ id: IDS.appuDaily, botId: IDS.appu, title: 'Everyday errands', createdAt: ago(40 * DAY), lastActiveAt: ago(4 * DAY) }),
@@ -633,7 +629,6 @@ export function buildSeed(opts: MockOptions): Seed {
       thread({ id: 'th_appu_landlord', botId: IDS.appu, title: 'Email to the landlord', lastMessagePreview: 'Sent. He usually replies within a day.', createdAt: ago(9 * DAY), lastActiveAt: ago(9 * DAY) }),
       thread({ id: 'th_appu_gym', botId: IDS.appu, title: 'Find a gym near the office', lastMessagePreview: 'Three options within a 10-minute walk.', createdAt: ago(12 * DAY), lastActiveAt: ago(12 * DAY) }),
     ] : []),
-    ...(opts.tasks ? taskThreads() : []),
     ...(opts.mainThread === 'on' ? mainThreads(opts.threadsDone) : opts.mainThread === 'upgrade' ? [thread({ id: MAIN_NEW, botId: IDS.appu, title: 'Appu', createdAt: ago(MIN), lastActiveAt: ago(MIN) })] : []),
     thread({ id: IDS.ledgerChat, botId: IDS.ledger, title: 'New chat', ...(opts.busy ? { status: 'running' as const } : {}), createdAt: ago(7 * DAY), lastActiveAt: ago(5 * HOUR) }),
     thread({ id: IDS.expenses, botId: IDS.ledger, title: 'Telegram chat', source: 'channel', channel: 'telegram:4242', createdAt: ago(2 * DAY + 3 * HOUR) }),
@@ -647,6 +642,7 @@ export function buildSeed(opts: MockOptions): Seed {
   });
   const many = mockRosterMany() ? rosterExtras({ bot: bots[0]!, thread }) : null;
   if (many) threads.push(...many.threads);
+  if (opts.mainThread === 'only') threads.splice(0, threads.length, ...threads.filter((t) => t.botId !== IDS.appu || t.id === IDS.main));
 
   const characters = mockCharacters();
   const background = !!opts.computer && opts.computer !== 'on-screen';
@@ -675,8 +671,8 @@ export function buildSeed(opts: MockOptions): Seed {
         : opts.folders && (b.id === IDS.ledger || FILM_BOTS.some((f) => f.id === b.id)) ? { ...b, folder: b.id === IDS.ledger ? 'Ops' : 'Marketing' }
         : opts.longName && b.id === IDS.appu ? { ...b, name: 'Appu the Extraordinarily Thorough Bookkeeping Assistant' }
         : opts.unread && b.id === IDS.ledger ? { ...b, pinned: true }
-        : opts.mainThread && b.id === IDS.appu ? { ...b, pinned: false, mainThreadId: opts.mainThread === 'on' ? IDS.main : MAIN_NEW }
-        : (opts.threadList || opts.tasks) && b.id === IDS.appu ? { ...b, pinned: false }
+        : opts.mainThread && b.id === IDS.appu ? { ...b, pinned: false, mainThreadId: opts.mainThread === 'upgrade' ? MAIN_NEW : IDS.main }
+        : opts.threadList && b.id === IDS.appu ? { ...b, pinned: false }
         : prof && b.id === IDS.appu ? { ...b, providerId: prof.provider.id, modelId: 'claude-sonnet-5' }
         : (opts.backups === 'some' || (opts.thread === 'backup' && opts.backups !== 'default')) && b.id === IDS.appu ? { ...b, backups: [{ providerId: 'copilot', modelId: 'gpt-6.2', effort: 'medium' }, { providerId: 'claude-code', modelId: 'haiku' }, { providerId: 'codex' }] }
         : { ...b })).map((b) => (opts.custom && b.id === IDS.appu ? { ...b, modelId: 'opus', effort: 'high' } : b)).map((b) => ({ ...b, follows: mockFollows(b, settings) })),
@@ -701,71 +697,26 @@ export function buildSeed(opts: MockOptions): Seed {
   };
 }
 
-/** the models each agent's side threads run on here (their own lists: the report card names the model from them) */
-const TASK_MODELS: Record<string, { id: string; name: string }[]> = {
+/** the models each agent's chats run on here */
+const CHAT_MODELS: Record<string, { id: string; name: string }[]> = {
   codex: [{ id: 'gpt-6.2', name: 'GPT-6.2' }],
   'claude-code': [{ id: 'sonnet', name: 'Sonnet 5.5' }, { id: 'haiku', name: 'Haiku 5' }],
-  grok: [{ id: 'grok-5', name: 'Grok 5' }],
-  cursor: [{ id: 'composer-2', name: 'Composer 2' }],
   opencode: [{ id: 'opencode/deepseek-v4.1-flash-free', name: 'DeepSeek V4.1 Flash (Free)' }, { id: 'opencode/nemotron-3.5-super-vl-free', name: 'Nemotron 3.5 Super VL (Free)' }],
 };
-
-/**
- * `?tasks=1`: the side threads Appu's current chat started for October's GST filing, in every state: one waiting on
- * you, one failed, one working with two of its own, one queued, one stopped, three done (their reports are in the chat).
- */
-export function taskThreads(): Thread[] {
-  const root = IDS.main;
-  const side = (id: string, title: string, state: string, at: number, o: { agent?: string; model?: string; parentId?: string; depth?: number; live?: number; total?: number; brief?: string; report?: [status: string, summary: string] } = {}): Thread => {
-    const agent = o.agent ?? 'codex';
-    const ended = state === 'done' || state === 'failed' || state === 'stopped';
-    return thread({
-      id, botId: IDS.appu, title, providerId: agent, modelId: o.model ?? TASK_MODELS[agent]![0]!.id, models: TASK_MODELS[agent]!,
-      status: threadStatusOf((TASK_STATES as readonly string[]).includes(state) ? state as TaskState : 'working'),
-      createdAt: at, updatedAt: at + 2 * MIN, lastActiveAt: 0,
-      task: {
-        parentId: o.parentId ?? root, rootId: root, depth: o.depth ?? 1, state, brief: o.brief ?? title, by: 'bot', maxTurns: 30, turns: ended ? 6 : 3,
-        live: o.live ?? 0, total: o.total ?? 0, startedAt: at, ...(ended ? { endedAt: at + 6 * MIN } : {}),
-        ...(o.report ? { report: { status: o.report[0], summary: o.report[1], at: at + 6 * MIN } } : {}),
-      },
-    });
-  };
-  return [
-    side('th_task_gstin', 'Check vendor GSTINs on the portal', 'waiting', ago(14 * MIN), { agent: 'claude-code', brief: 'Check each vendor’s GSTIN in gst/oct/vendors.csv on the GST portal and flag any that are cancelled or wrong.' }),
-    side('th_task_pull', 'Pull October invoices from Gmail and Zoho', 'working', ago(13 * MIN), { live: 2, total: 2, brief: 'Collect every October invoice from Gmail, Zoho and Razorpay into gst/oct/invoices/, one PDF each.' }),
-    side('th_task_pull_zoho', 'Download Zoho invoices', 'working', ago(9 * MIN), { parentId: 'th_task_pull', depth: 2 }),
-    side('th_task_pull_rzp', 'Download Razorpay receipts', 'working', ago(9 * MIN), { parentId: 'th_task_pull', depth: 2 }),
-    side('th_task_bank', 'Reconcile with the HDFC statement', 'failed', ago(12 * MIN), { agent: 'grok', report: ['failed', 'The HDFC statement export needs a sign-in I can’t do: the bank asks for an OTP on your phone.'] }),
-    side('th_task_remind', 'Draft reminders for missing invoices', 'queued', ago(11 * MIN), { agent: 'claude-code', model: 'haiku', brief: 'Draft a short email to each vendor whose October invoice is missing, asking for it by Friday.' }),
-    side('th_task_last', 'Compare with last October’s return', 'stopped', ago(11 * MIN), { report: ['stopped', 'Stopped before the comparison: last year’s return isn’t in the workspace.'] }),
-    side('th_task_vendors', 'List this month’s vendors', 'done', ago(40 * MIN), { report: ['done', 'Found 23 vendors billed in October; 3 are new this month (Brightline Studio, Kaveri Logistics, Nimbus Cloud). The list is in gst/oct/vendors.csv.'] }),
-    side('th_task_rates', 'Find GST rate changes for 2026', 'done', ago(38 * MIN), { agent: 'claude-code', report: ['done', 'Two changes apply from 1 October: SaaS stays at 18%, and courier services move from 18% to 12%. Kaveri Logistics invoices need the new rate.'] }),
-    side('th_task_acme', 'Summarise the Acme contract', 'done', ago(36 * MIN), { agent: 'cursor', report: ['done', 'Acme pays ₹4.2 L a quarter, net 30, with GST on top; the contract renews on 1 April unless either side gives 60 days’ notice.'] }),
-  ];
-}
 
 /** `?main=upgrade`: the main thread the upgrade gave Appu, nothing said in it yet */
 export const MAIN_NEW = 'th_appu_main';
 
-/** `?main=1`: the threads Appu's main thread started: three laptops being researched, and Croma's offers, done */
+/** `?main=1`: Appu's chats from before its main thread (side threads it once started read as chats of its own now) */
 export function mainThreads(allDone = false): Thread[] {
-  const root = IDS.main;
-  const side = (id: string, title: string, state: string, at: number, agent: string, brief: string, report?: string, said?: string): Thread => thread({
-    id, botId: IDS.appu, title, providerId: agent, modelId: TASK_MODELS[agent]![0]!.id, models: TASK_MODELS[agent]!, ...(said ? { lastMessagePreview: said } : {}),
-    status: threadStatusOf(state as TaskState), createdAt: at, updatedAt: at + 2 * MIN, lastActiveAt: 0,
-    task: {
-      parentId: root, rootId: root, depth: 1, state, brief, by: 'bot', maxTurns: 30, turns: report ? 5 : 2,
-      live: 0, total: 0, startedAt: at, ...(report ? { endedAt: at + 3 * MIN, report: { status: 'done', summary: report, at: at + 3 * MIN } } : {}),
-    },
+  const chat = (id: string, title: string, running: boolean, at: number, agent: string, said?: string, archived?: boolean): Thread => thread({
+    id, botId: IDS.appu, title, providerId: agent, modelId: CHAT_MODELS[agent]![0]!.id, models: CHAT_MODELS[agent]!, ...(said ? { lastMessagePreview: said } : {}),
+    status: running && !allDone ? 'running' : 'idle', createdAt: at, updatedAt: at + 2 * MIN, lastActiveAt: 0, ...(archived ? { archivedAt: at + 60 * MIN } : {}),
   });
-  const ended = (t: Thread): Thread => (allDone && t.task && t.task.state !== 'done' ? { ...t, status: 'idle', task: { ...t.task, state: 'done', endedAt: t.task.startedAt + 4 * MIN } } : t);
-  return ([
-    side('th_lap_mac', 'MacBook Air 15″ (M5)', 'working', ago(12 * MIN), 'claude-code', 'Price, 4K export times in DaVinci Resolve, display and battery for the MacBook Air 15″ (M5), under ₹1 lakh.', undefined, 'Searching the web for “MacBook Air M5 DaVinci Resolve 4K export”'),
-    side('th_lap_zen', 'ASUS Zenbook 14 OLED', 'done', ago(12 * MIN) + 1_000, 'opencode', 'Price, 4K export times in DaVinci Resolve, display and battery for the ASUS Zenbook 14 OLED, under ₹1 lakh.', '₹94,990 at Croma; exports a 10-minute 4K timeline in about 6 minutes in Resolve, with a 2.8K OLED and around 11 hours of battery.'),
-    // started before the chat showed a brief alone: its first message still carries its agent's preface
-    { ...side('th_lap_yoga', 'Lenovo Yoga Slim 7x', 'working', ago(12 * MIN) + 2_000, 'opencode', 'Price, 4K export times in DaVinci Resolve, display and battery for the Lenovo Yoga Slim 7x, under ₹1 lakh.', undefined, '(A side thread, started by "Appu". You have up to 30 turns; finish with report_to_parent.) # Lenovo Yoga Slim 7x Price, 4K export times in DaVinci Resolve'), modelId: 'opencode/nemotron-3.5-super-vl-free' },
-    side('th_croma', 'HDFC offers at Croma this week', 'done', ago(5 * MIN), 'claude-code', 'Croma’s bank offers on laptops this week, for HDFC cards.', '10% off with HDFC credit cards, up to ₹7,500, till Sunday; no-cost EMI for 6 months on top.'),
-    // done, and archived by the person
-    { ...side('th_lap_list', 'Laptop shortlist under ₹1 lakh', 'done', ago(3 * 60 * MIN), 'codex', 'A shortlist of laptops under ₹1 lakh that edit 4K video well.', 'Three fit: MacBook Air 15″ (M5), ASUS Zenbook 14 OLED and Lenovo Yoga Slim 7x.'), archivedAt: ago(2 * 60 * MIN) },
-  ]).map(ended);
+  return [
+    chat('th_lap_mac', 'MacBook Air 15″ (M5)', true, ago(12 * MIN), 'claude-code', 'Searching the web for “MacBook Air M5 DaVinci Resolve 4K export”'),
+    chat('th_lap_zen', 'ASUS Zenbook 14 OLED', false, ago(12 * MIN) + 1_000, 'opencode', '₹94,990 at Croma; exports a 10-minute 4K timeline in about 6 minutes in Resolve.'),
+    chat('th_croma', 'HDFC offers at Croma this week', false, ago(5 * MIN), 'claude-code', '10% off with HDFC credit cards, up to ₹7,500, till Sunday.'),
+    chat('th_lap_list', 'Laptop shortlist under ₹1 lakh', false, ago(3 * 60 * MIN), 'codex', 'Three fit: MacBook Air 15″ (M5), ASUS Zenbook 14 OLED and Lenovo Yoga Slim 7x.', true),
+  ];
 }

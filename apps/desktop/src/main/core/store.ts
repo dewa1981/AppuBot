@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import type { Bot, Channel, LibraryFolder, ChannelRequest, FileAttachment, Messenger, Group, Message, Routine, Settings, Thread, Device, PushRegistration } from '@appubot/protocol';
 import { APPUBOT_AI_PROVIDER_ID, LEVEL_MODE_ID, BotSchema, LibraryFolderSchema, GroupSchema, SettingsSchema, ThreadSchema, MessageSchema, creditModelAllowed, stripCitations, tidyVoiceSettings } from '@appubot/protocol';
 import { providerModes, toOfferedMode } from '@appubot/agent-runtime';
-import { compareMessages, historyPage, isMemoryNoticePart, type HistoryPageOptions } from '@appubot/chat-core';
+import { compareMessages, historyPage, isMemoryNoticePart, isOldThreadLine, type HistoryPageOptions } from '@appubot/chat-core';
 import type { ProviderSpec } from '@appubot/agent-runtime';
 import type { Logger } from './util';
 import { silentLogger } from './util';
@@ -622,6 +622,7 @@ function withoutCitations(messages: Message[]): Message[] {
 
 function parseMessages(raw: unknown): Message[] {
   return (Array.isArray(raw) ? raw : []).flatMap((m) => {
+    if (m && typeof m === 'object' && isOldThreadLine(m)) return [];
     const p = MessageSchema.safeParse(m);
     return p.success ? [p.data] : [];
   });

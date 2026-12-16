@@ -17,7 +17,6 @@ export const en = {
   'nav.confirm': 'Confirm',
   'nav.quit.title': 'Quit AppuBot?',
   'nav.quit.button': 'Quit',
-  // the Threads page: every bot's side threads, and a box to start one
   // the side panel
   'nav.resize': 'Resize',
   'nav.panel.threads': 'Threads',
@@ -382,18 +381,6 @@ export const en = {
   'bots.panel.allow': 'Allow',
   'bots.panel.chief': 'Chief',
   'bots.panel.chief.aria': 'Chief: can message every bot and leads its groups',
-  // side threads in a bot's Details and Settings › Global
-  'bots.threads.on': 'Side threads',
-  'bots.threads.agents': 'Agents',
-  'bots.threads.any': 'Any',
-  'bots.threads.own': 'Its own',
-  'bots.threads.sameAsBot': 'Same as the bot',
-  'bots.threads.atOnce': 'At once',
-  'bots.threads.depth': 'Depth',
-  'bots.threads.perTask': 'Per task',
-  'bots.threads.turns': 'Turns',
-  'bots.threads.hours': 'Hours',
-  'bots.threads.usage': 'Usage cap',
   'bots.panel.voice': 'Voice',
   'bots.panel.voice.default': 'Default',
   'bots.panel.vaults': 'Vaults',

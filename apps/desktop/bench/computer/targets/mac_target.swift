@@ -10,8 +10,10 @@
 // a window of everyday controls: Search (search, search_submit), Message (text), Send with a confirmation sheet
 // (send_asked, sent, send_cancelled), Archive (archived), More with Rename, Duplicate and Delete… (menu_open,
 // menu_closed, menu_item, delete_asked, deleted, delete_cancelled) and Sign in with a popover of Username and Password
-// (popover_open, popover_closed, signin, secure_focus). Its commands: reset, open_popover, open_menu, front, and frame
-// (the window's frame and each control's label and frame, in points from the top-left of the main display).
+// (popover_open, popover_closed, signin, secure_focus). Its commands: reset, open_popover, open_menu, front, frame
+// (the window's frame and each control's label and frame, in points from the top-left of the main display),
+// focus_password (password_focused), relabel (Archive becomes Archive all: relabelled) and hang SECONDS (hanging,
+// then answering).
 //
 // Build: swiftc -O mac_target.swift -o .build/mac_target (run.mts does it).
 import AppKit
@@ -209,6 +211,26 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
             if !menuOpen { perform(#selector(popMore), with: nil, afterDelay: 0) }
         case "frame" where role == "heyappu":
             sayFrame()
+        case "focus_password" where role == "heyappu":
+            // the popover open and its password field holding the focus, with a few characters in it
+            if !popover.isShown { popover.show(relativeTo: signInOpen.bounds, of: signInOpen, preferredEdge: .maxY) }
+            password.stringValue = "hunter2"
+            password.window?.makeKeyAndOrderFront(nil)
+            password.window?.makeFirstResponder(password)
+            say("password_focused")
+        case "relabel" where role == "heyappu":
+            // Archive is renamed under a table that listed it: a press written against that table is stale
+            if let archive = labelled.first(where: { $0.0 == "archive" })?.1 as? NSButton {
+                archive.title = "Archive all"
+                archive.setAccessibilityLabel("Archive all")
+            }
+            say("relabelled")
+        case "hang" where role == "heyappu":
+            // the app stops answering (its main thread is busy) for this many seconds
+            let seconds = words.count > 1 ? Double(words[1]) ?? 1 : 1
+            say("hanging", ["s": seconds])
+            Thread.sleep(forTimeInterval: seconds)
+            say("answering")
         default:
             break
         }
