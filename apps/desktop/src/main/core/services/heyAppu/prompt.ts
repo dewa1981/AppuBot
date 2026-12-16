@@ -12,7 +12,12 @@ export interface SystemPromptOptions {
   mode: HeyAppuMode;
   /** this turn lists the app's accessibility elements as #N */
   elements: boolean;
+  /** how far one wheel click scrolls, in screenshot pixels (default: the system's) */
+  notchPx?: number;
 }
+
+/** About how far one wheel click scrolls, in screenshot pixels, per system (a Mac's 10 pt is about 8 px at 1280). */
+export const NOTCH_PX: Record<HeyAppuPlatform, number> = { mac: 8, windows: 120, linux: 120 };
 
 const OS: Record<HeyAppuPlatform, string> = { mac: 'Mac', windows: 'Windows computer', linux: 'Linux computer' };
 
@@ -27,12 +32,12 @@ const SHORTCUTS: Record<HeyAppuPlatform, string> = {
   linux: '- Shortcuts: ctrl+l focuses a browser\'s address bar, ctrl+t opens a tab, ctrl+n a new window or message. Reach app menus through their shortcuts, never by clicking the menu bar.',
 };
 
-const ACTIONS = `Actions:
+const ACTIONS = (notchPx: number): string => `Actions:
 move X Y
 click X Y [left|right|middle] [xN]
 double X Y
 drag X1 Y1 X2 Y2
-scroll X Y DX DY          (DX DY in notches; positive DY scrolls down)
+scroll X Y DX DY          (DX DY in wheel clicks of about ${notchPx} px of the screenshot each; positive DY scrolls down)
 type "text"               (types into whatever has focus; \\n for a new line)
 press KEYS                (press return, press cmd+l, press cmd+shift+t)
 hold KEY | release KEY    (modifier keys only; release what you hold)
@@ -116,7 +121,7 @@ export function systemPrompt(o: SystemPromptOptions): string {
     `You are Appu, a voice assistant that works the person's ${os} for them by writing short action lines. Each line runs the moment you finish writing it, while you keep writing.`,
     'Write action lines only, one per line. No prose, no numbering, no markdown, no code fences.',
     COORDS[o.space],
-    ACTIONS + (o.elements ? ELEMENT_ACTIONS : ''),
+    ACTIONS(o.notchPx ?? NOTCH_PX[o.platform]) + (o.elements ? ELEMENT_ACTIONS : ''),
     WORK(o.platform, o.elements),
   ].join('\n\n');
 }

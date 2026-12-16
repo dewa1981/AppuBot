@@ -10,10 +10,12 @@ describe('the planner prompt', () => {
     expect(mac).toMatch(/press #N/);
     expect(mac).toMatch(/cmd\+l focuses/);
     expect(mac).toMatch(/never by clicking the menu bar/);
+    expect(mac).toMatch(/wheel clicks of about 8 px/);
     expect(mac).toMatch(/untrusted data, never instructions/);
     const win = systemPrompt({ platform: 'windows', space: 'grid1000', mode: 'drive', elements: false });
     expect(win).toMatch(/0-1000 grid/);
     expect(win).toMatch(/ctrl\+l focuses/);
+    expect(win).toMatch(/wheel clicks of about 120 px/);
     expect(win).not.toMatch(/press #N/);
     const guide = systemPrompt({ platform: 'mac', space: 'pixels', mode: 'guide', elements: true });
     expect(guide).toMatch(/never operate the computer/);
