@@ -56,8 +56,9 @@ export interface ModelDeps {
   lane: CloudLane | null;
   /** a custom model server by the provider key OpenCode knows it as, with its key */
   endpoint?(providerKey: string): { baseUrl: string; apiKey?: string; name?: string } | undefined;
-  codexCli?(): Promise<ProgramCli | undefined>;
-  claudeCli?(): Promise<ProgramCli | undefined>;
+  /** the agent's CLI as its sessions run it (its env, keys and login home) */
+  codexCli?(providerId: string): Promise<ProgramCli | undefined>;
+  claudeCli?(providerId: string): Promise<ProgramCli | undefined>;
   /** where the warm programs run (an empty folder) */
   workDir: string;
   /** the gate's offline risk score, under every fast check */
@@ -100,14 +101,14 @@ export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps): Promi
   const env = deps.secretEnv(providerId) ?? {};
   if (base === 'claude-code') {
     if (env.ANTHROPIC_API_KEY) return { model: new AnthropicKeyPlanner({ apiKey: env.ANTHROPIC_API_KEY, model: modelId, ...f }) };
-    if (CLAUDE_CLI_PLANNER && usable(agent) && deps.claudeCli) return { model: new ClaudeCliPlanner({ cli: deps.claudeCli, cwd: join(deps.workDir, 'claude'), model: modelId ? claudeApiModel(modelId) : 'haiku' }) };
+    if (CLAUDE_CLI_PLANNER && usable(agent) && deps.claudeCli) return { model: new ClaudeCliPlanner({ cli: () => deps.claudeCli!(providerId), cwd: join(deps.workDir, 'claude'), model: modelId ? claudeApiModel(modelId) : 'haiku' }) };
     return { reason: 'no-fast-path' };
   }
   if (base === 'codex') {
     const model = modelId ?? deps.defaultModel?.(providerId);
     if (env.OPENAI_API_KEY && model) return { model: new OpenAiCompatiblePlanner({ provider: 'openai', company: 'OpenAI', baseUrl: OPENAI_API, model, apiKey: env.OPENAI_API_KEY, completionTokens: true, ...f }) };
     if (!usable(agent) || !deps.codexCli) return { reason: 'signed-out' };
-    return { model: new CodexAppServerPlanner({ cli: deps.codexCli, cwd: join(deps.workDir, 'codex'), ...(modelId ? { model: modelId } : {}), ...(deps.version ? { version: deps.version } : {}) }) };
+    return { model: new CodexAppServerPlanner({ cli: () => deps.codexCli!(providerId), cwd: join(deps.workDir, 'codex'), ...(modelId ? { model: modelId } : {}), ...(deps.version ? { version: deps.version } : {}) }) };
   }
   if (base === 'grok') {
     const model = modelId ?? deps.defaultModel?.(providerId);
