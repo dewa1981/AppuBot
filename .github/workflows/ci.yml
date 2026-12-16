@@ -59,11 +59,12 @@ jobs:
           if [ "${{ matrix.name }}" != linux ]; then scope="$scope --filter=!@appubot/chat-core --filter=!@appubot/client"; fi
           pnpm exec turbo run test $scope --continue -- --shard=${{ matrix.shard }}/2 --maxWorkers=4 --minWorkers=1
 
-  # the Mac helper compiles, beside the tests; a pull request that changes only apps/ and packages/ leaves it as main has it
+  # the Mac helper compiles, beside the tests; a pull request that changes only apps/ and packages/ leaves it as main has
+  # it, unless it changes Hey Appu's session or the helper's transport, which Hey Appu's end-to-end test drives here
   helper:
     name: Mac helper
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,9 +72,16 @@ jobs:
       - id: changes
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = pull_request ] && ! git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qvE '^(apps|packages)/'; then
-            echo "Only apps/ and packages/ changed: the helper is as main has it."
-            echo "helper=false" >> "$GITHUB_OUTPUT"
+          changed=""
+          if [ "${{ github.event_name }}" = pull_request ]; then changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD"); fi
+          if [ "${{ github.event_name }}" = pull_request ] && ! echo "$changed" | grep -qvE '^(apps|packages)/'; then
+            if echo "$changed" | grep -qE '^(apps/desktop/src/main/core/services/heyAppu/|apps/desktop/src/main/core/services/nativeHelper\.ts|apps/desktop/bench/computer/targets/mac_target\.swift|packages/protocol/src/heyAppu)'; then
+              echo "Hey Appu changed: the helper is built for its end-to-end test."
+              echo "helper=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Only apps/ and packages/ changed: the helper is as main has it."
+              echo "helper=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "helper=true" >> "$GITHUB_OUTPUT"
           fi
@@ -95,6 +103,19 @@ jobs:
           .build/release/appubot-helper permissions
           swiftc -O ../../apps/desktop/bench/computer/targets/mac_target.swift -o "$RUNNER_TEMP/mac_target"
           HELPER_BIN="$PWD/.build/release/appubot-helper" FIXTURE_BIN="$RUNNER_TEMP/mac_target" swift test
+      # Hey Appu end to end: the session over the built helper, acting on the same fixture window
+      - uses: pnpm/action-setup@v6
+        if: steps.changes.outputs.helper == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.changes.outputs.helper == 'true'
+        with: { node-version: 24, cache: pnpm }
+      - name: Hey Appu end to end
+        if: steps.changes.outputs.helper == 'true'
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          HELPER_BIN="$PWD/native/appubot-helper/.build/release/appubot-helper" FIXTURE_BIN="$RUNNER_TEMP/mac_target" \
+            pnpm -C apps/desktop exec vitest run src/main/core/services/heyAppu/fixture.e2e.test.ts
 
   # the same on every OS, so once: types and the app's build
   build:
