@@ -354,41 +354,35 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
 
   /** One walk of a window, with a picture at full size (it sets the pixel space Cua aims pointer lines in). */
   private async walk(win: CuaWindow, area: FrameArea): Promise<{ rows: DesktopRow[]; truncated: boolean }> {
-    const file = this.host.tempFile();
-    try {
-      const r = await (await this.cua())('get_window_state', {
-        pid: win.pid, window_id: win.windowId, full_output: true, max_elements: 3_000, max_image_dimension: 0, screenshot_out_file: file,
+    const r = await (await this.cua())('get_window_state', {
+      pid: win.pid, window_id: win.windowId, full_output: true, max_elements: 3_000, max_image_dimension: 0,
+    });
+    const elements = Array.isArray(r.structured?.elements) ? r.structured.elements : [];
+    let origin: { x: number; y: number } | undefined;
+    const nodes: WalkedNode[] = [];
+    for (const e of elements) {
+      const o = obj(e);
+      if (!o) continue;
+      const f = obj(o.frame), sf = obj(o.screenshot_frame);
+      const fx = num(f?.x), fy = num(f?.y), fw = num(f?.w), fh = num(f?.h);
+      if (!origin && fx !== undefined && fy !== undefined && num(sf?.x) !== undefined && num(sf?.y) !== undefined) origin = { x: fx - num(sf!.x)!, y: fy - num(sf!.y)! };
+      nodes.push({
+        ...(num(o.element_index) !== undefined ? { index: num(o.element_index) } : {}),
+        ...(typeof o.element_token === 'string' ? { token: o.element_token } : {}),
+        ...(typeof o.role === 'string' ? { role: o.role } : {}),
+        ...(typeof o.label === 'string' ? { label: o.label } : {}),
+        ...(o.value !== undefined ? { value: o.value } : {}),
+        ...(typeof o.enabled === 'boolean' ? { enabled: o.enabled } : {}),
+        ...(num(o.parent_index) !== undefined ? { parent: num(o.parent_index) } : {}),
+        ...(Array.isArray(o.actions) ? { actions: o.actions.filter((a): a is string => typeof a === 'string') } : {}),
+        ...(o.in_web_content === true ? { web: true } : {}),
+        ...(fx !== undefined && fy !== undefined && fw !== undefined && fh !== undefined ? { rect: this.host.screen.toPoints({ x: fx, y: fy, width: fw, height: fh }) } : {}),
       });
-      const elements = Array.isArray(r.structured?.elements) ? r.structured.elements : [];
-      let origin: { x: number; y: number } | undefined;
-      const nodes: WalkedNode[] = [];
-      for (const e of elements) {
-        const o = obj(e);
-        if (!o) continue;
-        const f = obj(o.frame), sf = obj(o.screenshot_frame);
-        const fx = num(f?.x), fy = num(f?.y), fw = num(f?.w), fh = num(f?.h);
-        if (!origin && fx !== undefined && fy !== undefined && num(sf?.x) !== undefined && num(sf?.y) !== undefined) origin = { x: fx - num(sf!.x)!, y: fy - num(sf!.y)! };
-        nodes.push({
-          ...(num(o.element_index) !== undefined ? { index: num(o.element_index) } : {}),
-          ...(typeof o.element_token === 'string' ? { token: o.element_token } : {}),
-          ...(typeof o.role === 'string' ? { role: o.role } : {}),
-          ...(typeof o.label === 'string' ? { label: o.label } : {}),
-          ...(o.value !== undefined ? { value: o.value } : {}),
-          ...(typeof o.enabled === 'boolean' ? { enabled: o.enabled } : {}),
-          ...(num(o.parent_index) !== undefined ? { parent: num(o.parent_index) } : {}),
-          ...(Array.isArray(o.actions) ? { actions: o.actions.filter((a): a is string => typeof a === 'string') } : {}),
-          ...(o.in_web_content === true ? { web: true } : {}),
-          ...(fx !== undefined && fy !== undefined && fw !== undefined && fh !== undefined ? { rect: this.host.screen.toPoints({ x: fx, y: fy, width: fw, height: fh }) } : {}),
-        });
-      }
-      this.origins.set(win.windowId, origin ?? { x: win.bounds.x, y: win.bounds.y });
-      if (this.origins.size > 32) this.origins.delete(this.origins.keys().next().value!);
-      const secure = this.secureOf.get(win.pid) ?? [];
-      const built = buildTable({ nodes, platform: this.platform, area, secure });
-      return built;
-    } finally {
-      this.host.removeFile(file);
     }
+    this.origins.set(win.windowId, origin ?? { x: win.bounds.x, y: win.bounds.y });
+    if (this.origins.size > 32) this.origins.delete(this.origins.keys().next().value!);
+    const secure = this.secureOf.get(win.pid) ?? [];
+    return buildTable({ nodes, platform: this.platform, area, secure });
   }
 
   private areaOf(meta: HeyAppuFrameMeta): FrameArea {

@@ -29,8 +29,6 @@ function desk(o: { hooks?: boolean } = {}) {
       available: async () => (o.hooks === false ? { ok: false, reason: 'Wayland' } : { ok: true }),
       start: async (fn) => { onInput = fn; return () => { onInput = undefined; }; },
     },
-    tempFile: () => 'shot.png',
-    removeFile: () => undefined,
   };
   let label = 'Send';
   const cua = async (name: string, args: Record<string, unknown>) => {

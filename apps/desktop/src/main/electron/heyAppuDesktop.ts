@@ -8,9 +8,6 @@
  * - uiohook-napi's global hooks, shared with teach mode (`inputWatch.ts`: they run while either holds them), with
  *   points in DIPs as `inputWatch.ts` reads them.
  */
-import { rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { ClipboardItem, clipboard, desktopCapturer, nativeImage, screen } from 'electron';
 import type { DesktopHost } from '../core/services/heyAppu/desktop/ports';
 import type { RawInput } from '../core/services/heyAppu/desktop/tap';
@@ -30,7 +27,6 @@ function hookPoint(x: number, y: number): { x: number; y: number } {
 }
 
 export function createHeyAppuDesktop(log: Logger): DesktopHost {
-  let files = 0;
   return {
     screen: {
       displays: () => screen.getAllDisplays().map((d) => ({ id: d.id, bounds: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height }, scaleFactor: d.scaleFactor })),
@@ -101,7 +97,5 @@ export function createHeyAppuDesktop(log: Logger): DesktopHost {
         };
       },
     },
-    tempFile: () => join(tmpdir(), `appubot-heyappu-${process.pid}-${++files}.png`),
-    removeFile: (path) => { try { rmSync(path, { force: true }); } catch { /* the temp folder's problem */ } },
   };
 }

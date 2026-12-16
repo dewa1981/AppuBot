@@ -42,8 +42,4 @@ export type CuaCall = (name: string, args: Record<string, unknown>) => Promise<{
 export interface DesktopHost {
   screen: DesktopScreen;
   hooks: DesktopHooks;
-  /** a fresh path in the temp folder for a window picture Cua writes (never read: it only sets Cua's pixel scale) */
-  tempFile(): string;
-  /** removes it */
-  removeFile(path: string): void;
 }

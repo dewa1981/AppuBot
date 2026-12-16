@@ -125,9 +125,9 @@ describe.runIf(win)('Hey Appu on a real Windows desktop', () => {
     const file = join(dir, 'probe.png');
     const tries: Array<[string, Record<string, unknown>]> = [
       ['plain', {}],
-      ['file', { screenshot_out_file: file, max_image_dimension: 0 }],
-      ['label', { session: 'hey-appu', screenshot_out_file: file, max_image_dimension: 0 }],
-      ['label-plain', { session: 'hey-appu' }],
+      ['full-size', { max_image_dimension: 0 }],
+      ['file-only', { screenshot_out_file: file }],
+      ['file-full-size', { screenshot_out_file: file, max_image_dimension: 0 }],
     ];
     for (const [name, extra] of tries) {
       const r = await cua('get_window_state', { pid: shown.pid, window_id: shown.hwnd, full_output: true, max_elements: 50, ...extra }).then(() => 'ok', (e: unknown) => String(e));
@@ -147,8 +147,6 @@ describe.runIf(win)('Hey Appu on a real Windows desktop', () => {
         copyImage: async () => undefined,
       },
       hooks: { available: async () => ({ ok: true }), start: async () => () => undefined },
-      tempFile: () => join(dir, `shot-${Math.random().toString(36).slice(2)}.png`),
-      removeFile: (p) => rmSync(p, { force: true }),
     };
     const helper = new DesktopHeyAppuHelper({ platform: 'windows', host, cua: async () => cua, uia: reader, ownPids: [process.pid], tickMs: 100 });
     const events: HelperEvent[] = [];
