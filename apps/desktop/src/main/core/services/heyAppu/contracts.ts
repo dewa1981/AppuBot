@@ -89,6 +89,10 @@ export interface GateContext {
   typedLine: string;
   /** the line before this one in the run, for Tab-then-press */
   previous?: HeyAppuLine;
+  /** the person's request for this run: the offline risk words read it when a line's target is unknown */
+  request?: string;
+  /** the newest frame, for the risk check (without it the check is text-only and never lowers the offline score) */
+  images?: readonly HeyAppuImage[];
   /** the fast check, for the risk score */
   decider: Decider;
   signal: AbortSignal;
