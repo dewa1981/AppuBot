@@ -102,9 +102,7 @@ describe('the Hey Appu session', () => {
     h.session.start('third', 'typed');
     h.session.start('fourth', 'typed');
     expect(h.session.start('fifth', 'typed').status).toBe('busy');
-    await h.session.idle;
-    await tick();
-    await h.session.idle;
+    await h.session.settled();
     expect(h.model.requests.map((r) => r.text.split('\n')[0])).toEqual(['Request: first', 'Request: second', 'Request: third', 'Request: fourth']);
   });
 

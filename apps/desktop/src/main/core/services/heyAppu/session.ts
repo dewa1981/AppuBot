@@ -127,6 +127,11 @@ export class HeyAppuSession {
 
   dispose(): void { this.stop(true); this.off(); }
 
+  /** Resolves once the run going on and every queued one have ended. */
+  async settled(): Promise<void> {
+    for (let p = this.idle; ; p = this.idle) { await p; if (p === this.idle) return; }
+  }
+
   get(): HeyAppuState {
     const s = this.parts.settings();
     return { ...this.st, enabled: s.enabled, ...(this.run ? {} : { mode: this.clampMode(this.nextMode ?? s.mode) }) };
