@@ -102,6 +102,7 @@ const decider = createDecider({ offline: offlineDecider({ risk: gateOfflineRisk 
 describe.runIf(process.platform === 'darwin' && !!HELPER && !!FIXTURE)('Hey Appu on a Mac, end to end', () => {
   let fixture: Fixture;
   let sent: string[];
+  const sends: string[] = [];
   let transport: HelperTransport;
 
   beforeAll(async () => {
@@ -111,7 +112,16 @@ describe.runIf(process.platform === 'darwin' && !!HELPER && !!FIXTURE)('Hey Appu
     await sleep(600);
     const real = createHelperTransport(HELPER!, quiet)!;
     sent = [];
-    transport = { ...real, request: (cmd, params, timeout) => { sent.push(cmd); return real.request(cmd, params, timeout); }, onEvent: (fn) => real.onEvent(fn), close: () => real.close() };
+    transport = {
+      request: async (cmd, params, timeout) => {
+        sent.push(cmd);
+        if (cmd !== 'ha_send') return real.request(cmd, params, timeout);
+        const line = JSON.stringify((params as { line?: unknown } | undefined)?.line);
+        try { const reply = await real.request(cmd, params, timeout); sends.push(`${line} -> ${JSON.stringify(reply)}`); return reply; } catch (e) { sends.push(`${line} -> ${String(e)}`); throw e; }
+      },
+      onEvent: (fn) => real.onEvent(fn),
+      close: () => real.close(),
+    } as HelperTransport;
   }, 30_000);
 
   afterAll(() => { transport?.close(); fixture?.stop(); });
@@ -122,16 +132,24 @@ describe.runIf(process.platform === 'darwin' && !!HELPER && !!FIXTURE)('Hey Appu
     await sleep(400);
     const session = createHeyAppu(core(), { transport, models: { resolve: async () => ({ planners, decider }) } });
     const before = sent.length;
+    const sendsBefore = sends.length;
     const mark = fixture.mark();
+    const timeline: string[] = [];
     try {
+      const off = setInterval(() => {
+        const st = session.get();
+        const line = `${st.status} ${st.steps.map((x) => `${x.label}:${x.state}`).join(' | ')}${st.confirm ? ` pill=${st.confirm.summary} (${st.confirm.reason})` : ''}`;
+        if (timeline.at(-1) !== line) timeline.push(line);
+      }, 10);
       session.start(text, 'typed');
       if (during) await during(session);
       await session.settled();
+      clearInterval(off);
       const state = session.get();
       /* what happened, for when an expectation below fails on CI */
       console.log(JSON.stringify({
         request: text, result: state.result, steps: state.steps.map((x) => [x.label, x.state]),
-        helper: sent.slice(before), fixture: fixture.since(mark).filter((e) => e.ev !== 'field'),
+        helper: sent.slice(before), sends: sends.slice(sendsBefore), timeline, fixture: fixture.since(mark).filter((e) => e.ev !== 'field'),
         turns: planners.flatMap((p) => (p instanceof TablePlanner ? p.turns.map((t) => t.slice(0, 4_000)) : [])),
       }, null, 1));
       return state;
