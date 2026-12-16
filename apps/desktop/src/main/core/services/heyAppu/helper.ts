@@ -50,6 +50,12 @@ export interface MacHelperOptions {
   clock?: Clock;
   /** AppuBot's own processes, left out of frames unless the person lets the model see Appu */
   ownPids?: number[];
+  /**
+   * added to the session's stop generations on the way to the helper. The helper keeps the highest stop it was told
+   * for as long as it runs, and a new session counts from 0 again: a base above every earlier session's (the time it
+   * started, in ms) keeps the new session's lines from being taken for ones made before an old stop.
+   */
+  genBase?: number;
 }
 
 export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
@@ -63,10 +69,12 @@ export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
   private shared?: HeyAppuAppRef;
   private busy = false;
   private unsubscribe?: () => void;
+  private readonly genBase: number;
 
   constructor(private readonly transport: HelperTransport, options: MacHelperOptions = {}) {
     this.clock = options.clock ?? { now: () => Date.now() };
     this.ownPids = options.ownPids ?? [process.pid];
+    this.genBase = Math.max(0, Math.floor(options.genBase ?? 0));
   }
 
   /** a time of the helper's (ms since 1970) on the session's clock */
@@ -129,7 +137,7 @@ export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
       app: appRef(reply.app) ?? target,
       rows,
       ...(reply.truncated === true ? { truncated: true } : {}),
-      ...(reply.unchanged === true && (!previous || previous.app.pid === target.pid) ? { unchanged: true } : {}),
+      ...(reply.unchanged === true && previous && previous.app.pid === target.pid ? { unchanged: true } : {}),
     });
     this.tables.set(frameSeq, table.id);
     if (this.tables.size > METAS) this.tables.delete(this.tables.keys().next().value as number);
@@ -144,7 +152,7 @@ export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
     if (this.shared && request.app && request.app.pid !== this.shared.pid) return refused('off-target');
     const line = request.cmd.line;
     if (line.verb === 'open') return this.open(line.target, request);
-    const params: Reply = { id: request.cmd.id, gen: request.gen, mode: request.mode };
+    const params: Reply = { id: request.cmd.id, gen: this.genBase + request.gen, mode: request.mode };
     if (app) params.app = appParam(app);
     if (this.shared) params.private = true;
     if (request.axOnly) params.ax_only = true;
@@ -227,7 +235,7 @@ export class MacHeyAppuHelper implements HeyAppuHelper, RunningApps {
 
   async release(gen: number): Promise<void> {
     this.busy = false;
-    await this.transport.request('ha_release', { gen }, 5_000);
+    await this.transport.request('ha_release', { gen: this.genBase + gen }, 5_000);
     try {
       await this.transport.request('ha_tap_busy', { busy: false }, 2_000);
     } catch { /* an older helper, or no tap */ }

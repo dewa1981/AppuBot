@@ -121,16 +121,19 @@ describe('element tables', () => {
     h.push(frameEvent(7, { origin: { x: 1512, y: 0 }, scale: 2 }));
     const t = await helper.elements(app, 7);
     expect(h.calls.at(-1)).toEqual({ cmd: 'ha_elements', params: { app: { pid: 42, started_at: app.startedAt }, area: { x: 1512, y: 0, width: 2560, height: 1600, pixels_wide: 1280, pixels_high: 800 }, frame_seq: 7 } });
-    expect(t).toMatchObject({ id: 't1', frameSeq: 7, app: { pid: 42, startedAt: 5 }, unchanged: true, rows: [{ n: 1, layer: 'menu', title: 'Delete…' }] });
+    expect(t).toMatchObject({ id: 't1', frameSeq: 7, app: { pid: 42, startedAt: 5 }, rows: [{ n: 1, layer: 'menu', title: 'Delete…' }] });
   });
 
-  it('are unchanged only against the same app', async () => {
+  it('are unchanged only against a table of the same app this caller holds', async () => {
     const h = fakeHelper({ ha_elements: table });
     const helper = new MacHeyAppuHelper(h.transport, { clock });
     helper.on(() => {});
     h.push(frameEvent(1));
     const before = { id: 't0', app: { pid: 7, name: 'Notes' }, rows: [] };
     expect((await helper.elements(app, 1, before)).unchanged).toBeUndefined();
+    /* the helper compares with the last table it read, which may have gone to another caller: nothing to carry over here */
+    expect((await helper.elements(app, 1)).unchanged).toBeUndefined();
+    expect((await helper.elements(app, 1, { id: 't0', app: { pid: 42, name: 'Mail' }, rows: [] })).unchanged).toBe(true);
   });
 
   it('need a frame', async () => {

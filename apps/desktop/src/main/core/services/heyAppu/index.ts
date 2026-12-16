@@ -148,7 +148,7 @@ function uiaReader(): UiaReader {
 function helperFor(ctx: CoreCtx, clock: Clock): { helper: HeyAppuHelper & Partial<RunningApps>; platform: HeyAppuPlatform; close?: () => void } | undefined {
   if (process.platform === 'darwin') {
     const transport = ctx.s.computer.helper();
-    return transport ? { helper: new MacHeyAppuHelper(transport, { clock }), platform: 'mac' } : undefined;
+    return transport ? { helper: new MacHeyAppuHelper(transport, { clock, genBase: Date.now() }), platform: 'mac' } : undefined;
   }
   const host = ctx.deps.heyAppuDesktop;
   if (process.platform === 'win32' && host) {

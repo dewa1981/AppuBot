@@ -24,7 +24,10 @@ function fakePipe() {
       jpeg: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64'),
     });
   };
+  /* the helper keeps the highest stop generation it was told for as long as it runs, across sessions */
+  let floor = 0;
   const answers: Record<string, (p: Record<string, unknown>) => unknown> = {
+    ha_release: (p) => { floor = Math.max(floor, Number(p.gen)); return {}; },
     ha_stream_start: () => { setTimeout(() => frame(false), 1); return {}; },
     frontmost_app: () => ({ pid: 42, name: 'Safari', bundle_id: 'com.apple.Safari' }),
     ha_elements: (p) => ({
@@ -34,7 +37,11 @@ function fakePipe() {
         { n: 3, role: 'searchfield', label: 'Search', enabled: true, layer: 'window', x: 400, y: 40, w: 480, h: 30 },
       ],
     }),
-    ha_send: () => { setTimeout(() => frame(true), 1); return { ok: true, route: 'ax', at: Date.now() }; },
+    ha_send: (p) => {
+      if (Number(p.gen) < floor) throw Object.assign(new Error('a stop came after this line was made'), { code: 'stopped' });
+      setTimeout(() => frame(true), 1);
+      return { ok: true, route: 'ax', at: Date.now() };
+    },
   };
   const transport: HelperTransport = {
     async request<T>(cmd: string, params: Record<string, unknown> = {}): Promise<T> {
@@ -101,6 +108,22 @@ describe('Hey Appu put together', () => {
     expect(pipe.calls.find((x) => x.cmd === 'ha_send')?.params).toMatchObject({ element: { table: 't1', n: 3 }, line: { verb: 'elType', text: 'flights to goa' } });
     expect(pipe.sent().map((l) => l.verb)).toEqual(['elType', 'press']);
     expect(c.states().at(-1)).toMatchObject({ status: 'done', result: { status: 'done' } });
+  });
+
+  it('acts in a new session after an old one was put away, on the same helper', async () => {
+    const pipe = fakePipe();
+    const models = { resolve: async () => ({ planners: [], decider }) };
+    const first = createHeyAppu(core().ctx, { helper: new MacHeyAppuHelper(pipe.transport, { genBase: Date.now() }), platform: 'mac', models });
+    first.start('scroll down', 'voice', { x: 640, y: 400 });
+    await first.settled();
+    first.dispose();
+    await new Promise((r) => setTimeout(r, 5));
+    const c = core();
+    const second = createHeyAppu(c.ctx, { helper: new MacHeyAppuHelper(pipe.transport, { genBase: Date.now() }), platform: 'mac', models });
+    second.start('scroll down', 'voice', { x: 640, y: 400 });
+    await second.settled();
+    expect(pipe.sent()).toHaveLength(2);
+    expect(c.states().at(-1)).toMatchObject({ status: 'done' });
   });
 
   it('runs the Demo model alone and only as a dry run, whatever the mode', async () => {

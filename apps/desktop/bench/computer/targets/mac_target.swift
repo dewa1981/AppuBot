@@ -255,9 +255,14 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         if selector == #selector(NSResponder.insertNewline(_:)) {
-            if role == "heyappu" && control === search { say("search_submit", ["value": textView.string]) } else { say("enter") }
+            // the search field says so from its action, which a key and an accessibility confirm both send
+            if !(role == "heyappu" && control === search) { say("enter") }
         }
         return false
+    }
+
+    @objc func searchSubmitted() {
+        say("search_submit", ["value": search.stringValue])
     }
 
     func buildHeyAppu(_ content: NSView) {
@@ -266,6 +271,9 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
         search.placeholderString = "Search"
         search.setAccessibilityLabel("Search")
         search.delegate = self
+        search.sendsWholeSearchString = true
+        search.target = self
+        search.action = #selector(searchSubmitted)
         content.addSubview(search)
 
         field.frame = NSRect(x: 16, y: 78, width: 300, height: 24)
