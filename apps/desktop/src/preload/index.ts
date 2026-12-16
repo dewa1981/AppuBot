@@ -119,6 +119,7 @@ const api: AppuBotDesktopApi = {
     return () => ipcRenderer.off('appubot:talkKey', h);
   },
   talkStatus: () => ipcRenderer.invoke('appubot:talkStatus'),
+  heyAppuKeys: () => ipcRenderer.invoke('appubot:heyAppuKeys'),
   onGlanceShape: (cb) => {
     const h = (_e: Electron.IpcRendererEvent, shape: GlanceShape) => cb(shape);
     ipcRenderer.on('appubot:glanceShape', h);

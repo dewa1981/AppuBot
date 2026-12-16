@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': '봇이 내용을 보지 않고 사용하는 로그인, 카드, 연락처, API 키.',
   'settings.page.voice': '음성',
   'settings.page.voice.desc': '봇과 대화하고 답을 들어 보세요. 음성은 {thisMachine}에서만 처리됩니다.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': '말로 부탁하면 Appu가 화면에서 처리해요.',
   'settings.page.channels': '채널',
   'settings.page.channels.desc': 'Telegram, Slack, Discord에서 봇에게 연락하세요.',
   'settings.page.transfer': '옮기기',

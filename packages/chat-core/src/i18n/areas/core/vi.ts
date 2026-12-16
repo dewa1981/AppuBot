@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Đăng nhập, thẻ, thông tin liên hệ và khóa API mà bot của bạn dùng mà không nhìn thấy.',
   'settings.page.voice': 'Giọng nói',
   'settings.page.voice.desc': 'Nói chuyện với bot và nghe chúng trả lời. Giọng nói ở lại trên {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Nói yêu cầu, và Appu làm việc trên màn hình của bạn.',
   'settings.page.channels': 'Kênh',
   'settings.page.channels.desc': 'Liên lạc với các bot của bạn từ Telegram, Slack và Discord.',
   'settings.page.transfer': 'Chuyển',

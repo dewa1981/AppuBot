@@ -146,7 +146,7 @@ const HARBOR = {
 };
 
 const PANELS: readonly RightTab[] = ['threads', 'bot', 'skills', 'memory', 'routines', 'files', 'computer', 'browser'];
-const SECTIONS: readonly SettingsSection[] = ['general', 'vault', 'apps', 'appearance', 'providers', 'devices', 'computer', 'channels', 'voice', 'usage', 'global', 'storage', 'about', 'whats-new', 'permissions', 'account', 'billing', 'team', 'transfer', 'import', 'api', 'backups', 'keyboard'];
+const SECTIONS: readonly SettingsSection[] = ['general', 'vault', 'apps', 'appearance', 'providers', 'devices', 'computer', 'channels', 'voice', 'usage', 'global', 'storage', 'about', 'whats-new', 'permissions', 'account', 'billing', 'team', 'transfer', 'import', 'api', 'backups', 'keyboard', 'heyAppu'];
 
 /** What a mock bot takes from Settings › Global: each value that is Global's (`Bot.follows`). */
 export function mockFollows(b: Bot, s: Settings): string[] {
@@ -649,11 +649,14 @@ export function buildSeed(opts: MockOptions): Seed {
   const prof = opts.profile ? withProfile(opts.profile) : null;
   if (prof) for (const t of threads) if (t.botId === IDS.appu) Object.assign(t, { providerId: prof.provider.id, modelId: 'claude-sonnet-5', models: CLAUDE_MODELS });
   if (opts.custom) for (const t of threads) if (t.botId === IDS.appu) Object.assign(t, { modelId: 'opus', effortId: 'high' });
+  const heyAppuOn = typeof location !== 'undefined' && new URLSearchParams(location.search).get('heyappu') === 'on';
   const settings = SettingsSchema.parse({
     onboarded: opts.onboarded, theme: opts.theme ?? 'system', computer: { ...(opts.computer ? { background } : {}), ...(COMPUTER_USE_OFF ? { enabled: false } : {}) },
     ...(mockCloudVoiceSettings() ? { voice: mockCloudVoiceSettings() } : {}),
     ...(opts.palette ? { palette: opts.palette } : {}),
     ...(opts.customTheme ? { customThemes: [HARBOR] } : {}),
+    // `?heyappu=on`: Hey Appu on, with the screen once sent to one company (Settings › Hey Appu)
+    ...(heyAppuOn ? { heyAppu: { enabled: true, consent: [{ company: 'Anthropic', at: ago(2 * DAY) }] } } : {}),
     ...(opts.folders ? { rosterFolders: ['Marketing', 'Ops', 'Personal'] } : {}),
     // Settings › Global: Appu is on it, Ledger has a model of its own (`?custom=1`: Appu too)
     defaultModelId: 'sonnet', defaultEffort: 'medium', defaultModeId: 'auto',

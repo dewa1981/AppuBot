@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Loginy, karty, dane kontaktowe i klucze API, których boty używają, nie widząc ich.',
   'settings.page.voice': 'Głos',
   'settings.page.voice.desc': 'Rozmawiaj z botami i słuchaj ich odpowiedzi. Mowa zostaje na {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Poproś na głos, a Appu zadziała na twoim ekranie.',
   'settings.page.channels': 'Kanały',
   'settings.page.channels.desc': 'Kontaktuj się z botami przez Telegram, Slack i Discord.',
   'settings.page.transfer': 'Przenoszenie',

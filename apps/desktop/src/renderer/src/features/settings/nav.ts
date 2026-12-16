@@ -1,6 +1,6 @@
 import { AppsAdd, type LucideIcon } from '../../components/ui/icons';
 import {
-  SettingsBlocks, SettingsCard, SettingsCode, SettingsChart, SettingsDevices, SettingsDownload, SettingsDrive, SettingsGear, SettingsGlobe, SettingsHistory, SettingsInfo, SettingsKeyboard,
+  SettingsAudioLines, SettingsBlocks, SettingsCard, SettingsCode, SettingsChart, SettingsDevices, SettingsDownload, SettingsDrive, SettingsGear, SettingsGlobe, SettingsHistory, SettingsInfo, SettingsKeyboard,
   SettingsMic, SettingsMonitor, SettingsChannels, SettingsShield, SettingsSparkles, SettingsSun, SettingsUpload, SettingsUser, SettingsUsers, SettingsVault,
 } from './settingsIcons';
 import type { SettingsSection } from '../../lib/store';
@@ -77,6 +77,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   page('apps', AppsAdd),
   page('vault', SettingsVault),
   page('voice', SettingsMic),
+  page('heyAppu', SettingsAudioLines),
   page('channels', SettingsChannels),
   page('api', SettingsCode),
   page('transfer', SettingsUpload),
@@ -112,6 +113,8 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   row('ai', 'providers'),
   row('ai', 'usage'),
   row('ai', 'voice'),
+  // only while Hey Appu is on (SettingsView), on this computer's own window
+  ...(IS_WEB ? [] : [row('ai', 'heyAppu')]),
   // what bots reach and what reaches them: apps and the Vault's saved logins beside them first
   row('connections', 'apps'),
   row('connections', 'vault'),

@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'লগইন, কার্ড, যোগাযোগের তথ্য ও API কী, যা আপনার বট না দেখেই ব্যবহার করে।',
   'settings.page.voice': 'ভয়েস',
   'settings.page.voice.desc': 'আপনার বটের সাথে কথা বলুন ও তাদের উত্তর শুনুন। কথা {thisMachine}-এই থাকে।',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'মুখে বলুন, আর Appu আপনার স্ক্রিনে কাজ করবে।',
   'settings.page.channels': 'চ্যানেল',
   'settings.page.channels.desc': 'Telegram, Slack ও Discord থেকে আপনার বটদের কাছে পৌঁছান।',
   'settings.page.transfer': 'স্থানান্তর',

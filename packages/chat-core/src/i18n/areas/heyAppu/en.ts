@@ -1,7 +1,7 @@
 /**
  * Hey Appu, the notch's voice and screen mode: the island's session (its steps, the confirm pill, the answer), the ask
- * box and its modes, and where the voice and the screen go. The English source: every other language in this folder
- * translates it, and i18n.test.ts checks each has every key with the same {parameters}.
+ * box and its modes, where the voice and the screen go, and Settings › Hey Appu. The English source: every other
+ * language in this folder translates it, and i18n.test.ts checks each has every key with the same {parameters}.
  */
 export const en = {
   'heyAppu.ask': 'Ask Appu',
@@ -36,4 +36,24 @@ export const en = {
   'heyAppu.result.busy': 'Computer in use',
   'heyAppu.result.modelFailed': 'The model didn’t answer',
   'heyAppu.result.failed': 'Something went wrong',
+  'heyAppu.settings.allowDrive': 'Allow Drive',
+  'heyAppu.settings.tolerance': 'Pause on your input',
+  'heyAppu.settings.tolerance.sensitive': 'Sensitive',
+  'heyAppu.settings.tolerance.standard': 'Standard',
+  'heyAppu.settings.tolerance.assistive': 'Assistive',
+  'heyAppu.settings.speak': 'Speak answers',
+  'heyAppu.settings.models': 'Models',
+  'heyAppu.settings.planner': 'Planner',
+  'heyAppu.settings.fastCheck': 'Fast checks',
+  'heyAppu.settings.shortcuts': 'Shortcuts',
+  'heyAppu.settings.talkKey': 'Hold to talk',
+  'heyAppu.settings.openKey': 'Type to Appu',
+  'heyAppu.settings.privacy': 'Privacy',
+  'heyAppu.settings.confirm': 'Ask before risky steps',
+  'heyAppu.settings.countdown': 'Countdown',
+  'heyAppu.settings.seconds': '{n} s',
+  'heyAppu.settings.seeAppu': 'Let the model see AppuBot',
+  'heyAppu.settings.memory': 'Memory',
+  'heyAppu.settings.screenTo': 'Screen sent to',
+  'heyAppu.settings.forget': 'Forget',
 } as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorPoint, anchored, glanceShape, parseNotches, talkShortcutFor } from './floatingGeometry';
+import { anchorPoint, anchored, glanceShape, heyAppuKeys, parseNotches, talkShortcutFor } from './floatingGeometry';
 
 describe('anchored', () => {
   it('keeps the anchor where it was as the content grows', () => {
@@ -46,5 +46,40 @@ describe('talkShortcutFor', () => {
     expect(talkShortcutFor('', 'darwin')).toBe('Alt+Space');
     expect(talkShortcutFor('Command+Shift+Space', 'darwin')).toBe('Command+Shift+Space');
     expect(talkShortcutFor('Alt+Space', 'win32')).toBe('Control+Alt+Space');
+  });
+});
+
+describe('heyAppuKeys', () => {
+  const ptt = { talk: true, talkShortcut: '' };
+  const none = { talkShortcut: '', openShortcut: '' };
+
+  it('takes the first choices push to talk leaves free, talk before open', () => {
+    expect(heyAppuKeys(ptt, none, 'darwin')).toMatchObject({ pushToTalk: 'Alt+Space', talk: 'Control+Alt+Space', open: 'Command+Shift+Space' });
+    expect(heyAppuKeys(ptt, none, 'win32')).toMatchObject({ pushToTalk: 'Control+Alt+Space', talk: 'Control+Shift+Space', open: 'Alt+Shift+Space' });
+  });
+
+  it('keeps a free pick', () => {
+    expect(heyAppuKeys(ptt, { talkShortcut: 'Control+Shift+Space', openShortcut: 'Control+Alt+Space' }, 'darwin')).toMatchObject({ talk: 'Control+Shift+Space', open: 'Control+Alt+Space' });
+  });
+
+  it('never takes push to talk\'s shortcut while it is on, and may once it is off', () => {
+    expect(heyAppuKeys(ptt, { talkShortcut: 'Alt+Space', openShortcut: '' }, 'darwin').talk).toBe('Control+Alt+Space');
+    expect(heyAppuKeys({ ...ptt, talk: false }, { talkShortcut: 'Alt+Space', openShortcut: '' }, 'darwin')).toMatchObject({ pushToTalk: null, talk: 'Alt+Space', open: 'Control+Alt+Space' });
+  });
+
+  it('never gives talk and open the same shortcut', () => {
+    const k = heyAppuKeys(ptt, { talkShortcut: 'Command+Shift+Space', openShortcut: 'Command+Shift+Space' }, 'darwin');
+    expect(k.talk).toBe('Command+Shift+Space');
+    expect(k.open).toBe('Control+Alt+Space');
+  });
+
+  it('turns a shortcut the platform doesn\'t offer into a free one', () => {
+    expect(heyAppuKeys(ptt, { talkShortcut: 'Command+Space', openShortcut: 'Alt+Space' }, 'linux')).toMatchObject({ talk: 'Control+Shift+Space', open: 'Alt+Shift+Space' });
+  });
+
+  it('fits push to talk, talk and open into a platform\'s three choices', () => {
+    const k = heyAppuKeys({ talk: true, talkShortcut: 'Control+Shift+Space' }, { talkShortcut: 'Alt+Shift+Space', openShortcut: '' }, 'win32');
+    expect(k).toMatchObject({ talk: 'Alt+Shift+Space', open: 'Control+Alt+Space' });
+    expect(new Set([k.pushToTalk, k.talk, k.open]).size).toBe(3);
   });
 });

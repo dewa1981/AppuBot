@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'ボットが中身を見ずに使うログイン、カード、連絡先、APIキー。',
   'settings.page.voice': '音声',
   'settings.page.voice.desc': 'ボットと話し、返事を聞く。音声は{thisMachine}の中だけで処理されます。',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': '声で頼むと、Appu が画面上で作業します。',
   'settings.page.channels': 'チャンネル',
   'settings.page.channels.desc': 'Telegram、Slack、Discordからボットに連絡できます。',
   'settings.page.transfer': '転送',

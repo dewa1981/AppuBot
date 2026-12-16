@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'تسجيلات الدخول والبطاقات ومعلومات الاتصال ومفاتيح API التي تستخدمها روبوتاتك دون أن تراها.',
   'settings.page.voice': 'الصوت',
   'settings.page.voice.desc': 'تحدّث إلى روبوتاتك واسمع ردودها. يبقى الكلام على {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'اطلب بصوتك، ويعمل Appu على شاشتك.',
   'settings.page.channels': 'القنوات',
   'settings.page.channels.desc': 'تواصل مع روبوتاتك عبر Telegram وSlack وDiscord.',
   'settings.page.transfer': 'النقل',

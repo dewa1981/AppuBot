@@ -66,6 +66,16 @@ const fallback: AppuBotDesktopApi = {
     const choices = mac ? ['Alt+Space', 'Control+Alt+Space', 'Command+Shift+Space', 'Control+Shift+Space'] : ['Control+Alt+Space', 'Control+Shift+Space', 'Alt+Shift+Space'];
     return { shortcut: choices[0]!, registered: true, choices };
   },
+  // the browser preview: the mock's settings, resolved as main does (floatingGeometry.ts `heyAppuKeys`)
+  heyAppuKeys: async () => {
+    const { choices, shortcut } = await fallback.talkStatus();
+    const { getState, macSettingsOf } = await import('./store');
+    const s = macSettingsOf(getState());
+    const pushToTalk = s?.floating.talk === false ? null : shortcut;
+    const pick = (want: string, taken: (string | null)[]) => (choices.includes(want) && !taken.includes(want) ? want : choices.find((c) => !taken.includes(c)) ?? null);
+    const talk = pick(s?.heyAppu.talkShortcut ?? '', [pushToTalk]);
+    return { talk, open: pick(s?.heyAppu.openShortcut ?? '', [pushToTalk, talk]), choices, pushToTalk, openRegistered: true };
+  },
   onGlanceShape: () => () => undefined,
   glanceHit: () => undefined,
   glanceActive: () => undefined,

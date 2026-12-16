@@ -15,7 +15,7 @@ export type RightTab = 'threads' | 'bot' | 'skills' | 'memory' | 'routines' | 'f
 export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
 export const RAIL_WIDTH = 52;
-export type SettingsSection = 'general' | 'vault' | 'appearance' | 'providers' | 'global' | 'apps' | 'devices' | 'computer' | 'channels' | 'voice' | 'usage' | 'storage' | 'about' | 'whats-new' | 'permissions' | 'account' | 'billing' | 'team' | 'transfer' | 'import' | 'api' | 'backups' | 'keyboard';
+export type SettingsSection = 'general' | 'vault' | 'appearance' | 'providers' | 'global' | 'apps' | 'devices' | 'computer' | 'channels' | 'voice' | 'usage' | 'storage' | 'about' | 'whats-new' | 'permissions' | 'account' | 'billing' | 'team' | 'transfer' | 'import' | 'api' | 'backups' | 'keyboard' | 'heyAppu';
 /** an old name main still sends (`appubot:navigate {id: 'cloud'}` after a sign-in or checkout): opens Billing */
 export type LegacySettingsSection = 'cloud';
 /** a page Settings shows in place (Billing is a popup of its own: `ui.openBilling`) */

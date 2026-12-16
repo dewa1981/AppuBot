@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': '机器人无需查看即可使用的登录信息、银行卡、联系方式和 API 密钥。',
   'settings.page.voice': '语音',
   'settings.page.voice.desc': '和机器人对话并听它们回答。语音只在{thisMachine}上处理。',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': '说出你的请求，Appu 会在屏幕上替你完成。',
   'settings.page.channels': '渠道',
   'settings.page.channels.desc': '通过 Telegram、Slack 和 Discord 联系你的机器人。',
   'settings.page.transfer': '迁移',

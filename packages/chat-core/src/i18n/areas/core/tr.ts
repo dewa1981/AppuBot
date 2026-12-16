@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Botlarınızın görmeden kullandığı oturumlar, kartlar, iletişim bilgileri ve API anahtarları.',
   'settings.page.voice': 'Ses',
   'settings.page.voice.desc': 'Botlarınızla konuşun ve yanıtlarını dinleyin. Konuşma {thisMachine} üzerinde kalır.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Sesli iste, Appu ekranında çalışsın.',
   'settings.page.channels': 'Kanallar',
   'settings.page.channels.desc': 'Botlarınıza Telegram, Slack ve Discord\'dan ulaşın.',
   'settings.page.transfer': 'Aktarım',

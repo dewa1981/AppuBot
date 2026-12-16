@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Identifiants, cartes, coordonnées et clés d’API que vos bots utilisent sans les voir.',
   'settings.page.voice': 'Voix',
   'settings.page.voice.desc': 'Parlez à vos bots et écoutez leurs réponses. La voix reste sur {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Demandez à voix haute, Appu agit sur votre écran.',
   'settings.page.channels': 'Canaux',
   'settings.page.channels.desc': 'Joignez vos bots depuis Telegram, Slack et Discord.',
   'settings.page.transfer': 'Transfert',

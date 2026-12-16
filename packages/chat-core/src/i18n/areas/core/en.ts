@@ -89,6 +89,8 @@ export const en = {
   'settings.page.vault.desc': 'Logins, cards, contact info and API keys your bots use without seeing them.',
   'settings.page.voice': 'Voice',
   'settings.page.voice.desc': 'Talk to your bots and hear them reply. Speech stays on {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Ask out loud, and Appu works on your screen.',
   'settings.page.channels': 'Channels',
   'settings.page.channels.desc': 'Reach your bots from Telegram, Slack and Discord.',
   'settings.page.transfer': 'Transfer',

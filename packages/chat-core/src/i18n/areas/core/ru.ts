@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Логины, карты, контакты и API-ключи, которыми боты пользуются, не видя их.',
   'settings.page.voice': 'Голос',
   'settings.page.voice.desc': 'Говорите с ботами и слушайте ответы. Речь не покидает {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Попросите вслух, и Appu сделает это на вашем экране.',
   'settings.page.channels': 'Каналы',
   'settings.page.channels.desc': 'Общайтесь со своими ботами в Telegram, Slack и Discord.',
   'settings.page.transfer': 'Перенос',

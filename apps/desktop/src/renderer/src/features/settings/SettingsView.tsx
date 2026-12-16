@@ -36,6 +36,7 @@ import { TransferSection } from './sections/Transfer';
 import { ImportSection } from './sections/Import';
 import { ApiSection } from './sections/Api';
 import { KeyboardSection } from './sections/Keyboard';
+import { HeyAppuSection, useHeyAppuShown } from './sections/HeyAppu';
 import { useCloudLink } from '../cloud/cloudClient';
 import { useMacName } from '../../lib/macName';
 import { useCloudLacks } from '../cloud/useCloudLacks';
@@ -75,6 +76,7 @@ const PAGES: Record<SettingsPageId, ComponentType> = {
   import: ImportSection,
   api: ApiSection,
   keyboard: KeyboardSection,
+  heyAppu: HeyAppuSection,
 };
 
 /*
@@ -100,7 +102,9 @@ function useShownPages(): (id: SettingsSection) => boolean {
   const onCloud = useCloudLink((s) => s.computer === 'cloud');
   // Permissions on an AppuBot computer is this Mac's notifications alone: not while another computer is picked
   const macRows = useMacRowsShown();
-  return (id) => !(id === 'voice' && lacks.voice && !speaks)
+  // Hey Appu works on this Mac's own screen, and shows only once it is on (it is off by default)
+  const heyAppu = useHeyAppuShown() && !onCloud;
+  return (id) => !(id === 'heyAppu' && !heyAppu) && !(id === 'voice' && lacks.voice && !speaks)
     && !((id === 'account' || id === 'billing') && accountOff) && !(id === 'team' && !onTeam) && !(id === 'transfer' && !onCloud) && !(id === 'api' && onCloud)
     && !(id === 'permissions' && lacks.permissions && !macRows);
 }

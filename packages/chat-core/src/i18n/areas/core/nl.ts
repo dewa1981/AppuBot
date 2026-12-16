@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Logins, kaarten, contactgegevens en API-sleutels die je bots gebruiken zonder ze te zien.',
   'settings.page.voice': 'Spraak',
   'settings.page.voice.desc': 'Praat met je bots en hoor ze antwoorden. Spraak blijft op {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Vraag het hardop en Appu werkt op je scherm.',
   'settings.page.channels': 'Kanalen',
   'settings.page.channels.desc': 'Bereik je bots via Telegram, Slack en Discord.',
   'settings.page.transfer': 'Overzetten',

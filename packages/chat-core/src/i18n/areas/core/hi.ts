@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'लॉगिन, कार्ड, संपर्क जानकारी और API कुंजियाँ, जिन्हें आपके बॉट बिना देखे इस्तेमाल करते हैं।',
   'settings.page.voice': 'आवाज़',
   'settings.page.voice.desc': 'अपने बॉट से बात करें और उनका जवाब सुनें। आवाज़ {thisMachine} पर ही रहती है।',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'बोलकर कहें, और Appu आपकी स्क्रीन पर काम करेगा।',
   'settings.page.channels': 'चैनल',
   'settings.page.channels.desc': 'Telegram, Slack और Discord से अपने बॉट तक पहुँचें।',
   'settings.page.transfer': 'ट्रांसफ़र',

@@ -181,6 +181,11 @@ export interface AppuBotDesktopApi {
   onTalkKey(cb: (key: { fresh: boolean }) => void): () => void;
   /** Settings: the push-to-talk shortcut in use (null: off), whether the system gave it to AppuBot, and the ones to pick from. */
   talkStatus(): Promise<{ shortcut: string | null; registered: boolean; choices: string[] }>;
+  /**
+   * Settings › Hey Appu: its talk and open shortcuts as they apply (null: none free), the ones to pick from, push to
+   * talk's (null: off), and whether the system gave AppuBot the open one. Null before the settings were first read.
+   */
+  heyAppuKeys(): Promise<{ talk: string | null; open: string | null; choices: string[]; pushToTalk: string | null; openRegistered: boolean } | null>;
   /** The bots at the top of the screen moved to another screen: around its notch, or a pill. */
   onGlanceShape(cb: (shape: GlanceShape) => void): () => void;
   /** The pointer is on the island (it takes clicks) or not (clicks go through to what's behind). */

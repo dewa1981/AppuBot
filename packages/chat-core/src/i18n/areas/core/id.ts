@@ -71,6 +71,8 @@ export default {
   'settings.page.vault.desc': 'Login, kartu, info kontak, dan kunci API yang dipakai bot Anda tanpa melihatnya.',
   'settings.page.voice': 'Suara',
   'settings.page.voice.desc': 'Bicara dengan bot Anda dan dengar jawabannya. Ucapan tetap di {thisMachine}.',
+  'settings.page.heyAppu': 'Hey Appu',
+  'settings.page.heyAppu.desc': 'Minta dengan suara, dan Appu bekerja di layar Anda.',
   'settings.page.channels': 'Saluran',
   'settings.page.channels.desc': 'Hubungi bot Anda dari Telegram, Slack, dan Discord.',
   'settings.page.transfer': 'Transfer',
