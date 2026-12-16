@@ -16,6 +16,7 @@ import { DashboardParamsSchema, DataQueryParamsSchema, DocumentParamsSchema } fr
 import { PasswordManagerId, PasswordManagerStateSchema, VAULT_SAVE_MANY_MAX, VaultItemFieldsSchema, VaultItemSchema, VaultKind, VaultSecretField } from './vault';
 import { CloudGatewayEvents, CloudGatewayMethods } from './cloud';
 import { BrowserEvents, BrowserMethods } from './browser';
+import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
 import { DashboardEvents, DashboardMethods } from './dashboard';
 import { LibraryMethods } from './library';
@@ -1337,6 +1338,9 @@ export const Methods = {
   ...CloudGatewayMethods,
   ...BrowserMethods,
 
+  /* Hey Appu, the notch's voice and screen mode: this computer's own windows only (heyAppu.ts) */
+  ...HeyAppuMethods,
+
   /* backups of everything on this computer (backup.ts) */
   ...BackupMethods,
 
@@ -1450,6 +1454,8 @@ export const Events = {
   /* AppuBot Cloud: the Mac's account view changed, a cloud notice came (cloud.ts) */
   ...CloudGatewayEvents,
   ...BrowserEvents,
+  /* Hey Appu (heyAppu.ts) */
+  ...HeyAppuEvents,
   /* backups (backup.ts) */
   ...BackupEvents,
   /* the Dashboard (dashboard.ts) */

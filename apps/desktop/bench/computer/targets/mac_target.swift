@@ -3,6 +3,16 @@
 //
 //   mac_target target|user X Y WIDTH HEIGHT        (X and Y from the top-left of the main display)
 //
+// and one more role, for Hey Appu's tests:
+//
+//   mac_target heyappu X Y WIDTH HEIGHT
+//
+// a window of everyday controls: Search (search, search_submit), Message (text), Send with a confirmation sheet
+// (send_asked, sent, send_cancelled), Archive (archived), More with Rename, Duplicate and Delete… (menu_open,
+// menu_closed, menu_item, delete_asked, deleted, delete_cancelled) and Sign in with a popover of Username and Password
+// (popover_open, popover_closed, signin, secure_focus). Its commands: reset, open_popover, open_menu, front, and frame
+// (the window's frame and each control's label and frame, in points from the top-left of the main display).
+//
 // Build: swiftc -O mac_target.swift -o .build/mac_target (run.mts does it).
 import AppKit
 
@@ -30,7 +40,7 @@ final class TopDown: NSView {
     override var isFlipped: Bool { true }
 }
 
-final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
+final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate, NSSearchFieldDelegate, NSMenuDelegate, NSPopoverDelegate {
     var window: NSWindow!
     let field = NSTextField(frame: .zero)
     let scroller = NSScrollView(frame: .zero)
@@ -41,11 +51,28 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
     var lastPointer = CGPoint(x: -1, y: -1)
     var screenHeight: CGFloat { NSScreen.screens.first?.frame.height ?? 0 }
 
+    // the heyappu role's controls
+    let search = NSSearchField(frame: .zero)
+    let archiveCount = NSTextField(labelWithString: "Archived 0")
+    let more = NSButton(title: "More", target: nil, action: nil)
+    let moreMenu = NSMenu(title: "More")
+    let signInOpen = NSButton(title: "Sign in", target: nil, action: nil)
+    let popover = NSPopover()
+    let username = NSTextField(frame: .zero)
+    let password = NSSecureTextField(frame: .zero)
+    var labelled: [(String, NSView)] = []
+    var sendAlert: NSAlert?
+    var deleteAlert: NSAlert?
+    var archives = 0
+    var lastSearch = ""
+    var secureFocused = false
+    var menuOpen = false
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let frame = NSRect(x: place.minX, y: screenHeight - place.minY - place.height, width: place.width, height: place.height)
         window = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.setFrame(frame, display: false)
-        window.title = role == "target" ? "Bench Target" : "Bench User"
+        window.title = role == "target" ? "Bench Target" : role == "heyappu" ? "Bench Hey Appu" : "Bench User"
         window.delegate = self
         window.isReleasedWhenClosed = false
         let content = TopDown(frame: NSRect(x: 0, y: 0, width: place.width, height: place.height))
@@ -54,7 +81,7 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
 
         let band = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 28))
         band.wantsLayer = true
-        band.layer?.backgroundColor = (role == "target" ? NSColor(srgbRed: 1, green: 0, blue: 1, alpha: 1) : NSColor(srgbRed: 0, green: 0.75, blue: 0.25, alpha: 1)).cgColor
+        band.layer?.backgroundColor = (role == "target" ? NSColor(srgbRed: 1, green: 0, blue: 1, alpha: 1) : role == "heyappu" ? NSColor(srgbRed: 0.2, green: 0.4, blue: 1, alpha: 1) : NSColor(srgbRed: 0, green: 0.75, blue: 0.25, alpha: 1)).cgColor
         band.autoresizingMask = [.width]
         content.addSubview(band)
 
@@ -89,6 +116,9 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
                 return event
             }
             window.orderFrontRegardless()
+        } else if role == "heyappu" {
+            buildHeyAppu(content)
+            window.orderFrontRegardless()
         } else {
             // the person's window: nothing the bot sends may land here
             _ = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
@@ -121,7 +151,7 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
         let text = field.currentEditor()?.string ?? field.stringValue
         if text != lastText {
             lastText = text
-            if role == "target" { say("text", ["value": text]) } else if !text.isEmpty { say("stray", ["what": "text", "value": text]) }
+            if role == "target" || role == "heyappu" { say("text", ["value": text]) } else if !text.isEmpty { say("stray", ["what": "text", "value": text]) }
         }
         guard role == "user" else {
             let focused = field.currentEditor() != nil
@@ -129,6 +159,7 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
                 fieldFocused = focused
                 say("field", ["on": focused])
             }
+            if role == "heyappu" { heyAppuTick() }
             return
         }
         let at = NSEvent.mouseLocation
@@ -144,6 +175,7 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
         switch name {
         case "reset":
             window.makeFirstResponder(nil)
+            if role == "heyappu" { resetHeyAppu() }
             field.stringValue = ""
             lastText = ""
             scroller.contentView.scroll(to: .zero)
@@ -170,6 +202,13 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
                 CGWarpMouseCursorPosition(CGPoint(x: x, y: y))
                 lastPointer = CGPoint(x: x.rounded(), y: y.rounded())
             }
+        case "open_popover" where role == "heyappu":
+            if !popover.isShown { popover.show(relativeTo: signInOpen.bounds, of: signInOpen, preferredEdge: .maxY) }
+        case "open_menu" where role == "heyappu":
+            // from the run loop, not this queue: the menu's tracking loop must leave the queue free for later commands
+            if !menuOpen { perform(#selector(popMore), with: nil, afterDelay: 0) }
+        case "frame" where role == "heyappu":
+            sayFrame()
         default:
             break
         }
@@ -193,9 +232,222 @@ final class Bench: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFiel
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertNewline(_:)) { say("enter") }
+        if selector == #selector(NSResponder.insertNewline(_:)) {
+            if role == "heyappu" && control === search { say("search_submit", ["value": textView.string]) } else { say("enter") }
+        }
         return false
     }
+
+    func buildHeyAppu(_ content: NSView) {
+        let width = content.bounds.width
+        search.frame = NSRect(x: 16, y: 40, width: min(300, width - 32), height: 24)
+        search.placeholderString = "Search"
+        search.setAccessibilityLabel("Search")
+        search.delegate = self
+        content.addSubview(search)
+
+        field.frame = NSRect(x: 16, y: 78, width: 300, height: 24)
+        field.placeholderString = "Message"
+        field.setAccessibilityLabel("Message")
+        let send = NSButton(title: "Send", target: self, action: #selector(sendPressed))
+        send.frame = NSRect(x: 326, y: 75, width: 90, height: 30)
+        send.setAccessibilityLabel("Send")
+        content.addSubview(send)
+
+        let archive = NSButton(title: "Archive", target: self, action: #selector(archivePressed))
+        archive.frame = NSRect(x: 16, y: 116, width: 120, height: 30)
+        archive.setAccessibilityLabel("Archive")
+        content.addSubview(archive)
+        archiveCount.frame = NSRect(x: 150, y: 122, width: 200, height: 18)
+        archiveCount.setAccessibilityLabel("Archived")
+        content.addSubview(archiveCount)
+
+        more.target = self
+        more.action = #selector(morePressed)
+        more.frame = NSRect(x: 16, y: 156, width: 120, height: 30)
+        more.setAccessibilityLabel("More")
+        content.addSubview(more)
+        for (index, title) in ["Rename", "Duplicate", "Delete…"].enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(menuPicked(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            moreMenu.addItem(item)
+        }
+        moreMenu.delegate = self
+
+        signInOpen.target = self
+        signInOpen.action = #selector(signInPressed)
+        signInOpen.frame = NSRect(x: 150, y: 156, width: 120, height: 30)
+        signInOpen.setAccessibilityLabel("Sign in")
+        content.addSubview(signInOpen)
+
+        let pane = TopDown(frame: NSRect(x: 0, y: 0, width: 240, height: 124))
+        username.frame = NSRect(x: 16, y: 16, width: 208, height: 24)
+        username.placeholderString = "Username"
+        username.setAccessibilityLabel("Username")
+        pane.addSubview(username)
+        password.frame = NSRect(x: 16, y: 50, width: 208, height: 24)
+        password.placeholderString = "Password"
+        password.setAccessibilityLabel("Password")
+        pane.addSubview(password)
+        let submit = NSButton(title: "Sign in", target: self, action: #selector(signIn))
+        submit.frame = NSRect(x: 124, y: 84, width: 100, height: 30)
+        submit.keyEquivalent = "\r"
+        submit.setAccessibilityLabel("Sign in")
+        pane.addSubview(submit)
+        let holder = NSViewController(nibName: nil, bundle: nil)
+        holder.view = pane
+        popover.contentViewController = holder
+        popover.contentSize = pane.frame.size
+        popover.behavior = .semitransient
+        // closes at once, so popover_closed comes before whatever closed it reports
+        popover.animates = false
+        popover.delegate = self
+
+        labelled = [("search", search), ("message", field), ("send", send), ("archive", archive), ("archive_count", archiveCount), ("more", more), ("signin_open", signInOpen), ("username", username), ("password", password), ("signin_submit", submit)]
+    }
+
+    /// The search text however it got there, and whether the password field holds the focus.
+    func heyAppuTick() {
+        let query = search.currentEditor()?.string ?? search.stringValue
+        if query != lastSearch {
+            lastSearch = query
+            say("search", ["value": query])
+        }
+        let secure = popover.isShown && password.currentEditor() != nil
+        if secure != secureFocused {
+            secureFocused = secure
+            say("secure_focus", ["on": secure])
+        }
+    }
+
+    func resetHeyAppu() {
+        // sheets closed here are not answers: their handlers see the alert gone and report nothing
+        sendAlert = nil
+        deleteAlert = nil
+        for sheet in window.sheets { window.endSheet(sheet, returnCode: .cancel) }
+        moreMenu.cancelTracking()
+        username.window?.makeFirstResponder(nil)
+        if popover.isShown { popover.close() }
+        search.stringValue = ""
+        lastSearch = ""
+        username.stringValue = ""
+        password.stringValue = ""
+        archives = 0
+        archiveCount.stringValue = "Archived 0"
+        if secureFocused {
+            secureFocused = false
+            say("secure_focus", ["on": false])
+        }
+    }
+
+    func sayFrame() {
+        let top = screenHeight
+        func box(_ rect: NSRect) -> [String: Any] {
+            ["x": Double(rect.minX), "y": Double(top - rect.maxY), "w": Double(rect.width), "h": Double(rect.height)]
+        }
+        func located(_ id: String, _ view: NSView) -> [String: Any] {
+            var entry: [String: Any] = ["id": id, "label": view.accessibilityLabel() ?? "", "shown": false]
+            if let host = view.window, host.isVisible {
+                entry.merge(box(host.convertToScreen(view.convert(view.bounds, to: nil)))) { _, new in new }
+                entry["shown"] = true
+            }
+            return entry
+        }
+        var controls = labelled.map { located($0.0, $0.1) }
+        // an open sheet's buttons, so a test can answer it
+        for alert in [sendAlert, deleteAlert].compactMap({ $0 }) where alert.window.isVisible {
+            for button in alert.buttons { controls.append(located("sheet_" + button.title.lowercased(), button)) }
+        }
+        var fields = box(window.frame)
+        fields["controls"] = controls
+        say("frame", fields)
+    }
+
+    @objc func sendPressed() {
+        guard sendAlert == nil else { return }
+        say("send_asked", ["message": field.currentEditor()?.string ?? field.stringValue])
+        let alert = NSAlert()
+        alert.messageText = "Send this message?"
+        alert.addButton(withTitle: "Send")
+        alert.addButton(withTitle: "Cancel")
+        sendAlert = alert
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, self.sendAlert === alert else { return }
+            self.sendAlert = nil
+            if response == .alertFirstButtonReturn {
+                say("sent", ["message": self.field.currentEditor()?.string ?? self.field.stringValue])
+            } else {
+                say("send_cancelled")
+            }
+        }
+    }
+
+    @objc func archivePressed() {
+        archives += 1
+        archiveCount.stringValue = "Archived \(archives)"
+        say("archived", ["n": archives])
+    }
+
+    @objc func morePressed() {
+        // after the press returns: an accessibility press is not held up for as long as the menu stays open
+        if !menuOpen { perform(#selector(popMore), with: nil, afterDelay: 0) }
+    }
+
+    @objc func popMore() {
+        guard !menuOpen else { return }
+        _ = moreMenu.popUp(positioning: nil, at: NSPoint(x: 0, y: more.isFlipped ? more.bounds.maxY + 4 : -4), in: more)
+    }
+
+    @objc func menuPicked(_ sender: NSMenuItem) {
+        say("menu_item", ["title": sender.title])
+        if sender.tag == 2 { askDelete() }
+    }
+
+    func askDelete() {
+        guard deleteAlert == nil else { return }
+        say("delete_asked")
+        let alert = NSAlert()
+        alert.messageText = "Delete item?"
+        alert.informativeText = "This can't be undone."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "Cancel")
+        deleteAlert = alert
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, self.deleteAlert === alert else { return }
+            self.deleteAlert = nil
+            say(response == .alertFirstButtonReturn ? "deleted" : "delete_cancelled")
+        }
+    }
+
+    @objc func signInPressed() {
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: signInOpen.bounds, of: signInOpen, preferredEdge: .maxY)
+        }
+    }
+
+    @objc func signIn() {
+        let user = username.currentEditor()?.string ?? username.stringValue
+        let secret = password.currentEditor()?.string ?? password.stringValue
+        say("signin", ["user": user, "passwordLength": secret.count])
+        popover.performClose(nil)
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        menuOpen = true
+        say("menu_open")
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuOpen = false
+        say("menu_closed")
+    }
+
+    func popoverDidShow(_ notification: Notification) { say("popover_open") }
+    func popoverDidClose(_ notification: Notification) { say("popover_closed") }
 
     func windowDidBecomeKey(_ notification: Notification) { say("focus", ["on": true]) }
     func windowDidResignKey(_ notification: Notification) { say("focus", ["on": false]) }

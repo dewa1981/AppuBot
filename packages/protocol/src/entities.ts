@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ProviderOptionSelection } from './model/contracts';
+import { HEY_APPU_SETTINGS_DEFAULTS, HeyAppuSettingsSchema } from './heyAppu';
 import { BotVoiceSchema, CallWith, CloudVoiceId, DEFAULT_VOICE_STT_MODEL, DEFAULT_VOICE_TTS_MODEL, HearWith, ReadWith, SpeechVoice, VoiceModelId, VoiceSttModelId, VoiceTtsModelId } from './voiceModels';
 
 /**
@@ -1536,6 +1537,8 @@ export const SettingsSchema = z.object({
     /** `glance` on every screen at once (`all`), or only on the main one */
     glanceScreens: z.enum(['all', 'main']).default('all'),
   }).default({ talk: true, talkShortcut: '', glance: true, dock: false, dockSide: 'right', glanceScreens: 'all' }),
+  /** Hey Appu, the notch's voice and screen mode (heyAppu.ts): off until `enabled`. Absent: its defaults. */
+  heyAppu: HeyAppuSettingsSchema.default(HEY_APPU_SETTINGS_DEFAULTS),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
