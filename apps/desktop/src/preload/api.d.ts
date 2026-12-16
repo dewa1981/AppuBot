@@ -191,6 +191,10 @@ export interface AppuBotDesktopApi {
   onGlancePointer(cb: (p: { x: number; y: number }) => void): () => void;
   /** Hey Appu's open shortcut: open the island's panel with the caret in its ask box */
   onHeyAppuOpen(cb: () => void): () => void;
+  /** Hey Appu's drawings: the pointer is on a drawing's line or words (it takes clicks) or not (clicks go through). */
+  drawHit(hit: boolean): void;
+  /** Linux, which forwards no pointer moves to a click-through window: where the pointer is, in the drawing window's px. */
+  onDrawPointer(cb: (p: { x: number; y: number }) => void): () => void;
   /** The main window: a menu bar call opened, so voice mode here ends (one conversation at a time). */
   onEndVoice(cb: () => void): () => void;
   /**

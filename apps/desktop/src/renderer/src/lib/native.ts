@@ -71,6 +71,8 @@ const fallback: AppuBotDesktopApi = {
   glanceActive: () => undefined,
   onGlancePointer: () => () => undefined,
   onHeyAppuOpen: () => () => undefined,
+  drawHit: () => undefined,
+  onDrawPointer: () => () => undefined,
   onEndVoice: () => () => undefined,
   onNavigate: () => () => undefined,
   onAppsSignedIn: () => () => undefined,

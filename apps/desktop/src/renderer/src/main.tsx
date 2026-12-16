@@ -30,12 +30,14 @@ const DashboardWindowApp = lazy(() => import('./features/dashboard/DashboardWind
 const TalkApp = lazy(() => import('./features/floating/TalkApp').then((m) => ({ default: m.TalkApp })));
 const GlanceApp = lazy(() => import('./features/floating/GlanceApp').then((m) => ({ default: m.GlanceApp })));
 const DockApp = lazy(() => import('./features/floating/DockApp').then((m) => ({ default: m.DockApp })));
+// Hey Appu's drawings over a whole display (electron/drawLayer.ts): `?view=draw&displayId=<id>`
+const DrawApp = lazy(() => import('./features/floating/draw/DrawApp').then((m) => ({ default: m.DrawApp })));
 
 // the menu bar's voice call opens this page in a window of its own: `?view=voicebar&bot=<id>`; the windows over
 // other apps: `?view=talk`, `?view=glance`, `?view=dock`
 const view = new URLSearchParams(window.location.search);
 const bar = view.get('view') === 'voicebar' ? view.get('bot') : null;
-const SIDE_VIEWS = { talk: TalkApp, glance: GlanceApp, dock: DockApp } as const;
+const SIDE_VIEWS = { talk: TalkApp, glance: GlanceApp, dock: DockApp, draw: DrawApp } as const;
 const Side = SIDE_VIEWS[view.get('view') as keyof typeof SIDE_VIEWS] ?? null;
 
 const render = () => createRoot(document.getElementById('root')!).render(
