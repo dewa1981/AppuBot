@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { HeyAppuSettingsSchema, type HeyAppuAnswer, type HeyAppuSettings, type HeyAppuState } from '@appubot/protocol';
+import type { CoreCtx } from '../../context';
+import { ActorLeaseHolder } from '../actorLease';
+import type { HelperTransport } from '../nativeHelper';
+import type { Decider } from './contracts';
+import { ScriptedPlanner } from './fakes';
+import { createHeyAppu } from './index';
+
+type Call = { cmd: string; params: Record<string, unknown> };
+
+/** The Swift helper's side of the pipe: a screen with a search field, and an app that answers each step. */
+function fakePipe() {
+  const calls: Call[] = [];
+  const listeners = new Set<(ev: Record<string, unknown>) => void>();
+  let seq = 0;
+  const frame = (changed: boolean) => {
+    seq++;
+    for (const l of listeners) l({
+      event: 'heyappu', kind: 'frame',
+      meta: { seq, width: 1280, height: 800, captured_at: Date.now(), display_id: 1, origin: { x: 0, y: 0 }, scale: 1, windows: 1, ...(changed ? { changed_rect: { x: 0, y: 0, w: 400, h: 300 } } : {}) },
+      jpeg: Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64'),
+    });
+  };
+  const answers: Record<string, (p: Record<string, unknown>) => unknown> = {
+    ha_stream_start: () => { setTimeout(() => frame(false), 1); return {}; },
+    frontmost_app: () => ({ pid: 42, name: 'Safari', bundle_id: 'com.apple.Safari' }),
+    ha_elements: (p) => ({
+      id: `t${String(p.frame_seq)}`, app: { pid: 42, name: 'Safari' },
+      rows: [
+        { n: 1, role: 'button', title: 'Back', enabled: true, layer: 'window', x: 12, y: 40, w: 28, h: 28 },
+        { n: 3, role: 'searchfield', label: 'Search', enabled: true, layer: 'window', x: 400, y: 40, w: 480, h: 30 },
+      ],
+    }),
+    ha_send: () => { setTimeout(() => frame(true), 1); return { ok: true, route: 'ax', at: Date.now() }; },
+  };
+  const transport: HelperTransport = {
+    async request<T>(cmd: string, params: Record<string, unknown> = {}): Promise<T> {
+      calls.push({ cmd, params });
+      return (answers[cmd]?.(params) ?? {}) as T;
+    },
+    onEvent(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    close() {},
+  };
+  return { transport, calls, sent: () => calls.filter((c) => c.cmd === 'ha_send').map((c) => c.params.line as Record<string, unknown>) };
+}
+
+async function until(ready: () => boolean): Promise<void> {
+  for (let i = 0; i < 400 && !ready(); i++) await new Promise((done) => setTimeout(done, 5));
+  if (!ready()) throw new Error('timed out waiting');
+}
+
+const decider: Decider = {
+  name: 'test',
+  async decide(questions): Promise<HeyAppuAnswer[]> {
+    return questions.map((q) => (q.name === 'risk' ? { name: 'risk', score: 0, levels: 5 } : { name: q.name, probability: 0.9 }));
+  },
+};
+
+function core(heyAppu: Partial<HeyAppuSettings> = {}) {
+  let settings = { heyAppu: HeyAppuSettingsSchema.parse({ enabled: true, consent: [{ company: 'Anthropic', at: 1 }], ...heyAppu }) };
+  const events: Array<{ event: string; payload: unknown }> = [];
+  const ctx = {
+    s: {
+      settings: { get: () => settings, update: (patch: object) => { settings = { ...settings, ...patch }; return settings; } },
+      computer: { actors: new ActorLeaseHolder(90_000) },
+    },
+    bus: { emit: (event: string, payload: unknown) => events.push({ event, payload }) },
+    deps: {},
+  } as unknown as CoreCtx;
+  return { ctx, events, settings: () => settings.heyAppu, states: () => events.filter((e) => e.event === 'heyAppu.state').map((e) => e.payload as HeyAppuState) };
+}
+
+describe('Hey Appu put together', () => {
+  it('runs an instant command through the real matcher, gate and helper', async () => {
+    const pipe = fakePipe();
+    const c = core();
+    const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [], decider }) } });
+    session.start('scroll down', 'voice', { x: 640, y: 400 });
+    await session.settled();
+    expect(pipe.sent()).toEqual([{ verb: 'scroll', at: { x: 640, y: 400 }, dx: 0, dy: expect.any(Number) }]);
+    expect(c.states().at(-1)).toMatchObject({ status: 'done', instant: expect.any(String) });
+    expect(pipe.calls.map((x) => x.cmd)).toEqual(expect.arrayContaining(['ha_tap_start', 'ha_stream_start', 'ha_send', 'ha_stream_stop', 'ha_tap_stop']));
+  });
+
+  it('plans with the real grammar, reads the frame\'s element table, and acts on its rows', async () => {
+    const pipe = fakePipe();
+    const c = core();
+    const model = new ScriptedPlanner(['type #3 "flights to goa"\npress return\ndone "Searched"\n'], 'haiku', 'Haiku', 'Anthropic');
+    const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [model], decider }) } });
+    session.start('search for flights to goa', 'typed');
+    await until(() => session.get().status === 'asking');
+    /* Return with no focus report from the helper asks first (the gate's unknown-focus floor) */
+    expect(session.get().confirm).toMatchObject({ summary: 'Press Return', reason: 'unknown-focus' });
+    session.confirm(session.get().confirm!.confirmId, true);
+    await session.settled();
+    expect(model.requests[0]?.text).toMatch(/#3 .*Search/);
+    expect(pipe.calls.find((x) => x.cmd === 'ha_send')?.params).toMatchObject({ element: { table: 't1', n: 3 }, line: { verb: 'elType', text: 'flights to goa' } });
+    expect(pipe.sent().map((l) => l.verb)).toEqual(['elType', 'press']);
+    expect(c.states().at(-1)).toMatchObject({ status: 'done', result: { status: 'done' } });
+  });
+
+  it('asks for consent and saves it to Settings', async () => {
+    const pipe = fakePipe();
+    const c = core({ consent: [] });
+    const model = new ScriptedPlanner(['say "hi"\n'], 'haiku', 'Haiku', 'Anthropic');
+    const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [model], decider }) } });
+    session.start('hello', 'typed');
+    await until(() => session.get().status === 'asking');
+    session.consent('Anthropic', true);
+    await session.settled();
+    expect(c.settings().consent.map((x) => x.company)).toEqual(['Anthropic']);
+    expect(model.requests).toHaveLength(1);
+  });
+});

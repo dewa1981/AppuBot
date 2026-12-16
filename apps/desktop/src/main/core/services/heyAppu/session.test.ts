@@ -322,9 +322,10 @@ describe('the Hey Appu session', () => {
     const h = setup(['point 400 40 "Search"\n'], { mode: 'guide' });
     h.session.drawn({ kind: 'dismissed', ids: ['a', 'b'] });
     h.session.drawn({ kind: 'cleared' });
+    h.frames.frames[0]!.meta.secure = [{ x: 200, y: 100, w: 100, h: 20 }];
     h.session.start('where is search', 'typed');
     await h.session.idle;
-    expect(h.drawn).toEqual([{ op: 'add', id: expect.any(String), drawing: { shape: 'label', at: { x: 300, y: 70 }, text: 'Search' }, displayId: 1, runId: h.last().runId }]);
+    expect(h.drawn).toEqual([{ op: 'add', id: expect.any(String), drawing: { shape: 'label', at: { x: 300, y: 70 }, text: 'Search' }, displayId: 1, runId: h.last().runId, turn: 1, secure: [{ x: 200, y: 100, w: 50, h: 10 }] }]);
     expect(h.model.text(0)).toMatch(/The person dismissed 2 of your drawings\. \| The person cleared your drawings\./);
     const lost = (h.session as unknown as { send: (...a: unknown[]) => Promise<{ kind: string; reason?: string }> }).send.bind(h.session);
     const run = { id: 'r', request: 'x', gen: 0, mode: 'guide', ctl: new AbortController(), steps: [], typedLine: '' };

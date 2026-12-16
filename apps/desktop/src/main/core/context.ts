@@ -14,6 +14,7 @@ import type { AcpRegistryService, PackageRunner } from './services/acpRegistry';
 import type { ProviderUpdatesService, UpdateIo } from './services/providerUpdates';
 import type { ComputerService, ComputerBackend } from './services/computer';
 import type { HeyAppuSession } from './services/heyAppu/session';
+import type { FrameImages } from './services/heyAppu/frames';
 import type { BotScreenHost, BotScreens } from './services/botScreens';
 import type { LiveViewService } from './services/liveView';
 import type { BotBrowsers } from './services/browser/botBrowser';
@@ -283,6 +284,8 @@ export interface CoreDeps {
   computerStartAfter?: Promise<unknown>;
   /** Draws the bot's pointer on the Mac's screen while it uses the computer (Electron overlay; absent in tests). */
   agentCursor?: AgentCursorHost;
+  /** Hey Appu's crops of a frame for `inspect` and `copy` (Electron's nativeImage; absent in tests) */
+  heyAppuImages?: FrameImages;
   /** the bar shown while a bot on another of the person's computers uses this one, with Stop (`services/desktopControl.ts`) */
   controlBar?: ControlBarHost;
   /**

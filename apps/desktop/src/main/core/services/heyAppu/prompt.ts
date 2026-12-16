@@ -1,4 +1,5 @@
 import { HEY_APPU_LIMITS, type HeyAppuCoordinateSpace, type HeyAppuMode, type HeyAppuPlatform } from '@appubot/protocol';
+import { NOTCH_PX } from './notches';
 
 /**
  * The planner's words: the system prompt for a mode, system and coordinate space, and one turn's text. Every turn is
@@ -15,9 +16,6 @@ export interface SystemPromptOptions {
   /** how far one wheel click scrolls, in screenshot pixels (default: the system's) */
   notchPx?: number;
 }
-
-/** About how far one wheel click scrolls, in screenshot pixels, per system (a Mac's 10 pt is about 8 px at 1280). */
-export const NOTCH_PX: Record<HeyAppuPlatform, number> = { mac: 8, windows: 120, linux: 120 };
 
 const OS: Record<HeyAppuPlatform, string> = { mac: 'Mac', windows: 'Windows computer', linux: 'Linux computer' };
 

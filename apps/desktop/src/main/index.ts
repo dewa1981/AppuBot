@@ -44,6 +44,7 @@ import { startAppIcon } from './electron/appIcon';
 import { computerName, onComputerName } from './electron/computerName';
 import { createMainWindow, isQuitting, mainWindow, markQuitting, onFirstHide, onMainWindow, showChat, showMainWindow, showSettings, showWorkflow } from './electron/window';
 import { traceMark } from './core/startupTrace';
+import { heyAppuFrameImages } from './electron/heyAppuImages';
 
 traceMark('main:module');
 
@@ -276,6 +277,8 @@ async function main(): Promise<void> {
     // Cua and the agent cursor serve computer use (macOS, Windows and Linux); the cursor only where its overlay is safe
     ...(computerUseSupported(process.platform) ? { importCua } : {}),
     agentCursor: computerUseSupported(process.platform) && agentCursorSupported() ? createAgentCursorHost() : undefined,
+    // Hey Appu's crops for inspect and copy (nativeImage)
+    heyAppuImages: heyAppuFrameImages,
     // while a bot on another of the person's computers uses this one: which bot, doing what, and Stop
     controlBar: createControlBarHost(),
     // teach mode's recording: the Swift helper on macOS, global hooks elsewhere (uiohook-napi, loaded on first use)

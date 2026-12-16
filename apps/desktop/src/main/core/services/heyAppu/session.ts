@@ -15,7 +15,7 @@ import type {
   MatchInstant, ModelChoice, ModelResolver,
 } from './contracts';
 import { errorText, runMessage, stepLabel } from './messages';
-import { placeDrawing } from './place';
+import { placeDrawing, placeRect } from './place';
 import { runPlanner, type LineOutcome, type PlannerResult } from './planner';
 import { TaskList } from './tasks';
 
@@ -540,7 +540,8 @@ export class HeyAppuSession {
           : { shape: 'label' as const, at: { el: line.el }, text: line.label || '•' };
         const drawing = placeDrawing(written, frame.meta, (n) => table?.rows.find((r) => r.n === n));
         if (!drawing) return { kind: 'denied', reason: "that element isn't in this turn's list" };
-        parts.draw?.show({ op: 'add', id: cmd.id, drawing, displayId: frame.meta.displayId, runId: run.id });
+        const secure = frame.meta.secure?.map((r) => placeRect(r, frame.meta));
+        parts.draw?.show({ op: 'add', id: cmd.id, drawing, displayId: frame.meta.displayId, runId: run.id, turn: cmd.turn, ...(secure?.length ? { secure } : {}) });
         return { kind: 'sent', at: now() };
       }
       case 'copy': {

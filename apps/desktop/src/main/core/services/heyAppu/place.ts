@@ -56,3 +56,8 @@ export function placeDrawing(drawing: HeyAppuDrawing, meta: Pick<HeyAppuFrameMet
     case 'clear': return drawing;
   }
 }
+
+/** A rect in frame pixels placed on the screen in points. */
+export function placeRect(r: HeyAppuRect, meta: Pick<HeyAppuFrameMeta, 'origin' | 'scale'>): HeyAppuRect {
+  return { x: Math.round(meta.origin.x + r.x * meta.scale), y: Math.round(meta.origin.y + r.y * meta.scale), w: Math.max(1, Math.round(r.w * meta.scale)), h: Math.max(1, Math.round(r.h * meta.scale)) };
+}
