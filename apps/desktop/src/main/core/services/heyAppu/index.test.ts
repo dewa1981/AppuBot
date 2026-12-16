@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeyAppuSettingsSchema, type HeyAppuAnswer, type HeyAppuSettings, type HeyAppuState } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
 import { ActorLeaseHolder } from '../actorLease';
 import type { HelperTransport } from '../nativeHelper';
 import type { Decider } from './contracts';
 import { ScriptedPlanner } from './fakes';
-import { createHeyAppu } from './index';
+import { createHeyAppu, runHeyAppu } from './index';
 
 type Call = { cmd: string; params: Record<string, unknown> };
 
@@ -111,5 +111,53 @@ describe('Hey Appu put together', () => {
     await session.settled();
     expect(c.settings().consent.map((x) => x.company)).toEqual(['Anthropic']);
     expect(model.requests).toHaveLength(1);
+  });
+});
+
+describe('Hey Appu on and off', () => {
+  const platform = process.platform;
+  afterEach(() => { Object.defineProperty(process, 'platform', { value: platform }); });
+
+  function app(enabled: boolean, helper: HelperTransport | null) {
+    let settings = { heyAppu: HeyAppuSettingsSchema.parse({ enabled }) };
+    const listeners = new Set<() => void>();
+    const s: Record<string, unknown> = {
+      settings: {
+        get: () => settings,
+        update: (patch: object) => { settings = { ...settings, ...patch }; for (const l of listeners) l(); return settings; },
+        onChange: (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn); },
+      },
+      computer: { actors: new ActorLeaseHolder(90_000), helper: () => helper },
+    };
+    const ctx = { s, bus: { emit: () => undefined }, deps: {} } as unknown as CoreCtx;
+    const turn = (on: boolean) => (ctx.s.settings.update as (p: object) => void)({ heyAppu: { ...settings.heyAppu, enabled: on } });
+    return { ctx, turn };
+  }
+  const models = () => ({ resolve: async () => ({ planners: [], decider }) });
+
+  it('runs the session only while the switch is on', () => {
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    const { ctx, turn } = app(false, fakePipe().transport);
+    const stop = runHeyAppu(ctx, models);
+    expect(ctx.s.heyAppu).toBeUndefined();
+    turn(true);
+    const session = ctx.s.heyAppu!;
+    expect(session).toBeDefined();
+    const dispose = vi.spyOn(session, 'dispose');
+    turn(true);
+    expect(ctx.s.heyAppu).toBe(session);
+    turn(false);
+    expect(dispose).toHaveBeenCalled();
+    expect(ctx.s.heyAppu).toBeUndefined();
+    turn(true);
+    stop();
+    expect(ctx.s.heyAppu).toBeUndefined();
+  });
+
+  it('stays off without the Mac helper', () => {
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    expect((() => { const { ctx } = app(true, null); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();
+    Object.defineProperty(process, 'platform', { value: 'linux' });
+    expect((() => { const { ctx } = app(true, fakePipe().transport); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();
   });
 });
