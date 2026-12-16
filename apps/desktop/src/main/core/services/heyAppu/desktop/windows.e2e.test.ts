@@ -121,20 +121,6 @@ describe.runIf(win)('Hey Appu on a real Windows desktop', () => {
     expect(rows.some((r) => r.row.label === 'Password')).toBe(false);
   }, 60_000);
 
-  it('probe: which get_window_state calls publish a picture', async () => {
-    const file = join(dir, 'probe.png');
-    const tries: Array<[string, Record<string, unknown>]> = [
-      ['plain', {}],
-      ['full-size', { max_image_dimension: 0 }],
-      ['file-only', { screenshot_out_file: file }],
-      ['file-full-size', { screenshot_out_file: file, max_image_dimension: 0 }],
-    ];
-    for (const [name, extra] of tries) {
-      const r = await cua('get_window_state', { pid: shown.pid, window_id: shown.hwnd, full_output: true, max_elements: 50, ...extra }).then(() => 'ok', (e: unknown) => String(e));
-      console.log(`PROBE ${name}: ${r}`);
-    }
-  }, 60_000);
-
   it('acts through the helper: a row walked again, a pixel of the window, typing into a field', async () => {
     const host: DesktopHost = {
       screen: {
