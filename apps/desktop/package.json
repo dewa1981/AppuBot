@@ -87,7 +87,7 @@
     "fflate": "^0.8.3",
     "happy-dom": "^20.14.6",
     "mermaid": "^12.2.0",
-    "motion": "^14.1.0",
+    "motion": "^14.14.0",
     "onnxruntime-web": "1.30.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

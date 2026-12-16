@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from './icons';
 import { cn } from './cn';
 import { Button } from './Button';
 import { t } from '../../lib/i18n';
 import { fadeStyle, useScrollEdges } from './scrollEdges';
+import { leaveFrom } from './leave';
 
 const stack: string[] = [];
 /** True when any dialog is open (lets global shortcuts like Esc-to-reject stand down). */
@@ -39,7 +40,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 
 /**
  * The Settings window's look, shared by every dialog: the page dimmed toward the content colour, with no blur, behind a
- * solid content surface with a hairline edge, 2xl corners and a deep shadow. A dialog opens and closes in one frame.
+ * solid content surface with a hairline edge, 2xl corners and a deep shadow. A dialog rises in over the fading backdrop
+ * and, closed, is gone at once while a still copy of it fades out (leave.ts).
  */
 export const MODAL_BACKDROP = 'bg-[color-mix(in_srgb,var(--ab-content)_64%,transparent)]';
 export const MODAL_SURFACE =
@@ -69,7 +71,13 @@ export interface DialogProps {
 function Panel({ onClose, title, description, children, footer, size = 'md', className, bodyClassName, hideClose, headerAction, label, instant }: Omit<DialogProps, 'open'>) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [scroller, edges] = useScrollEdges();
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    return () => { if (!instant) leaveFrom(el); };
+  }, [instant]);
 
   useEffect(() => {
     stack.push(id);
@@ -105,12 +113,13 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
   }, [id, onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-      <div className={cn(!instant && 'ab-scrim', 'absolute inset-0', MODAL_BACKDROP)} onMouseDown={onClose} />
+    <div ref={root} className="fixed inset-0 z-50 flex items-center justify-center p-6">
+      <div data-leave="scrim" className={cn(!instant && 'ab-scrim', 'absolute inset-0', MODAL_BACKDROP)} onMouseDown={onClose} />
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
+        data-leave="sheet"
         // named and described by its own header, so a screen reader announces what opened
         aria-labelledby={title ? `${id}-title` : undefined}
         aria-label={title ? undefined : label}

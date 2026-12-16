@@ -61,6 +61,36 @@ function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
   }
 }
 
+/** how long a box takes to open or fold shut (panelBoxes.css .panel-box-fold) */
+const FOLD_MS = 260;
+
+/**
+ * Brings a box that was just opened up to the panel's top (under the room the × keeps), following it while the box
+ * above it folds shut and it moves: the panel's scroll eases toward where the box is in each frame. A wheel or a press
+ * on the panel lets go. Returns its stop.
+ */
+function glideTo(el: HTMLElement): () => void {
+  const scroller = el.closest<HTMLElement>('.panel-boxes');
+  if (!scroller) return () => {};
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  const from = scroller.scrollTop;
+  const start = performance.now();
+  const span = FOLD_MS + 80;
+  let raf = 0;
+  const stop = () => { cancelAnimationFrame(raf); scroller.removeEventListener('wheel', stop); scroller.removeEventListener('pointerdown', stop); };
+  const step = (now: number) => {
+    const p = Math.min(1, (now - start) / span);
+    const eased = 1 - (1 - p) ** 3;
+    const target = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - margin;
+    scroller.scrollTop = from + (target - from) * eased;
+    if (p < 1) raf = requestAnimationFrame(step); else stop();
+  };
+  raf = requestAnimationFrame(step);
+  scroller.addEventListener('wheel', stop, { passive: true });
+  scroller.addEventListener('pointerdown', stop);
+  return stop;
+}
+
 /**
  * One of the panel's boxes under the bot, under its section's name: its title and a muted line under it, and a click
  * opens it in place under its head, what it holds at its own height (the panel scrolls); `action`: the head does that
@@ -71,13 +101,25 @@ function PanelBox({ section, icon, tone, label, sub, open, onToggle, action, chi
 }) {
   const ref = useRef<HTMLButtonElement | null>(null);
   const group = useRef<HTMLElement | null>(null);
+  // what it holds stays while it folds shut, and goes once the fold ends (panelBoxes.css .panel-box-fold)
+  const [held, setHeld] = useState(open);
+  useEffect(() => {
+    if (open) { setHeld(true); return; }
+    const id = window.setTimeout(() => setHeld(false), FOLD_MS + 60);
+    return () => window.clearTimeout(id);
+  }, [open]);
   // a box opened by a click comes up to the top of the panel, so what it holds is in view (never the one the panel opens on)
   const clicked = useRef(false);
   useEffect(() => {
     if (!open || action || !clicked.current) return;
     clicked.current = false;
-    const id = requestAnimationFrame(() => group.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
-    return () => cancelAnimationFrame(id);
+    const el = group.current;
+    if (!el) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const id = requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+      return () => cancelAnimationFrame(id);
+    }
+    return glideTo(el);
   }, [open, action]);
   return (
     <section ref={group} className="panel-box-group">
@@ -94,7 +136,11 @@ function PanelBox({ section, icon, tone, label, sub, open, onToggle, action, chi
             <span className="panel-box-arrow" data-rtl-mirror={action ? undefined : ''}><Icon icon={action ?? ChevronRight} size={18} /></span>
           </span>
         </button>
-        {open && !action ? <div className="panel-box-body">{children}</div> : null}
+        {(open || held) && !action ? (
+          <div className="panel-box-fold" data-open={open || undefined} inert={!open || undefined}>
+            <div className="panel-box-clip"><div className="panel-box-body">{children}</div></div>
+          </div>
+        ) : null}
       </div>
     </section>
   );

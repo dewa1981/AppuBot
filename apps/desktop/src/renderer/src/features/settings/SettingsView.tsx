@@ -10,6 +10,7 @@ import { SETTINGS_NAV_ITEMS, transferTitle, settingsPage } from './nav';
 import { searchSettings, settingRows, type SettingRow } from './settingsSearch';
 import { Marked, PALETTE_ROW, PALETTE_ROW_ON, PaletteFooter } from '../../components/layout/PaletteRow';
 import { shortcut } from '../../lib/platform';
+import { LeaveCopy } from '../../components/ui/leave';
 
 type SettingResult = ReturnType<typeof searchSettings<SettingRow>>[number];
 import { AboutSection } from './sections/About';
@@ -371,13 +372,15 @@ export function SettingsModal() {
 
   if (!open) return null;
   return (
-    <div className="fixed inset-y-0 end-0 z-40 flex items-center justify-center p-6" style={{ insetInlineStart: RAIL_WIDTH }}>
-      <div aria-hidden className={cn('ab-scrim absolute inset-0', MODAL_BACKDROP)} onMouseDown={ui.closeSettings} />
+    // closed, it is gone at once and a still copy of it fades out (leave.ts)
+    <div data-leave-root="" className="fixed inset-y-0 end-0 z-40 flex items-center justify-center p-6" style={{ insetInlineStart: RAIL_WIDTH }}>
+      <div aria-hidden data-leave="scrim" className={cn('ab-scrim absolute inset-0', MODAL_BACKDROP)} onMouseDown={ui.closeSettings} />
       <div
         ref={popup}
         role="dialog"
         aria-modal="true"
         aria-label={t('common.settings')}
+        data-leave="sheet"
         tabIndex={-1}
         onKeyDown={onKey}
         className={cn(MODAL_SURFACE, 'ab-sheet settings-sheet no-drag relative flex h-[min(700px,100%)] w-[min(898px,100%)] min-h-0 min-w-0 overflow-clip rounded-[16px] outline-none')}
@@ -386,6 +389,7 @@ export function SettingsModal() {
         {searching ? <SettingsResults results={results} at={Math.min(at, Math.max(0, results.length - 1))} setAt={setAt} onPick={pick} /> : <SettingsContent />}
         <Button variant="ghost" size="icon-sm" icon={SettingsX} aria-label={t('common.close')} onClick={ui.closeSettings} className="absolute top-2.5 end-2.5" />
       </div>
+      <LeaveCopy />
     </div>
   );
 }

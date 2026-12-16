@@ -37,7 +37,7 @@
 
 .leaving {
   pointer-events: none;
-  animation: call-leave 200ms ease-in forwards;
+  animation: call-leave 160ms var(--ease-out-quint, ease-out) forwards;
 }
 
 @keyframes call-arrive {

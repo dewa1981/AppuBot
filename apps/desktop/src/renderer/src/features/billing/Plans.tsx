@@ -159,7 +159,7 @@ export function PlansScreen({ shown, open, onClose }: { shown: PlansShown | null
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-content text-fg outline-none"
           initial={{ opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1, transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] } }}
-          exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.16, ease: 'easeIn' } }}
+          exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.16, ease: [0.23, 1, 0.32, 1] } }}
         >
           {/* the window's own buttons stay clear: macOS's at the left, Windows' and Linux's at the right (--wco-right) */}
           <div className="drag relative h-14 shrink-0">

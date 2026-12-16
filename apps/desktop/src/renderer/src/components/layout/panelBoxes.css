@@ -14,7 +14,10 @@ html.dark .app-panel > .page-panel { background: #0f0f0f; }
 .panel-box-head:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--ab-fg) 22%, transparent); outline-offset: -1.5px; }
 .panel-box-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; line-height: 20px; color: var(--ab-fg, currentColor); }
 .panel-box-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--ab-muted, currentColor); }
-.panel-box-end { display: grid; place-items: center; width: 56px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--panel-box-tile); color: color-mix(in srgb, var(--ab-fg) 70%, transparent); transition: background-color .15s ease; }
+.panel-box-end { display: grid; place-items: center; width: 56px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--panel-box-tile); color: color-mix(in srgb, var(--ab-fg) 70%, transparent); transition: scale 150ms var(--ease-out-quint); }
+/* pressed, the tile gives a little and comes straight back */
+.panel-box-head:active .panel-box-end { scale: .95; }
+@media (prefers-reduced-motion: reduce) { .panel-box-head:active .panel-box-end { scale: none; } }
 .panel-box-head:hover .panel-box-end { background: color-mix(in srgb, var(--ab-fg) 5%, var(--panel-box-tile)); }
 .panel-box-head:active .panel-box-end { background: color-mix(in srgb, var(--ab-fg) 9%, var(--panel-box-tile)); }
 /* the picture and the arrow share the tile: the picture at rest, the arrow (pointing on, turned down while open) under
@@ -30,14 +33,20 @@ html.dark .app-panel > .page-panel { background: #0f0f0f; }
 [dir='rtl'] .panel-box-arrow { translate: 6px 0; }
 /* Open, what the box holds flows in it at its own height (the panel scrolls, not the box): the tab's own full-height
    frame, inner scroller and the room it kept for a dock under it give way inside a box. */
-.panel-box-body { display: flex; flex-direction: column; padding-bottom: 6px; border-top: 1px solid var(--panel-box-edge); animation: panel-box-in .22s cubic-bezier(.2, .8, .2, 1); }
+.panel-box-body { display: flex; flex-direction: column; padding-bottom: 6px; border-top: 1px solid var(--panel-box-edge); }
 .panel-box-body :is(.h-full) { height: auto !important; }
 .panel-box-body :is(.overflow-y-auto, .overflow-auto) { overflow: visible !important; }
 .panel-box-body :is(.pb-24, .pb-16, .pb-12) { padding-bottom: 8px !important; }
 .panel-box-body :is(.pt-6) { padding-top: 16px !important; }
 .panel-box-group { scroll-margin-top: 48px; }
-@keyframes panel-box-in { from { opacity: 0; translate: 0 -4px; } }
-@media (prefers-reduced-motion: reduce) { .panel-box-glyph, .panel-box-arrow, .panel-box-arrow > svg { transition: opacity .12s linear; translate: none; scale: none; } .panel-box-body { animation: none; } }
+/* Opening, the box grows to what it holds as that fades in; shutting, it folds back under its head, so the boxes under
+   it glide rather than jump. Both ease out over 260ms (RightPanel.tsx FOLD_MS) and turn round from where they are when
+   pressed again. What it holds stays clipped to the box (.panel-box clips), so nothing spills while it moves. */
+.panel-box-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 260ms var(--ease-out-quint), opacity 160ms ease-out; }
+.panel-box-fold[data-open] { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 260ms var(--ease-out-quint), opacity 200ms ease-out 40ms; }
+@starting-style { .panel-box-fold[data-open] { grid-template-rows: 0fr; opacity: 0; } }
+.panel-box-clip { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .panel-box-glyph, .panel-box-arrow, .panel-box-arrow > svg { transition: opacity .12s linear; translate: none; scale: none; } .panel-box-fold, .panel-box-fold[data-open] { transition: opacity 120ms ease-out; } }
 /* The side panel joins the window: no rounded corners and no gap on its right or under it, only a hairline on the side
    it meets the chat. */
 .app-panel.page-frame > .page-panel { margin: 0; border-radius: 0; box-shadow: none; border-inline-start: 1px solid var(--panel-box-edge); }

@@ -217,7 +217,7 @@
   }
 }
 /* the step above lengthens its spine once it is no longer the last, at its own pace */
-.wt-step[data-live]::before { transition: height calc(var(--step-ms, 320ms) * 0.3) ease-in; }
+.wt-step[data-live]::before { transition: height calc(var(--step-ms, 320ms) * 0.3) var(--ease-out-quint); }
 /* a step queued behind others is out of the layout until its turn, and the step above keeps a last step's short spine */
 .wt-step[data-waiting] { display: none; }
 .wt-step:has(+ .wt-step[data-waiting])::before { height: 7px; }

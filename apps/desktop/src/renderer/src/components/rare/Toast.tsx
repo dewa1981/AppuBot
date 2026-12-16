@@ -41,9 +41,9 @@ const SETTLE = { type: 'spring', stiffness: 320, damping: 36 } as const;
 // the card's own entrance takes about this long, so the icon waits for most of it before popping in
 const ARRIVAL = 0.32;
 const INSTANT = { duration: 0 } as const;
-// a result waits for the spinner to leave, then the tile gives one small bump
-const LEAVE = { duration: 0.14, ease: 'easeIn' } as const;
-const BUMP = { duration: 0.4, delay: LEAVE.duration, ease: 'easeOut' as const, times: [0, 0.4, 1] };
+// a result pops in over the spinner as it shrinks away (both at once, in the same spot), and the tile gives one small bump
+const LEAVE = { duration: 0.12, ease: [0.23, 1, 0.32, 1] } as const;
+const BUMP = { duration: 0.4, ease: 'easeOut' as const, times: [0, 0.4, 1] };
 
 /** The level's icon in its tile. A change of `type` (a spinner turning into a tick) swaps the icon in place. */
 export function ToastIcon({ type }: { type: Exclude<ToastType, 'default'> }) {
@@ -63,7 +63,7 @@ export function ToastIcon({ type }: { type: Exclude<ToastType, 'default'> }) {
       style={{ width: TOAST_TILE, height: TOAST_TILE }}
       className={cn('relative shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none', tile.tone)}
     >
-      <AnimatePresence initial={!reduced} mode="wait">
+      <AnimatePresence initial={!reduced}>
         <motion.span
           key={type}
           initial={{ scale: 0.4, opacity: 0 }}

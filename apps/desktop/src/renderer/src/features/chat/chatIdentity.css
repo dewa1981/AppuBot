@@ -38,7 +38,9 @@ html:is([data-platform='win32'], [data-platform='linux']) .chat-frame-edge > .ch
   max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding: 3px 11px; border-radius: 9999px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: -.005em;
 }
-.chat-identity-mini { width: 30px; height: 30px; border-radius: 9999px; display: grid; place-items: center; cursor: pointer; }
+.chat-identity-mini { width: 30px; height: 30px; border-radius: 9999px; display: grid; place-items: center; cursor: pointer; transition: scale 150ms var(--ease-out-quint); }
+.chat-identity-mini:active { scale: .94; }
+@media (prefers-reduced-motion: reduce) { .chat-identity-mini:active { scale: none; } }
 /* At rest the bot in the orb is never still: it floats and sways gently (its face still blinks and looks around).
    Paused while the window is away, off for reduced motion. */
 @keyframes chat-orb-idle {
