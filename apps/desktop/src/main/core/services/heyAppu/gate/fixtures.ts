@@ -1,7 +1,6 @@
 import type { HeyAppuAnswer, HeyAppuCommand, HeyAppuElement, HeyAppuElementTable, HeyAppuLine } from '@appubot/protocol';
-import { DecisionUnavailable, MalformedDecision, type Decider, type DecisionInput, type FocusReport } from '../contracts';
+import { DecisionUnavailable, MalformedDecision, type Decider, type DecisionInput, type FocusReport, type GateContext } from '../contracts';
 import { formatLine } from '../grammar';
-import type { HeyAppuGateContext } from './index';
 
 export const APP = { pid: 42, name: 'Mail' };
 
@@ -35,7 +34,7 @@ export class FakeDecider implements Decider {
   }
 }
 
-export function context(over: Partial<HeyAppuGateContext> = {}): HeyAppuGateContext {
+export function context(over: Partial<GateContext> = {}): GateContext {
   return {
     mode: 'background', platform: 'mac', confirmations: true, level: 'auto', held: [], typedLine: '', decider: new FakeDecider(0), signal: new AbortController().signal,
     ...over,

@@ -5,7 +5,7 @@
  * nothing asks except quitting or closing, purchases and the Ask approval level; the deny rules always hold.
  */
 import {
-  HEY_APPU_ACTING_VERBS, HEY_APPU_THRESHOLDS, heyAppuGuideAllows, type HeyAppuCommand, type HeyAppuGateOutcome, type HeyAppuGateReason, type HeyAppuImage,
+  HEY_APPU_ACTING_VERBS, HEY_APPU_THRESHOLDS, heyAppuGuideAllows, type HeyAppuCommand, type HeyAppuGateOutcome, type HeyAppuGateReason,
   type HeyAppuLine, type HeyAppuVerdict,
 } from '@appubot/protocol';
 import type { Gate, GateContext } from '../contracts';
@@ -20,9 +20,6 @@ import { globalShortcut, privateShortcut } from './globalCombos';
 import { riskScore } from './risk';
 import { selfLaunch } from './selfLaunch';
 import { TYPED_LINE_CAP, typesText, wholeLine } from './typedLine';
-
-/** The run's request and the newest frame, for the risk question. */
-export type HeyAppuGateContext = GateContext & { request?: string; images?: readonly HeyAppuImage[] };
 
 type Rule = { outcome: Exclude<HeyAppuGateOutcome, 'allow'>; reason: HeyAppuGateReason };
 
@@ -57,7 +54,7 @@ function textRule(text: string, platform: GateContext['platform']): Rule | undef
 }
 
 /** The rules that need no fast check, against what is held and typed now. */
-export function rules(cmd: HeyAppuCommand, context: HeyAppuGateContext): Rule | undefined {
+export function rules(cmd: HeyAppuCommand, context: GateContext): Rule | undefined {
   const { line } = cmd;
   const acting = HEY_APPU_ACTING_VERBS.has(line.verb);
   if (context.mode === 'guide' && !heyAppuGuideAllows(line)) return { outcome: 'deny', reason: 'guide' };
@@ -125,7 +122,7 @@ function floors(cmd: HeyAppuCommand, context: GateContext): HeyAppuGateReason | 
 
 export function createGate(): Gate {
   return {
-    async check(cmd, context: HeyAppuGateContext) {
+    async check(cmd, context: GateContext) {
       const rule = rules(cmd, context);
       if (rule?.outcome === 'deny') return verdict(cmd, 'deny', rule.reason);
       const always = standing(cmd, context);
@@ -148,7 +145,7 @@ export function createGate(): Gate {
       return settle(cmd, v, context);
     },
 
-    recheck(cmd, previous, context: HeyAppuGateContext) {
+    recheck(cmd, previous, context: GateContext) {
       if (previous.outcome === 'deny') return previous;
       const keep = (outcome: HeyAppuGateOutcome, reason: HeyAppuGateReason) =>
         STRICT[outcome] > STRICT[previous.outcome] ? { ...previous, outcome, reason } : previous;
