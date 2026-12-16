@@ -8,7 +8,7 @@
  * Preview flight: while the gate decides about a line with a place, the cursor flies there and marks it; a refusal
  * or a stop takes the mark away and flies back to where it was. With Reduce Motion every flight is a jump.
  */
-import type { BotFigure, BotMood } from '@appubot/chat-core';
+import type { BotMood } from '@appubot/chat-core';
 import type { HeyAppuCursorState, HeyAppuPoint, HeyAppuSafety } from '@appubot/protocol';
 import { glideMs, type AgentCursorHost } from '../agentCursor';
 import type { CursorPort } from './contracts';
@@ -19,7 +19,7 @@ export const CURSOR_RESET_MS = 4_000;
 export interface HeyAppuCursorDeps {
   host: AgentCursorHost;
   /** the look it wears, read each time it comes out */
-  look: () => { figure: BotFigure; color: string; seed: number; photo?: string };
+  look: () => Parameters<AgentCursorHost['show']>[0];
   /** the system's Reduce Motion: flights jump */
   reduced: () => boolean;
   /** timers (tests pass fakes) */

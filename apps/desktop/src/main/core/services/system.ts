@@ -2,7 +2,7 @@ import { arch, homedir, platform } from 'node:os';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BotShape, UPLOAD_MAX, type CloudCreditSettings, type CloudInfo, type CloudState, type CloudTeamLogins, type PromoStatus, type SystemInfo } from '@appubot/protocol';
+import { BotAccessory, BotShape, UPLOAD_MAX, type CloudCreditSettings, type CloudInfo, type CloudState, type CloudTeamLogins, type PromoStatus, type SystemInfo } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
 import { systemDirOf } from '../context';
 import { headless, publicDoor, relayReached } from '../mode';
@@ -178,6 +178,7 @@ export class SystemService {
       botTitles: true,
       rosterFolders: true,
       botShapes: [...BotShape.options],
+      botAccessories: [...BotAccessory.options],
       backupModels: true,
       heldMessages: true,
       globalDefaults: true,

@@ -108,7 +108,7 @@ export class ContactCards {
     const picture = typeof figure === 'object' && bot.characterId ? this.ctx.s.characters.photoBytes(bot.characterId) : undefined;
     const url = picture ? `data:image/jpeg;base64,${picture.toString('base64')}` : '';
     const jpeg = draw
-      ? await draw(picture ? (bot.chief ? botPhotoSvg(url, CARD_PHOTO_PX) : photoSvg(url)) : botAvatarSvg(figure, bot.color, CARD_PHOTO_PX, bot.chief), CARD_PHOTO_PX)
+      ? await draw(picture ? (bot.chief ? botPhotoSvg(url, CARD_PHOTO_PX) : photoSvg(url)) : botAvatarSvg(figure, bot.color, CARD_PHOTO_PX, { chief: bot.chief, accessory: bot.accessory || null }), CARD_PHOTO_PX)
       : picture && picture.byteLength <= RAW_PHOTO_MAX ? picture : undefined;
     this.drawn = { key, jpeg };
     return jpeg;

@@ -35,6 +35,7 @@
  */
 import type { BotShape, Part } from '@appubot/protocol';
 import type { BotBeats } from './botRig';
+import { BOT_SHAPES } from './botShapes';
 import { bridgeTool, toolIconKey } from './toolText';
 
 /**
@@ -254,7 +255,7 @@ export const BOT_WORK_MOTION: Readonly<Record<BotWork, { body: readonly BotTrack
   },
 };
 
-/** The parts a body can move on its own (botAvatar.ts BOT_PARTS). */
+/** The parts a body can move on its own (botAvatar.ts BOT_PARTS, drawn in scripts/bot-shapes.mjs). */
 export type BotPartName = 'ear-l' | 'ear-r' | 'antenna' | 'petals' | 'points';
 
 /**
@@ -402,29 +403,24 @@ export const BOT_MOTION = {
   blink: 160,
   /** how much the agent cursor's eyes swell when it takes a look */
   eyeSwell: 1.14,
-  /** the agent cursor's sweep of light over the visor */
+  /** the sweep of light over a working bot's body (the site) */
   sweep: 1800,
   /** the agent cursor's click squash */
   boing: 680,
 } as const;
 
+const drawn = Object.keys(BOT_SHAPES) as BotShape[];
+
 /** Where each body's bottom is (viewBox y): the ground it squashes onto. */
-export const BOT_BASE: Readonly<Record<BotShape, number>> = {
-  circle: 94, squircle: 86, square: 93, pill: 82, triangle: 88, hex: 92, cloud: 86, drop: 96,
-  egg: 94, ghost: 90, flower: 95, shield: 91, octagon: 93, heart: 90, diamond: 92, bell: 86, mushroom: 93, bear: 96,
-  cat: 93, star: 90, robot: 94,
-};
+export const BOT_BASE: Readonly<Record<BotShape, number>> = Object.fromEntries(drawn.map((s) => [s, BOT_SHAPES[s].box.y1])) as Record<BotShape, number>;
 
 /**
  * Where each body's middle is (viewBox y: the centroid of its area). A bot is drawn with it on the box's middle, and
- * every whole-body motion turns round it, so a drop or a triangle (heavy at the bottom) sits centred in its place, on the
- * middle of the text beside it, instead of low.
+ * every whole-body motion turns round it, so a drop or a gumdrop (heavy at the bottom) sits centred in its place, on the
+ * middle of the text beside it, instead of low. One wearing something on its head sits as drawn (botAvatarLook's
+ * `middle` says where for a look).
  */
-export const BOT_MIDDLE: Readonly<Record<BotShape, number>> = {
-  circle: 50, squircle: 51.2, square: 50, pill: 50, triangle: 61.3, hex: 50, cloud: 57.6, drop: 57.6,
-  egg: 51.5, ghost: 51.1, flower: 50, shield: 43.4, octagon: 50, heart: 45.3, diamond: 50, bell: 51.5, mushroom: 50.6, bear: 55.4,
-  cat: 53.4, star: 54, robot: 60.2,
-};
+export const BOT_MIDDLE: Readonly<Record<BotShape, number>> = Object.fromEntries(drawn.map((s) => [s, BOT_SHAPES[s].middle])) as Record<BotShape, number>;
 
 /** The mood a presence badge implies (no badge: resting). */
 export function botMood(presence: 'working' | 'needs-you' | null | undefined): BotMood {

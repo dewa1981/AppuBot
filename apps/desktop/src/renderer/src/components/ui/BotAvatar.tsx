@@ -1,5 +1,7 @@
 /**
- * Bot avatar: a body in the bot's colour wearing a dark visor with two eyes (botSolid.ts: one flat colour, no shading).
+ * Bot avatar: a soft, plush body in the bot's colour with two white pill eyes, and whatever it wears (Bot.accessory),
+ * drawn by botSolid.ts in the finish its size asks for (chat-core botFinish: plain under 32 px, soft from there, fuzz
+ * from 64 px; the filters those two use are put in the document once, below).
  * The geometry and colours are chat-core's (botAvatarLook), the motion too: the face moves with chat-core's springs
  * (botRig.ts: the head turns as if the face were painted on a sphere under the body's front, the eyes lead and the head
  * follows; one frame loop for the whole window, botTicker, which steps only the avatars that are moving), the body with
@@ -13,7 +15,7 @@
  * it squishes and springs back. Each bot blinks and loops on its own clock (motionSeed). happy draws the app icon's
  * face (scripts/make-icon.mjs): both eyes closed in a smile, for AppuBot itself. A bot wearing a custom character
  * (Bot.characterId, chat-core characters.ts) is drawn as that character, looked up in the store's library: an outline
- * gets the visor and the motion, a picture is shown round (characterPhotos.ts) and keeps the hops and the cheer; a
+ * gets the eyes and the motion, a picture is shown round (characterPhotos.ts) and keeps the hops and the cheer; a
  * gone one draws its shape. Where a place asks for it (`badge`: only the sidebar's bot list), a chief (Bot.chief)
  * wears a gold star badge on its bottom-right edge (chat-core chiefBadge.ts), still while the head moves, ringed in the
  * surface behind it (BADGE below).
@@ -25,9 +27,9 @@
  * a star's points move on their own. All of it only on screen (data-seen), and none with Reduce motion.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import type { Bot, BotShape, Character } from '@appubot/protocol';
+import type { Bot, BotAccessory, BotShape, Character } from '@appubot/protocol';
 import {
-  BOT_ACTS, BOT_BLINK_MS, BOT_CLICK_ACTS, BOT_GAZE, BOT_GLANCE_BEATS, BOT_IDLE, BOT_MIDDLE, BOT_MOMENTS, BOT_MOTION, CHIEF_BADGE, BotRig, botAvatarLook, botFace, botFaceDraw, botFaceGeo, botHandoff, botMood, botPose, botShown, botTicker,
+  BOT_ACTS, BOT_BLINK_MS, BOT_CLICK_ACTS, BOT_GAZE, BOT_GLANCE_BEATS, BOT_IDLE, BOT_MOMENTS, BOT_MOTION, CHIEF_BADGE, BotRig, botAvatarLook, botFace, botFaceDraw, botFaceGeo, botFilterDefs, botFinish, botHandoff, botMood, botPose, botShown, botTicker,
   characterKey, chiefBadgeSvg, motionSeed, type BotAct, type BotFaceSink, type BotFaceView, type BotFigure, type BotMood, type BotWork,
 } from '@appubot/chat-core';
 import { useStore } from '../../lib/store';
@@ -45,6 +47,17 @@ if (typeof document !== 'undefined' && !document.getElementById('ab-bot-motion')
   el.id = 'ab-bot-motion';
   el.textContent = BOT_MOTION_CSS;
   document.head.append(el);
+}
+// the soft and fuzz finishes' filters, once per document
+if (typeof document !== 'undefined' && !document.getElementById('ab-bot-filters')) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  el.id = 'ab-bot-filters';
+  el.setAttribute('aria-hidden', 'true');
+  el.setAttribute('width', '0');
+  el.setAttribute('height', '0');
+  el.style.position = 'absolute';
+  el.innerHTML = '<defs>' + botFilterDefs() + '</defs>';
+  (document.body ?? document.documentElement).append(el);
 }
 
 /* The face's frame loop, one for the window (chat-core botTicker), and each avatar's place in it. */
@@ -349,12 +362,14 @@ export type BotPresence = 'working' | 'needs-you' | null;
 /** A picture character (a photo the user cropped): drawn round, no face. */
 const photoOf = (f: BotFigure): string | undefined => (typeof f === 'object' && (f as Partial<Character>).photo ? (f as Character).id : undefined);
 
-export function BotAvatar({ bot, shape: shapeProp, figure: figureProp, color: colorProp, size = 32, presence, mood: moodProp, work, still, compact, cheer = true, cheerKey, happy, badge: badgeProp, glance, className }: {
-  bot?: (Pick<Bot, 'shape' | 'color' | 'characterId'> & { id?: string; chief?: boolean }) | null;
+export function BotAvatar({ bot, shape: shapeProp, figure: figureProp, color: colorProp, accessory: accessoryProp, size = 32, presence, mood: moodProp, work, still, compact, cheer = true, cheerKey, happy, badge: badgeProp, glance, className }: {
+  bot?: (Pick<Bot, 'shape' | 'color' | 'characterId'> & { id?: string; chief?: boolean; accessory?: Bot['accessory'] }) | null;
   shape?: BotShape;
   /** what to draw, over the bot's own: a shape or a character (the look pickers' previews) */
   figure?: BotFigure;
   color?: string;
+  /** what it wears, over the bot's own (null: nothing; the look pickers' previews) */
+  accessory?: BotAccessory | null;
   /** the app icon's happy eyes: both closed in a smile (AppuBot itself, not a bot) */
   happy?: boolean;
   /** px */
@@ -388,11 +403,14 @@ export function BotAvatar({ bot, shape: shapeProp, figure: figureProp, color: co
   const photo = useCharacterPhoto(photoId);
   // a picture not loaded yet (or gone) shows the round bot in its colour meanwhile
   const drawn: BotFigure = photoId ? 'circle' : figure;
-  const middle = photoId ? 50 : typeof drawn === 'string' ? BOT_MIDDLE[drawn] ?? 50 : 50;
-  const key = (typeof drawn === 'string' ? drawn : characterKey(drawn)) + ' ' + color + (happy ? ' happy' : '') + (photo ? ' ' + photo.length + photo.slice(-24) : '');
+  // a picture wears nothing
+  const accessory = photoId ? null : accessoryProp !== undefined ? accessoryProp : bot?.accessory || null;
+  const key = (typeof drawn === 'string' ? drawn : characterKey(drawn)) + ' ' + color + ' ' + (accessory ?? '') + (happy ? ' happy' : '') + (photo ? ' ' + photo.length + photo.slice(-24) : '');
   const clip = 'ab-bot-clip' + uid.replace(/[^\w-]/g, '');
-  const look = useMemo(() => botAvatarLook(drawn, color), [key]);
-  const html = useMemo(() => botSolidHtml({ look, middle, id: clip, pose: botPose('rest', happy), photo }), [look, middle, clip, happy, photo]);
+  const look = useMemo(() => botAvatarLook(drawn, color, accessory), [key]);
+  const middle = photoId ? 50 : look.middle;
+  const finish = botFinish(size);
+  const html = useMemo(() => botSolidHtml({ look, middle, id: clip, pose: botPose('rest', happy), photo, finish }), [look, middle, clip, happy, photo, finish]);
   const { shown, cheering, growing } = useShownMood(moodProp ?? botMood(presence), cheer && !still, cheerKey);
   const calmed = !!className?.split(/\s+/).includes('ab-bot-calm');
   const moving = !still && !photo && !calm?.matches && size >= 12;

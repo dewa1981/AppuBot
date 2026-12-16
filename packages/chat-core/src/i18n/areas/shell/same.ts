@@ -10,7 +10,7 @@ export const same: Partial<Record<LocaleCode, string[]>> = {
   fr: ['bots.shape.robot', 'nav.panel.configuration', 'dashboard.size.wide', 'dashboard.chart.total', 'dashboard.chart.max', 'dashboard.chart.volume', 'workflows.versions.label'],
   id: ['bots.shape.robot', 'dashboard.chart.total', 'dashboard.chart.volume', 'workflows.chat.model'],
   it: ['bots.shape.robot', 'dashboard.chart.volume'],
-  pl: ['bots.shape.robot', 'workflows.chat.model'],
+  pl: ['bots.shape.robot', 'bots.wear.beret', 'workflows.chat.model'],
   tr: ['bots.shape.robot', 'workflows.chat.model'],
   de: ['dashboard.chart.max', 'workflows.versions.label', 'workflows.versions.live'],
   'pt-BR': ['dashboard.chart.total', 'dashboard.chart.volume'],

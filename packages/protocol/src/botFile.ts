@@ -12,7 +12,7 @@
 import { z } from 'zod';
 import { APPROVAL_LEVELS, approvalLevel, type ApprovalLevel } from './approvals';
 import { CHARACTER_BODY_CHARS, CHARACTER_BODY_MAX, CHARACTER_NAME_MAX, CharacterFaceSchema, type Character } from './characters';
-import { BOT_COLORS, BotShape, currentBotColor, type Bot, type Routine } from './entities';
+import { BOT_COLORS, BotAccessory, BotShape, currentBotColor, type Bot, type Routine } from './entities';
 
 export const BOT_FILE_FORMAT = 'appubot.bot/v1';
 export const BOT_FILE_EXTENSION = 'appubot';
@@ -84,6 +84,8 @@ export type BotFileCharacter = z.infer<typeof BotFileCharacterSchema>;
 export const BotFileLookSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).overwrite(currentBotColor).catch(BOT_COLORS[1]),
   shape: BotShape.catch('circle'),
+  /** what it wears on its avatar; absent, or one this build doesn't know: nothing */
+  accessory: BotAccessory.optional().catch(undefined),
   character: BotFileCharacterSchema.optional().catch(undefined),
 });
 export type BotFileLook = z.infer<typeof BotFileLookSchema>;
@@ -282,7 +284,7 @@ export function botFileFrom(src: BotFileSource, opts: BotFileScrubOptions = {}):
     format: BOT_FILE_FORMAT,
     version: src.version ?? '1.0.0',
     name: cut(scrub(bot.name).replace(/\s+/g, ' ').trim() || 'Bot', BOT_FILE_NAME_MAX),
-    look: { color: bot.color, shape: bot.shape, ...(character ? { character } : {}) },
+    look: { color: bot.color, shape: bot.shape, ...(bot.accessory ? { accessory: bot.accessory } : {}), ...(character ? { character } : {}) },
     description: cut(scrub(bot.job).replace(/\s+/g, ' ').trim(), BOT_FILE_DESCRIPTION_MAX),
     about: cut(scrub(src.about).trim(), BOT_FILE_ABOUT_MAX),
     instructions: cut(scrub(bot.instructions).trim(), BOT_FILE_INSTRUCTIONS_MAX),
@@ -351,9 +353,10 @@ export const DirectoryBotSchema = z.object({
   look: z.object({
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).overwrite(currentBotColor).catch(BOT_COLORS[1]),
     shape: BotShape.optional().catch(undefined),
+    accessory: BotAccessory.optional().catch(undefined),
     /** a shape's name as the first index wrote it */
     character: z.unknown().optional(),
-  }).transform(({ color, shape, character }) => ({ color, shape: shape ?? BotShape.catch('circle').parse(character) })).catch({ color: BOT_COLORS[1], shape: 'circle' as const }),
+  }).transform(({ color, shape, accessory, character }) => ({ color, shape: shape ?? BotShape.catch('circle').parse(character), ...(accessory ? { accessory } : {}) })).catch({ color: BOT_COLORS[1], shape: 'circle' as const }),
   author: z.object({
     name: oneLine(60).catch(''),
     x: z.string().regex(/^[A-Za-z0-9_]{1,15}$/).nullish().catch(undefined),

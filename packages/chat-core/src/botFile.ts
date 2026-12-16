@@ -80,6 +80,7 @@ export async function addBotFile(rpc: BotFileRpc, file: BotFile, opts: AddBotFil
     instructions: file.instructions,
     color: file.look.color,
     shape,
+    ...(file.look.accessory ? { accessory: file.look.accessory } : {}),
     ...(characterId ? { characterId } : {}),
     providerId: opts.agent.providerId,
     modelId: opts.agent.modelId,

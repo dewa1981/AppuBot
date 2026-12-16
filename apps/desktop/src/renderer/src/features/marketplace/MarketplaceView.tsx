@@ -146,7 +146,7 @@ function BotCard({ bot: b }: { bot: DirectoryBot }) {
       name={b.name}
       line={b.description}
       meta={b.author.name ? t('bots.preview.by', { name: b.author.name }) : ''}
-      thumb={<Art seed={b.slug} look={look}><BotAvatar shape={b.look.shape} color={b.look.color} size={50} still /></Art>}
+      thumb={<Art seed={b.slug} look={look}><BotAvatar shape={b.look.shape} color={b.look.color} accessory={b.look.accessory ?? null} size={50} still /></Art>}
       onOpen={open}
       action={on.length ? <Added bots={on} label={on.map((x) => x.name).join(', ')} onOpen={open} /> : undefined}
     />

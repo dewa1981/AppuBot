@@ -206,6 +206,14 @@ export function botShapesOf(system: { botShapes?: readonly string[] } | null | u
   if (!listed) return BOT_SHAPES_V1;
   return BotShape.options.filter((s) => listed.includes(s));
 }
+/** Something a bot wears on its avatar (chat-core `botAvatarLook` draws each). */
+export const BotAccessory = z.enum(['cap', 'headphones', 'glasses', 'beret', 'bow', 'daisies']);
+export type BotAccessory = z.infer<typeof BotAccessory>;
+/** The accessories a computer takes, from what it says about itself (`SystemInfo.botAccessories`): none where it lists none (it would drop them). */
+export function botAccessoriesOf(system: { botAccessories?: readonly string[] } | null | undefined): readonly BotAccessory[] {
+  const listed = system?.botAccessories;
+  return listed ? BotAccessory.options.filter((a) => listed.includes(a)) : [];
+}
 /** Avatar palette for bots (blob colours). The orange is the app icon's, flat (desktop Logo.tsx `FLAT_ORANGE`). */
 export const BOT_COLORS = ['#FF4A5A', '#F28327', '#FFA826', '#16C47A', '#1FBFAE', '#2E8EFF', '#9A68FF', '#FF4FA8', '#A0764F', '#8E8E93'] as const;
 /** The palette's names, in order (what a bot calls its colours; any #RRGGBB works too). */
@@ -243,6 +251,11 @@ export const BotSchema = z.object({
   emoji: z.string().default('🤖'),
   color: z.string().overwrite(currentBotColor).default(BOT_COLORS[1]),
   shape: BotShape.default('circle'),
+  /**
+   * What it wears on its avatar; absent: nothing. `''` in `bots.update` takes it off. Older computers and phones leave
+   * it out, and one this build doesn't know reads as nothing.
+   */
+  accessory: z.union([BotAccessory, z.literal('')]).optional().catch(undefined),
   job: z.string().default(''),            // one-line primary job
   /** its title on the team ("Team lead"), a small tag beside its name; absent: none. Older computers leave it out. */
   title: z.string().max(BOT_TITLE_MAX).optional().catch(undefined),
@@ -1823,6 +1836,8 @@ export const SystemInfoSchema = z.object({
   rosterFolders: z.boolean().optional(),
   /** the bot shapes it takes (absent from computers that predate it: only `BOT_SHAPES_V1`) */
   botShapes: z.array(z.string()).optional(),
+  /** the accessories this computer's bots can wear (`BotAccessory`); absent: none (an older computer) */
+  botAccessories: z.array(z.string()).optional(),
   /** it keeps a bot's backup models (`Bot.backups`): absent from computers that predate them, where the apps don't offer them */
   backupModels: z.boolean().optional(),
   /** it holds a message whose model hit its usage limit (`Thread.held`, `chat.hold`, `Bot.backupAsk`): absent from computers that predate it */

@@ -435,6 +435,7 @@ export class BotsService {
       updatedAt: now,
     });
     if (!bot.title) delete bot.title;
+    if (!bot.accessory) delete bot.accessory;
     // shared with the team only where a computer has one (a team's cloud computer); personal unless asked
     if (!bot.shared || !publicDoor(this.ctx.deps)) delete bot.shared;
     bot.workspace = this.folderFor(bot);
@@ -463,7 +464,7 @@ export class BotsService {
     const after = this.list().map(placeOf).filter((x) => x > placeOf(src)).sort((a, b) => a - b)[0];
     const order = placeBetween(placeOf(src), after);
     const copy = this.create({
-      name: this.copyName(src.name), ...(src.title ? { title: src.title } : {}), emoji: src.emoji, color: src.color, shape: src.shape,
+      name: this.copyName(src.name), ...(src.title ? { title: src.title } : {}), emoji: src.emoji, color: src.color, shape: src.shape, ...(src.accessory ? { accessory: src.accessory } : {}),
       ...(src.characterId ? { characterId: src.characterId } : {}), job: src.job, instructions: src.instructions,
       providerId: src.providerId, modelId: src.modelId ?? '', ...(src.modeId ? { modeId: src.modeId } : {}), effort: src.effort, fast: src.fast,
       computerUse: src.computerUse, autoApprove: src.autoApprove, appsOff: [...src.appsOff],
@@ -536,6 +537,8 @@ export class BotsService {
     // a character from the library ('' takes it off: the bot wears its shape again)
     if (patch.characterId && !this.ctx.s.characters?.get(patch.characterId)) throw new RpcError('invalid_params', t('main.bots.characterGone'));
     if (!next.characterId) delete next.characterId;
+    // what it wears ('' takes it off)
+    if (!next.accessory) delete next.accessory;
     // its own voice ('' takes it off: Settings › Voice's reads)
     if (!next.voice) delete next.voice;
     // an empty model is the agent's own default; another agent doesn't have the old one's model

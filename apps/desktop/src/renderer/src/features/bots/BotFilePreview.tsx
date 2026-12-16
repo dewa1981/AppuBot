@@ -60,7 +60,7 @@ export function BotFilePreview({ preview, agent, onAgent, computerUse, onCompute
 
   const look = file.look;
   const size = face ? 36 : 56;
-  const avatar = look.character ? <BotAvatar figure={look.character} color={look.color} size={size} /> : <BotAvatar shape={look.shape} color={look.color} size={size} />;
+  const avatar = look.character ? <BotAvatar figure={look.character} color={look.color} accessory={look.accessory ?? null} size={size} /> : <BotAvatar shape={look.shape} color={look.color} accessory={look.accessory ?? null} size={size} />;
   return (
     <div className="flex flex-col gap-3 pb-1">
       <div className="flex items-center gap-3.5 px-0.5 pt-1 pb-1">
