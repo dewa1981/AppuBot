@@ -187,10 +187,13 @@ export function DrawApp() {
     if (ev.op === 'add') {
       if (ev.displayId !== displayId) return;
       const o = origin(!!demo);
-      ev = { ...ev, drawing: shiftDrawing(ev.drawing, -o.x, -o.y) };
+      ev = { ...ev, drawing: shiftDrawing(ev.drawing, -o.x, -o.y), secure: ev.secure?.map((r) => ({ ...r, x: r.x - o.x, y: r.y - o.y })) };
     }
     const r = drawEvent(drawRef.current, ev, { now: Date.now() });
-    if (r.refused && MOCK) console.info('[draw] refused', ev.op === 'add' ? ev.id : '', r.refused);
+    if (r.refused && ev.op === 'add') {
+      if (MOCK) console.info('[draw] refused', ev.id, r.refused);
+      tell({ kind: 'refused', ids: [ev.id] });
+    }
     commit(r.state);
   }, [displayId, demo, commit]);
 

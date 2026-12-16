@@ -5,7 +5,8 @@ import {
   inkPoints, labelPlace, parseColor, plainLinks, refusedOver, shiftDrawing, smoothPath, tooFaint, type DrawState, type Drawable,
 } from './drawModel';
 
-const add = (id: string, drawing: HeyAppuDrawing, runId = 'run1'): HeyAppuDrawEvent => ({ op: 'add', id, drawing, displayId: 1, runId });
+const add = (id: string, drawing: HeyAppuDrawing, runId = 'run1', more: Pick<Extract<HeyAppuDrawEvent, { op: 'add' }>, 'turn' | 'secure'> = {}): HeyAppuDrawEvent =>
+  ({ op: 'add', id, drawing, displayId: 1, runId, ...more });
 const box = (x = 100, y = 100, extra: Partial<Extract<HeyAppuDrawing, { shape: 'box' }>> = {}): HeyAppuDrawing => ({ shape: 'box', at: { x, y, w: 200, h: 100 }, ...extra });
 
 /** plays events one after another, each `gap` ms apart */
@@ -32,6 +33,21 @@ describe('budgets', () => {
     expect(r.state.turn).toBe(1);
   });
 
+  it('counts by the planner turn when the event names one, keeping what earlier turns drew', () => {
+    const turn = (id: string, n: number): HeyAppuDrawEvent => add(id, box(n * 10), 'run1', { turn: n });
+    const twelve = Array.from({ length: 12 }, (_, i) => turn(`a${i}`, 0));
+    const { state, refused } = play([...twelve, turn('late', 0), turn('next', 1)], { gap: DRAW_RATE_MS });
+    expect(refused.slice(12)).toEqual(['turn', undefined]);
+    expect(state.turnNo).toBe(1);
+    expect(state.turn).toBe(1);
+    expect(state.items.map((i) => i.id)).toContain('a11');
+  });
+
+  it('counts a whole run as one turn when the event names none', () => {
+    const { refused } = play([...Array.from({ length: 12 }, (_, i) => add(`d${i}`, box(i))), add('more', box())], { gap: DRAW_RATE_MS });
+    expect(refused.at(-1)).toBe('turn');
+  });
+
   it('draws at most 24 in any 10 s, across runs', () => {
     const events = Array.from({ length: 25 }, (_, i) => add(`d${i}`, box(i), `run${Math.floor(i / 10)}`));
     const { refused } = play(events, { gap: 100 });
@@ -55,6 +71,15 @@ describe('budgets', () => {
     const answer: HeyAppuDrawing = { shape: 'answer', text: 'Yes', at: { x: 10, y: 10 } };
     const { refused } = play([add('a1', answer), add('a2', answer), add('a3', answer), add('b', box())]);
     expect(refused).toEqual([undefined, undefined, 'answers', undefined]);
+  });
+
+  it('refuses a drawing over a password field the event names, and spends nothing on it', () => {
+    const over = add('x', box(100, 100), 'run1', { secure: [{ x: 150, y: 150, w: 80, h: 24 }] });
+    const clear = add('y', box(100, 100), 'run1', { secure: [{ x: 600, y: 600, w: 80, h: 24 }] });
+    const { state, refused } = play([over, clear]);
+    expect(refused).toEqual(['secure', undefined]);
+    expect(state.items.map((i) => i.id)).toEqual(['y']);
+    expect(state.turn).toBe(1);
   });
 
   it('spends nothing on a refused drawing', () => {

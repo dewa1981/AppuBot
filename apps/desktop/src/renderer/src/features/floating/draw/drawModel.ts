@@ -2,8 +2,8 @@
  * The draw layer's rules, apart from React (DrawApp.tsx draws what this keeps). A drawing from the session
  * (protocol `HeyAppuDrawEvent`) is checked before it shows: drawn text never asks for a password, PIN or code, links in
  * it become plain text, nearly invisible colours and system logos are refused, nothing goes over a password field, and
- * the budgets hold (`HEY_APPU_LIMITS`: drawings a turn and every 10 s, drawings kept, answer cards a turn). A turn is a
- * run here: the event names its run, not its turn. The geometry the page draws with (arrows, smoothed strokes, ink,
+ * the budgets hold (`HEY_APPU_LIMITS`: drawings a turn and every 10 s, drawings kept, answer cards a turn). A turn is the
+ * planner turn the event names (`turn`), or its whole run when it names none. The geometry the page draws with (arrows, smoothed strokes, ink,
  * where a label sits) lives here too, so the hit test reads the same shapes: an outline takes clicks only on its line
  * (with a little slack), words take them on their whole body.
  */
@@ -44,8 +44,10 @@ export interface DrawItem {
 
 export interface DrawState {
   items: DrawItem[];
-  /** the run the counts below are for */
+  /** the run, and the planner turn in it, the counts below are for (`turnNo` null: the event named no turn) */
   runId: string | null;
+  turnNo: number | null;
+  /** drawings this turn */
   turn: number;
   answers: number;
   /** when the drawings of the last 10 s came */
@@ -65,7 +67,7 @@ export const DRAW_RATE_MS = 10_000;
 export const HIT_SLACK = 6;
 export const STEP_RADIUS = 14;
 
-export const initialDraw = (): DrawState => ({ items: [], runId: null, turn: 0, answers: 0, recent: [], seq: 0 });
+export const initialDraw = (): DrawState => ({ items: [], runId: null, turnNo: null, turn: 0, answers: 0, recent: [], seq: 0 });
 
 /* ---------- text ---------- */
 
@@ -498,7 +500,7 @@ function without(state: DrawState, gone: (item: DrawItem) => boolean): DrawResul
 
 /**
  * One event from the session: `add` checks and draws (or erases, or clears), `remove` takes ids away, `clear` takes
- * all. `secure`: the password fields on this display, which nothing may cover.
+ * all. `secure`: the password fields on this display, which nothing may cover (with the event's own, in the same points).
  */
 export function drawEvent(state: DrawState, ev: HeyAppuDrawEvent, ctx: { now: number; secure?: readonly Rect[] }): DrawResult {
   if (ev.op === 'clear') return without(state, () => true);
@@ -510,7 +512,8 @@ export function drawEvent(state: DrawState, ev: HeyAppuDrawEvent, ctx: { now: nu
     if (d.rect) { const r = d.rect; return without(state, (i) => { const b = boundsOf(i.drawing); return !!b && inside({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, r); }); }
     return { state, removed: [] };
   }
-  const checked = checkDrawing(d, ctx.secure);
+  const secure = [...(ctx.secure ?? []), ...(ev.secure ?? [])];
+  const checked = checkDrawing(d, secure);
   if (!checked.ok) return { state, refused: checked.reason, removed: [] };
 
   // a new run: its own counts, and what the last one left goes unless it was kept
@@ -519,7 +522,9 @@ export function drawEvent(state: DrawState, ev: HeyAppuDrawEvent, ctx: { now: nu
   if (s.runId !== ev.runId) {
     const old = without(s, (i) => !i.keep && i.runId !== ev.runId);
     removed.push(...old.removed);
-    s = { ...old.state, runId: ev.runId, turn: 0, answers: 0 };
+    s = { ...old.state, runId: ev.runId, turnNo: ev.turn ?? null, turn: 0, answers: 0 };
+  } else if (ev.turn !== undefined && ev.turn !== s.turnNo) {
+    s = { ...s, turnNo: ev.turn, turn: 0, answers: 0 };
   }
   const recent = s.recent.filter((t) => ctx.now - t < DRAW_RATE_MS);
   const L = HEY_APPU_LIMITS;
@@ -540,7 +545,7 @@ export function drawEvent(state: DrawState, ev: HeyAppuDrawEvent, ctx: { now: nu
     removed.push(drop.id);
   }
   return {
-    state: { items, runId: s.runId, turn: s.turn + 1, answers: s.answers + (d.shape === 'answer' ? 1 : 0), recent: [...recent, ctx.now], seq: s.seq + 1 },
+    state: { items, runId: s.runId, turnNo: s.turnNo, turn: s.turn + 1, answers: s.answers + (d.shape === 'answer' ? 1 : 0), recent: [...recent, ctx.now], seq: s.seq + 1 },
     removed,
   };
 }
