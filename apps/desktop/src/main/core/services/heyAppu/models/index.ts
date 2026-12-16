@@ -28,6 +28,7 @@ import { AppubotAiPlanner } from './appubotAi';
 import { claudeApiModel, openCodeModel } from './catalog';
 import { CLAUDE_CLI_PLANNER, ClaudeCliPlanner } from './claudeCli';
 import { CodexAppServerPlanner } from './codexAppServer';
+import { DemoPlanner } from './demo';
 import { OpenAiCompatiblePlanner, isLocalUrl } from './openaiCompatible';
 import { openaiDecisionsDecider } from './openaiDecisions';
 import { xaiPlanner } from './xai';
@@ -279,9 +280,12 @@ export class HeyAppuModels implements ModelResolver {
     const offline = offlineDecider(d.offlineRisk ? { risk: d.offlineRisk } : {});
     const decider = createDecider({ ...(checks.length ? { primary: chainDecider(checks) } : {}), offline });
 
+    // nothing can plan and nothing waits on the person's yes: the Demo model, which only ever dry-runs
+    if (!planners.length && !needsConsent.size) planners.push(new DemoPlanner());
+
     const first = planners[0];
     const own = s.planner && first && !pickProblem;
-    const fallback = !first ? undefined : s.planner && !own ? first.label : undefined;
+    const fallback = !first ? undefined : first.demo || (s.planner && !own) ? first.label : undefined;
     return { planners, decider, ...(fallback ? { fallback } : {}), needsConsent: [...needsConsent], ...(pickProblem ? { pickProblem } : {}) };
   }
 }

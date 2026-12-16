@@ -149,6 +149,8 @@ export interface PlannerModel {
   readonly company: string;
   readonly space: HeyAppuCoordinateSpace;
   readonly slow?: boolean;
+  /** scripted (the Demo model): it never looks at the screen, so its runs are always dry runs */
+  readonly demo?: true;
   /** open the connection (and start a warm process) before the first turn */
   warm(): Promise<void>;
   plan(request: HeyAppuPlanRequest, signal: AbortSignal): AsyncIterable<string | PlanDelta>;

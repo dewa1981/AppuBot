@@ -346,9 +346,14 @@ export class HeyAppuSession {
     }
     if (allowed) choice = await parts.models.resolve();
     run.choice = choice;
-    const planners = choice.planners.filter((p) => agreed(p.company));
+    let planners = choice.planners.filter((p) => agreed(p.company));
+    if (planners[0]?.demo) {
+      /* the Demo model is scripted: it plans alone and never acts */
+      planners = [planners[0]];
+      if (run.mode !== 'dry-run') { run.mode = 'dry-run'; run.release?.(); run.release = undefined; }
+    } else planners = planners.filter((p) => !p.demo);
     if (!planners.length) return ask.length ? { status: 'denied', message: 'You said no.' } : { status: 'failed', message: 'Pick a model for Hey Appu in Settings.' };
-    this.set({ screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
+    this.set({ mode: run.mode, screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
     const limits = parts.settings().limits;
     return runPlanner({
       clock: parts.clock, createParser: parts.createParser, frames: parts.frames, elements: parts.elements,

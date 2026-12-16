@@ -6,6 +6,7 @@ import type { HelperTransport } from '../nativeHelper';
 import type { Decider } from './contracts';
 import { ScriptedPlanner } from './fakes';
 import { createHeyAppu, runHeyAppu } from './index';
+import { DemoPlanner } from './models/demo';
 
 type Call = { cmd: string; params: Record<string, unknown> };
 
@@ -59,13 +60,14 @@ const decider: Decider = {
 
 function core(heyAppu: Partial<HeyAppuSettings> = {}) {
   let settings = { heyAppu: HeyAppuSettingsSchema.parse({ enabled: true, consent: [{ company: 'Anthropic', at: 1 }], ...heyAppu }) };
-  const events: Array<{ event: string; payload: unknown }> = [];
+  const events: Array<{ event: string; payload: unknown; leased: boolean }> = [];
+  const actors = new ActorLeaseHolder(90_000);
   const ctx = {
     s: {
       settings: { get: () => settings, update: (patch: object) => { settings = { ...settings, ...patch }; return settings; } },
-      computer: { actors: new ActorLeaseHolder(90_000) },
+      computer: { actors },
     },
-    bus: { emit: (event: string, payload: unknown) => events.push({ event, payload }) },
+    bus: { emit: (event: string, payload: unknown) => events.push({ event, payload, leased: !!actors.holder() }) },
     deps: {},
   } as unknown as CoreCtx;
   return { ctx, events, settings: () => settings.heyAppu, states: () => events.filter((e) => e.event === 'heyAppu.state').map((e) => e.payload as HeyAppuState) };
@@ -98,6 +100,26 @@ describe('Hey Appu put together', () => {
     expect(pipe.calls.find((x) => x.cmd === 'ha_send')?.params).toMatchObject({ element: { table: 't1', n: 3 }, line: { verb: 'elType', text: 'flights to goa' } });
     expect(pipe.sent().map((l) => l.verb)).toEqual(['elType', 'press']);
     expect(c.states().at(-1)).toMatchObject({ status: 'done', result: { status: 'done' } });
+  });
+
+  it('runs the Demo model alone and only as a dry run, whatever the mode', async () => {
+    for (const mode of ['background', 'drive', 'guide'] as const) {
+      const pipe = fakePipe();
+      const c = core({ mode, driveAllowed: true });
+      const real = new ScriptedPlanner(['click 10 10\ndone\n'], 'haiku', 'Haiku', 'Anthropic');
+      const session = createHeyAppu(c.ctx, { transport: pipe.transport, models: { resolve: async () => ({ planners: [new DemoPlanner(), real], decider }) } });
+      session.start('show me', 'typed');
+      await session.settled();
+      expect(pipe.sent()).toEqual([]);
+      expect(real.requests).toHaveLength(0);
+      const planned = c.events.filter((e) => e.event === 'heyAppu.state' && (e.payload as HeyAppuState).screenTo && !(e.payload as HeyAppuState).result);
+      expect(planned.length).toBeGreaterThan(0);
+      expect(planned.every((e) => (e.payload as HeyAppuState).mode === 'dry-run' && !e.leased)).toBe(true);
+      expect(planned[0]!.payload).toMatchObject({ screenTo: 'This computer' });
+      const last = c.states().at(-1)!;
+      expect(last).toMatchObject({ status: 'done', result: { status: 'done' } });
+      expect(last.steps.map((x) => [x.verb, x.state])).toEqual([['move', 'done'], ['click', 'done']]);
+    }
   });
 
   it('asks for consent and saves it to Settings', async () => {
