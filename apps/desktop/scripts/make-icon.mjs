@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * The app icon, "Appu": the whole tile is the bot's body, drawn as the bots' avatars are (chat-core botAvatar.ts): the
- * orange in three tones down the tile (the lit top, the colour, the deeper foot), a soft light on its upper part, a glow
- * in its corners, and two tall white pill eyes. On the Mac it is an Icon Composer bundle
+ * orange in three tones down the tile (the lit top, the colour, the deeper foot), a soft light on its upper part, and two
+ * tall white pill eyes (the system's glass on macOS 26+, which also lights the tile's own edge). On the Mac it is an Icon Composer bundle
  * (`resources/AppuBot.icon`: the body is a picture layer over a fill of its own tones, one picture for Default and a
  * deeper one for Dark; the eyes are a layer of their own), which macOS 26+ draws in every appearance: Default, Dark, and
  * Clear and Tinted (light/dark), where the body's picture is hidden and the eyes stay on the system's own tile. The
@@ -43,11 +43,6 @@ const BODY_DARK = ['#EE8A3C', '#DC6A12', '#A84404'];
 const MID = 0.42;
 // the light on the body's upper part: where it is (of the tile), how far it reaches, how strong at its middle
 const GLOSS = { cx: 0.46, cy: 0.2, rx: 0.4, ry: 0.26, opacity: 0.34 };
-// the glow in the body's corners: white, 40% at a corner's edge, what a blur of the tile `reach` wide leaves uncovered.
-// The blur takes the tile as going on past the canvas's sides, so the straight sides stay the body's own colour.
-const GLOW = { opacity: 0.8, reach: 48 };
-// macOS 26's tile on Icon Composer's canvas, near enough for the glow: a rounded square edge to edge, its corners this round
-const TILE_RADIUS = 270;
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const svg = (body, defs = '', box = `0 0 ${S} ${S}`) => `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="${box}">${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>\n`;
@@ -65,7 +60,7 @@ function tilePath(half) {
   return `${pts.join('')}Z`;
 }
 
-/* ---------- the body as a picture: its tones, the light on it, the glow in its corners ---------- */
+/* ---------- the body as a picture: its tones and the light on it ---------- */
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -94,41 +89,7 @@ function png(size, rgb) {
   for (let y = 0; y < size; y++) rgb.copy(raw, y * (size * 3 + 1) + 1, y * size * 3, (y + 1) * size * 3);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
-/** The glow at each pixel of the canvas (row by row): GLOW.opacity of what a blur of the tile leaves uncovered there. */
-function glowField() {
-  const straight = S / 2 - TILE_RADIUS;
-  const tile = new Float32Array(S * S);
-  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
-    const qx = Math.abs(px + 0.5 - S / 2) - straight;
-    const qy = Math.abs(py + 0.5 - S / 2) - straight;
-    const inside = TILE_RADIUS - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
-    tile[py * S + px] = Math.max(0, Math.min(1, inside + 0.5));
-  }
-  const span = 4 * GLOW.reach;
-  const weights = Float32Array.from({ length: 2 * span + 1 }, (_, i) => Math.exp(-((i - span) ** 2) / (2 * GLOW.reach ** 2)));
-  const total = weights.reduce((a, b) => a + b, 0);
-  // one pass along the rows, one down the columns; past a side the canvas is mirrored
-  const pass = (from, rows) => {
-    const to = new Float32Array(S * S);
-    const line = new Float32Array(S + 2 * span);
-    for (let a = 0; a < S; a++) {
-      for (let i = 0; i < line.length; i++) {
-        const b = i - span;
-        const at = b < 0 ? -1 - b : b >= S ? 2 * S - 1 - b : b;
-        line[i] = from[rows ? a * S + at : at * S + a];
-      }
-      for (let b = 0; b < S; b++) {
-        let sum = 0;
-        for (let i = 0; i < weights.length; i++) sum += weights[i] * line[b + i];
-        to[rows ? a * S + b : b * S + a] = sum / total;
-      }
-    }
-    return to;
-  };
-  return pass(pass(tile, true), false).map((covered) => GLOW.opacity * (1 - covered));
-}
-const GLOW_FIELD = glowField();
-/** The body filling the canvas, in `tones`; `lit`: how much of the light and the glow it takes (Dark takes less). */
+/** The body filling the canvas, in `tones`; `lit`: how much of the light it takes (Dark takes less). */
 function bodyPicture(tones, lit) {
   const [top, mid, foot] = tones.map(hex);
   const rgb = Buffer.alloc(S * S * 3);
@@ -139,12 +100,10 @@ function bodyPicture(tones, lit) {
     const t = y < MID ? y / MID : (y - MID) / (1 - MID);
     const [a, b] = y < MID ? [top, mid] : [mid, foot];
     const gloss = Math.exp(-(((x - GLOSS.cx) / GLOSS.rx) ** 2 + ((y - GLOSS.cy) / GLOSS.ry) ** 2) * 1.6) * GLOSS.opacity * lit.gloss;
-    const glow = GLOW_FIELD[py * S + px] * lit.glow;
     const dither = (bayer[(py & 3) * 4 + (px & 3)] + 0.5) / 16 - 0.5;
     for (let c = 0; c < 3; c++) {
       let v = a[c] + (b[c] - a[c]) * t;
       v += (1 - v) * gloss;
-      v += (1 - v) * glow;
       rgb[(py * S + px) * 3 + c] = Math.max(0, Math.min(255, Math.round(v * 255 + dither)));
     }
   }
@@ -155,8 +114,8 @@ function bodyPicture(tones, lit) {
 const bundle = join(root, 'AppuBot.icon');
 rmSync(bundle, { recursive: true, force: true });
 mkdirSync(join(bundle, 'Assets'), { recursive: true });
-writeFileSync(join(bundle, 'Assets', 'body.png'), bodyPicture(BODY, { gloss: 1, glow: 1 }));
-writeFileSync(join(bundle, 'Assets', 'body-dark.png'), bodyPicture(BODY_DARK, { gloss: 0.8, glow: 0.55 }));
+writeFileSync(join(bundle, 'Assets', 'body.png'), bodyPicture(BODY, { gloss: 1 }));
+writeFileSync(join(bundle, 'Assets', 'body-dark.png'), bodyPicture(BODY_DARK, { gloss: 0.8 }));
 writeFileSync(join(bundle, 'Assets', 'eyes.svg'), svg(eyesEl(WHITE)));
 const fillOf = ([top, , foot]) => ({ 'linear-gradient': [srgb(top), srgb(foot)], orientation: { start: { x: 0.5, y: 0 }, stop: { x: 0.5, y: 1 } } });
 const flat = { shadow: { kind: 'none', opacity: 0 }, translucency: { enabled: false, value: 0.5 }, specular: false };
@@ -168,7 +127,8 @@ const icon = {
   ],
   // front to back: the eyes; the body, one picture per appearance, out of the way where the Mac tints the icon itself
   groups: [
-    { name: 'Eyes', layers: [{ name: 'eyes', 'image-name': 'eyes.svg', glass: false }], ...flat },
+    // the eyes are the system's glass, lit along their edges and lifted off the body by a soft shadow
+    { name: 'Eyes', layers: [{ name: 'eyes', 'image-name': 'eyes.svg', glass: true }], shadow: { kind: 'neutral', opacity: 0.5 }, translucency: { enabled: true, value: 0.1 }, specular: true },
     {
       name: 'Body',
       layers: [
@@ -185,42 +145,14 @@ writeFileSync(join(bundle, 'icon.json'), `${JSON.stringify(icon, null, 2)}\n`);
 /* ---------- flat SVG (the installers' art): the same drawing on the 824px macOS tile ---------- */
 const k = 824 / S;
 const stop = (at, color, opacity) => `<stop offset="${at}" stop-color="${color}"${opacity === undefined ? '' : ` stop-opacity="${opacity}"`}/>`;
-// the glow without a blur: white strokes round the tile's edge, cut to the tile, each a step further in and as faint as
-// the picture's glow is that far in on a corner's diagonal; a round mask on each corner fades them toward the straight
-// sides as the picture's glow fades along the corner's edge
-const STEP = 8;
-const CORNER_REACH = 420;
-const glowAt = (x, y) => GLOW_FIELD[Math.floor(y) * S + Math.floor(x)];
-// along a corner's edge, from its middle to where the side turns straight: [how far from the canvas's corner, how much glow]
-const alongEdge = Array.from({ length: 13 }, (_, i) => {
-  const turn = (Math.PI / 4) * (1 + i / 12);
-  const [x, y] = [TILE_RADIUS * (1 - Math.sin(turn)), TILE_RADIUS * (1 - Math.cos(turn))];
-  return [Math.hypot(x, y), glowAt(x, y)];
-});
-const sideFade = [[0, 1], ...alongEdge.map(([far, glow]) => [far, glow / alongEdge[0][1]]), [CORNER_REACH, 0]];
-const sideFadeAt = (far) => {
-  const i = Math.max(1, sideFade.findIndex(([at]) => at >= far));
-  const [[a, va], [b, vb]] = [sideFade[i - 1], sideFade[i]];
-  return va + ((vb - va) * (far - a)) / (b - a);
-};
-let under = 0;
-const glowStrokes = Array.from({ length: 22 }, (_, i) => 21 - i).map((i) => {
-  const along = TILE_RADIUS - (TILE_RADIUS - (i + 0.5) * STEP) / Math.SQRT2;
-  const want = glowAt(along, along) / sideFadeAt(along * Math.SQRT2);
-  const opacity = 1 - (1 - want) / (1 - under);
-  under = want;
-  return `<use href="#edge" stroke-width="${2 * (i + 1) * STEP}" stroke-opacity="${opacity.toFixed(4)}"/>`;
-}).join('');
 writeFileSync(join(root, 'icon.svg'), svg(
   `<use href="#edge" transform="translate(100 100) scale(${k})" fill="url(#tile)"/>`
   + `<g transform="translate(100 100) scale(${k})">`
-  + `<g clip-path="url(#body)"><g fill="none" stroke="#fff" mask="url(#corners)">${glowStrokes}</g>`
+  + `<g clip-path="url(#body)">`
   + `<ellipse cx="${f(GLOSS.cx * S)}" cy="${f(GLOSS.cy * S)}" rx="${f(GLOSS.rx * S * 1.5)}" ry="${f(GLOSS.ry * S * 1.5)}" fill="url(#light)"/></g>`
   + `${eyesEl(WHITE)}</g>`,
   `<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">${stop(0, BODY[0])}${stop(MID, BODY[1])}${stop(1, BODY[2])}</linearGradient>`
   + `<radialGradient id="light">${[0, 0.2, 0.4, 0.6, 0.8, 1].map((r) => stop(r, '#fff', +(GLOSS.opacity * Math.exp(-1.6 * (1.5 * r) ** 2)).toFixed(3))).join('')}</radialGradient>`
-  + `<radialGradient id="corner">${sideFade.map(([far, glow]) => stop(+(far / CORNER_REACH).toFixed(3), '#fff', +glow.toFixed(3))).join('')}</radialGradient>`
-  + `<mask id="corners" maskUnits="userSpaceOnUse" x="0" y="0" width="${S}" height="${S}">${[[0, 0], [S, 0], [0, S], [S, S]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${CORNER_REACH}" fill="url(#corner)"/>`).join('')}</mask>`
   + `<path id="edge" d="${tilePath(512)}"/><clipPath id="body"><use href="#edge"/></clipPath>`,
 ));
 
