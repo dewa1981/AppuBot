@@ -162,15 +162,18 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
   const checked = useRef<{ at: number; ok: boolean } | null>(null);
   const go = (p: TalkPhase): void => { phaseRef.current = p; setPhase(p); };
 
-  /** Whether something can plan the next run (a model, or one waiting on the person's yes); held a minute. */
+  /**
+   * Whether something can plan the next run (a model, or one waiting on the person's yes). A yes is held a minute; a no
+   * is asked again each time, so a sign-in counts at once. Said in the log as it changes.
+   */
   const canPlan = useRef(async (fresh = false): Promise<boolean> => {
     const c = checked.current;
-    if (!fresh && c && Date.now() - c.at < CHECK_MS) return c.ok;
+    if (!fresh && c?.ok && Date.now() - c.at < CHECK_MS) return true;
     try {
       const r = await rpc('heyAppu.check', {});
       const ok = !!r.planner || r.consent.length > 0;
+      if (ok !== c?.ok) log(ok ? 'something can plan' : 'nothing can plan', r.planner ? { planner: r.planner.label } : undefined);
       checked.current = { at: Date.now(), ok };
-      if (!ok) log('nothing can plan');
       return ok;
     } catch (e) {
       log('could not check the models', String(e));
@@ -286,6 +289,7 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
     /** Something keeps it from listening: the island shows it with its fix, and nothing is heard. */
     const stopFor = (fix: HeyAppuFix): void => {
       log('not listening', fix);
+      unwatch();
       cancel();
       native().heyAppuTalking(false);
       go('idle');

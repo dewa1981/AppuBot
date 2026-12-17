@@ -176,15 +176,17 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       }
     });
 
-    if (KEY) {
-      const agents = await client.call('providers.list', {});
+    /** the real model's key, saved as a person would (after the check that nothing can plan without it) */
+    const setKey = async (): Promise<void> => {
+      if (!KEY) return;
+      const agents = await client!.call('providers.list', {});
       const claude = agents.find((a) => providerBase(a.id) === 'claude-code');
       note(`claude agent: ${claude ? `${claude.id} installed=${claude.installed} enabled=${claude.enabled}` : 'none'}`);
       if (claude) {
-        const set = await client.call('providers.setKeys', { id: claude.id, methodId: 'anthropic-api-key', values: { ANTHROPIC_API_KEY: KEY } });
+        const set = await client!.call('providers.setKeys', { id: claude.id, methodId: 'anthropic-api-key', values: { ANTHROPIC_API_KEY: KEY } });
         note(`key set: ${JSON.stringify(set)}`);
       }
-    }
+    };
     // seeAppu: AppuBot's windows are left out of screen pictures otherwise, the island too, and the pictures here are its proof
     // it stays off here: the person turns it on from the island below
     await client.call('settings.update', { heyAppu: { enabled: false, seeAppu: true, consent: [{ company: 'Anthropic', at: Date.now() }] } } as never);
@@ -226,6 +228,34 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       return k?.talk ? k : null;
     }, 20_000, 500);
     note(`keys: ${JSON.stringify(keys)}`);
+    const parts = keys.talk!.split('+');
+    const mods = parts.slice(0, -1).map((m) => ({ Control: 'control', Alt: 'option', Option: 'option', Command: 'command', Shift: 'shift' })[m]).filter(Boolean);
+
+    // nothing can plan yet (no key, no sign-in): a press says so on the island with its one tap, in pictures of the
+    // screen too, and the tap starts the sign-in
+    const check = await client.call('heyAppu.check', {});
+    note(`can plan: ${JSON.stringify(check)}`);
+    let signInLine: string | null = null;
+    let signInStarted = false;
+    if (!check.planner) {
+      client.on('cloudAccount.updated', (v) => { if ((v as { signingIn?: boolean }).signingIn) signInStarted = true; });
+      execFileSync('osascript', ['-e', `tell application "System Events" to key code 49 using {${mods.map((m) => `${m} down`).join(', ')}}`]);
+      signInLine = await until('the sign-in line', async () => {
+        const t = await island.eval<string>(`document.querySelector('.ha-session .ha-note')?.innerText ?? ''`);
+        return /sign in/i.test(t) ? t.replace(/\s+/g, ' ') : null;
+      }, 20_000, 200).catch((e: unknown) => { note(String(e)); return null; });
+      note(`blocker: "${signInLine}"`);
+      await sleep(1000);
+      picture('0-sign-in');
+      note(`sign in: ${await tap('.ha-session .ha-note button', /sign in/i)}`);
+      await until('the sign-in to start', () => signInStarted, 10_000, 200).then(() => note('sign-in started'), (e: unknown) => note(String(e)));
+      await sleep(1500);
+      picture('0-sign-in-tapped');
+      note(`close: ${await island.eval<string>(`(() => { const b = document.querySelector('.ha-stop'); if (!b) return 'none'; b.click(); return 'tapped'; })()`)}`);
+      await sleep(1000);
+    }
+    await setKey();
+
     // what the island's microphone gives, on its own, before the key: the loudest second of five (dBFS) and the device
     note(`mic probe: ${await island.eval<string>(`(async () => {
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -249,8 +279,6 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
 
     // the talk key, held: its modifiers go down, Space is pressed, and they stay down well past the request's end (its
     // quiet alone must not end the turn); their coming up does
-    const parts = keys.talk!.split('+');
-    const mods = parts.slice(0, -1).map((m) => ({ Control: 'control', Alt: 'option', Option: 'option', Command: 'command', Shift: 'shift' })[m]).filter(Boolean);
     note(`holding ${keys.talk}`);
     execFileSync('osascript', ['-e', 'tell application "System Events"', '-e', `key down {${mods.join(', ')}}`, '-e', 'key code 49', '-e', 'end tell']);
     let up = false;
@@ -300,6 +328,10 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     if (existsSync(logs)) for (const f of readdirSync(logs)) writeFileSync(join(OUT, `main-${f}`), readFileSync(join(logs, f)));
 
     expect(intro, 'the first run showed on the island').toMatch(/Hold|Say/);
+    if (!check.planner) {
+      expect(signInLine, 'the island said nothing can plan, with its sign-in').toMatch(/sign in/i);
+      expect(signInStarted, 'the sign-in tap started the sign-in').toBe(true);
+    }
     const statuses = states.map((s) => s.status);
     expect(statuses, notes.join('\n')).toContain('listening');
     // held 9 s, past the request's 3 s of quiet: only the keys coming up (main asked) ended the turn

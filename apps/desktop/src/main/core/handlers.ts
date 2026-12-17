@@ -489,7 +489,14 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'heyAppu.check': () => heyAppu().check(),
     'heyAppu.fix': async (p) => {
       heyAppu();
-      if (p.fix === 'sign-in') ctx.deps.openSettings?.(s.cloudAccount.isSignedIn() ? 'providers' : 'account');
+      // signed out of AppuBot: its sign-in page opens in the browser at once, with Settings › Account behind it to
+      // say it went; signed in, nothing it has can plan: Settings › Providers, for ChatGPT or a key
+      if (p.fix === 'sign-in') {
+        const signedIn = s.cloudAccount.isSignedIn();
+        ctx.log.info('hey appu: fix sign-in', { signedIn });
+        ctx.deps.openSettings?.(signedIn ? 'providers' : 'account');
+        if (!signedIn) await s.cloudAccount.startSignIn().catch((e: unknown) => ctx.log.warn('hey appu: sign-in did not start', String(e)));
+      }
       else if (p.fix === 'accessibility' || p.fix === 'screen-recording') {
         const st = await s.computer.requestPermissions();
         const key = p.fix === 'accessibility' ? 'accessibility' : 'screenRecording';

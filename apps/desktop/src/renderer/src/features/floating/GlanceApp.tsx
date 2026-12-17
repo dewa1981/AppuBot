@@ -521,6 +521,9 @@ export function GlanceApp() {
   // listening shows from the press, before main hears of it; a need, or one just met, shows until it goes
   const view = useMemo(() => withTalk(ha, talk.phase), [ha, talk.phase]);
   const session = sessionShows(view) || (haOn && !!(talk.need || talk.met));
+  // what is in the way shows in pictures of the screen too (a person's screenshot of it), while no run goes
+  const blockerShows = haOn && !!(talk.need || talk.met) && !sessionShows(view);
+  useEffect(() => { native().glanceSeen(blockerShows); }, [blockerShows]);
   // a run that went well finishes the first run
   const introDone = useStore((s) => !!s.settings?.heyAppu?.introDone);
   const wentWell = !!ha?.result && resultLook(ha.result.status).tone === 'ok';
