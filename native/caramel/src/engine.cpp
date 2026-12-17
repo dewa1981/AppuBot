@@ -408,9 +408,11 @@ struct Engine::Impl {
   }
 
   array fsq(const array& x) {
-    float s = float(cfg.fsqScale);
+    // the scale in the line's own type, as Python's float is: a float32 one would turn the model's state, and every
+    // layer after it, to float32
     auto h = mx::tanh(linear(w, "fsq_layer.in_proj", x));
-    return linear(w, "fsq_layer.out_proj", mx::divide(mx::round(mx::multiply(h, array(s))), array(s)));
+    auto s = array(float(cfg.fsqScale), h.dtype());
+    return linear(w, "fsq_layer.out_proj", mx::divide(mx::round(mx::multiply(h, s)), s));
   }
 
   std::vector<Take> generate(const std::vector<int32_t>& ids, const std::string& voiceName, uint64_t seed, int steps, int takes) {
@@ -545,7 +547,10 @@ struct Engine::Impl {
     }
 
     double patchesMs = msSince(started);
-    if (profile) std::fprintf(stderr, "caramel: %zu patches, prefill %.0f ms, flow %.0f ms, step %.0f ms, all %.0f ms\n", seqs[0].size(), prefillMs, flowMs, arMs, patchesMs);
+    if (profile) {
+      std::fprintf(stderr, "caramel: %zu patches, prefill %.0f ms, flow %.0f ms, step %.0f ms, all %.0f ms; state %s\n", seqs[0].size(), prefillMs, flowMs, arMs,
+                   patchesMs, lmH.dtype() == mx::bfloat16 && resH.dtype() == mx::bfloat16 ? "bfloat16" : "not bfloat16");
+    }
     std::vector<Take> result;
     for (int k = 0; k < b; k++) {
       auto latents = mx::concatenate(seqs[k], 1);
