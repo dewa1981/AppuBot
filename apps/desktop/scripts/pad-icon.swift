@@ -1,6 +1,6 @@
-// The dev build's Dock icon (make-icon.mjs): an edge-to-edge icon image put on macOS's icon grid, the 824px tile
-// centred in a transparent 1024px canvas, as every other app's icon sits in the Dock. `--shadow` adds the soft shadow
-// the Dock draws under an app's own icon, for a picture the app hands the Dock (the picks in Settings › Appearance).
+// The Dock pictures the app draws itself (make-icon.mjs): an edge-to-edge icon image put on macOS's icon grid, the 824px
+// tile centred in a transparent 1024px canvas, as every other app's icon sits in the Dock. `--shadow` adds the soft
+// shadow the Dock draws under an app's own icon, which a picture handed to the Dock doesn't get.
 // Usage: swift scripts/pad-icon.swift <in.png> <out.png> [--shadow]
 import AppKit
 

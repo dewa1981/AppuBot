@@ -80,10 +80,9 @@ mac:
     # Chromium's licenses: Windows and Linux installs get them from electron-builder, the Mac app doesn't
     - from: node_modules/.cache/appubot-notices/LICENSES.chromium.html
       to: LICENSES.chromium.html
-    # the Dock icons picked in Settings › Appearance (electron/appIcon.ts)
-    - from: resources/app-icons
-      to: app-icons
-      filter: ['*-mac.png']
+    # the Dock icon in dark mode on macOS before 26, which shows the bundle's light icon only (electron/appIcon.ts)
+    - from: resources/dock-icon-dark.png
+      to: dock-icon-dark.png
   # beside the app's own executable, so macOS takes it for AppuBot: it reads and asks for the notification permission
   # (Electron can't); its embedded Info.plist signs it as ai.appubot.desktop. extraFiles land in Contents/.
   extraFiles:
@@ -147,10 +146,6 @@ win:
   extraResources:
     - from: resources/icon.png
       to: icon.png
-    # the window icons picked in Settings › Appearance (electron/appIcon.ts)
-    - from: resources/app-icons
-      to: app-icons
-      filter: ['*.ico']
 nsis:
   # no spaces (latest.yml has to name the file exactly as GitHub stores it), no version (see mac.artifactName), and the
   # arch: x64 and Arm are separate builds listed in one latest.yml, where the updater takes the .exe named after the
@@ -187,10 +182,6 @@ linux:
   extraResources:
     - from: resources/icon.png
       to: icon.png
-    # the window icons picked in Settings › Appearance (electron/appIcon.ts)
-    - from: resources/app-icons
-      to: app-icons
-      filter: ['*.png', '!*-mac.png']
 appImage:
   # like the other downloads: the arch (electron-builder spells x64 "x86_64" for an AppImage), no version
   artifactName: AppuBot-${arch}.${ext}

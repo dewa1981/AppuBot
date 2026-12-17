@@ -1,39 +1,18 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { AppIcon } from '@appubot/protocol';
+import type { DockIconHost } from './appIcon';
 
-vi.mock('electron', () => ({ app: {}, BrowserWindow: {}, nativeTheme: {}, systemPreferences: {} }));
-const { appIconFiles, darkIconStyle, followAppIcon } = await import('./appIcon');
+vi.mock('electron', () => ({ app: {}, nativeTheme: {}, systemPreferences: {} }));
+const { darkIconStyle, dockIcon, drawsDockIcon, followDockIcon } = await import('./appIcon');
 
 const RES = '/res';
+const LIGHT = join(RES, 'dock-icon.png');
+const DARK = join(RES, 'dock-icon-dark.png');
 
-describe('appIconFiles', () => {
-  it('macOS: a pick is its Dock picture, the default the bundle’s own icon (null)', () => {
-    expect(appIconFiles('christmas', 'darwin', true, RES)).toEqual({ dock: join(RES, 'app-icons', 'christmas-mac.png') });
-    expect(appIconFiles('default', 'darwin', true, RES)).toEqual({ dock: null });
-    expect(appIconFiles(undefined, 'darwin', true, RES)).toEqual({ dock: null });
-  });
-
-  it('macOS dev run: the default is our icon on the Dock, not Electron’s', () => {
-    expect(appIconFiles('default', 'darwin', false, RES)).toEqual({ dock: join(RES, 'dock-icon.png') });
-  });
-
-  it('macOS dev run under the Dark style: the default is the Dark rendition; a packaged app leaves it to the bundle', () => {
-    expect(appIconFiles('default', 'darwin', false, RES, true)).toEqual({ dock: join(RES, 'dock-icon-dark.png') });
-    expect(appIconFiles('default', 'darwin', true, RES, true)).toEqual({ dock: null });
-    expect(appIconFiles('christmas', 'darwin', false, RES, true)).toEqual({ dock: join(RES, 'app-icons', 'christmas-mac.png') });
-  });
-
-  it('Windows: every pick, the default too, is an .ico for the window and taskbar', () => {
-    expect(appIconFiles('dark', 'win32', true, RES)).toEqual({ window: join(RES, 'app-icons', 'dark.ico') });
-    expect(appIconFiles('default', 'win32', true, RES)).toEqual({ window: join(RES, 'app-icons', 'default.ico') });
-  });
-
-  it('Linux: a pick is its PNG, the default the app’s icon.png', () => {
-    expect(appIconFiles('newYear', 'linux', true, RES)).toEqual({ window: join(RES, 'app-icons', 'newYear.png') });
-    expect(appIconFiles(undefined, 'linux', true, RES)).toEqual({ window: join(RES, 'icon.png') });
-  });
-});
+function host(over: Partial<DockIconHost> & { dark?: boolean; style?: string } = {}): DockIconHost {
+  const { dark = false, style, ...rest } = over;
+  return { platform: 'darwin', packaged: true, macOS: 15, resources: RES, darkMode: () => dark, iconStyle: () => style, setDock: () => undefined, ...rest };
+}
 
 describe('darkIconStyle', () => {
   it('reads the icon style: Default (no value) and the light sides are light, Auto follows dark mode', () => {
@@ -48,89 +27,80 @@ describe('darkIconStyle', () => {
   });
 });
 
-function harness(platform: NodeJS.Platform, packaged: boolean, start?: AppIcon, dark?: { on: boolean }) {
-  let current: AppIcon | undefined = start;
-  let changed: (() => void) | null = null;
-  const dock: (string | null)[] = [];
-  const windows: string[] = [];
-  const stop = followAppIcon(() => current, (fn) => { changed = fn; return () => { changed = null; }; }, {
-    platform, packaged, resources: RES,
-    setDock: (f) => { dock.push(f); },
-    setWindows: (f) => { windows.push(f); },
-    darkIcons: dark ? () => dark.on : undefined,
-  });
-  const pick = (id: AppIcon | undefined) => { current = id; changed?.(); };
-  return { dock, windows, pick, stop, listening: () => changed !== null, recheck: () => changed?.() };
-}
-
-describe('followAppIcon', () => {
-  it('leaves the default to the system at launch', () => {
-    for (const platform of ['darwin', 'win32', 'linux'] as const) {
-      const h = harness(platform, true);
-      expect(h.dock).toEqual([]);
-      expect(h.windows).toEqual([]);
-    }
+describe('drawsDockIcon', () => {
+  it('leaves macOS 26+ to the bundle’s own icon, and Windows and Linux to theirs', () => {
+    expect(drawsDockIcon(host({ macOS: 26 }))).toBe(false);
+    expect(drawsDockIcon(host({ macOS: 27 }))).toBe(false);
+    expect(drawsDockIcon(host({ platform: 'win32' }))).toBe(false);
+    expect(drawsDockIcon(host({ platform: 'linux', packaged: false }))).toBe(false);
   });
 
-  it('gives a dev run’s Dock our icon at launch', () => {
-    expect(harness('darwin', false).dock).toEqual([join(RES, 'dock-icon.png')]);
-  });
-
-  it('follows the icon style in a dev run’s Dock, and only when it changes', () => {
-    const style = { on: true };
-    const h = harness('darwin', false, undefined, style);
-    h.recheck();
-    style.on = false;
-    h.recheck();
-    h.recheck();
-    expect(h.dock).toEqual([join(RES, 'dock-icon-dark.png'), join(RES, 'dock-icon.png')]);
-    const packaged = harness('darwin', true, undefined, { on: true });
-    packaged.recheck();
-    expect(packaged.dock).toEqual([]);
-  });
-
-  it('draws a saved pick at launch', () => {
-    expect(harness('darwin', true, 'dark').dock).toEqual([join(RES, 'app-icons', 'dark-mac.png')]);
-    expect(harness('win32', true, 'christmas').windows).toEqual([join(RES, 'app-icons', 'christmas.ico')]);
-    expect(harness('linux', true, 'newYear').windows).toEqual([join(RES, 'app-icons', 'newYear.png')]);
-  });
-
-  it('redraws at once on a change, and puts the default back', () => {
-    const mac = harness('darwin', true);
-    mac.pick('christmas');
-    mac.pick('default');
-    expect(mac.dock).toEqual([join(RES, 'app-icons', 'christmas-mac.png'), null]);
-    const win = harness('win32', true);
-    win.pick('newYear');
-    win.pick(undefined);
-    expect(win.windows).toEqual([join(RES, 'app-icons', 'newYear.ico'), join(RES, 'app-icons', 'default.ico')]);
-  });
-
-  it('does nothing when other settings change', () => {
-    const h = harness('linux', true, 'dark');
-    h.pick('dark');
-    h.pick('dark');
-    expect(h.windows).toEqual([join(RES, 'app-icons', 'dark.png')]);
-  });
-
-  it('stops listening when stopped', () => {
-    const h = harness('linux', true);
-    h.stop();
-    expect(h.listening()).toBe(false);
+  it('draws it on older macOS and in a dev run', () => {
+    expect(drawsDockIcon(host({ macOS: 15 }))).toBe(true);
+    expect(drawsDockIcon(host({ macOS: 26, packaged: false }))).toBe(true);
   });
 });
 
-describe('the shipped files', () => {
-  it('has every platform’s picture for every pick', async () => {
-    const { existsSync } = await import('node:fs');
-    const { APP_ICONS } = await import('@appubot/protocol');
-    const res = join(__dirname, '..', '..', '..', 'resources');
-    for (const id of APP_ICONS) {
-      for (const platform of ['darwin', 'win32', 'linux'] as const) {
-        const f = appIconFiles(id, platform, false, res);
-        const file = f.dock ?? f.window;
-        if (file) expect(existsSync(file), file).toBe(true);
-      }
-    }
+describe('dockIcon', () => {
+  it('older macOS: the dark picture in dark mode, the bundle’s own icon in light mode', () => {
+    expect(dockIcon(host({ dark: true }))).toBe(DARK);
+    expect(dockIcon(host({ dark: false }))).toBeNull();
+  });
+
+  it('older macOS has no icon style: only dark mode counts', () => {
+    expect(dockIcon(host({ dark: false, style: 'RegularDark' }))).toBeNull();
+  });
+
+  it('a dev run: our icon, light or dark, never Electron’s', () => {
+    expect(dockIcon(host({ packaged: false, dark: false }))).toBe(LIGHT);
+    expect(dockIcon(host({ packaged: false, dark: true }))).toBe(DARK);
+  });
+
+  it('a dev run on macOS 26+ follows the icon style, as the bundle would', () => {
+    expect(dockIcon(host({ packaged: false, macOS: 26, dark: true }))).toBe(LIGHT);
+    expect(dockIcon(host({ packaged: false, macOS: 26, dark: true, style: 'RegularAutomatic' }))).toBe(DARK);
+    expect(dockIcon(host({ packaged: false, macOS: 26, dark: false, style: 'RegularDark' }))).toBe(DARK);
+  });
+});
+
+function harness(over: Partial<DockIconHost> = {}) {
+  const mode = { dark: false };
+  let changed: (() => void) | null = null;
+  const dock: (string | null)[] = [];
+  const stop = followDockIcon((fn) => { changed = fn; return () => { changed = null; }; }, {
+    ...host(), darkMode: () => mode.dark, setDock: (f) => { dock.push(f); }, ...over,
+  });
+  const turn = (dark: boolean) => { mode.dark = dark; changed?.(); };
+  return { dock, turn, stop, listening: () => changed !== null };
+}
+
+describe('followDockIcon', () => {
+  it('leaves the bundle’s own icon alone at launch in light mode', () => {
+    expect(harness().dock).toEqual([]);
+  });
+
+  it('turns dark with the system, and back', () => {
+    const h = harness();
+    h.turn(true);
+    h.turn(true);
+    h.turn(false);
+    expect(h.dock).toEqual([DARK, null]);
+  });
+
+  it('gives a dev run’s Dock our icon at launch', () => {
+    expect(harness({ packaged: false }).dock).toEqual([LIGHT]);
+  });
+
+  it('does nothing where the system draws the icon', () => {
+    const h = harness({ macOS: 26 });
+    h.turn(true);
+    expect(h.dock).toEqual([]);
+    expect(h.listening()).toBe(false);
+  });
+
+  it('stops listening when stopped', () => {
+    const h = harness();
+    h.stop();
+    expect(h.listening()).toBe(false);
   });
 });
