@@ -70,6 +70,7 @@ const MODELS = [
   { name: 'IndicConformer (Hindi)', by: 'AI4Bharat', license: 'MIT', url: 'https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual', note: 'Converted for sherpa-onnx by Parismita Global Solutions (Apache 2.0).' },
   { name: 'Supertonic 3', by: 'Supertone Inc.', license: 'OpenRAIL-M', url: 'https://huggingface.co/Supertone/supertonic-3', note: 'Its license limits how the model may be used: https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE' },
   { name: 'Kokoro 82M v1.0', by: 'hexgrad', license: 'Apache 2.0', url: 'https://huggingface.co/hexgrad/Kokoro-82M', note: 'Converted for sherpa-onnx by csukuangfj (int8), with its English lexicons.' },
+  { name: 'Caramel-2', by: 'Cloudy (https://cloudy.so)', license: 'Apache 2.0', url: 'https://huggingface.co/naklecha/caramel-2', note: 'Apple-silicon Macs only. Distilled from VoxCPM2 by OpenBMB (Apache 2.0). Its NOTICE is under CODE PORTED INTO APPUBOT above.' },
 ];
 
 /** The memory search model AppuBot downloads the first time a bot searches its memory (core/services/memoryModel.ts). */

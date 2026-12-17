@@ -364,6 +364,7 @@ export default {
   "prefs.voice.sampleFailed": "Kon het voorbeeld niet afspelen",
   "prefs.voice.listen": "Luisteren",
   "prefs.voice.credit": "{name} door {by} · {license}",
+  "prefs.voice.standIn": "{name} leest in plaats daarvan · {reason}",
   "prefs.voice.creditNote": "{name} door {by} ({note}) · {license}",
   "prefs.voice.inUse": "In gebruik",
   "prefs.voice.use": "Gebruiken",

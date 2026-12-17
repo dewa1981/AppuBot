@@ -74,6 +74,11 @@ mac:
     # Liquid Glass behind the window's frame on macOS 26 (electron/windowGlass.ts), a Node-API module main loads
     - from: ../../native/appubot-helper/.build/release/libappubot-glass.dylib
       to: bin/appubot-glass.node
+    # the Caramel-2 voice (native/caramel/build.sh): its module and the Metal kernels it loads from beside it. Built on
+    # Apple silicon only, so an Intel build's folder is empty
+    - from: ../../native/caramel/.build/out
+      to: caramel
+      filter: ['caramel.node', 'mlx.metallib']
     # the icon, already compiled (see `icon` below)
     - from: resources/compiled-icon/Assets.car
       to: Assets.car

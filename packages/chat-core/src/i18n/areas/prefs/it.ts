@@ -364,6 +364,7 @@ export default {
   "prefs.voice.sampleFailed": "Impossibile riprodurre l’esempio",
   "prefs.voice.listen": "Ascolta",
   "prefs.voice.credit": "{name} di {by} · {license}",
+  "prefs.voice.standIn": "Legge {name} al suo posto · {reason}",
   "prefs.voice.creditNote": "{name} di {by} ({note}) · {license}",
   "prefs.voice.inUse": "In uso",
   "prefs.voice.use": "Usa",

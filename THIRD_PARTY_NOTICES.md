@@ -257,6 +257,57 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Caramel-2
+
+https://cloudy.so
+
+Used for: The Caramel-2 voice Settings › Voice offers on Apple-silicon Macs: its inference code (caramel.py, https://github.com/naklecha/caramel-2) ported to C++ on MLX in native/caramel, and its tokenizer, take scoring and mastering ported to TypeScript in apps/desktop/src/main/core/services/caramel. Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+```text
+Caramel-2
+Copyright 2026 Cloudy Softwares Inc. (https://cloudy.so)
+
+This product includes the Caramel-2 model weights and inference code developed by
+Cloudy (https://cloudy.so).
+
+Licensed under the Apache License, Version 2.0. Any redistribution, modification,
+fine-tune, or commercial deployment of Caramel-2 or its derivatives must retain
+this NOTICE file and credit Cloudy (https://cloudy.so) as required by Section 4(d)
+of the Apache License, Version 2.0.
+
+Distilled from VoxCPM2 by OpenBMB (Apache License 2.0).
+```
+
+## MLX
+
+https://github.com/ml-explore/mlx
+
+Used for: Runs the Caramel-2 voice on an Apple-silicon Mac's GPU: built from source into native/caramel's module with its Metal kernels (mlx.metallib), with metal-cpp (Apple, Apache 2.0), fmt (Victor Zverovich, MIT) and nlohmann/json (Niels Lohmann, MIT).
+
+```text
+MIT License
+
+Copyright © 2023 Apple Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Freefall
 
 https://github.com/walidboulanouar/freefall

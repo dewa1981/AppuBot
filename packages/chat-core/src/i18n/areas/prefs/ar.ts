@@ -384,6 +384,7 @@ export default {
   "prefs.voice.sampleFailed": "تعذّر تشغيل العيّنة",
   "prefs.voice.listen": "استماع",
   "prefs.voice.credit": "{name} من {by} · {license}",
+  "prefs.voice.standIn": "يقرأ {name} بدلًا منه · {reason}",
   "prefs.voice.creditNote": "{name} من {by} ({note}) · {license}",
   "prefs.voice.inUse": "قيد الاستخدام",
   "prefs.voice.use": "استخدام",

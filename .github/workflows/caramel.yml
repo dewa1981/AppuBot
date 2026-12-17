@@ -1,0 +1,65 @@
+# Caramel-2's native module (native/caramel): builds it with MLX on Apple silicon, then checks its takes against
+# caramel.py's own on the same runner (the same weights, text, voice and seed). The runner's GPU is a virtual one:
+# right for correctness, slow for timing.
+name: Caramel voice
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - native/caramel/**
+      - .github/workflows/caramel.yml
+  push:
+    branches: ['caramel/**']
+
+permissions:
+  contents: read
+
+env:
+  # Caramel-2's model files and caramel.py, at the revisions the app downloads (apps/desktop voiceModels.ts)
+  CARAMEL_REV: c9d3330b16626cbbf49339387c67386326aed792
+  CARAMEL_PY: f44268ee688ffb1d857c65905e0e35a5e5dd30f8
+
+jobs:
+  native:
+    name: Caramel (build and parity)
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/cache@v4
+        with:
+          path: native/caramel/.build/cmake
+          key: caramel-cmake-${{ runner.arch }}-${{ hashFiles('native/caramel/CMakeLists.txt') }}-${{ hashFiles('native/caramel/src/**') }}
+          restore-keys: caramel-cmake-${{ runner.arch }}-${{ hashFiles('native/caramel/CMakeLists.txt') }}-
+      - name: build
+        run: native/caramel/build.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: caramel-native, path: native/caramel/.build/out }
+      - uses: actions/cache@v4
+        id: weights
+        with:
+          path: ~/caramel-weights
+          key: caramel-weights-${{ env.CARAMEL_REV }}
+      - name: reference
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv" || { brew install python@3.12 && python3.12 -m venv "$RUNNER_TEMP/venv"; }
+          git clone -q https://github.com/naklecha/caramel-2 "$RUNNER_TEMP/caramel-2" && git -C "$RUNNER_TEMP/caramel-2" checkout -q "$CARAMEL_PY"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r "$RUNNER_TEMP/caramel-2/requirements.txt"
+          if [ ! -f ~/caramel-weights/model.safetensors ]; then
+            "$RUNNER_TEMP/venv/bin/hf" download naklecha/caramel-2 config.json tokenizer.json model.safetensors vocoder.safetensors voices.safetensors --revision "$CARAMEL_REV" --local-dir ~/caramel-weights
+          fi
+          "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/reference.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights "$RUNNER_TEMP/reference"
+      - name: parity
+        run: node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference"
+      # where a take's time goes (prefill, flow, model step), and the first patch's arrays side by side: caramel.py's,
+      # then the module's
+      - name: profile
+        if: always() && steps.weights.outcome == 'success'
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/bench.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights "$RUNNER_TEMP/probe-py" || true
+          mkdir -p "$RUNNER_TEMP/probe"
+          CASES=short-f1 CARAMEL_PROFILE=1 CARAMEL_DUMP="$RUNNER_TEMP/probe" node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference" || true
+          node native/caramel/test/probe.mjs "$RUNNER_TEMP/probe" "$RUNNER_TEMP/probe-py"

@@ -359,6 +359,7 @@ export default {
   "prefs.voice.sampleFailed": "샘플을 재생할 수 없습니다",
   "prefs.voice.listen": "듣기",
   "prefs.voice.credit": "{name}, {by} · {license}",
+  "prefs.voice.standIn": "대신 {name}이(가) 읽습니다 · {reason}",
   "prefs.voice.creditNote": "{name}, {by}({note}) · {license}",
   "prefs.voice.inUse": "사용 중",
   "prefs.voice.use": "사용",

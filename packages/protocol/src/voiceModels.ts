@@ -3,15 +3,15 @@ import { z } from 'zod';
 /*
  * The speech models AppuBot offers (Settings › Voice): which ones hear you (speech-to-text) and which ones read replies
  * aloud (text-to-speech), in the order the lists show them. The first of each kind is the default for a new install.
- * They run on the computer with sherpa-onnx (CPU only), downloaded once on first use into `<dataDir>/voice-models`;
- * the files of each are the desktop's `VOICE_MODEL_SPECS` (`voiceModels.ts`).
+ * They run on the computer with sherpa-onnx (CPU only), Caramel-2 on an Apple-silicon Mac's GPU (MLX), downloaded once
+ * on first use into `<dataDir>/voice-models`; the files of each are the desktop's `VOICE_MODEL_SPECS` (`voiceModels.ts`).
  */
 
 export const VOICE_STT_MODEL_IDS = [
   'parakeet-unified-en', 'cohere-transcribe', 'whisper-turbo', 'parakeet-tdt-0.6b-v2', 'parakeet-tdt-0.6b-v3',
   'qwen3-asr-0.6b', 'sensevoice-small', 'bark-3.0-plus', 'bark-3.0-clean', 'nemotron-3.5-asr', 'indicconformer-hi',
 ] as const;
-export const VOICE_TTS_MODEL_IDS = ['supertonic-3', 'kokoro-en'] as const;
+export const VOICE_TTS_MODEL_IDS = ['supertonic-3', 'kokoro-en', 'caramel-2'] as const;
 export const VoiceSttModelId = z.enum(VOICE_STT_MODEL_IDS);
 export type VoiceSttModelId = z.infer<typeof VoiceSttModelId>;
 export const VoiceTtsModelId = z.enum(VOICE_TTS_MODEL_IDS);
@@ -90,8 +90,13 @@ export interface VoiceModelInfo {
   voices?: readonly SpeechVoiceInfo[];
   /** TTS: the languages it reads; others are read as English */
   reads?: readonly SpeechLanguage[];
-  /** who made it and its license, credited under it in Settings › Voice (CC BY asks for it); `url`: its model card */
-  credit: { by: string; license: string; url: string; note?: string };
+  /** it runs on an Apple-silicon Mac's GPU only: other computers don't list it */
+  appleSilicon?: boolean;
+  /**
+   * who made it and its license, credited under it in Settings › Voice where CC BY or its notice asks for it (`shown`);
+   * `url`: its model card
+   */
+  credit: { by: string; license: string; url: string; note?: string; shown?: boolean };
 }
 
 const supertonicVoices: SpeechVoiceInfo[] = SPEECH_VOICES.map((v) => ({ id: v, name: `${v.startsWith('F') ? 'Female' : 'Male'} ${v.slice(1)}` }));
@@ -109,6 +114,15 @@ export const KOKORO_VOICES: readonly (readonly [number, string, string])[] = [
   [26, 'bm_george', 'British, male'], [24, 'bm_daniel', 'British, male'], [25, 'bm_fable', 'British, male'], [27, 'bm_lewis', 'British, male'],
 ];
 const kokoroVoices: SpeechVoiceInfo[] = KOKORO_VOICES.map(([, id, about]) => ({ id, name: id.slice(3, 4).toUpperCase() + id.slice(4), about }));
+
+/** Caramel-2's tones, each with each of its two voices ('' is its plain reading) */
+export const CARAMEL_TONES = ['', 'happy', 'thinking', 'excited', 'serious'] as const;
+const CARAMEL_TONE_NAMES: Record<string, string> = { happy: 'happy', thinking: 'thoughtful', excited: 'excited', serious: 'serious' };
+const caramelVoices: SpeechVoiceInfo[] = (['female', 'male'] as const).flatMap((who) => CARAMEL_TONES.map((tone) => ({
+  id: tone ? `${who}-${tone}` : who,
+  name: who === 'female' ? 'Female' : 'Male',
+  ...(tone ? { about: CARAMEL_TONE_NAMES[tone]! } : {}),
+})));
 
 const COHERE_LANGUAGES = ['en', 'ar', 'de', 'el', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh'] as const;
 const SENSEVOICE_LANGUAGES = ['zh', 'yue', 'en', 'ja', 'ko'] as const;
@@ -133,6 +147,7 @@ export const VOICE_MODELS: readonly VoiceModelInfo[] = [
 
   { id: 'supertonic-3', kind: 'tts', name: 'Supertonic 3', tag: 'Recommended', bytes: 145_296_838, about: 'Reads replies in 31 languages, English and Hindi among them.', speaks: '31 languages', english: true, voices: supertonicVoices, reads: SPEECH_LANGUAGES, credit: { by: 'Supertone', license: 'OpenRAIL-M', url: 'https://huggingface.co/Supertone/supertonic-3' } },
   { id: 'kokoro-en', kind: 'tts', name: 'Kokoro', bytes: 154_739_518, about: 'Natural English voices, American and British. It may skip a name it has never seen.', speaks: 'English', english: true, voices: kokoroVoices, reads: ['en'], credit: { by: 'hexgrad', license: 'Apache 2.0', url: 'https://huggingface.co/hexgrad/Kokoro-82M' } },
+  { id: 'caramel-2', kind: 'tts', name: 'Caramel-2', bytes: 2_390_183_005, about: 'Lifelike English voices in five tones, on this Mac’s GPU.', speaks: 'English', english: true, voices: caramelVoices, reads: ['en'], appleSilicon: true, credit: { by: 'Cloudy', license: 'Apache 2.0', url: 'https://huggingface.co/naklecha/caramel-2', shown: true } },
 ];
 export const voiceModelInfo = (id: VoiceModelId): VoiceModelInfo => VOICE_MODELS.find((m) => m.id === id)!;
 /** a model this build knows, or undefined (a newer computer's) */

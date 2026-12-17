@@ -3,13 +3,16 @@
  * addon on requests from the app, one at a time. It keeps one model loaded (a recognizer or a voice; a request for
  * another replaces it) and answers every request, failures included, as a message with the request's id.
  *
- * Pure apart from loading the addon (`loadAddon`, injected in tests), and self-contained: the host bundle carries no
- * app code but this, so nothing here imports beyond node:*.
+ * Caramel-2 runs on its own Node-API module (native/caramel) through `caramel/voice.ts`.
+ *
+ * Pure apart from loading the addons (`loadAddon`, injected in tests), and self-contained: the host bundle carries no
+ * app code but this and what it imports, which is node:* and `opusscript` (Caramel-2's mastering) only.
  */
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { kokoroText } from './kokoroText';
+import { CARAMEL_RATE, CaramelVoice, type CaramelAddon } from './caramel/voice';
 
 /**
  * How a speech model runs: NeMo transducers (Parakeet, Underdog Bark), NeMo CTC (IndicConformer), Whisper, Cohere
@@ -17,12 +20,15 @@ import { kokoroText } from './kokoroText';
  * online recognizer, each recording fed whole.
  */
 export type SttEngine = 'nemo-transducer' | 'nemo-ctc' | 'whisper' | 'cohere' | 'qwen3' | 'sense-voice' | 'nemo-streaming';
-/** How a voice model runs; `variant` picks a part of it (Kokoro's British lexicon) */
-export type TtsEngine = 'supertonic' | 'kokoro';
+/**
+ * How a voice model runs; `variant` picks a part of it (Kokoro's British lexicon, Caramel-2's voice and tone).
+ * Caramel-2 runs on its own module (native/caramel), `addonPath` then being that module's.
+ */
+export type TtsEngine = 'supertonic' | 'kokoro' | 'caramel';
 
 export type HostRequest =
   | { id: number; type: 'transcribe'; addonPath: string; engine: SttEngine; modelDir: string; language: string; pcm16: Int16Array; leadMs?: number }
-  | { id: number; type: 'speak'; addonPath: string; engine?: TtsEngine; variant?: string; modelDir: string; text: string; language: string; speakerId: number; numSteps?: number }
+  | { id: number; type: 'speak'; addonPath: string; engine?: TtsEngine; variant?: string; modelDir: string; text: string; language: string; speakerId: number; numSteps?: number; takes?: number }
   | { id: number; type: 'warm'; addonPath: string; kind: 'stt'; engine: SttEngine; modelDir: string; language: string }
   | { id: number; type: 'warm'; addonPath: string; kind: 'tts'; engine?: TtsEngine; variant?: string; modelDir: string };
 
@@ -89,6 +95,11 @@ export function whisperPad(n: number, rate = STT_RATE): number {
  */
 export const TTS_STEPS = 8;
 export const TTS_LIVE_STEPS = 5;
+/** Caramel-2's flow steps for a reading (caramel.py's default), and for a live conversation's part, read once and sooner */
+export const CARAMEL_STEPS = 16;
+export const CARAMEL_LIVE_STEPS = 10;
+/** a reading is the cleanest of this many takes (caramel.py's default) */
+export const CARAMEL_TAKES = 4;
 
 export function dlopenAddon(path: string): SherpaAddon {
   const m = { exports: {} as SherpaAddon };
@@ -130,7 +141,7 @@ export function quietCuts(samples: ArrayLike<number>, rate: number, maxSec = WHI
   return cuts;
 }
 
-interface Loaded { key: string; kind: 'stt' | 'tts'; handle: unknown; engine?: SttEngine; language?: string; sampleRate?: number; known?: Set<string> }
+interface Loaded { key: string; kind: 'stt' | 'tts'; handle: unknown; engine?: SttEngine; language?: string; sampleRate?: number; known?: Set<string>; close?: () => void }
 
 export interface VoiceHostCoreOptions {
   /** default: `process.dlopen` */
@@ -161,9 +172,11 @@ export class VoiceHostCore {
     try {
       const addon = this.addon(req.addonPath);
       if (req.type === 'transcribe') return { id: req.id, text: await this.transcribe(addon, req) };
+      if (req.type === 'speak' && req.engine === 'caramel') return { id: req.id, ...this.caramelSpeak(addon as unknown as CaramelAddon, req) };
       if (req.type === 'speak') return { id: req.id, ...(await this.speak(addon, req)) };
       if (req.type === 'warm') {
         if (req.kind === 'stt') await this.recognizer(addon, req.engine, req.modelDir, req.language);
+        else if (req.engine === 'caramel') this.caramel(addon as unknown as CaramelAddon, req.modelDir);
         else await this.tts(addon, req.engine ?? 'supertonic', req.modelDir, req.variant);
         return { id: req.id, ok: true };
       }
@@ -232,6 +245,31 @@ export class VoiceHostCore {
     }
   }
 
+  /** lets go of the loaded model (Caramel-2's weights are freed at once, not when collected) */
+  private unload(): void {
+    const was = this.loaded;
+    this.loaded = null;
+    was?.close?.();
+  }
+
+  /** Caramel-2 in `dir`, loading it (and dropping whatever was loaded) when it isn't the current one */
+  private caramel(addon: CaramelAddon, dir: string): CaramelVoice {
+    const key = `tts:caramel:${dir}`;
+    if (this.loaded?.key === key) return this.loaded.handle as CaramelVoice;
+    this.unload();
+    let voice: CaramelVoice;
+    try { voice = CaramelVoice.open(addon, dir); } catch (e) { throw new HostError('model-load-failed', msgOf(e)); }
+    this.loaded = { key, kind: 'tts', handle: voice, sampleRate: CARAMEL_RATE, close: () => voice.close() };
+    return voice;
+  }
+
+  private caramelSpeak(addon: CaramelAddon, req: Extract<HostRequest, { type: 'speak' }>): { pcm16: Int16Array; sampleRate: number } {
+    const voice = this.caramel(addon, req.modelDir);
+    try {
+      return { pcm16: voice.speak(req.text, req.variant ?? 'female', { takes: req.takes ?? 1, steps: req.numSteps ?? CARAMEL_STEPS }), sampleRate: CARAMEL_RATE };
+    } catch (e) { throw new HostError('inference-failed', msgOf(e)); }
+  }
+
   /** the recognizer for this model, loading it (and dropping whatever was loaded) when it isn't the current one */
   private async recognizer(addon: SherpaAddon, engine: SttEngine, dir: string, language: string): Promise<unknown> {
     const key = `stt:${engine}:${dir}`;
@@ -246,7 +284,7 @@ export class VoiceHostCore {
       return this.loaded.handle;
     }
     // the old model goes first: two speech models at once can take 4 GB
-    this.loaded = null;
+    this.unload();
     const config = this.sttConfig(engine, dir, lang);
     const handle = await as('model-load-failed', () => (engine === 'nemo-streaming' ? addon.createOnlineRecognizer(config) : addon.createOfflineRecognizerAsync(config)));
     this.loaded = { key, kind: 'stt', handle, engine, language: lang };
@@ -276,7 +314,7 @@ export class VoiceHostCore {
   private async tts(addon: SherpaAddon, engine: TtsEngine, dir: string, variant = ''): Promise<Loaded> {
     const key = `tts:${engine}:${dir}:${variant}`;
     if (this.loaded?.key === key) return this.loaded;
-    this.loaded = null;
+    this.unload();
     const config = { model: { ...(this.ttsModel(engine, dir, variant) as object), numThreads: this.threads, provider: 'cpu', debug: 0 }, maxNumSentences: 1 };
     const handle = await as('model-load-failed', () => addon.createOfflineTtsAsync(config));
     const sampleRate = await as('model-load-failed', () => addon.getOfflineTtsSampleRate(handle));

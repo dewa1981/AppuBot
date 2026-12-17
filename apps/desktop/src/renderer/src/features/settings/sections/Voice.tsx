@@ -296,13 +296,20 @@ function CloudVoiceRow({ v, provider, botName }: { v: VoiceSettings; provider: C
   );
 }
 
-/** the model's license asks for its credit (CC BY) */
-const credited = (id: string) => !!findVoiceModel(id)?.credit.license.startsWith('CC BY');
+/** the model's license or notice asks for its credit (CC BY, Caramel-2's NOTICE) */
+const credited = (id: string) => { const c = findVoiceModel(id)?.credit; return !!c && (c.license.startsWith('CC BY') || !!c.shown); };
 
 /** A row's line under its title: the model's download while it runs or failed, and its credit where the license asks for one. */
 function modelNote(m: VoiceModelStatus | undefined, id: string): ReactNode {
   if (!credited(id) && m?.phase !== 'downloading' && m?.phase !== 'error') return undefined;
   return <><DownloadLine m={m} /><ModelCredit id={id as VoiceModelId} /></>;
+}
+
+/** Who read the last reading in place of the voice picked, and why (Caramel-2 in another language, say). */
+function StandInNote({ standIn, id }: { standIn: VoiceStatus['standIn']; id: string }) {
+  const t = useT();
+  if (!standIn || standIn.id === id) return null;
+  return <span className="block text-note text-muted">{t('prefs.voice.standIn', { name: findVoiceModel(standIn.id)?.name ?? standIn.id, reason: standIn.reason })}</span>;
 }
 
 /** Who made the model a row uses and its license, linked to its model card, where the license asks for it. */
@@ -536,7 +543,8 @@ function VoicePage({ v, status, speaksOnly }: { v: VoiceSettings; status: VoiceS
   const voiceRow = cloudReader ? (keys?.includes(cloudReader) ? <CloudVoiceRow v={v} provider={cloudReader} botName={botName} /> : null) : (
     <SettingRow
       title={SPEECH_VOICE_TITLE}
-      description={!asked && (voiceModel?.phase === 'downloading' || voiceModel?.phase === 'error') ? <DownloadLine m={voiceModel} /> : undefined}
+      description={!asked && (voiceModel?.phase === 'downloading' || voiceModel?.phase === 'error') ? <DownloadLine m={voiceModel} />
+        : status.standIn && status.standIn.id !== ttsId ? <StandInNote standIn={status.standIn} id={ttsId} /> : undefined}
     >
       {!voiceModel || voiceModel.phase === 'ready' ? <ListenButton botName={botName} />
         : voiceModel.phase === 'missing' && !asked ? (

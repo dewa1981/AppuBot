@@ -359,6 +359,7 @@ export default {
   "prefs.voice.sampleFailed": "Tidak bisa memutar contoh",
   "prefs.voice.listen": "Dengarkan",
   "prefs.voice.credit": "{name} oleh {by} · {license}",
+  "prefs.voice.standIn": "{name} membaca sebagai gantinya · {reason}",
   "prefs.voice.creditNote": "{name} oleh {by} ({note}) · {license}",
   "prefs.voice.inUse": "Dipakai",
   "prefs.voice.use": "Pakai",

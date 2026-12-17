@@ -168,6 +168,33 @@
     ]
   },
   {
+    "kind": "code",
+    "name": "Caramel-2",
+    "by": "Cloudy",
+    "url": "https://cloudy.so",
+    "used": "The Caramel-2 voice Settings › Voice offers on Apple-silicon Macs: its inference code (caramel.py, https://github.com/naklecha/caramel-2) ported to C++ on MLX in native/caramel, and its tokenizer, take scoring and mastering ported to TypeScript. Caramel-2 is distilled from VoxCPM2 by OpenBMB (Apache 2.0).",
+    "files": [
+      "native/caramel/src/",
+      "apps/desktop/src/main/core/services/caramel/"
+    ],
+    "license": "Apache-2.0",
+    "licenseFile": "Caramel-2-NOTICE.txt"
+  },
+  {
+    "kind": "code",
+    "name": "MLX",
+    "by": "Apple",
+    "url": "https://github.com/ml-explore/mlx",
+    "used": "Runs the Caramel-2 voice on an Apple-silicon Mac's GPU: built from source into native/caramel's module with its Metal kernels (mlx.metallib), with metal-cpp (Apple, Apache 2.0), fmt (Victor Zverovich, MIT) and nlohmann/json (Niels Lohmann, MIT).",
+    "files": [
+      "native/caramel/CMakeLists.txt"
+    ],
+    "license": "MIT",
+    "holders": [
+      "2023 Apple Inc."
+    ]
+  },
+  {
     "kind": "asset",
     "name": "Geist",
     "by": "Vercel",

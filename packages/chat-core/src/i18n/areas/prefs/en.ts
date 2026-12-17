@@ -396,6 +396,7 @@ export const en = {
   'prefs.voice.listen': 'Listen',
   // a model's credit: its name, who made it, and its licence (a link)
   'prefs.voice.credit': '{name} by {by} · {license}',
+  'prefs.voice.standIn': '{name} reads instead · {reason}',
   'prefs.voice.creditNote': '{name} by {by} ({note}) · {license}',
   'prefs.voice.inUse': 'In use',
   'prefs.voice.use': 'Use',

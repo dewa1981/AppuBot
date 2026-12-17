@@ -359,6 +359,7 @@ export default {
   "prefs.voice.sampleFailed": "无法播放试听",
   "prefs.voice.listen": "试听",
   "prefs.voice.credit": "{name}，作者 {by} · {license}",
+  "prefs.voice.standIn": "改由 {name} 朗读 · {reason}",
   "prefs.voice.creditNote": "{name}，作者 {by}（{note}）· {license}",
   "prefs.voice.inUse": "使用中",
   "prefs.voice.use": "使用",

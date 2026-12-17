@@ -364,6 +364,7 @@ export default {
   "prefs.voice.sampleFailed": "Örnek çalınamadı",
   "prefs.voice.listen": "Dinle",
   "prefs.voice.credit": "{by} tarafından {name} · {license}",
+  "prefs.voice.standIn": "Onun yerine {name} okur · {reason}",
   "prefs.voice.creditNote": "{by} tarafından {name} ({note}) · {license}",
   "prefs.voice.inUse": "Kullanımda",
   "prefs.voice.use": "Kullan",
