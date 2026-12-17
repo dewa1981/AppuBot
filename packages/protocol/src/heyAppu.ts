@@ -10,11 +10,31 @@ import { z } from 'zod';
  * the safety gate's verdicts, the fast checks' questions and answers, what the cloud's fast lane takes and streams,
  * the session the island shows, and Settings › Hey Appu. The desktop's code for it is in
  * apps/desktop/src/main/core/services/heyAppu/ (its README maps the modules). All of it stays off until
- * `settings.heyAppu.enabled`.
+ * `settings.heyAppu.enabled`, and while `HEY_APPU_AVAILABLE` is false it is off for everyone.
  *
  * Coordinates are in the pixels of the frame the model was shown (`HeyAppuFrameMeta.width` × `height`) unless a
  * field says otherwise; the session maps them to the screen.
  */
+
+/* ---------- the switch ---------- */
+
+/**
+ * Whether Hey Appu is in the product at all. False: no Settings page, no shortcuts, no service, nothing on the island
+ * or anywhere else, and a computer's saved `settings.heyAppu.enabled` is ignored (it is kept for when this is true
+ * again). The code stays; this one line brings it back.
+ */
+export const HEY_APPU_AVAILABLE = false;
+
+let available: boolean = HEY_APPU_AVAILABLE;
+
+/** Hey Appu's own tests turn it on whatever the switch says (the desktop's test setup), and check the switch by turning it off. */
+export function setHeyAppuAvailableForTests(on: boolean): void { available = on; }
+
+/** Hey Appu is in the product (`HEY_APPU_AVAILABLE`, or a test turned it on). */
+export function heyAppuAvailable(): boolean { return available; }
+
+/** Hey Appu is on here: in the product and switched on in these settings. */
+export function heyAppuOn(h: { enabled?: boolean } | null | undefined): boolean { return available && !!h?.enabled; }
 
 /* ---------- limits ---------- */
 

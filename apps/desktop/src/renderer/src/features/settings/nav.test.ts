@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PERMISSIONS_TITLE, SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_PART_IDS, SETTINGS_SEARCH_ENTRIES, SHOW_COMPUTER_SETTINGS, VAULT_TITLE, settingAnchorId, settingsPage, settingsPart } from './nav';
 import { searchSettings, settingRows } from './settingsSearch';
 import { SETTINGS_PAGE_IDS, getState, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
@@ -175,6 +175,7 @@ describe('voice settings', () => {
   it('is a page, with Hey Appu a section of it', () => {
     expect(SETTINGS_PAGES.some((p) => p.id === 'voice')).toBe(true);
     expect(settingsPart('heyAppu')).toMatchObject({ page: 'voice', label: 'Hey Appu' });
+    expect(settingsPage('voice').description).toContain('Hey Appu');
   });
 
   it('finds its rows', () => {
@@ -203,5 +204,19 @@ describe('account, billing and team', () => {
     expect(rankSettingsSearch('reset', 10).map((e) => [e.section, e.title])).toContainEqual(['account', 'Fix your computer']);
     // the "Only in the cloud" choice is gone
     expect(rankSettingsSearch('where your bots', 12).map((e) => e.title)).not.toContain('Where your bots work');
+  });
+});
+
+describe('Hey Appu out of the product', () => {
+  it('is no section of Voice and nothing the search finds, and its id still opens Voice', async () => {
+    vi.resetModules();
+    const { setHeyAppuAvailableForTests } = await import('@appubot/protocol');
+    setHeyAppuAvailableForTests(false);
+    const nav = await import('./nav');
+    const { settingRows: rows } = await import('./settingsSearch');
+    expect(nav.settingsPart('heyAppu')).toBeUndefined();
+    expect(nav.settingsPage('voice').description).not.toContain('Hey Appu');
+    expect(rows().some((r) => r.section === 'heyAppu' || /hey appu/i.test(r.label))).toBe(false);
+    expect(nav.settingsPage('heyAppu').id).toBe('voice');
   });
 });

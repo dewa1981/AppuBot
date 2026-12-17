@@ -1,6 +1,6 @@
 /** RPC method table + role gating + hello snapshot. */
 import type { z } from 'zod';
-import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
+import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, heyAppuOn, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
 import { RpcError } from './util';
@@ -213,7 +213,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
   const s = ctx.s;
   /** the running session, or a refusal while Hey Appu is off */
   const heyAppu = (): HeyAppuSession => {
-    if (!s.settings.get().heyAppu?.enabled || !s.heyAppu) heyAppuOff();
+    if (!heyAppuOn(s.settings.get().heyAppu) || !s.heyAppu) heyAppuOff();
     return s.heyAppu!;
   };
   const heyAppuLive = (): HeyAppuLive => {
@@ -483,7 +483,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     // Hey Appu (services/heyAppu/): at rest, and refusing while it is off or its session isn't running
     'heyAppu.get': () => {
       const h = s.settings.get().heyAppu ?? HEY_APPU_SETTINGS_DEFAULTS;
-      return h.enabled && s.heyAppu ? s.heyAppu.get() : heyAppuIdle(h.enabled, h.mode);
+      return heyAppuOn(h) && s.heyAppu ? s.heyAppu.get() : heyAppuIdle(heyAppuOn(h), h.mode);
     },
     'heyAppu.warm': async () => { await heyAppu().warm(); return { ok: true as const }; },
     'heyAppu.listen': (p) => { heyAppu().listen(p.phase, p.text); return { ok: true as const }; },

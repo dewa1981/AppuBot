@@ -3,7 +3,7 @@ import {
   SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
 import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
-import { ACP_REGISTRY } from '@appubot/protocol';
+import { ACP_REGISTRY, heyAppuAvailable } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
 import { machineParams, t } from '../../lib/i18n';
@@ -72,12 +72,15 @@ const part = (id: SettingsPart['id']): SettingsPart => ({
   get description() { return describe(id); },
 });
 
-/** every section with an id of its own, in the order of the pages (Hey Appu and Transfer only in the computer's own window) */
+/**
+ * every section with an id of its own, in the order of the pages (Hey Appu and Transfer only in the computer's own
+ * window; Hey Appu only while it is in the product, so nothing lists or finds it while it is out)
+ */
 export const SETTINGS_PARTS: SettingsPart[] = [
   part('keyboard'),
   part('billing'), part('usage'), part('team'),
   part('instructions'), part('providers'),
-  ...(IS_WEB ? [] : [part('heyAppu')]),
+  ...(IS_WEB || !heyAppuAvailable() ? [] : [part('heyAppu')]),
   part('apps'), part('vault'), part('channels'), part('devices'), part('api'),
   part('storage'), part('backups'), part('import'), ...(IS_WEB ? [] : [part('transfer')]),
   part('whats-new'),
