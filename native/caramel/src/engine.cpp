@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -21,6 +22,15 @@ using Weights = std::unordered_map<std::string, array>;
 namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
+
+/** CARAMEL_DUMP=<dir>: a few of the first patch's arrays as raw float32 files, to set beside caramel.py's */
+void dump(const char* name, const mx::array& a) {
+  const char* dir = std::getenv("CARAMEL_DUMP");
+  if (!dir) return;
+  auto f = mx::astype(a, mx::float32);
+  mx::eval(f);
+  std::ofstream(std::string(dir) + "/" + name + ".f32", std::ios::binary).write(reinterpret_cast<const char*>(f.data<float>()), f.nbytes());
+}
 
 double msSince(std::chrono::steady_clock::time_point t) {
   return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
@@ -52,9 +62,9 @@ struct Rotary {
     std::vector<float> c(size_t(cacheLen) * headDim), s(size_t(cacheLen) * headDim);
     for (int p = 0; p < cacheLen; p++) {
       for (int i = 0; i < half; i++) {
-        float inv = 1.f / std::pow(theta, float(2 * i) / float(headDim));
+        float inv = 1.f / float(std::pow(double(theta), double(float(2 * i) / float(headDim))));
         float a = (float(p) * (1.f / ext[i])) * inv;
-        float cv = std::cos(a) * factor, sv = std::sin(a) * factor;
+        float cv = float(std::cos(double(a))) * factor, sv = float(std::sin(double(a))) * factor;
         c[size_t(p) * headDim + i] = c[size_t(p) * headDim + half + i] = cv;
         s[size_t(p) * headDim + i] = s[size_t(p) * headDim + half + i] = sv;
       }
@@ -299,12 +309,12 @@ struct Engine::Impl {
   array sinEmb(float val) const {
     int hidden = cfg.flow.hidden, half = hidden / 2;
     std::vector<float> e(hidden);
-    float k = -(std::log(10000.f) / float(half - 1));
+    float k = float(-(std::log(10000.0) / double(half - 1)));
     for (int i = 0; i < half; i++) {
-      float freq = std::exp(float(i) * k);
+      float freq = float(std::exp(double(float(i) * k)));
       float ang = 1000.f * val * freq;
-      e[i] = std::sin(ang);
-      e[half + i] = std::cos(ang);
+      e[i] = float(std::sin(double(ang)));
+      e[half + i] = float(std::cos(double(ang)));
     }
     return mx::astype(array(e.begin(), {1, hidden}, mx::float32), mx::bfloat16);
   }
@@ -322,7 +332,7 @@ struct Engine::Impl {
     if (found != schedules.end()) return found->second;
     std::vector<float> t(steps + 1);
     for (int i = 0; i <= steps; i++) t[i] = float(1.0 - double(i) / double(steps));
-    for (auto& x : t) x = x + (std::cos(kPi / 2.f * x) - 1.f + x);
+    for (auto& x : t) x = x + ((float(std::cos(double(kPi / 2.f * x))) - 1.f) + x);
     int zero = std::max(1, int(double(steps + 1) * 0.04));
     std::vector<float> ws(zero, 0.f);
     for (int i = 0; i < steps - zero; i++) {
@@ -474,6 +484,8 @@ struct Engine::Impl {
 
     const bool profile = std::getenv("CARAMEL_PROFILE") != nullptr;
     if (profile) mx::eval(caches);
+    dump("lm_h", lmH);
+    dump("res_h", resH);
     double prefillMs = msSince(started);
     const auto& sch = schedule(steps);
     auto& flow = flowStep(b);
@@ -502,6 +514,11 @@ struct Engine::Impl {
         auto wsj = mx::reshape(mx::slice(sch.ws, {j}, {j + 1}), {});
         auto dtj = mx::reshape(mx::slice(sch.dts, {j}, {j + 1}), {});
         x = flow({x, bothMu, tEmb, bothCond, wsj, dtj})[0];
+        if (i == 0 && j == sch.zero) dump("flow0", x);
+      }
+      if (i == 0) {
+        dump("mu", bothMu);
+        dump("pred0", x);
       }
       auto pred = x;
       auto flowDone = std::chrono::steady_clock::now();

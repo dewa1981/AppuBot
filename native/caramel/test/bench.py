@@ -1,11 +1,20 @@
-"""Where caramel.py's time goes on one line, split as the module's CARAMEL_PROFILE splits it: python bench.py <caramel-2 checkout> <weights>."""
+"""Where caramel.py's time goes on one line, split as the module's CARAMEL_PROFILE splits it, and (with a third
+argument) its first patch's arrays as the module's CARAMEL_DUMP writes them: python bench.py <caramel-2> <weights> [dump dir]."""
 import sys, time
 from pathlib import Path
 
 repo, weights = map(Path, sys.argv[1:3])
+dump_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 sys.path.insert(0, str(repo))
 import mlx.core as mx
 import caramel
+import numpy as np
+
+
+def dump(name, a):
+    if dump_dir:
+        dump_dir.mkdir(parents=True, exist_ok=True)
+        np.array(a.astype(mx.float32), dtype=np.float32).tofile(dump_dir / f"{name}.f32")
 
 for name, m, k, n in (("flow mlp 22x1024x8192", 22, 1024, 8192), ("step mlp 1x2048x6144", 1, 2048, 6144), ("step qkv 1x2048x2560", 1, 2048, 2560)):
     w = mx.random.normal((n, k)).astype(mx.bfloat16)
@@ -29,6 +38,9 @@ for run in range(2):
     flow_step, ar_step = engine._get_flow_step(1), engine._get_ar_step(cache_len, 1)
     noise = mx.random.normal((cap, 1, engine.patch_size, engine.feat_dim), dtype=mx.bfloat16)
     mx.eval(lm_h, res_h, prefix_cond, noise, *caches)
+    if run == 0:
+        dump("lm_h", lm_h)
+        dump("res_h", res_h)
     prefill = time.perf_counter() - t0
     flow = step = 0.0
     n = 0
@@ -41,7 +53,12 @@ for run in range(2):
         x = noise[i]
         for j in range(zero, 16):
             x = flow_step(x, both_mu, t_embs[j], both_cond, ws[j], dts[j])
+            if run == 0 and i == 0 and j == zero:
+                dump("flow0", x)
         mx.eval(x)
+        if run == 0 and i == 0:
+            dump("mu", both_mu)
+            dump("pred0", x)
         flow += time.perf_counter() - t
         t = time.perf_counter()
         out = ar_step(lm_h, x, mx.array(prefix_len + i, dtype=mx.int32), *caches)

@@ -54,10 +54,12 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/reference.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights "$RUNNER_TEMP/reference"
       - name: parity
         run: PARITY_MIN=0.98 node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference"
-      # where a take's time goes (prefill, flow, model step): caramel.py's, then the module's
+      # where a take's time goes (prefill, flow, model step), and the first patch's arrays side by side: caramel.py's,
+      # then the module's
       - name: profile
         if: always() && steps.weights.outcome == 'success'
         run: |
-          "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/bench.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights || true
-          node -e "const m={exports:{}};process.dlopen(m,'native/caramel/.build/out/caramel.node');console.log(m.exports.bench())"
-          CASES=short-f1 CARAMEL_PROFILE=1 node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference" || true
+          "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/bench.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights "$RUNNER_TEMP/probe-py" || true
+          mkdir -p "$RUNNER_TEMP/probe"
+          CASES=short-f1 CARAMEL_PROFILE=1 CARAMEL_DUMP="$RUNNER_TEMP/probe" node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference" || true
+          node native/caramel/test/probe.mjs "$RUNNER_TEMP/probe" "$RUNNER_TEMP/probe-py"
