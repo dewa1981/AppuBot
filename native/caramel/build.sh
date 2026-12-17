@@ -9,6 +9,7 @@ if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
   mkdir -p .build/out
   exit 0
 fi
+mkdir -p .build
 headers="$(node -p "require('node:path').resolve(process.execPath, '../../include/node')")"
 [ -f "$headers/node_api.h" ] || { echo "caramel: node_api.h not found in $headers" >&2; exit 1; }
 cmake -S . -B .build/cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
