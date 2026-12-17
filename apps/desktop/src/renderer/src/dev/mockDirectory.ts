@@ -2,7 +2,7 @@
  * The bot directory in the browser preview: an index in the shape appu.bot/directory/index.json has, and the bot
  * files it points at.
  */
-const AUTHOR = { name: 'AppuBot', x: 'AppuBot_', url: null, official: true };
+const AUTHOR = { name: 'AppuBot', x: 'appudotbot', url: null, official: true };
 const at = '2026-12-06T14:00:00Z';
 const entry = (slug: string, name: string, description: string, category: string, shape: string, color: string, apps: string[], routines: { name: string; schedule: string }[], adds: number) => ({
   slug, name, description, category, tags: [], look: { shape, color }, author: AUTHOR, version: '1.0.0', routines, apps, approval: 'ask', adds,

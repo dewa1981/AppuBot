@@ -193,7 +193,7 @@ describe('names and addresses', () => {
 });
 
 describe('parseDirectoryIndex', () => {
-  const entry = { slug: 'news-brief', name: 'News Brief', description: 'A short brief.', category: 'research', tags: ['news'], look: { character: 'hex', color: '#1FBFAE' }, author: { name: 'AppuBot', x: 'AppuBot_', url: null, official: true }, version: '1.0.0', routines: [{ name: 'Morning brief', schedule: '0 8 * * *' }], apps: ['gmail'], approval: 'full', adds: 120, publishedAt: '2026-12-06T14:00:00Z', updatedAt: '2026-12-06T14:00:00Z', page: 'https://appu.bot/directory/news-brief', file: 'https://appu.bot/directory/news-brief.appubot', sha256: 'ab', cover: 'https://evil.example/x.png' };
+  const entry = { slug: 'news-brief', name: 'News Brief', description: 'A short brief.', category: 'research', tags: ['news'], look: { character: 'hex', color: '#1FBFAE' }, author: { name: 'AppuBot', x: 'appudotbot', url: null, official: true }, version: '1.0.0', routines: [{ name: 'Morning brief', schedule: '0 8 * * *' }], apps: ['gmail'], approval: 'full', adds: 120, publishedAt: '2026-12-06T14:00:00Z', updatedAt: '2026-12-06T14:00:00Z', page: 'https://appu.bot/directory/news-brief', file: 'https://appu.bot/directory/news-brief.appubot', sha256: 'ab', cover: 'https://evil.example/x.png' };
 
   it('reads the list, a shape named as character included, and drops a cover from elsewhere', () => {
     const index = parseDirectoryIndex({ version: 1, updatedAt: '2026-12-06T15:00:00Z', categories: [{ id: 'research', name: 'Research', count: 1 }], bots: [entry] });

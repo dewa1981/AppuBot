@@ -17,7 +17,7 @@ describe('the launch gift card', () => {
     expect(new Set(LAUNCH_POSTS).size).toBe(20);
     for (const post of LAUNCH_POSTS) {
       expect(post).toMatch(/Product Hunt/);
-      expect(post).toMatch(/@AppuBot_/);
+      expect(post).toMatch(/@appudotbot/);
       expect(post).toMatch(/unlimited Claude/i);
       expect(post).toMatch(/24 hours/);
       // what X counts: the words, a space and a 23-character link (an emoji counts two)

@@ -708,7 +708,7 @@ export const en = {
   'onboarding.offer.from': 'From {price}/mo',
   // {trial} is like “3 days for $1”, {from} like “then from $19/mo”
   'onboarding.offer.trial': '{trial}, {from}',
-  // following on X; {handle} is the account, like @AppuBot_
+  // following on X; {handle} is the account, like @appudotbot
   'onboarding.follow.title': 'Follow {handle}',
   'onboarding.follow.body': 'New features and tips, as soon as they ship.',
   'onboarding.follow.button': 'Follow on X',

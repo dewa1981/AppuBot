@@ -40,7 +40,7 @@ works on your own computer or around the clock in AppuBot Cloud, and answers you
 <a href="https://github.com/sarthakguptadev/AppuBot/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/version-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/version-light.png" alt="Latest version" height="30"></picture></a>
 <a href="https://github.com/sarthakguptadev/AppuBot/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/downloads-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/downloads-light.png" alt="Downloads" height="30"></picture></a>
 <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/license-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/license-light.png" alt="Licence: Apache 2.0" height="30"></picture></a>
-<a href="https://x.com/AppuBot_"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-appubot-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-appubot-light.png" alt="@AppuBot_ on X" height="30"></picture></a>
+<a href="https://x.com/appudotbot"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-appubot-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-appubot-light.png" alt="@appudotbot on X" height="30"></picture></a>
 <a href="https://x.com/sarthakguptadev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-sarthakguptadev-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-sarthakguptadev-light.png" alt="@sarthakguptadev, the maker, on X" height="30"></picture></a>
 </p>
 
@@ -548,5 +548,5 @@ Every version of AppuBot, from the first release on, is available under the Apac
 
 <p align="center">
 <img src="assets/icon.png" alt="" width="72"><br>
-<sub>Made by Sarthak Gupta (<a href="https://x.com/sarthakguptadev">@sarthakguptadev</a>)<br><a href="https://appu.bot">appu.bot</a> · <a href="https://x.com/AppuBot_">@AppuBot_</a> · <a href="mailto:sarthak@appubot.com">sarthak@appubot.com</a></sub>
+<sub>Made by Sarthak Gupta (<a href="https://x.com/sarthakguptadev">@sarthakguptadev</a>)<br><a href="https://appu.bot">appu.bot</a> · <a href="https://x.com/appudotbot">@appudotbot</a> · <a href="mailto:sarthak@appubot.com">sarthak@appubot.com</a></sub>
 </p>
