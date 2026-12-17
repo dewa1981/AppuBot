@@ -132,7 +132,7 @@ export function registerIpc(core: Core): void {
   keepOutOfBrowser(core.ownerToken);
   registerVoiceBarIpc();
   registerDashboardWindowIpc();
-  registerSupportChatIpc(core.ctx.log);
+  registerSupportChatIpc(core.ctx.log, () => core.services.cloudAccount.supportIdentity());
   ipcMain.handle('appubot:getGateway', () => ({
     url: `http://127.0.0.1:${core.gateway.port}`,
     token: core.ownerToken,

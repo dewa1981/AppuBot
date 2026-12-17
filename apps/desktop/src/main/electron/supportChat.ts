@@ -7,7 +7,8 @@
  * only passes the page's `chatwoot-widget:` messages here, the way Chatwoot's React Native widget hears them: the
  * conversation's token (kept in `support-chat.json`, so the conversation is still there next time), its ✕ (closes the
  * panel) and the team's replies. Once the page has loaded it is told who is writing (Chatwoot's `set-user`: the
- * account's id, email and name when signed in) and what the team sees beside the conversation (the app, its version,
+ * account's id, email and name when signed in, with the backend's signature of the id, `GET /v1/support/identity`, so
+ * Chatwoot marks the contact verified) and what the team sees beside the conversation (the app, its version,
  * the OS and the plan). Collapsing only hides it, so the conversation isn't loaded again; replies that come while it is
  * hidden are counted for the page.
  *
@@ -23,7 +24,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   chatwootChatUrl, chatwootMessage, chatwootSetup, chatwootToken, chatwootUserAgent, isChatwootClose, isChatwootPage,
-  isChatwootReply, readChatwootMessage, type SupportUser,
+  isChatwootReply, readChatwootMessage, signedSupportUser, type CloudSupportIdentity, type SupportUser,
 } from '@appubot/protocol';
 import type { Logger } from '../core/util';
 import { attachEditMenu } from './editMenu';
@@ -55,6 +56,12 @@ let unread = 0;
 /** the chat page didn't load: it is loaded again on the next open */
 let failed = false;
 let log: Logger | undefined;
+/** the backend's identifier and signature for the signed-in account (null signed out) */
+let sign: (() => Promise<CloudSupportIdentity> | null) | undefined;
+/** its answer for the account last asked about, so it is asked once per account (again after a failed read) */
+let signature: { id: string; answer: Promise<CloudSupportIdentity | null> } | null = null;
+/** each telling counts, so only the latest posts once its signature is in */
+let telling = 0;
 
 /** ERR_ABORTED: a load replaced by another (a redirect, a new loadURL), not a failure */
 const ABORTED = -3;
@@ -112,14 +119,28 @@ function post(messages: string[]): void {
   void view.webContents.executeJavaScript(js, true).catch(() => undefined);
 }
 
+function signatureFor(id: string): Promise<CloudSupportIdentity | null> {
+  if (signature?.id !== id) {
+    let asked: Promise<CloudSupportIdentity> | null = null;
+    try { asked = sign?.() ?? null; } catch { asked = null; }
+    const answer = Promise.resolve(asked).catch(() => null);
+    signature = { id, answer };
+    void answer.then((r) => { if (!r && signature?.answer === answer) signature = null; });
+  }
+  return signature.answer;
+}
+
 /** Who is writing and from where, once the page listens; the user again only when it has changed. */
-function tellChat(): void {
+async function tellChat(): Promise<void> {
   if (!pageReady) return;
-  const key = JSON.stringify(user);
+  const n = ++telling;
+  const who = user.id ? signedSupportUser(user, await signatureFor(user.id)) : user;
+  if (n !== telling || !pageReady) return;
+  const key = JSON.stringify(who);
   const fresh = key !== toldUser;
   toldUser = key;
   const attributes = { app: 'desktop', app_version: app.getVersion(), platform: process.platform, arch: process.arch, ...(plan ? { plan } : {}) };
-  post(chatwootSetup(fresh ? user : {}, attributes));
+  post(chatwootSetup(fresh ? who : {}, attributes));
 }
 
 function onWidgetMessage(raw: unknown): void {
@@ -131,7 +152,7 @@ function onWidgetMessage(raw: unknown): void {
     pageReady = true;
     toldUser = '';
     post([chatwootMessage('set-color-scheme', { darkMode: nativeTheme.shouldUseDarkColors ? 'dark' : 'light' })]);
-    tellChat();
+    void tellChat();
   } else if (isChatwootClose(m)) {
     tellPage('appubot:supportToggle', { open: false });
   } else if (isChatwootReply(m) && view && !view.getVisible()) {
@@ -208,7 +229,7 @@ function applyPanel(win: BrowserWindow, state: PanelState): void {
     setFailed(false);
     void view.webContents.loadURL(chatwootChatUrl({ conversation: savedToken() }));
   } else {
-    tellChat();
+    void tellChat();
   }
   if (state.bounds) {
     // the page's CSS pixels are the window's points times its zoom (100% unless the person zoomed)
@@ -224,8 +245,9 @@ function applyPanel(win: BrowserWindow, state: PanelState): void {
   if (unread) { unread = 0; tellPage('appubot:supportUnread', { count: 0 }); }
 }
 
-export function registerSupportChatIpc(logger: Logger): void {
+export function registerSupportChatIpc(logger: Logger, signer?: () => Promise<CloudSupportIdentity> | null): void {
   log = logger;
+  sign = signer;
   ipcMain.on('appubot:supportPanel', (e, raw: unknown) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win || win !== mainWindow() || !raw || typeof raw !== 'object') return;

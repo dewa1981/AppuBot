@@ -173,6 +173,17 @@ export const CloudPromoSchema = z.object({
 });
 export type CloudPromo = z.infer<typeof CloudPromoSchema>;
 
+/**
+ * `GET /v1/support/identity`: who the signed-in person is to the support chat (Chatwoot): the account's id as its
+ * identifier and, once the backend holds the inbox's HMAC token, `identifier_hash` (HMAC-SHA256 of the identifier,
+ * hex), with which Chatwoot marks the contact verified. The token itself stays on the backend.
+ */
+export const CloudSupportIdentitySchema = z.object({
+  identifier: z.string().min(1).max(200),
+  identifier_hash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+});
+export type CloudSupportIdentity = z.infer<typeof CloudSupportIdentitySchema>;
+
 // ---------------------------------------------------------------------------------------------------------------
 // Accounts and sign-in (§6.5)
 

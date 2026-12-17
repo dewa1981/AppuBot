@@ -222,6 +222,8 @@ export const CHATWOOT = {
 export interface SupportUser {
   /** the AppuBot account's id, when signed in: Chatwoot's identifier for the person */
   id?: string;
+  /** the backend's signature of `id` (`GET /v1/support/identity`): Chatwoot marks the contact verified */
+  identifierHash?: string;
   email?: string;
   name?: string;
 }
@@ -269,22 +271,36 @@ export function chatwootMessage(event: string, data: Record<string, unknown> = {
 
 /**
  * The messages that tell Chatwoot's chat page who is writing and from where: `set-user` (Chatwoot's identifier is the
- * account's id, else the email; with the email and name) when anything is known, then `set-custom-attributes`.
+ * account's id, else the email; with the email, the name and the backend's `identifier_hash` for the id) when anything
+ * is known, then `set-custom-attributes`.
  */
 export function chatwootSetup(user: SupportUser = {}, attributes: SupportAttributes = {}): string[] {
   const out: string[] = [];
   const email = user.email?.trim();
   const validEmail = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined;
   const name = user.name?.trim().slice(0, 80) || undefined;
-  const identifier = user.id?.trim() || validEmail;
+  const id = user.id?.trim();
+  const identifier = id || validEmail;
+  const hash = id && user.identifierHash && /^[0-9a-f]{64}$/.test(user.identifierHash) ? user.identifierHash : undefined;
   if (identifier) {
     out.push(chatwootMessage('set-user', {
       identifier,
-      user: { ...(validEmail ? { email: validEmail } : {}), ...(name ? { name } : {}) },
+      user: { ...(validEmail ? { email: validEmail } : {}), ...(name ? { name } : {}), ...(hash ? { identifier_hash: hash } : {}) },
     }));
   }
   if (Object.keys(attributes).length) out.push(chatwootMessage('set-custom-attributes', { customAttributes: attributes }));
   return out;
+}
+
+/**
+ * The person with the backend's answer for their account (`GET /v1/support/identity`): the identifier it signed and its
+ * signature, the email and name as they were. Unchanged without an account or an answer.
+ */
+export function signedSupportUser(user: SupportUser, identity: { identifier: string; identifier_hash?: string } | null | undefined): SupportUser {
+  if (!user.id || !identity?.identifier) return user;
+  const rest: SupportUser = { ...user };
+  delete rest.identifierHash;
+  return { ...rest, id: identity.identifier, ...(identity.identifier_hash ? { identifierHash: identity.identifier_hash } : {}) };
 }
 
 /** A message from Chatwoot's chat page, read; null for anything else. */
