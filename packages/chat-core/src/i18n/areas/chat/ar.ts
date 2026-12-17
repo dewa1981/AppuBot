@@ -38,7 +38,6 @@ export default {
   'chat.header.hideDetails': 'إخفاء التفاصيل',
   'chat.header.botDetails': 'تفاصيل الروبوت',
   'chat.header.detailsOf': 'تفاصيل {name}',
-  'chat.tabs.list': 'المحادثات المفتوحة',
   'chat.tabs.none': 'لا توجد محادثة مفتوحة',
   'chat.context.theBot': 'الروبوت',
   'chat.context.compactFailed': 'تعذّر ضغط المحادثة',

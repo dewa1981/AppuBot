@@ -28,7 +28,6 @@ export default {
   'chat.header.hideDetails': 'Ẩn chi tiết',
   'chat.header.botDetails': 'Chi tiết bot',
   'chat.header.detailsOf': 'Chi tiết về {name}',
-  'chat.tabs.list': 'Cuộc trò chuyện đang mở',
   'chat.tabs.none': 'Không có cuộc trò chuyện nào đang mở',
   'chat.context.theBot': 'Bot',
   'chat.context.compactFailed': 'Không nén được cuộc trò chuyện',

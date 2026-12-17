@@ -34,7 +34,6 @@ export default {
   'chat.header.hideDetails': 'Сховати подробиці',
   'chat.header.botDetails': 'Про бота',
   'chat.header.detailsOf': 'Подробиці: {name}',
-  'chat.tabs.list': 'Відкриті чати',
   'chat.tabs.none': 'Немає відкритих чатів',
   'chat.context.theBot': 'Бот',
   'chat.context.compactFailed': 'Не вдалося стиснути чат',

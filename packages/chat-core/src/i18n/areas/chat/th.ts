@@ -28,7 +28,6 @@ export default {
   'chat.header.hideDetails': 'ซ่อนรายละเอียด',
   'chat.header.botDetails': 'รายละเอียดบอท',
   'chat.header.detailsOf': 'รายละเอียดของ {name}',
-  'chat.tabs.list': 'แชทที่เปิดอยู่',
   'chat.tabs.none': 'ไม่มีแชทที่เปิดอยู่',
   'chat.context.theBot': 'บอท',
   'chat.context.compactFailed': 'ย่อแชทไม่ได้',

@@ -1,5 +1,6 @@
-// A group's room (features/groups): the bots' conversation with each other and the user. The header is the chat's
-// (the group's picture and name in its tab among the chats open; ⋯ its threads, New thread, Settings, Delete), then one
+// A group's room (features/groups): the bots' conversation with each other and the user. No bar at the top: the group
+// floats there as a bot does in its chat (its picture in a glass orb, its name in a pill; pressing it opens its threads,
+// New thread, Find, Settings, the screen and Delete), then one
 // thread's messages spaced as a chat's (yours at the right; each bot's at the left in grouped bubbles, its avatar beside
 // the run's last one, who and when behind a ⋯; AppuBot's notes centred), who is working in this thread (a row per
 // member under the messages), and the chat's composer (Stop in Send's place while members work): @Name picks who answers, else the lead (or everyone).
@@ -29,9 +30,8 @@ import { useAppearancePrefs, useMessagesTheme } from '../../lib/appearance';
 import { Bubble } from '../chat/Bubble';
 import { BUBBLE_CORNERS, REPLY_BUBBLE } from '../chat/AgentTurn';
 import { SENT_BUBBLE } from '../chat/UserMessage';
-import { PageHistoryNav, PageTop, chatFrame } from '../../components/layout/PageHeader';
-import { ChatTabs } from '../../components/layout/ChatTabs';
-import { groupTab } from '../../components/layout/chatTabsModel';
+import { chatFrame } from '../../components/layout/PageHeader';
+import '../chat/chatIdentity.css';
 import { deleteGroup, loadGroup, loadOlderGroup, memberWorkingSince, updateGroup, newGroupChat, openGroupChat, sendGroupMessage, stopGroup } from './groups';
 import { intlLocale } from '@appubot/chat-core';
 import { botAccentVars } from '@appubot/theme';
@@ -50,38 +50,42 @@ function chatName(c: GroupChat): string {
   return (!isDefaultThreadTitle(c.title) && c.title) || (c.lastMessagePreview ? stripMarkdown(c.lastMessagePreview).slice(0, 48) : t('sidebar.newThread'));
 }
 
-function GroupHeader({ group, chat }: { group: Group; chat: GroupChat }) {
+function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; members: Bot[] }) {
   const tr = useT();
   const panelOpen = useStore((s) => s.rightOpen);
   // the computer's screen is the one thing the side panel has for a room (a remote computer's)
   const remote = useCloudLink((s) => s.computer === 'cloud');
   const chats = groupChats(group);
   return (
-    // the room's own header: the top bar, the chats open as tabs (the group in the joined one), and at the
-    // end its ⋯, which also lists the room's threads and opens its settings
-    <PageTop
-      title={group.name}
-      lead={<PageHistoryNav />}
-      tabs={<ChatTabs here={groupTab(group.id)} />}
-      actions={
-        <Menu
-          trigger={(p) => <button {...p} type="button" aria-label={tr('groups.view.actions')} className="page-top-icon"><Icon icon={MoreHorizontal} size={17} /></button>}
-          items={[
-            // the room's threads, the latest first (they sat beside the group's name in the capsule until 2026-11-17)
-            ...(chats.length > 1 ? [
-              ...[...chats].reverse().map((c) => ({ label: chatName(c), current: c.id === chat.id, hint: c.id === chat.id ? '✓' : undefined, onSelect: () => void openGroupChat(group.id, c.id) })),
-              'separator' as const,
-            ] : []),
-            { label: tr('sidebar.newThread'), icon: SquarePen, onSelect: () => void newGroupChat(group.id) },
-            { label: tr('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind },
-            { label: tr('groups.view.settings'), icon: Settings, onSelect: () => ui.openModal({ kind: 'group', groupId: group.id }) },
-            ...(remote ? [{ label: panelOpen ? tr('groups.view.hideScreen') : tr('groups.view.showScreen'), icon: Monitor, onSelect: () => (panelOpen ? setState({ rightOpen: false }) : ui.openRight('computer')) }] : []),
+    // no bar over the room, as a bot's chat: the group's picture in a glass orb with its name in a glass pill under
+    // it (features/chat/chatIdentity.css); pressing it opens the room's menu, which lists its threads and opens its settings
+    <header className="app-header chat-identity drag">
+      <h1 className="sr-only">{group.name}</h1>
+      <div className="chat-identity-side no-drag" />
+      <Menu
+        align="center"
+        trigger={(p) => (
+          <button {...p} type="button" aria-label={tr('groups.view.actions')} className="chat-identity-btn no-drag">
+            <span className="chat-identity-orb"><GroupTile members={members} size={34} bare={members.length < 2} /></span>
+            <span className="chat-identity-name">{group.name}</span>
+          </button>
+        )}
+        items={[
+          // the room's threads, the latest first
+          ...(chats.length > 1 ? [
+            ...[...chats].reverse().map((c) => ({ label: chatName(c), current: c.id === chat.id, hint: c.id === chat.id ? '\u2713' : undefined, onSelect: () => void openGroupChat(group.id, c.id) })),
             'separator' as const,
-            { label: tr('nav.group.delete'), icon: Trash2, danger: true, onSelect: () => deleteGroup(group) },
-          ]}
-        />
-      }
-    />
+          ] : []),
+          { label: tr('sidebar.newThread'), icon: SquarePen, onSelect: () => void newGroupChat(group.id) },
+          { label: tr('nav.palette.action.find'), icon: Search, shortcut: shortcut('F'), onSelect: openFind },
+          { label: tr('groups.view.settings'), icon: Settings, onSelect: () => ui.openModal({ kind: 'group', groupId: group.id }) },
+          ...(remote ? [{ label: panelOpen ? tr('groups.view.hideScreen') : tr('groups.view.showScreen'), icon: Monitor, onSelect: () => (panelOpen ? setState({ rightOpen: false }) : ui.openRight('computer')) }] : []),
+          'separator' as const,
+          { label: tr('nav.group.delete'), icon: Trash2, danger: true, onSelect: () => deleteGroup(group) },
+        ]}
+      />
+      <div className="chat-identity-side end no-drag" />
+    </header>
   );
 }
 
@@ -469,8 +473,8 @@ export function GroupView() {
   // a tap on the field ripples in a member's colour, a different one at random each time
   const memberColours = members.map((b) => b.color);
   return (
-    <div className={cn(chatFrame(panelOpen), 'chat-float')}>
-    <GroupHeader group={group} chat={chat} />
+    <div className={cn(chatFrame(panelOpen), 'chat-float chat-identity-frame')}>
+    <GroupHeader group={group} chat={chat} members={members} />
     <div className={cn('page-panel chat-wallpaper room-accent relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', overPicture && 'chat-over-picture')}>
       <ChatBackground />
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -501,6 +505,8 @@ export function GroupView() {
               <div aria-hidden className="chat-end-room h-11 shrink-0" />
             </div>
           </div>
+          {/* the room's messages fade out under its floating header, as a bot's chat's do (chatIdentity.css) */}
+          <div aria-hidden className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-10" />
           <JumpButton show={!stuck} fresh={fresh} onJump={toEnd} />
           <FindBar
             scope={chatId}

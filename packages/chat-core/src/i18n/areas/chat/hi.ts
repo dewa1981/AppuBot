@@ -30,7 +30,6 @@ export default {
   'chat.header.hideDetails': 'विवरण छिपाएँ',
   'chat.header.botDetails': 'बॉट का विवरण',
   'chat.header.detailsOf': '{name} का विवरण',
-  'chat.tabs.list': 'खुली चैट',
   'chat.tabs.none': 'कोई चैट खुली नहीं है',
   'chat.context.theBot': 'बॉट',
   'chat.context.compactFailed': 'चैट को छोटा नहीं किया जा सका',
