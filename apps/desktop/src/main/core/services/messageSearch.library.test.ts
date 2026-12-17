@@ -11,7 +11,7 @@ import { LibraryQuerySchema, WORKFLOW_CHAT_RUN, type Bot, type FileAttachment, t
 import { createCore, type Core } from '../app';
 import { FakeRuntime } from '../testing/fakeRuntime';
 import { silentLogger } from '../util';
-import { linkedFiles, sharedParts } from './messageSearch';
+import { sharedParts } from './messageSearch';
 
 let core: Core;
 let root: string;
@@ -227,48 +227,37 @@ describe('the Library', () => {
   });
 });
 
-describe('a chat whose files are links and a voice message', () => {
-  // the dev profile from the bug: a bot's answers linking PDFs on the web, search results with pictures inside its
-  // tools, and the person's voice message; no attachment at all. The Library showed "Nothing shared yet".
-  it('lists the files the replies link to and the voice message, and not what the tools read', async () => {
+describe('a chat whose only "files" are links and voice messages', () => {
+  // the owner's Library: voice messages, voice notes and addresses on the web filled it, with no file shared at all
+  it('lists none of them: voice messages, voice notes, links to files on the web, a page, what the tools read', async () => {
     const t = core.services.threads.create({ botId: ada.id, title: 'Cars' });
     const voice = core.services.files.upload(new Uint8Array([1, 2, 3]), 'voice-2026-12-07.webm', 'audio/webm');
+    const note = upload('voice-AwACAgUAAxk.ogg', 'audio/ogg', t.id);
+    const phone = upload('voice.m4a', 'audio/mp4', t.id);
+    const page = upload('a6-vs-x1.html', 'text/html', t.id);
+    const spec = upload('A6 spec sheet.pdf', 'application/pdf', t.id);
     core.ctx.store.threads.setMessages(t.id, [
       message(t.id, 10000, 'user', [{ type: 'voice', file: voice, durationMs: 1696, kind: 'recording', transcript: 'Compare the A6 and the X1' }]),
       message(t.id, 10001, 'agent', [
         { type: 'tool_call', toolCallId: 'tc1', title: 'websearch', kind: 'search', status: 'completed', locations: [], content: [{ type: 'text', text: 'https://img.example.com/a6-front.jpg https://img.example.com/x1.png' }] },
         { type: 'text', text: 'From the [Audi specs](https://uploads.audi-mediacenter.com/files/eTD-Audi-A6-Avant-e-tron_241029.pdf) and the crash test https://assets.adac.de/image/upload/PDF/ct0936.pdf, plus [the review](https://www.autocar.co.uk/car-review/audi/a6).' },
+        { type: 'file', file: page },
       ]),
+      message(t.id, 10002, 'user', [{ type: 'file', file: note }, { type: 'file', file: phone }], { via: 'channel' }),
+      message(t.id, 10003, 'agent', [{ type: 'text', text: 'The spec sheet' }, { type: 'file', file: spec }]),
     ]);
     core.ctx.store.threads.flushThread(t.id);
-    // asked before the background pass: it starts it, and the next ask has them
-    const before = library({ botId: ada.id, since: T0 + 9_999_000 });
     await core.services.search.indexAll();
     const r = library({ botId: ada.id, since: T0 + 9_999_000 });
-    expect(r.indexing).toBe(false);
-    expect(before.items.length).toBeLessThanOrEqual(r.items.length);
-    expect(r.items.map((i) => [i.from, i.kind, i.file?.name ?? i.link?.name])).toEqual([
-      ['bot', 'file', 'ct0936.pdf'],
-      ['bot', 'file', 'Audi specs'],
-      ['you', 'audio', 'voice-2026-12-07.webm'],
-    ]);
-    expect(r.items[0]!.link?.url).toBe('https://assets.adac.de/image/upload/PDF/ct0936.pdf');
-    expect(new Set(r.items.map((i) => i.key)).size).toBe(3);
-    expect(library({ query: 'adac', botId: ada.id }).items.map((i) => i.link?.name)).toEqual(['ct0936.pdf', 'Audi specs']);
-  });
-
-  it('reads links to files in any form, each once, and leaves pages and other addresses out', () => {
-    expect(linkedFiles('See ![chart](https://x.io/c/chart.PNG), [the deck](https://x.io/d/Q3%20deck.pptx?dl=1) and https://x.io/a.pdf. Again: https://x.io/a.pdf; also https://x.io/page.html, ftp://x.io/b.pdf and https://x.io/report')).toEqual([
-      { url: 'https://x.io/c/chart.PNG', name: 'chart', kind: 'image' },
-      { url: 'https://x.io/d/Q3%20deck.pptx?dl=1', name: 'the deck', kind: 'file' },
-      { url: 'https://x.io/a.pdf', name: 'a.pdf', kind: 'file' },
-    ]);
-    expect(linkedFiles('[https://x.io/v/clip.mp4](https://x.io/v/clip.mp4)')).toEqual([{ url: 'https://x.io/v/clip.mp4', name: 'clip.mp4', kind: 'video' }]);
+    expect(r.items.map((i) => [i.from, i.kind, i.file?.name])).toEqual([['bot', 'file', 'A6 spec sheet.pdf']]);
+    expect(r.items.some((i) => i.link)).toBe(false);
+    expect(library({ query: 'adac', botId: ada.id }).items).toEqual([]);
+    expect(library({ botId: ada.id, since: T0 + 9_999_000 }).counts).toEqual({ document: 1 });
   });
 });
 
 describe('what counts as shared', () => {
-  it('takes attachments and pictures, never a read-aloud reply or a page', () => {
+  it('takes attachments and pictures, never a voice message or note, a read-aloud reply or a page', () => {
     const f = (name: string, mimeType: string): FileAttachment => ({ id: `file_${name}`, name, mimeType, size: 1, url: `/files/file_${name}` });
     const m = message('t', 1, 'agent', [
       { type: 'text', text: 'Here you go' },
@@ -278,11 +267,20 @@ describe('what counts as shared', () => {
       { type: 'image', mimeType: 'image/png', data: '' },
       { type: 'voice', file: f('v.ogg', 'audio/ogg'), durationMs: 1, kind: 'reply' },
       { type: 'page', title: 'Chart', file: f('p.html', 'text/html') },
+      { type: 'voice', file: f('voice-1.webm', 'audio/webm'), durationMs: 1, kind: 'recording' },
+      { type: 'file', file: f('voice-2.ogg', 'audio/ogg') },
+      { type: 'file', file: f('voice.caf', 'audio/x-caf') },
+      { type: 'file', file: f('voiceover.mp3', 'audio/mpeg') },
+      { type: 'file', file: f('voice-notes.pdf', 'application/pdf') },
+      { type: 'file', file: f('backup.zip', 'application/zip') },
     ]);
-    expect(sharedParts(m).map(({ n, kind, fileId, words }) => ({ n, kind, fileId, words }))).toEqual([
-      { n: 1, kind: 'file', fileId: 'file_chart.html', words: 'chart.html here you go' },
-      { n: 2, kind: 'image', fileId: 'file_x', words: 'here you go' },
+    expect(sharedParts(m).map(({ n, kind, type, fileId }) => ({ n, kind, type, fileId }))).toEqual([
+      { n: 2, kind: 'image', type: 'image', fileId: 'file_x' },
+      { n: 10, kind: 'audio', type: 'media', fileId: 'file_voiceover.mp3' },
+      { n: 11, kind: 'file', type: 'document', fileId: 'file_voice-notes.pdf' },
+      { n: 12, kind: 'file', type: 'other', fileId: 'file_backup.zip' },
     ]);
+    expect(sharedParts(m)[0]!.words).toBe('here you go');
   });
 });
 
