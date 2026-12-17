@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Message } from '@appubot/protocol';
+import { HEY_APPU_AVAILABLE, setHeyAppuAvailableForTests, type Message } from '@appubot/protocol';
 import { messageInfo } from './messageInfo';
 
 const msg = (over: Partial<Message> = {}): Message =>
@@ -31,7 +31,16 @@ describe('messageInfo', () => {
   });
 
   it('names Hey Appu on a request it handed to the bot, said or typed', () => {
-    expect(messageInfo(msg({ heyAppu: { origin: 'voice' } }), 'Mac')).toMatchObject({ source: 'computer', rows: [{ value: 'Hey Appu', text: 'From Hey Appu', note: 'Said to Hey Appu' }, { label: 'Sent' }] });
-    expect(messageInfo(msg({ heyAppu: { origin: 'typed' } }), 'Mac').rows[0]).toMatchObject({ note: 'Typed to Hey Appu' });
+    setHeyAppuAvailableForTests(true);
+    try {
+      expect(messageInfo(msg({ heyAppu: { origin: 'voice' } }), 'Mac')).toMatchObject({ source: 'computer', rows: [{ value: 'Hey Appu', text: 'From Hey Appu', note: 'Said to Hey Appu' }, { label: 'Sent' }] });
+      expect(messageInfo(msg({ heyAppu: { origin: 'typed' } }), 'Mac').rows[0]).toMatchObject({ note: 'Typed to Hey Appu' });
+    } finally { setHeyAppuAvailableForTests(HEY_APPU_AVAILABLE); }
+  });
+
+  it('never names Hey Appu while it is out of the product', () => {
+    setHeyAppuAvailableForTests(false);
+    expect(messageInfo(msg({ heyAppu: { origin: 'voice' } }), 'Mac').rows[0]).toMatchObject({ value: 'Your Mac' });
+    setHeyAppuAvailableForTests(HEY_APPU_AVAILABLE);
   });
 });

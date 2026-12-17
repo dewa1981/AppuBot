@@ -5,7 +5,7 @@
  * files live in the data folder, 0600, and stay while Hey Appu is turned off (Settings can clear them).
  */
 import { join } from 'node:path';
-import { HEY_APPU_SETTINGS_DEFAULTS, type HeyAppuMemory, type HeyAppuModelPick, type HeyAppuRoutine, type HeyAppuRunRecord, type HeyAppuSettings } from '@appubot/protocol';
+import { HEY_APPU_SETTINGS_DEFAULTS, heyAppuOn, type HeyAppuMemory, type HeyAppuModelPick, type HeyAppuRoutine, type HeyAppuRunRecord, type HeyAppuSettings } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
 import { JsonFile } from '../../store';
 import { RpcError } from '../../util';
@@ -125,7 +125,7 @@ export interface OutsideParts {
 /** The running session, or the reason there isn't one. */
 export function liveSession(ctx: CoreCtx): HeyAppuSession {
   const h = ctx.s.settings.get().heyAppu ?? HEY_APPU_SETTINGS_DEFAULTS;
-  if (!h.enabled) throw new RpcError('unavailable', 'Hey Appu is off');
+  if (!heyAppuOn(h)) throw new RpcError('unavailable', 'Hey Appu is off');
   if (!ctx.s.heyAppu) throw new RpcError('unavailable', "Hey Appu isn't running on this computer");
   return ctx.s.heyAppu;
 }
