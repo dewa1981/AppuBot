@@ -183,7 +183,7 @@ napi_value Voices(napi_env env, napi_callback_info info) {
   return out;
 }
 
-/** generate(engine, { ids: Int32Array, voice, seed, steps, takes }): [{ audio, patches, stopped }] */
+/** generate(engine, { ids: Int32Array, voice, seed, steps, takes }): [{ audio, patches, stopped, patchesMs, decodeMs }] */
 napi_value Generate(napi_env env, napi_callback_info info) {
   size_t argc = 2;
   napi_value args[2];
@@ -223,6 +223,11 @@ napi_value Generate(napi_env env, napi_callback_info info) {
     CHECK(napi_set_named_property(env, item, "patches", patches));
     CHECK(napi_get_boolean(env, result[i].stopped, &stopped));
     CHECK(napi_set_named_property(env, item, "stopped", stopped));
+    napi_value patchesMs, decodeMs;
+    CHECK(napi_create_double(env, result[i].patchesMs, &patchesMs));
+    CHECK(napi_create_double(env, result[i].decodeMs, &decodeMs));
+    CHECK(napi_set_named_property(env, item, "patchesMs", patchesMs));
+    CHECK(napi_set_named_property(env, item, "decodeMs", decodeMs));
     CHECK(napi_set_element(env, out, i, item));
   }
   return out;
@@ -248,6 +253,18 @@ napi_value Memory(napi_env env, napi_callback_info info) {
   return out;
 }
 
+/** close(engine): frees its weights now rather than when JavaScript collects it */
+napi_value Close(napi_env env, napi_callback_info info) {
+  size_t argc = 1;
+  napi_value args[1];
+  CHECK(napi_get_cb_info(env, info, &argc, args, nullptr, nullptr));
+  void* data = nullptr;
+  if (argc < 1 || napi_remove_wrap(env, args[0], &data) != napi_ok || !data) return fail(env, "close: an open engine expected");
+  delete static_cast<caramel::Engine*>(data);
+  caramel::clearCache();
+  return nullptr;
+}
+
 napi_value ClearCache(napi_env env, napi_callback_info) {
   caramel::clearCache();
   return nullptr;
@@ -258,6 +275,7 @@ napi_value Init(napi_env env, napi_value exports) {
       {"open", nullptr, Open, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"voices", nullptr, Voices, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"generate", nullptr, Generate, nullptr, nullptr, nullptr, napi_default, nullptr},
+      {"close", nullptr, Close, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"memory", nullptr, Memory, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"clearCache", nullptr, ClearCache, nullptr, nullptr, nullptr, napi_default, nullptr},
   };

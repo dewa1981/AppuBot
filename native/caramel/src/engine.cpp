@@ -1,6 +1,7 @@
 #include "engine.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -18,6 +19,10 @@ using Weights = std::unordered_map<std::string, array>;
 namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
+
+double msSince(std::chrono::steady_clock::time_point t) {
+  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+}
 
 array linear(const Weights& w, const std::string& name, const array& x) {
   const auto& weight = w.at(name + ".weight");
@@ -38,8 +43,8 @@ struct Rotary {
 
   Rotary(int headDim, float theta, int maxPos, int origMaxPos, const std::vector<float>& shortFactor,
          const std::vector<float>& longFactor, int cacheLen) {
-    float scale = float(maxPos) / float(origMaxPos);
-    float factor = std::sqrt(1.f + std::log(scale) / std::log(float(origMaxPos)));
+    double scale = double(maxPos) / double(origMaxPos);
+    float factor = float(std::sqrt(1.0 + std::log(scale) / std::log(double(origMaxPos))));
     const auto& ext = maxPos > origMaxPos ? longFactor : shortFactor;
     int half = headDim / 2;
     std::vector<float> c(size_t(cacheLen) * headDim), s(size_t(cacheLen) * headDim);
@@ -412,6 +417,7 @@ struct Engine::Impl {
     if (steps < 2) throw std::invalid_argument("steps must be at least 2");
     if (ids.size() < 2) throw std::invalid_argument("no text");
     const auto& v = found->second;
+    auto started = std::chrono::steady_clock::now();
     int b = std::max(1, std::min(4, takes));
     int nIds = int(ids.size());
     int prefixLen = v.prefix + nIds;
@@ -524,12 +530,16 @@ struct Engine::Impl {
       if (b > 1 && i + 1 >= runawayCap) break;
     }
 
+    double patchesMs = msSince(started);
     std::vector<Take> result;
     for (int k = 0; k < b; k++) {
       auto latents = mx::concatenate(seqs[k], 1);
       Take t;
       t.stopped = done[k];
+      t.patchesMs = patchesMs;
+      auto decodeStart = std::chrono::steady_clock::now();
       t.audio = decode(latents);
+      t.decodeMs = msSince(decodeStart);
       auto lf = mx::astype(latents, mx::float32);
       mx::eval(lf);
       t.patches.assign(lf.data<float>(), lf.data<float>() + lf.size());

@@ -37,6 +37,8 @@ struct Take {
   std::vector<float> patches;
   /** it ended on the model's own stop, not the length cap */
   bool stopped = false;
+  /** how long the patches took (all takes together) and this take's vocoder, in ms */
+  double patchesMs = 0, decodeMs = 0;
 };
 
 struct VoiceInfo {
