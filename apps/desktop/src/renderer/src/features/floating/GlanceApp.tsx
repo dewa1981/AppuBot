@@ -458,6 +458,21 @@ function Panel({ g, ha, shape, measure, cheer, demo, askFocus, onOpen, onOpenWor
   );
 }
 
+/** An element's height as it changes, and the ref that measures it (null: it left, and stops being measured). */
+function useHeight(): [number, (el: HTMLElement | null) => void] {
+  const [height, setHeight] = useState(0);
+  const observer = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLElement | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    if (!el) return;
+    setHeight(el.offsetHeight);
+    observer.current = new ResizeObserver(() => setHeight(el.offsetHeight));
+    observer.current.observe(el);
+  }, []);
+  return [height, ref];
+}
+
 export function GlanceApp() {
   useT();
   useGatewayBoot();
@@ -529,15 +544,11 @@ export function GlanceApp() {
   const wentWell = !!ha?.result && resultLook(ha.result.status).tone === 'ok';
   useEffect(() => { if (haOn && !haScene && !introDone && wentWell) updateHeyAppu({ introDone: true }); }, [haOn, haScene, introDone, wentWell]);
   const state = islandState({ bots: hasBots, heyAppu: haOn, session, open, awake: !!(shown || clear) });
-  const [content, setContent] = useState(0);
-  const observer = useRef<ResizeObserver | null>(null);
-  const measure = useCallback((el: HTMLElement | null) => {
-    observer.current?.disconnect();
-    if (!el) return;
-    setContent(el.offsetHeight);
-    observer.current = new ResizeObserver(() => setContent(el.offsetHeight));
-    observer.current.observe(el);
-  }, []);
+  // the open panel and the session are measured apart: as one leaves and the other comes, both are there a moment, and
+  // the one leaving must neither size the island nor stop the other's measuring
+  const [panelHeight, measure] = useHeight();
+  const [sessionHeight, measureSession] = useHeight();
+  const content = state === 'session' ? sessionHeight : panelHeight;
 
   const target = islandSize(shape, state, { nudge, content });
   const openHeight = islandSize(shape, 'open', { content }).height;
@@ -675,7 +686,7 @@ export function GlanceApp() {
           </AnimatePresence>
           <AnimatePresence>
             {state === 'session' && view ? (
-              <SessionPanel key="session" state={view} need={talk.need} met={talk.met} cells={all.cells} width={openWidth(shape)} left={(WINDOW.width - openWidth(shape)) / 2} top={shape.band} measure={measure} />
+              <SessionPanel key="session" state={view} need={talk.need} met={talk.met} cells={all.cells} width={openWidth(shape)} left={(WINDOW.width - openWidth(shape)) / 2} top={shape.band} measure={measureSession} />
             ) : open ? (
               <Panel key="panel" g={g} ha={ha} shape={shape} measure={measure} cheer={clear?.n ?? 0} demo={demo} askFocus={askFocus} onOpen={onPickBot} onOpenWork={onPickWork} onPin={onPin} />
             ) : null}

@@ -24,7 +24,8 @@ const FIXTURE = process.env.FIXTURE_BIN;
 /** where the speech models are kept between runs */
 const MODELS = process.env.HEYAPPU_E2E_MODELS;
 const CDP_PORT = 9339;
-const SAID = 'Search for weather';
+/** the request, spoken: the search and its sending both asked for, so the model never stops at the typing */
+const SAID = 'Search for weather and press Enter';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const started = Date.now();
