@@ -3,7 +3,7 @@ import { computerDisplayName, computerSlot, ownServers, repairActive, fixOffer, 
 import type { CloudAccountView, CloudComputer, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { ChevronDown, ChevronRight, LogOut } from '../../../components/ui/icons';
 import {
-  Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, Spinner, cn, type BadgeTone,
+  Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, Spinner, cn, type BadgeTone,
 } from '../../../components/ui';
 import { useNow } from '../../../lib/hooks';
 import { machineParams, t, tn, useT } from '../../../lib/i18n';
@@ -24,9 +24,11 @@ import { SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup } from '.
 /*
  * Settings › Account (the redesign, PROPOSAL.md §3.2): who you are (the email, Sign out), your computers (the AppuBot
  * computer with Awake / Asleep, each team's, this Mac by its own name), each with a Manage that holds Fix your computer (Update /
- * Recover / Reset) and nothing else. No "Download my bots" (owner's call, 2026-11-07). There is no
+ * Recover / Reset) and nothing else, then the ways to the plan (the Billing popup) and to what was used (the Usage
+ * page). No "Download my bots" (owner's call, 2026-11-07). There is no
  * Delete account (2026-11-06: people can't close their account themselves; support does). Watching a computer's screen
- * lives in the right panel's Computer tab, switching computers in the sidebar's switcher; money is Billing's.
+ * lives in the right panel's Computer tab, switching computers in the sidebar's switcher; money is Billing's. A team's
+ * people follow on the page (Team.tsx), and Sign out is set apart at its foot.
  */
 
 const TONE: Partial<Record<CloudPhase, BadgeTone>> = {
@@ -200,10 +202,36 @@ function TeamComputerRow({ view, entry }: { view: CloudAccountView; entry: Cloud
   );
 }
 
-/** Sign out, set apart at the foot of the page. */
-function SignOutGroup() {
+/** A row that opens what it names: its name, where the plan stands beside it, and a chevron. */
+function OpenRow({ title, value, popup, onOpen }: { title: string; value?: string; popup?: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" aria-haspopup={popup ? 'dialog' : undefined} onClick={onOpen} className={cn(SETTINGS_ROW, SETTINGS_ROW_BUTTON)}>
+      <span className={cn(SETTINGS_ROW_TITLE, 'min-w-0 flex-1 truncate')}>{title}</span>
+      {value ? <span className="min-w-0 truncate text-copy text-muted">{value}</span> : null}
+      <Icon icon={ChevronRight} size={16} className="shrink-0 text-muted" />
+    </button>
+  );
+}
+
+/** The ways to the plan and to what was used, in one card: Billing is a popup of its own over Settings (the plan's name beside it), Usage a page of the app. */
+function PlanGroup({ view }: { view: CloudAccountView }) {
   const t = useT();
+  const sub = view.signedIn ? view.account?.subscription : undefined;
+  const plan = view.signedIn ? view.computer?.plan?.name ?? (sub ? planName(view, sub.plan) : '') : '';
+  return (
+    <SettingsGroup>
+      <OpenRow title={t('settings.page.billing')} value={plan} popup onOpen={() => ui.openBilling()} />
+      <OpenRow title={t('settings.page.usage')} onOpen={() => ui.openSettings('usage')} />
+    </SettingsGroup>
+  );
+}
+
+/** Sign out, set apart at the foot of the page (nothing while signed out). */
+export function AccountSignOut() {
+  const t = useT();
+  const signedIn = useCloud((s) => !!s.view?.signedIn);
   const busy = useCloud((s) => !!s.busy.signOut);
+  if (!signedIn) return null;
   return (
     <SettingsCard>
       <SettingRow title={t('cloud.account.signOut')} description={t('cloud.account.signOut.desc', machineParams())}>
@@ -247,7 +275,7 @@ export function AccountSection() {
       <YouGroup view={view} />
       {view.signedIn ? <InvitesGroup view={view} /> : null}
       <ComputersGroup view={view} />
-      {view.signedIn ? <SignOutGroup /> : null}
+      <PlanGroup view={view} />
     </div>
   );
 }

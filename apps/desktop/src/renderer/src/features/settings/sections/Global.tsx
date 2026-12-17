@@ -1,7 +1,7 @@
-// Settings › Models (id `global`): what every bot takes unless it has its own. The model and permissions are followed
-// by every bot that hasn't picked its own (`Bot.follows`; its Details' pickers end with "Default" for one it has), the
-// language they write in and their backup models (a bot's own list replaces them). About you and the instructions
-// every bot gets are on Settings › Instructions.
+// Settings › Bots' first section (id `global`): what every bot takes unless it has its own. The model and permissions
+// are followed by every bot that hasn't picked its own (`Bot.follows`; its Details' pickers end with "Default" for one
+// it has), the language they write in and their backup models (a bot's own list replaces them). About you and the
+// instructions every bot gets follow it on the page (Instructions.tsx).
 import { useState } from 'react';
 import { offersFastMode, type Settings } from '@appubot/protocol';
 import { Button, Select } from '../../../components/ui';
@@ -11,7 +11,7 @@ import { LOCALES, useT } from '../../../lib/i18n';
 import { ModelPicker } from '../../providers/ModelPicker';
 import { PermissionPicker } from '../../providers/PermissionPicker';
 import { BackupList } from '../../bots/BackupModels';
-import { SectionLoading, SettingRow, SettingsGroup, updateSettings } from './shared';
+import { SectionLoading, SettingRow, SettingsGroup, updateSettings, useSolo } from './shared';
 
 /** the pickers hug what they say, and give way (the profile's name truncating) before the row's title does */
 const CONTROL = 'sm:min-w-0 sm:max-w-[60%] sm:shrink';
@@ -40,6 +40,8 @@ export function GlobalSection() {
   const settings = useStore((s) => s.settings);
   const backupModels = useStore((s) => !!s.system?.backupModels);
   const [backups, setBackups] = useState(false);
+  // the backup models are a view of their own: the page shows them alone
+  useSolo(backupModels && backups);
   if (!settings) return <SectionLoading />;
   if (backupModels && backups) return <DefaultBackups settings={settings} onBack={() => setBackups(false)} />;
 

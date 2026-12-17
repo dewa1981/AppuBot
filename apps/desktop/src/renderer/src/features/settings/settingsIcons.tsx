@@ -1,53 +1,19 @@
-import { createIcon, type IconComponent } from '../../components/ui/icons';
-import type { IconSvgElement } from '@hugeicons/react';
+import { CursorInWindowIcon, DatabaseIcon, PaintBoardIcon, PlugSocketIcon } from '@hugeicons/core-free-icons';
+import { Bell, Bot, Info, Mic, Settings, User, createIcon, type IconComponent } from '../../components/ui/icons';
 
 /*
- * Settings' own icons: Lucide's line icons (ISC licence), so its nav and
- * controls read as one set (the owner's call 2026-11-27, Settings only). Drawn through the app's `createIcon`, so the
- * line weight matches every other icon. `createIcon` joins an icon's paths into one, so every path here opens with an
- * absolute move and names its line commands (Lucide's relative openings would start from the last path's end).
+ * The icon of each Settings page, from the app's own set (Hugeicons, drawn through `createIcon`: a 1.5px line at the
+ * nav's 16px). One picture per page, each a different shape, so a page is found by its icon as much as by its name: a
+ * gear, a palette, a bell, a person, a bot's head, a microphone, a pointer in a window, a plug meeting its socket, a
+ * stack of disks and an "i".
  */
-const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-const lucide = (name: string, ...d: string[]): IconComponent =>
-  createIcon(d.map((p) => ['path', { d: p, ...ROUND }]) as unknown as IconSvgElement, name);
-const circle = (cx: number, cy: number, r: number): string => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-
-export const SettingsGear = lucide('SettingsGear',
-  'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',
-  circle(12, 12, 3));
-export const SettingsMonitor = lucide('SettingsMonitor', 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M8 21h8', 'M12 17v4');
-/** a strongbox: a square with a lock's star in it (no open icon set has one, so it is drawn here) */
-export const SettingsVault = lucide('SettingsVault',
-  'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
-  'M9 9q3 1.6 6 0q-1.6 3 0 6q-3-1.6-6 0q1.6-3 0-6z', 'M7.5 7.5L9 9', 'M16.5 7.5L15 9', 'M16.5 16.5L15 15', 'M7.5 16.5L9 15');
-export const SettingsChart = lucide('SettingsChart', 'M5 21v-6', 'M12 21V3', 'M19 21V9');
-export const SettingsUser = lucide('SettingsUser', 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', circle(12, 7, 4));
-export const SettingsUserRound = lucide('SettingsUserRound', circle(12, 12, 10), 'M18 20a6 6 0 0 0-12 0', circle(12, 10, 4));
-export const SettingsUsers = lucide('SettingsUsers', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', circle(9, 7, 4), 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75');
-export const SettingsCard = lucide('SettingsCard', 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M2 10h20');
-export const SettingsBlocks = lucide('SettingsBlocks', 'M15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3');
-export const SettingsFileText = lucide('SettingsFileText', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4', 'M10 9H8', 'M16 13H8', 'M16 17H8');
-export const SettingsAudioLines = lucide('SettingsAudioLines', 'M2 10v3', 'M6 6v11', 'M10 3v18', 'M14 8v7', 'M18 5v13', 'M22 10v3');
-export const SettingsMic = lucide('SettingsMic', 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v3');
-export const SettingsSend = lucide('SettingsSend', 'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z', 'M21.854 2.147l-10.94 10.939');
-export const SettingsChannels = lucide('SettingsChannels',
-  'M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
-  'M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1');
-export const SettingsUpload = lucide('SettingsUpload', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M17 8l-5-5-5 5', 'M12 3v12');
-export const SettingsDownload = lucide('SettingsDownload', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3');
-export const SettingsSun = lucide('SettingsSun', circle(12, 12, 4), 'M12 2v2', 'M12 20v2', 'M4.93 4.93l1.41 1.41', 'M17.66 17.66l1.41 1.41', 'M2 12h2', 'M20 12h2', 'M6.34 17.66l-1.41 1.41', 'M19.07 4.93l-1.41 1.41');
-export const SettingsDevices = lucide('SettingsDevices', 'M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8', 'M10 19v-4', 'M7 19h5', 'M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z');
-export const SettingsInfo = lucide('SettingsInfo', circle(12, 12, 10), 'M12 16v-4', 'M12 8h.01');
-export const SettingsDrive = lucide('SettingsDrive', 'M22 12H2', 'M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z', 'M6 16h.01', 'M10 16h.01');
-export const SettingsSparkles = lucide('SettingsSparkles', 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z', 'M20 3v4', 'M22 5h-4', 'M4 17v2', 'M5 18H3');
-export const SettingsKeyboard = lucide('SettingsKeyboard', 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M6 8h.01', 'M10 8h.01', 'M14 8h.01', 'M18 8h.01', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M7 16h10');
-export const SettingsBell = lucide('SettingsBell', 'M10.268 21a2 2 0 0 0 3.464 0', 'M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326');
-/** a chip: Settings › Models, what every bot thinks with */
-export const SettingsCpu = lucide('SettingsCpu',
-  'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M10 9h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
-  'M15 2v2', 'M15 20v2', 'M2 15h2', 'M2 9h2', 'M20 15h2', 'M20 9h2', 'M9 2v2', 'M9 20v2');
-export const SettingsCode = lucide('SettingsCode', 'M16 18l6-6-6-6', 'M8 6l-6 6 6 6');
-/** a clock turned back: Backups */
-export const SettingsHistory = lucide('SettingsHistory', 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5', 'M12 7v5l4 2');
-export const SettingsSearch = lucide('SettingsSearch', circle(11, 11, 8), 'M21 21l-4.3-4.3');
-export const SettingsX = lucide('SettingsX', 'M18 6L6 18', 'M6 6l12 12');
+export const SettingsGeneral: IconComponent = Settings;
+export const SettingsAppearance = createIcon(PaintBoardIcon, 'SettingsAppearance');
+export const SettingsAccount: IconComponent = User;
+export const SettingsNotifications: IconComponent = Bell;
+export const SettingsBots: IconComponent = Bot;
+export const SettingsComputerUse = createIcon(CursorInWindowIcon, 'SettingsComputerUse');
+export const SettingsVoice: IconComponent = Mic;
+export const SettingsConnections = createIcon(PlugSocketIcon, 'SettingsConnections');
+export const SettingsData = createIcon(DatabaseIcon, 'SettingsData');
+export const SettingsAbout: IconComponent = Info;

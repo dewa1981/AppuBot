@@ -26,7 +26,7 @@ import { ALL_SPEECH_MODELS_TITLE, ALL_VOICE_MODELS_TITLE, HEAR_WITH_TITLE, CALLS
 import { storedLabel, storedModels } from '../voiceChoices';
 import {
   SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsCard, SettingsEmptyState,
-  SettingsGroup, SettingsSegmented, updateSettings,
+  SettingsGroup, SettingsSegmented, updateSettings, useSolo,
 } from './shared';
 
 type VoiceSettings = Settings['voice'];
@@ -466,6 +466,8 @@ export function VoiceSection() {
   const status = useStore((s) => s.voice);
   const botName = useStore((s) => selectSelectedBot(s)?.name ?? s.bots[0]?.name ?? 'Appu');
   const [browsing, setBrowsing] = useState<VoiceKind | null>(null);
+  // a model's list is a view of its own: the page shows it alone
+  useSolo(!!browsing);
 
   // the models' state may have moved while this window wasn't listening (a download that ended)
   useEffect(() => { void call('voice.status').then((st) => { if (st) setState({ voice: st }); }); }, []);

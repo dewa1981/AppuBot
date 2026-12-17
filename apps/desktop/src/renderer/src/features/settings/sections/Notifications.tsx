@@ -55,7 +55,8 @@ function NotificationsGroup({ settings, remote, mac }: { settings: Settings; rem
     if (mac) void updateMacSettings({ notifications: { ...mac.notifications, desktop: on } });
   };
   return (
-    <SettingsGroup title={t('general.notifications')}>
+    // the page's first card, under its title (which is its name)
+    <SettingsGroup>
       {desktop === undefined || !mac ? null : <SettingRow
         title={t('general.desktopNotifications')}
         description={blocked

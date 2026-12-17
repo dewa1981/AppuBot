@@ -104,7 +104,7 @@ describe('the Billing popup', async () => {
     it('another Settings page asked for from inside it closes it', () => {
       ui.openBilling();
       ui.openSettings('team');
-      expect([getState().settingsSection, getState().billingOpen]).toEqual(['team', false]);
+      expect([getState().settingsSection, getState().settingsTarget, getState().billingOpen]).toEqual(['account', 'settings-part-team', false]);
     });
 
     it("the rail's + opens the Plans screen, on Personal", async () => {

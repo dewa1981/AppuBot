@@ -1,6 +1,6 @@
 /**
- * A failed turn's Sign in (chat `FailureCard`): Settings › Agents opens on the agent's row, and its row starts the
- * agent's sign-in once (`ProviderActions` takes it as it shows).
+ * A failed turn's Sign in (chat `FailureCard`): Settings › Bots opens on the agent's row among its agents, and its row
+ * starts the agent's sign-in once (`ProviderActions` takes it as it shows).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { agentRowId, getState, setState, ui } from './store';
@@ -8,9 +8,9 @@ import { agentRowId, getState, setState, ui } from './store';
 beforeEach(() => setState({ settingsSection: null, settingsTarget: null, agentSignIn: null }));
 
 describe('signing in to an agent from a failed turn', () => {
-  it('opens Agents on its row with its sign-in asked for', () => {
+  it('opens Bots on its row with its sign-in asked for', () => {
     ui.signInToAgent('grok');
-    expect(getState()).toMatchObject({ settingsSection: 'providers', settingsTarget: agentRowId('grok'), agentSignIn: 'grok' });
+    expect(getState()).toMatchObject({ settingsSection: 'bots', settingsTarget: agentRowId('grok'), agentSignIn: 'grok' });
   });
 
   it('starts the sign-in once, and only for that agent', () => {
@@ -26,7 +26,7 @@ describe('signing in to an agent from a failed turn', () => {
     expect(ui.takeAgentSignIn('grok')).toBe(false);
   });
 
-  it('opening Agents by hand starts nothing', () => {
+  it('opening the agents by hand starts nothing', () => {
     ui.openSettings('providers');
     expect(ui.takeAgentSignIn('grok')).toBe(false);
   });

@@ -82,7 +82,6 @@ export function AboutSection() {
   // the app's own version and update are this Mac's, also with an AppuBot computer on screen (lib/thisMac.ts): the
   // app has to update there too, and it used to show no status and no button
   const update = useAppUpdate();
-  const [credits, setCredits] = useState(false);
 
   useEffect(() => { void refreshMacSystem(); }, []);
 
@@ -124,11 +123,21 @@ export function AboutSection() {
           </SettingRow>
         ))}
       </SettingsGroup>
+    </div>
+  );
+}
 
-      {/* Whose work AppuBot is made with, out of the way: one quiet button at the foot of the page that opens the list
-          (Rare UI's licence asks for a credit people can find, with its link: it is in there, and Settings' search finds
-          "Credits"; apps/desktop/scripts/licenses/RareUI.txt) */}
-      <div id={settingAnchorId(CREDITS_TITLE)} className="mt-8 flex scroll-mt-24 justify-center">
+/**
+ * Whose work AppuBot is made with, out of the way: one quiet button at the foot of the page that opens the list (Rare
+ * UI's licence asks for a credit people can find, with its link: it is in there, and Settings' search finds "Credits";
+ * apps/desktop/scripts/licenses/RareUI.txt).
+ */
+export function AboutCredits() {
+  const t = useT();
+  const [credits, setCredits] = useState(false);
+  return (
+    <>
+      <div id={settingAnchorId(CREDITS_TITLE)} className="flex scroll-mt-24 justify-center">
         <button
           type="button" onClick={() => setCredits(true)}
           className="ab-press ab-pill rounded-control px-2.5 py-1 text-note text-muted/80 hover:text-fg focus-visible:text-fg"
@@ -137,7 +146,6 @@ export function AboutSection() {
         </button>
       </div>
       <CreditsDialog open={credits} onClose={() => setCredits(false)} />
-
-    </div>
+    </>
   );
 }

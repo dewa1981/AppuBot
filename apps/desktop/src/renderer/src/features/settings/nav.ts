@@ -1,9 +1,8 @@
-import { AppsAdd, type LucideIcon } from '../../components/ui/icons';
+import type { LucideIcon } from '../../components/ui/icons';
 import {
-  SettingsAudioLines, SettingsBell, SettingsBlocks, SettingsCard, SettingsCode, SettingsChart, SettingsCpu, SettingsDevices, SettingsDownload, SettingsDrive, SettingsFileText, SettingsGear, SettingsHistory, SettingsInfo,
-  SettingsKeyboard, SettingsMic, SettingsMonitor, SettingsChannels, SettingsSparkles, SettingsSun, SettingsUpload, SettingsUser, SettingsUsers, SettingsVault,
+  SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
-import { settingsPageOf, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
 import { ACP_REGISTRY } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
@@ -12,41 +11,30 @@ import { machineParams, t } from '../../lib/i18n';
 /*
  * Settings taxonomy shared by the sidebar nav, the page header and the settings search.
  *
- * Pages (`SETTINGS_PAGES`, one per `SettingsSection`) are what deep links, `ui.openSettings` and the search name; the
- * sidebar (`SETTINGS_NAV_ITEMS`) has one row per page. The everyday pages come first in one list without a heading
- * (General first), then four short groups under small grey headings: Bots (what they run on, know, do on the computer
- * and say), Connections (what they reach and what reaches them), Data (what is kept, backed up and brought in) and
- * App (its version and what each update brought). An id a page had before it moved (Permissions) still opens it
- * (`settingsPageOf` in lib/store.ts).
+ * The nav is one short list of pages with no headings (`SETTINGS_PAGES`, in `SETTINGS_PAGE_IDS`' order): General,
+ * Appearance, Notifications, Account, Bots, Voice, Computer use, Connections, Data and About. A page is a stack of
+ * titled sections. Some sections have an id of their own (`SETTINGS_PARTS`: Vault, Channels, Agents, Backups, What's
+ * new…): a link, `ui.openSettings` or a search result that names one opens its page scrolled to it (`settingsPageOf`,
+ * `settingsPartAnchor` in lib/store.ts), and the search lists it by name with the page it is on.
  */
 
-export type SettingsGroupId = 'main' | 'bots' | 'connections' | 'data' | 'app';
-
 export interface SettingsPage {
-  id: SettingsSection;
+  id: SettingsPageId;
   /** the page's name in the nav, over the page and in the search */
   label: string;
-  /** the line under the page's title */
+  /** what is on the page: its title's tooltip, and words the search finds it by */
   description: string;
   icon: LucideIcon;
 }
 
-export interface SettingsNavItem extends SettingsPage {
-  group: SettingsGroupId;
+/** A section of a page that is named on its own: found by its name in the search, opened by its id. */
+export interface SettingsPart {
+  id: SettingsPartId | 'billing' | 'usage';
+  /** the page it is on */
+  page: SettingsPageId;
+  label: string;
+  description: string;
 }
-
-/*
- * Labels and descriptions are read in the interface's language as they are used (getters over chat-core `t`), so
- * these constants stay constants while a component that re-renders on a language change sees the new words.
- */
-/** the groups in order; the first (the everyday pages) has no heading */
-export const SETTINGS_NAV_GROUPS: { id: SettingsGroupId; label: string }[] = [
-  { id: 'main', label: '' },
-  { id: 'bots', get label() { return t('settings.group.bots'); } },
-  { id: 'connections', get label() { return t('settings.group.connections'); } },
-  { id: 'data', get label() { return t('settings.group.data'); } },
-  { id: 'app', get label() { return t('settings.group.app'); } },
-];
 
 /**
  * The Computer use page: allowing it, background mode, the bot's cursor, and what the system still has to allow
@@ -54,95 +42,89 @@ export const SETTINGS_NAV_GROUPS: { id: SettingsGroupId; label: string }[] = [
  */
 export const SHOW_COMPUTER_SETTINGS = COMPUTER_USE;
 
-/** A page whose label and line are read in the current language (`settings.page.<id>`, `.desc`). */
-const page = (id: SettingsSection, icon: LucideIcon): SettingsPage => ({
+/** the sections with an id of their own that each page holds, in the page's order */
+const PAGE_HOLDS: Partial<Record<SettingsPageId, readonly SettingsPart['id'][]>> = {
+  general: ['keyboard'],
+  account: ['billing', 'usage', 'team'],
+  bots: ['instructions', 'providers'],
+  voice: ['heyAppu'],
+  connections: ['apps', 'vault', 'channels', 'devices', 'api'],
+  data: ['storage', 'backups', 'import', 'transfer'],
+  about: ['whats-new'],
+};
+
+const ICONS: Record<SettingsPageId, LucideIcon> = {
+  general: SettingsGeneral, appearance: SettingsAppearance, account: SettingsAccount, notifications: SettingsNotifications, bots: SettingsBots,
+  computer: SettingsComputerUse, voice: SettingsVoice, connections: SettingsConnections, data: SettingsData, about: SettingsAbout,
+};
+
+/*
+ * Labels and descriptions are read in the interface's language as they are used (getters over chat-core `t`), so
+ * these constants stay constants while a component that re-renders on a language change sees the new words.
+ */
+const describe = (id: string): string => t(`settings.page.${id}.desc`, machineParams());
+
+/** A section whose name and line are read in the current language (`settings.page.<id>`, `.desc`). */
+const part = (id: SettingsPart['id']): SettingsPart => ({
   id,
-  icon,
+  page: settingsPageOf(id),
   get label() { return t(`settings.page.${id}`); },
-  get description() { return t(`settings.page.${id}.desc`, machineParams()); },
+  get description() { return describe(id); },
 });
 
-export const SETTINGS_PAGES: SettingsPage[] = [
-  page('general', SettingsGear),
-  page('appearance', SettingsSun),
-  page('account', SettingsUser),
-  page('billing', SettingsCard),
-  page('usage', SettingsChart),
-  page('team', SettingsUsers),
-  page('notifications', SettingsBell),
-  page('keyboard', SettingsKeyboard),
-  page('global', SettingsCpu),
-  page('providers', SettingsBlocks),
-  page('instructions', SettingsFileText),
-  page('computer', SettingsMonitor),
-  page('voice', SettingsMic),
-  page('heyAppu', SettingsAudioLines),
-  page('apps', AppsAdd),
-  page('vault', SettingsVault),
-  page('channels', SettingsChannels),
-  page('devices', SettingsDevices),
-  page('api', SettingsCode),
-  page('storage', SettingsDrive),
-  page('backups', SettingsHistory),
-  page('import', SettingsDownload),
-  page('transfer', SettingsUpload),
-  page('about', SettingsInfo),
-  page('whats-new', SettingsSparkles),
+/** every section with an id of its own, in the order of the pages (Hey Appu and Transfer only in the computer's own window) */
+export const SETTINGS_PARTS: SettingsPart[] = [
+  part('keyboard'),
+  part('billing'), part('usage'), part('team'),
+  part('instructions'), part('providers'),
+  ...(IS_WEB ? [] : [part('heyAppu')]),
+  part('apps'), part('vault'), part('channels'), part('devices'), part('api'),
+  part('storage'), part('backups'), part('import'), ...(IS_WEB ? [] : [part('transfer')]),
+  part('whats-new'),
 ];
 
+/** what a page says of itself before the sections it holds: its own line, or the titles of its own rows' groups */
+const OWN_LINE: Record<SettingsPageId, () => string> = {
+  general: () => [t('general.language'), t('general.startup'), t('general.power'), t('general.onScreen')].join(', '),
+  appearance: () => describe('appearance'),
+  account: () => describe('account'),
+  notifications: () => describe('notifications'),
+  bots: () => describe('global'),
+  computer: () => describe('computer'),
+  voice: () => describe('voice'),
+  connections: () => '',
+  data: () => '',
+  about: () => describe('about'),
+};
+
+/** A page: its name in the current language, and as its line what is on it, the sections it holds last ("Apps, Vault, Channels, Devices, API"). */
+const page = (id: SettingsPageId): SettingsPage => ({
+  id,
+  icon: ICONS[id],
+  get label() { return t(`settings.page.${id}`); },
+  get description() {
+    const holds = (PAGE_HOLDS[id] ?? []).flatMap((p) => SETTINGS_PARTS.filter((x) => x.id === p).map((x) => x.label));
+    const own = OWN_LINE[id]();
+    return [own, holds.join(', ')].filter(Boolean).join(own.endsWith('.') ? ' ' : ', ');
+  },
+});
+
+/** the nav's rows, in order (Computer use only where it exists) */
+export const SETTINGS_PAGES: SettingsPage[] = SETTINGS_PAGE_IDS.filter((id) => id !== 'computer' || SHOW_COMPUTER_SETTINGS).map(page);
+
+/** The page an id opens (its own, or the one its section is on); General for one that isn't listed here. */
 export function settingsPage(id: SettingsSection): SettingsPage {
-  const shown = id === 'billing' ? id : settingsPageOf(id);
+  const shown = settingsPageOf(id);
   return SETTINGS_PAGES.find((s) => s.id === shown) ?? SETTINGS_PAGES[0]!;
 }
 
-const row = (group: SettingsGroupId, id: SettingsSection): SettingsNavItem => {
-  const page = settingsPage(id);
-  return { id, icon: page.icon, group, get label() { return page.label; }, get description() { return page.description; } };
-};
-
-export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
-  // the everyday pages: the app, the person, the money, the team, how they hear from bots, the keys, the model
-  row('main', 'general'),
-  row('main', 'appearance'),
-  row('main', 'account'),
-  row('main', 'billing'),
-  row('main', 'usage'),
-  // only while on a team (SettingsView)
-  row('main', 'team'),
-  row('main', 'notifications'),
-  row('main', 'keyboard'),
-  row('main', 'global'),
-  // what bots run on, what every bot knows, what they do on the computer, their voice
-  row('bots', 'providers'),
-  row('bots', 'instructions'),
-  ...(SHOW_COMPUTER_SETTINGS ? [row('bots', 'computer')] : []),
-  row('bots', 'voice'),
-  // only while Hey Appu is on (SettingsView), on this computer's own window
-  ...(IS_WEB ? [] : [row('bots', 'heyAppu')]),
-  // what bots reach and what reaches them: apps and the Vault's saved logins beside them first
-  row('connections', 'apps'),
-  row('connections', 'vault'),
-  row('connections', 'channels'),
-  row('connections', 'devices'),
-  // scripts and MCP clients on the computer reaching the bots (the computer's own window only: SettingsView)
-  row('connections', 'api'),
-  // what is kept, backed up and brought in
-  row('data', 'storage'),
-  row('data', 'backups'),
-  // bots from another assistant (Grok Bot, dots, Muse…): a prompt to send it, then the file it answers with
-  row('data', 'import'),
-  // only while an AppuBot computer is on screen (SettingsView): one way, from this Mac to it (none in a browser)
-  ...(IS_WEB ? [] : [row('data', 'transfer')]),
-  // the app itself
-  row('app', 'about'),
-  row('app', 'whats-new'),
-];
-
-/** The sidebar row of a page (General's for a page that isn't listed here). */
-export function settingsNavItem(id: SettingsSection): SettingsNavItem {
-  const shown = id === 'billing' ? id : settingsPageOf(id);
-  return SETTINGS_NAV_ITEMS.find((s) => s.id === shown) ?? SETTINGS_NAV_ITEMS.find((s) => s.id === 'general')!;
+/** The section an id names, if it names one (not a page, and not a row's own id). */
+export function settingsPart(id: SettingsSection): SettingsPart | undefined {
+  return SETTINGS_PARTS.find((p) => p.id === id);
 }
+
+/** the ids a link or `ui.openSettings` may name beside the pages': every section's (kept as they were when each was a page) */
+export const SETTINGS_PART_IDS = Object.keys(SETTINGS_PART_PAGE) as (keyof typeof SETTINGS_PART_PAGE)[];
 
 /** Stable DOM id for a setting row or group, so search results can scroll to it. */
 export function settingAnchorId(title: string): string {

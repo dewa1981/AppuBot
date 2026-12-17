@@ -17,7 +17,7 @@ import {
 } from '@appubot/chat-core';
 import { siteUrl } from '@appubot/protocol';
 import {
-  AppsAdd, ArrowRight, ArrowUpRight, AudioLines, BarChart3, Bell, Bot, CalendarClock, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CreditCard,
+  AppsAdd, ArrowRight, ArrowUpRight, AudioLines, BarChart3, Bell, Bot, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CreditCard,
   Eraser, FileText, FolderOpen, Globe, House, ImageIcon, KeyRound, Laptop, MessageCircle, Search, Settings, ShieldCheck, Smartphone, Sparkles,
   Terminal, Users, Wrench, X, Zap, type IconComponent,
 } from '../../components/ui/icons';
@@ -355,11 +355,20 @@ function ReleaseRow({ notes, defaultOpen, divider }: { notes: ReleaseNotes; defa
   );
 }
 
-/** Settings › What's new: this version's header, which opens the update dialog, over every release (the installed one open). */
+/** how many releases the list shows until the rest are asked for */
+const RECENT = 8;
+
+/**
+ * Settings › About › What's new: this version's header, which opens the update dialog, over the latest releases; the
+ * list's last row brings every older one.
+ */
 export function WhatsNewSection() {
   const t = useT();
+  const [all, setAll] = useState(false);
   const current = notesFor(ALL, installed()) ?? ALL[0];
   if (!current) return <SettingsEmptyState>{t('whatsNew.none')}</SettingsEmptyState>;
+  const shown = all ? ALL : ALL.slice(0, RECENT);
+  const more = shown.length < ALL.length;
   return (
     <div className="flex flex-col gap-4">
       <button
@@ -377,7 +386,20 @@ export function WhatsNewSection() {
       </button>
       <SettingsCard>
         <ul className="flex flex-col px-3">
-          {ALL.map((n, i) => <ReleaseRow key={n.version} notes={n} divider={i < ALL.length - 1} defaultOpen={false} />)}
+          {shown.map((n, i) => <ReleaseRow key={n.version} notes={n} divider={more || i < shown.length - 1} defaultOpen={false} />)}
+          {more ? (
+            <li>
+              <button
+                type="button"
+                aria-expanded={false}
+                onClick={() => setAll(true)}
+                className="flex w-full items-center gap-2.5 rounded-control py-2.5 text-start text-copy text-muted hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+              >
+                <Icon icon={ChevronDown} size={14} className="shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{t('whatsNew.all')}</span>
+              </button>
+            </li>
+          ) : null}
         </ul>
       </SettingsCard>
     </div>

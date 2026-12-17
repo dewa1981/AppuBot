@@ -39,10 +39,9 @@ export const en = {
   'settings.search.none': 'No settings found',
   'settings.search.results': 'Settings search results',
   'settings.needsAttention': 'needs attention',
-  'settings.group.connections': 'Connections',
-  'settings.group.app': 'App',
-  'settings.group.bots': 'Bots',
-  'settings.group.data': 'Data',
+  'settings.page.connections': 'Connections',
+  'settings.page.bots': 'Bots',
+  'settings.page.data': 'Data',
   'settings.page.notifications': 'Notifications',
   'settings.page.notifications.desc': 'Desktop and phone notifications, and alerts.',
   // the phone's Settings: the groups and search as the phone shows them

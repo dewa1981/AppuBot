@@ -16,18 +16,44 @@ export type RightTab = 'overview' | 'bot' | 'skills' | 'memory' | 'routines' | '
 export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
 export const RAIL_WIDTH = 52;
-export type SettingsSection = 'general' | 'vault' | 'appearance' | 'providers' | 'global' | 'apps' | 'devices' | 'computer' | 'channels' | 'voice' | 'usage' | 'storage' | 'about' | 'whats-new' | 'permissions' | 'account' | 'billing' | 'team' | 'transfer' | 'import' | 'api' | 'backups' | 'keyboard' | 'heyAppu' | 'notifications' | 'instructions';
+/** Settings' pages, in the order of its nav: one row each */
+export const SETTINGS_PAGE_IDS = ['general', 'appearance', 'notifications', 'account', 'bots', 'voice', 'computer', 'connections', 'data', 'about'] as const;
+export type SettingsPageId = (typeof SETTINGS_PAGE_IDS)[number];
+/** a section of a page that links, `ui.openSettings` and the search name by an id of its own: it opens its page there (`SETTINGS_PART_PAGE`) */
+export type SettingsPartId = 'keyboard' | 'team' | 'global' | 'instructions' | 'providers' | 'permissions' | 'heyAppu' | 'apps' | 'vault' | 'channels' | 'devices' | 'api' | 'storage' | 'backups' | 'import' | 'transfer' | 'whats-new';
+/** everything `ui.openSettings` takes: a page, a section of one, Billing (a popup of its own: `ui.openBilling`) and Usage (a page of the app) */
+export type SettingsSection = SettingsPageId | SettingsPartId | 'billing' | 'usage';
 /** an old name main still sends (`appubot:navigate {id: 'cloud'}` after a sign-in or checkout): opens Billing */
 export type LegacySettingsSection = 'cloud';
-/** a page's old id that opens the page it moved to (`settingsPageOf`) */
-export type SettingsAlias = 'permissions';
-/** a page Settings shows in place (Billing is a popup of its own: `ui.openBilling`) */
-export type SettingsPageId = Exclude<SettingsSection, 'billing' | SettingsAlias>;
 
-/** The page an id opens: Permissions' grants are on Computer use where it exists, else its one row is on Notifications. */
-export function settingsPageOf(section: Exclude<SettingsSection, 'billing'>): SettingsPageId {
+/** the page each section is on (Permissions: `settingsPageOf`) */
+export const SETTINGS_PART_PAGE: Record<Exclude<SettingsPartId, 'permissions'>, SettingsPageId> = {
+  keyboard: 'general',
+  team: 'account',
+  global: 'bots', instructions: 'bots', providers: 'bots',
+  heyAppu: 'voice',
+  apps: 'connections', vault: 'connections', channels: 'connections', devices: 'connections', api: 'connections',
+  storage: 'data', backups: 'data', import: 'data', transfer: 'data',
+  'whats-new': 'about',
+};
+
+const isPart = (section: string): section is keyof typeof SETTINGS_PART_PAGE => Object.hasOwn(SETTINGS_PART_PAGE, section);
+
+/**
+ * The page an id opens: its own, or the one its section is on. Billing and Usage open from Account; Permissions' grants
+ * are on Computer use where it exists, else its one row is on Notifications. An id no page has (a link from a newer
+ * version) opens General.
+ */
+export function settingsPageOf(section: SettingsSection): SettingsPageId {
+  if (section === 'billing' || section === 'usage') return 'account';
   if (section === 'permissions') return COMPUTER_USE ? 'computer' : 'notifications';
-  return section;
+  if (isPart(section)) return SETTINGS_PART_PAGE[section];
+  return (SETTINGS_PAGE_IDS as readonly string[]).includes(section) ? section : 'general';
+}
+
+/** Where a section sits on its page: the element `ui.openSettings` scrolls to when no row is named (nothing for a page). */
+export function settingsPartAnchor(section: SettingsSection): string | null {
+  return isPart(section) ? `settings-part-${section}` : null;
 }
 /**
  * Which plans the full-window Plans screen shows (features/billing/Plans.tsx): `auto` the person's own (their plan's to change, else a
@@ -243,9 +269,11 @@ export interface AppState {
   billingTarget: string | null;
   /** the full-window Plans screen, over everything (Billing too) until it closes (null: closed) */
   plans: PlansTarget | null;
-  /** a setting row/group anchor to scroll to once the section shows (settings search); Settings › Usage opens the Usage page, which scrolls to it there */
+  /** a setting row, group or section anchor to scroll to once the page shows (a search result, a link to a section); Settings › Usage opens the Usage page, which scrolls to it there */
   settingsTarget: string | null;
-  /** an agent whose sign-in starts once Settings › Agents shows its row (a failed turn's Sign in: `ui.signInToAgent`) */
+  /** counts each time Settings is asked for a page, so asking again for the place it is already at goes there again */
+  settingsVisit: number;
+  /** an agent whose sign-in starts once Settings › Bots shows its row (a failed turn's Sign in: `ui.signInToAgent`) */
   agentSignIn: string | null;
   modal: Modal | null;
   /** main's "Quit AppuBot?" (its own dialog, so it stacks over an open editor instead of replacing it) */
@@ -407,7 +435,7 @@ const initial: AppState = {
   convo: {}, convoLru: [],
   selectedBotId: null, selectedGroupId: null, mainPage: null, searchQuery: '', selectedThreadId: null, threadPick: {}, unread: loadUnread(),
   rightOpen: false, rightTab: 'overview', rightWidth: 380, sidebarWidth: SIDEBAR_WIDTH,
-  settingsSection: null, settingsTarget: null, agentSignIn: null, billingOpen: false, billingTarget: null, plans: null, modal: null, quitPrompt: null, toasts: [], nativeDark: false,
+  settingsSection: null, settingsTarget: null, settingsVisit: 0, agentSignIn: null, billingOpen: false, billingTarget: null, plans: null, modal: null, quitPrompt: null, toasts: [], nativeDark: false,
   supportOpen: false, supportUnread: 0, voiceMode: null,
 };
 
@@ -852,15 +880,15 @@ export const ui = {
   /** The Plans screen, full-window over whatever is on screen (Billing, Settings); closing it goes back there. */
   openPlans(target: PlansTarget = { kind: 'auto' }): void { setState({ plans: target }); },
   closePlans(): void { setState({ plans: null }); },
-  /** A Settings page; Billing (and the old Cloud page main still names) opens the Billing popup instead, Settings staying as it is. */
+  /** A Settings page, or the page a section is on, scrolled to that section (or to `target`); Billing (and the old Cloud page main still names) opens the Billing popup instead, Settings staying as it is, and Usage its own page. */
   openSettings(section: SettingsSection | LegacySettingsSection = 'general', target?: string): void {
     if (section === 'billing' || section === 'cloud') { ui.openBilling(target); return; }
     if (section === 'usage') { setState({ mainPage: 'usage', rightOpen: false, settingsSection: null, settingsTarget: target ?? null, billingOpen: false, plans: null }); return; }
-    setState({ settingsSection: settingsPageOf(section), settingsTarget: target ?? null, billingOpen: false, billingTarget: null, plans: null });
+    setState((s) => ({ settingsSection: settingsPageOf(section), settingsTarget: target ?? settingsPartAnchor(section), settingsVisit: s.settingsVisit + 1, billingOpen: false, billingTarget: null, plans: null }));
   },
   closeSettings(): void { setState({ settingsSection: null, settingsTarget: null, agentSignIn: null }); },
-  /** Settings › Agents on `providerId`'s row, with its sign-in started there (`takeAgentSignIn`). */
-  signInToAgent(providerId: string): void { setState({ settingsSection: 'providers', settingsTarget: agentRowId(providerId), agentSignIn: providerId, billingOpen: false, plans: null }); },
+  /** Settings › Bots on `providerId`'s row among the agents, with its sign-in started there (`takeAgentSignIn`). */
+  signInToAgent(providerId: string): void { setState((s) => ({ settingsSection: settingsPageOf('providers'), settingsTarget: agentRowId(providerId), settingsVisit: s.settingsVisit + 1, agentSignIn: providerId, billingOpen: false, plans: null })); },
   /** Whether `providerId`'s sign-in was asked for (`signInToAgent`); it is started once, by whoever takes it. */
   takeAgentSignIn(providerId: string): boolean {
     if (getState().agentSignIn !== providerId) return false;

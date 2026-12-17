@@ -15,22 +15,20 @@ import { useThisComputer } from '../../cloud/thisComputer';
 import { useMacRowsShown } from '../../cloud/ComputerPicker';
 
 /**
- * Settings › General › Language: Automatic (the system's language, named) or one of ours by its own name. A
+ * Settings › General's interface language: Automatic (the system's language, named) or one of ours by its own name. A
  * device-local preference (lib/i18n.ts), applied at once.
  */
-function LanguageGroup() {
+function LanguageRow() {
   const t = useT();
   const setting = useLanguageSetting();
   const auto = localeInfo(systemLocale());
   return (
-    <SettingsGroup title={t('general.language')}>
-      <SettingRow title={t('general.language.title')} description={t('general.language.desc', machineParams())}>
-        <Select fit aria-label={t('general.language.title')} value={setting} onChange={(e) => setLanguage(e.target.value as LanguageSetting)}>
-          <option value="auto">{t('general.language.auto', { name: auto.native })}</option>
-          {LOCALES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
-        </Select>
-      </SettingRow>
-    </SettingsGroup>
+    <SettingRow title={t('general.language.title')} description={t('general.language.desc', machineParams())}>
+      <Select fit aria-label={t('general.language.title')} value={setting} onChange={(e) => setLanguage(e.target.value as LanguageSetting)}>
+        <option value="auto">{t('general.language.auto', { name: auto.native })}</option>
+        {LOCALES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
+      </Select>
+    </SettingRow>
   );
 }
 
@@ -52,7 +50,7 @@ const LID_STATUS: Partial<Record<PowerStatus['lidClosed'], string>> = {
  */
 const OS_KEY = IS_MAC ? 'mac' : PLATFORM === 'win32' ? 'win' : 'linux';
 
-function PowerGroup({ settings }: { settings: Settings }) {
+function PowerRows({ settings }: { settings: Settings }) {
   const t = useT();
   const status = useStore((s) => s.system?.power);
   const [busy, setBusy] = useState(false);
@@ -72,7 +70,7 @@ function PowerGroup({ settings }: { settings: Settings }) {
   };
 
   return (
-    <SettingsGroup title={t('general.power')}>
+    <>
       <SettingRow title={keepAwakeTitle()} description={t('general.keepAwake.desc')}>
         <Switch
           label={keepAwakeTitle()}
@@ -98,7 +96,7 @@ function PowerGroup({ settings }: { settings: Settings }) {
         ) : null}
         <Switch label={t('general.lid')} checked={lid} disabled={!settings.power.keepAwake || busy} onChange={(on) => void setLid(on)} />
       </SettingRow>
-    </SettingsGroup>
+    </>
   );
 }
 
@@ -112,14 +110,15 @@ export function GeneralSection() {
 
   return (
     <div className="space-y-6">
-      <LanguageGroup />
-
-      {/* opening at login is this app's own, also with an AppuBot computer on screen (it used to be hidden there,
-          so someone who works only in the cloud couldn't change it) */}
-      {mac ? <StartupGroup remote={computer.remote} /> : null}
-
-      {/* the cloud computer never sleeps on its own terms: no power or lid settings there */}
-      {lacks.power ? null : <PowerGroup settings={settings} />}
+      {/* the page's first card, under its title: the app's language, then how it starts and stays up */}
+      <SettingsGroup>
+        <LanguageRow />
+        {/* opening at login is this app's own, also with an AppuBot computer on screen (it used to be hidden there,
+            so someone who works only in the cloud couldn't change it) */}
+        {mac ? <StartupRow remote={computer.remote} /> : null}
+        {/* the cloud computer never sleeps on its own terms: no power or lid settings there */}
+        {lacks.power ? null : <PowerRows settings={settings} />}
+      </SettingsGroup>
 
       {mac ? <OnScreenGroup /> : null}
     </div>
@@ -185,21 +184,19 @@ function OnScreenGroup() {
   );
 }
 
-function StartupGroup({ remote }: { remote: boolean }) {
+function StartupRow({ remote }: { remote: boolean }) {
   const t = useT();
   // this Mac's own setting (lib/thisMac.ts); with an AppuBot computer on screen the routines run there, so the line
   // says what opening at login is for here
   const on = useMacSetting((s) => s.launchAtLogin as boolean | undefined, undefined);
   if (on === undefined) return null;
   return (
-    <SettingsGroup title={t('general.startup')}>
-      <SettingRow title={openAtLoginTitle()} description={t(remote ? 'general.openAtLogin.cloud' : IS_MAC ? 'general.openAtLogin.menubar' : 'general.openAtLogin.tray')}>
-        <Switch
-          label={openAtLoginTitle()}
-          checked={on}
-          onChange={(launchAtLogin) => void updateMacSettings({ launchAtLogin })}
-        />
-      </SettingRow>
-    </SettingsGroup>
+    <SettingRow title={openAtLoginTitle()} description={t(remote ? 'general.openAtLogin.cloud' : IS_MAC ? 'general.openAtLogin.menubar' : 'general.openAtLogin.tray')}>
+      <Switch
+        label={openAtLoginTitle()}
+        checked={on}
+        onChange={(launchAtLogin) => void updateMacSettings({ launchAtLogin })}
+      />
+    </SettingRow>
   );
 }

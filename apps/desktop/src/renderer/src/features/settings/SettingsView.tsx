@@ -1,84 +1,48 @@
 import { useT } from '../../lib/i18n';
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from 'react';
-import { X } from '../../components/ui/icons';
-import { SettingsSearch, SettingsX } from './settingsIcons';
+import { Search, X } from '../../components/ui/icons';
 import './settings.css';
 import { Button, FIELD_SHAPE, Icon, Kbd, MODAL_BACKDROP, MODAL_SURFACE, cn, isDialogOpen } from '../../components/ui';
 import { useHotkey } from '../../lib/hooks';
-import { RAIL_WIDTH, ui, useStore, type SettingsPageId, type SettingsSection } from '../../lib/store';
-import { SETTINGS_NAV_GROUPS, SETTINGS_NAV_ITEMS, transferTitle, settingsPage } from './nav';
+import { RAIL_WIDTH, settingsPartAnchor, ui, useStore, type SettingsPageId, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGES, invitedTeam, settingsPage } from './nav';
 import { searchSettings, settingRows, type SettingRow } from './settingsSearch';
 import { Marked, PALETTE_ROW, PALETTE_ROW_ON, PaletteFooter } from '../../components/layout/PaletteRow';
 import { shortcut } from '../../lib/platform';
 import { LeaveCopy } from '../../components/ui/leave';
 
 type SettingResult = ReturnType<typeof searchSettings<SettingRow>>[number];
-import { AboutSection } from './sections/About';
 import { AppearanceSection } from './sections/Appearance';
-import { WhatsNewSection } from '../whatsNew/WhatsNew';
-import { AppsSection } from './sections/Apps';
-import { ChannelsSection } from './sections/Channels';
 import { ComputerUseSection } from './sections/ComputerUse';
-import { DevicesSection } from './sections/Devices';
-import { GeneralSection } from './sections/General';
-import { GlobalSection } from './sections/Global';
 import { useComputerPermissionsNeeded, useNotificationsMissing } from './sections/Permissions';
 import { NotificationsSection } from './sections/Notifications';
-import { InstructionsSection } from './sections/Instructions';
-import { ProvidersSection } from './sections/Providers';
-import { VoiceSection } from './sections/Voice';
-import { UsageSection } from './sections/Usage';
-import { VaultSection } from './sections/Vault';
-import { StorageSection } from './sections/Storage';
-import { BackupsSection } from './sections/Backups';
-import { AccountSection } from './sections/Account';
-import { TeamSection } from './sections/Team';
-import { TransferSection } from './sections/Transfer';
-import { ImportSection } from './sections/Import';
-import { ApiSection } from './sections/Api';
-import { KeyboardSection } from './sections/Keyboard';
-import { HeyAppuSection, useHeyAppuShown } from './sections/HeyAppu';
+import { AboutPage, AccountPage, BotsPage, ConnectionsPage, DataPage, GeneralPage, VoicePage } from './pages';
+import { useSettingsShown } from './shown';
 import { useCloudLink } from '../cloud/cloudClient';
-import { useMacName } from '../../lib/macName';
-import { useCloudLacks } from '../cloud/useCloudLacks';
 import { ComputerPicker } from '../cloud/ComputerPicker';
 import { settingsPageIsComputers } from '../cloud/allComputers';
-import { useCloud } from '../cloud/cloudAccount';
-import { landOn } from './landOn';
+import { landWhenReady } from './landOn';
 
 /*
  * Settings is a centred overlay over the dimmed app, about 898×700 (the owner's call
  * 2026-11-27; settings.css holds its colours): Esc, ✕ or a click outside closes it, and
- * it opens and closes in one frame. A 197px nav down its left (search with "/", 32px rows, 14px labels, Lucide's
- * 16px icons at a 1.5px line; the everyday pages first, then a few groups under small grey headings) and the section's
- * page beside it: a 24px title, then titled sections, each one rounded card of rows; ✕ at the top right.
+ * it opens and closes in one frame. A 197px nav down its left (search with "/", then one short list of pages with no
+ * headings: 32px rows, 14px labels, 16px icons at a 1.5px line) and the page beside it: a 24px title, then titled
+ * sections, each one rounded card of rows; ✕ at the top right.
  */
 
+/** Each page; one made of several sections is put together in pages.tsx. */
 const PAGES: Record<SettingsPageId, ComponentType> = {
-  general: GeneralSection,
+  general: GeneralPage,
   appearance: AppearanceSection,
-  providers: ProvidersSection,
-  global: GlobalSection,
-  apps: AppsSection,
-  devices: DevicesSection,
-  computer: ComputerUseSection,
-  channels: ChannelsSection,
-  voice: VoiceSection,
-  usage: UsageSection,
-  vault: VaultSection,
-  storage: StorageSection,
-  backups: BackupsSection,
-  about: AboutSection,
-  'whats-new': WhatsNewSection,
   notifications: NotificationsSection,
-  instructions: InstructionsSection,
-  account: AccountSection,
-  team: TeamSection,
-  transfer: TransferSection,
-  import: ImportSection,
-  api: ApiSection,
-  keyboard: KeyboardSection,
-  heyAppu: HeyAppuSection,
+  account: AccountPage,
+  bots: BotsPage,
+  voice: VoicePage,
+  computer: ComputerUseSection,
+  connections: ConnectionsPage,
+  data: DataPage,
+  about: AboutPage,
 };
 
 /*
@@ -91,29 +55,9 @@ const NAV_ROW =
 const NAV_ROW_IDLE = 'hover:bg-[var(--st-hover)] active:bg-[var(--st-selected)]';
 const NAV_ROW_ACTIVE = 'bg-[var(--st-selected)]';
 
-/** Which pages show here: Voice on a cloud computer only once it reads aloud, no Account/Billing without the account service, Team only on a team. */
-function useShownPages(): (id: SettingsSection) => boolean {
-  // the cloud computer hears nothing, but one that reads aloud (`VoiceStatus.speaks`) has its voice to pick
-  const lacks = useCloudLacks();
-  const speaks = useStore((s) => !!s.voice?.speaks);
-  // Account and Billing need this Mac's AppuBot account service; Team shows only to people on a team
-  const accountOff = useCloud((s) => s.supported === false);
-  const onTeam = useCloud((s) => !!s.view?.signedIn && (!!s.view.teams?.length || !!s.view.workspace));
-  // Transfer brings bots from this Mac to the AppuBot computer on screen: only there (one way)
-  const onCloud = useCloudLink((s) => s.computer === 'cloud');
-  // Hey Appu works on this Mac's own screen, and shows only once it is on (it is off by default)
-  const heyAppu = useHeyAppuShown() && !onCloud;
-  return (id) => !(id === 'heyAppu' && !heyAppu) && !(id === 'voice' && lacks.voice && !speaks)
-    && !((id === 'account' || id === 'billing') && accountOff) && !(id === 'team' && !onTeam) && !(id === 'transfer' && !onCloud) && !(id === 'api' && onCloud);
-}
-
-/** the pages that follow the account's read (who is signed in, on which team) */
-const ACCOUNT_PAGES: readonly SettingsSection[] = ['account', 'billing', 'team'];
-
-/** The page open doesn't apply here (any more): Settings goes to General. An account page waits for the account's first read. */
-export function pageGone(section: SettingsSection | null, shown: (id: SettingsSection) => boolean, accountKnown: boolean): boolean {
-  if (!section || shown(section)) return false;
-  return accountKnown || !ACCOUNT_PAGES.includes(section);
+/** The page open doesn't apply here (any more: another computer on screen, the account service gone): Settings goes to General. */
+export function pageGone(page: SettingsPageId | null, shown: (id: SettingsSection) => boolean): boolean {
+  return !!page && !shown(page);
 }
 
 /** The left column: the search field on top, then the pages (of the computer on screen: the sidebar's filter, or the page's picker, switches it). */
@@ -124,47 +68,11 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
 }) {
   const t = useT();
   const active = useStore((s) => s.settingsSection) ?? 'general';
-  // Billing's row opens its popup in place of a page, and shows the darker fill while it is open
-  const billingOpen = useStore((s) => s.billingOpen);
   // Computer use's and Notifications' rows carry a dot while the system still has to allow something there
   const computerNeeded = useComputerPermissionsNeeded();
   const notificationsNeeded = useNotificationsMissing();
-  const shown = useShownPages();
+  const shown = useSettingsShown();
   const searching = query.trim().length > 0;
-
-  // the everyday pages first without a heading, then each group under its small grey heading (nav.ts)
-  const items = SETTINGS_NAV_ITEMS.filter((r) => shown(r.id));
-  const groups = SETTINGS_NAV_GROUPS.map((g) => ({ ...g, items: items.filter((r) => r.group === g.id) })).filter((g) => g.items.length);
-  const rows = (
-    <div className="flex flex-col gap-4">
-      {groups.map((g) => (
-        <div key={g.id} role="group" aria-labelledby={g.label ? `settings-nav-${g.id}` : undefined}>
-          {g.label ? <h2 id={`settings-nav-${g.id}`} className="truncate px-[9px] pt-1 pb-1.5 text-[13px] leading-[18px] font-normal text-[var(--st-label)] select-none">{g.label}</h2> : null}
-          <ul className="flex flex-col gap-0.5">
-            {g.items.map((r) => {
-              const on = !searching && (r.id === active || (r.id === 'billing' && billingOpen));
-              const dot = (r.id === 'computer' && computerNeeded) || (r.id === 'notifications' && notificationsNeeded);
-              return (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    aria-current={on && r.id !== 'billing' ? 'page' : undefined}
-                    aria-haspopup={r.id === 'billing' ? 'dialog' : undefined}
-                    className={cn(NAV_ROW, on ? NAV_ROW_ACTIVE : NAV_ROW_IDLE)}
-                    onClick={() => { setQuery(''); ui.openSettings(r.id); }}
-                  >
-                    <Icon icon={r.icon} size={16} className="shrink-0" />
-                    <span className="truncate">{r.label}</span>
-                    {dot ? <span aria-label={t('settings.needsAttention')} className="ms-auto size-1.5 shrink-0 rounded-full bg-attention" /> : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
 
   return (
     <nav aria-label={t('settings.nav.aria')} className="flex w-[197px] shrink-0 flex-col border-e border-[var(--st-divider)]">
@@ -172,7 +80,7 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
           one-line field (a filled pill, Input's size and fill), its icon and text in line with the rows' below */}
       <div className="shrink-0 px-3 pt-[17px] pb-2">
         <label className={cn(FIELD_SHAPE, 'squircle no-drag flex w-full items-center gap-2 bg-surface-2 ps-[9px] pe-2 text-muted transition-[background-color] duration-150 ease-rare hover:bg-surface-3')}>
-          <Icon icon={SettingsSearch} size={16} className="shrink-0" />
+          <Icon icon={Search} size={16} className="shrink-0" />
           <input
             ref={input}
             type="search"
@@ -197,8 +105,28 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
           ) : <Kbd className="ab-pill px-1.5 bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]">{shortcut('F')}</Kbd>}
         </label>
       </div>
+      {/* the pages: one list, each a row with its own icon (nav.ts) */}
       <div className="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
-        {rows}
+        <ul className="flex flex-col gap-0.5">
+          {SETTINGS_PAGES.filter((p) => shown(p.id)).map((p) => {
+            const on = !searching && p.id === active;
+            const dot = (p.id === 'computer' && computerNeeded) || (p.id === 'notifications' && notificationsNeeded);
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-current={on ? 'page' : undefined}
+                  className={cn(NAV_ROW, on ? NAV_ROW_ACTIVE : NAV_ROW_IDLE)}
+                  onClick={() => { setQuery(''); ui.openSettings(p.id); }}
+                >
+                  <Icon icon={p.icon} size={16} className="shrink-0" />
+                  <span className="truncate">{p.label}</span>
+                  {dot ? <span aria-label={t('settings.needsAttention')} className="ms-auto size-1.5 shrink-0 rounded-full bg-attention" /> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </nav>
   );
@@ -249,45 +177,44 @@ function SettingsResults({ results, at, setAt, onPick }: {
   );
 }
 
-/** The section's page: its title and line (✕ sits at the overlay's top right), then its settings scrolling below them. */
+/** The page: its title (✕ sits at the overlay's top right), then its sections scrolling below it. */
 function SettingsContent() {
-  const t = useT();
   const section = useStore((s) => s.settingsSection) ?? 'general';
   const target = useStore((s) => s.settingsTarget);
-  const onCloud = useCloudLink((c) => c.computer === 'cloud');
+  const visit = useStore((s) => s.settingsVisit);
   const page = settingsPage(section);
   const Page = PAGES[section];
   const scroller = useRef<HTMLDivElement>(null);
-  const macName = useMacName();
-  const title = section === 'transfer' ? transferTitle(macName) : page.label;
+  const last = useRef<SettingsPageId | null>(null);
 
-  // each section starts at the top
-  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [section]);
-  // a search result: its row lands in the middle, lit for a moment, its control focused (landOn.ts)
+  // a page starts at the top, or where it was asked to open: a section of it (a link to Vault, Backups, Agents…) or a
+  // search result's row, there at once on a page that has just opened, travelled to on the one already showing
+  // (landOn.ts). An invite to a team opens Team's section.
   useEffect(() => {
-    if (!target) return;
-    let stop = () => undefined as void;
-    const frame = requestAnimationFrame(() => {
-      const el = document.getElementById(target);
-      if (el) stop = landOn(el, matchMedia('(prefers-reduced-motion: reduce)').matches);
-    });
-    return () => { cancelAnimationFrame(frame); stop(); };
-  }, [section, target]);
+    const root = scroller.current;
+    if (!root) return;
+    const fresh = last.current !== section;
+    last.current = section;
+    if (fresh) root.scrollTop = 0;
+    const place = invitedTeam(target) ? settingsPartAnchor('team') : target;
+    if (!place) return;
+    return landWhenReady(root, place, { instant: fresh, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  }, [section, target, visit]);
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* a header row above the scroller, so ✕ never sits on the scrollbar or a card: the page's title and line on the
+      {/* a header row above the scroller, so ✕ never sits on the scrollbar or a card: the page's title on the
           content's left edge (the same gutter as the scroller below, so they line up), ✕ level with the title */}
       <div className="relative me-1.5 shrink-0 overflow-clip pt-8 [scrollbar-gutter:stable]">
         <header className="mx-auto flex w-full max-w-4xl items-center gap-3 pe-14 ps-[45px]">
-          {/* the title alone (each page's line stays its tooltip and the search's) */}
-          <h1 title={section === 'general' && onCloud ? t('settings.page.general.desc.cloud') : page.description} className="min-w-0 flex-1 truncate text-[24px] leading-8 font-medium tracking-[-0.01em] text-fg">{title}</h1>
+          {/* the title alone (what is on the page stays its tooltip and the search's) */}
+          <h1 title={page.description} className="min-w-0 flex-1 truncate text-[24px] leading-8 font-medium tracking-[-0.01em] text-fg">{page.label}</h1>
           {/* every computer's bots showing: which computer a computer's page is, and where its changes go */}
           {settingsPageIsComputers(section) ? <ComputerPicker className="-my-0.5 shrink-0" /> : null}
         </header>
       </div>
       {/* inset from the window's bottom edge and rounded corners: the scrollbar floats inside, like the chat's */}
-      <div ref={scroller} tabIndex={-1} className="me-1.5 mb-3 min-h-0 flex-1 overflow-y-auto outline-none [scrollbar-gutter:stable]">
+      <div ref={scroller} data-settings-scroller="" tabIndex={-1} className="me-1.5 mb-3 min-h-0 flex-1 overflow-y-auto outline-none [scrollbar-gutter:stable]">
         <div className="settings-page mx-auto flex w-full max-w-4xl flex-col gap-7 pt-[27px] pe-4 pb-9 ps-8">
           <Page key={section} />
         </div>
@@ -309,7 +236,7 @@ export function SettingsModal() {
   const open = useStore((s) => s.settingsSection !== null);
   const popup = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const shown = useShownPages();
+  const shown = useSettingsShown();
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const results = searchSettings(settingRows().filter((r) => shown(r.section)), query);
@@ -318,10 +245,8 @@ export function SettingsModal() {
   useEffect(() => { setAt(0); }, [query]);
   const section = useStore((s) => s.settingsSection);
   const computer = useCloudLink((s) => `${s.computer}:${s.team ?? ''}`);
-  // a page that stops applying (another computer, the account signed out, the team left) gives way to General; Team
-  // and Account wait for the account's first read, so a link to them isn't sent away while it is on its way
-  const known = useCloud((s) => s.view !== null || s.supported === false);
-  const gone = pageGone(section, shown, known);
+  // a page that stops applying (another computer on screen, the account service gone) gives way to General
+  const gone = pageGone(section, shown);
   useEffect(() => { if (gone) ui.openSettings('general'); }, [computer, gone]);
 
   // Escape closes, unless a dialog or menu owns it; inside a field it only lets go of the field (the search field's
@@ -398,7 +323,7 @@ export function SettingsModal() {
       >
         <SettingsNav query={query} setQuery={setQuery} input={input} onSearchKey={onSearchKey} />
         {searching ? <SettingsResults results={results} at={Math.min(at, Math.max(0, results.length - 1))} setAt={setAt} onPick={pick} /> : <SettingsContent />}
-        <Button variant="ghost" size="icon-sm" icon={SettingsX} aria-label={t('common.close')} onClick={ui.closeSettings} className="absolute top-2.5 end-2.5" />
+        <Button variant="ghost" size="icon-sm" icon={X} aria-label={t('common.close')} onClick={ui.closeSettings} className="absolute top-2.5 end-2.5" />
       </div>
       <LeaveCopy />
     </div>

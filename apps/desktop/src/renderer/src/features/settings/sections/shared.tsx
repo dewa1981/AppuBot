@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Button, Icon, SETTINGS_CARD, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SETTINGS_SECTION_TITLE, SettingsCard, Skeleton, cn } from '../../../components/ui';
 import { AlertCircle, RotateCw } from '../../../components/ui/icons';
 import { fileManagerName } from '@appubot/protocol';
 import { t } from '../../../lib/i18n';
 import { PLATFORM } from '../../../lib/platform';
+import { settingsPartAnchor, type SettingsSection } from '../../../lib/store';
 import { settingAnchorId } from '../nav';
 
 /** Change settings at once and persist them, in order, putting them back only if the computer refuses (lib/choices.ts). */
@@ -35,6 +36,62 @@ export function SettingsGroup({ title, leading, action, children, className, bar
         </div>
       ) : null}
       {bare ? children : <SettingsCard>{children}</SettingsCard>}
+    </section>
+  );
+}
+
+/*
+ * A page is a stack of sections (`SettingsParts`). A section that holds several cards (`SettingsPart` with a title)
+ * names itself in the section title's size, and its cards' own titles become the small grey labels over them
+ * (settings.css `.settings-part-titled`). A section opened by its own id is scrolled to by its anchor
+ * (`settingsPartAnchor`).
+ */
+
+/** told by a section that a view of its own has taken over (its list of models, its backup models) */
+const SoloContext = createContext<((on: boolean) => void) | null>(null);
+/** told by a section that it is to be shown alone */
+const PartsContext = createContext<((on: boolean) => void) | null>(null);
+
+/** While `on`, the section this is called from is the only one its page shows: a view of its own, with its own way back. */
+export function useSolo(on: boolean): void {
+  const solo = useContext(SoloContext);
+  useLayoutEffect(() => {
+    if (!on || !solo) return;
+    solo(true);
+    return () => solo(false);
+  }, [on, solo]);
+}
+
+/** A page's sections, top to bottom. One that has gone to a view of its own (`useSolo`) shows alone; the others keep what they held (a draft being typed) until it is back. */
+export function SettingsParts({ children }: { children: ReactNode }) {
+  const [solo, setSolo] = useState(0);
+  const tell = useCallback((on: boolean) => setSolo((n) => n + (on ? 1 : -1)), []);
+  return (
+    <div className="settings-parts" data-solo={solo > 0 ? '' : undefined}>
+      <PartsContext.Provider value={tell}>{children}</PartsContext.Provider>
+    </div>
+  );
+}
+
+/**
+ * One section of a page. With an `id` it is the place that id opens (`ui.openSettings('vault')`); with a `title` it
+ * holds several cards under that title, each card's own title a small grey label.
+ */
+export function SettingsPart({ id, title, children }: { id?: SettingsSection; title?: string; children: ReactNode }) {
+  const tell = useContext(PartsContext);
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  const [alone, setAlone] = useState(false);
+  useLayoutEffect(() => {
+    if (!alone || !tell) return;
+    tell(true);
+    // its own view starts at the top of the page
+    el?.closest<HTMLElement>('[data-settings-scroller]')?.scrollTo({ top: 0 });
+    return () => tell(false);
+  }, [alone, el, tell]);
+  return (
+    <section ref={setEl} id={(id && settingsPartAnchor(id)) || undefined} data-alone={alone ? '' : undefined} className={cn('settings-part scroll-mt-6', title && 'settings-part-titled')}>
+      {title ? <h2 className="settings-part-title">{title}</h2> : null}
+      <SoloContext.Provider value={setAlone}>{children}</SoloContext.Provider>
     </section>
   );
 }
