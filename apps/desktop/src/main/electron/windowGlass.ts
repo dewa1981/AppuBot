@@ -18,7 +18,7 @@ interface GlassModule {
 }
 
 /** the window's corners on macOS 26, in points; none in full screen */
-export const WINDOW_RADIUS = 24;
+export const WINDOW_RADIUS = 16;
 export const glassRadius = (fullScreen: boolean): number => (fullScreen ? 0 : WINDOW_RADIUS);
 
 let loaded: GlassModule | null | undefined;

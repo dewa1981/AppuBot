@@ -69,7 +69,7 @@ export function createAgentCursorHost(): AgentCursorHost {
     win.setContentProtection(true); // keep the cursor out of the agent's screenshots (Linux has no such thing)
     win.setAlwaysOnTop(true, 'screen-saver');
     // Windows has no workspaces to follow
-    if (process.platform !== 'win32') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    if (process.platform !== 'win32') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     screen.on('display-metrics-changed', fit);
     screen.on('display-removed', fit);
     win.on('move', syncOrigin);
