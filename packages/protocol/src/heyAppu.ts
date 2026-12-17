@@ -601,6 +601,10 @@ export type HeyAppuStopBlind = z.infer<typeof HeyAppuStopBlind>;
 export const HeyAppuFix = z.enum(['sign-in', 'microphone', 'accessibility', 'screen-recording', 'speech']);
 export type HeyAppuFix = z.infer<typeof HeyAppuFix>;
 
+/** A modifier key, as the helper reports it held (`heyAppu.held`). */
+export const HeyAppuModifier = z.enum(['control', 'shift', 'alt', 'command', 'fn']);
+export type HeyAppuModifier = z.infer<typeof HeyAppuModifier>;
+
 /** One step chip: a line's label in our words (`Click "Search"`), and how far it got. */
 export const HeyAppuStepSchema = z.object({
   cmdId: z.string().min(1).max(64),
@@ -861,6 +865,8 @@ const LiveEvent = z.record(z.string(), z.unknown()).refine((e) => JSON.stringify
  * - `heyAppu.fix`: one tap on the island's fix: `sign-in` opens the app where a model is signed in to; Accessibility and
  *   Screen Recording are asked for (System Settings opens where macOS no longer asks). The microphone and the speech
  *   model are the island's own (the window's microphone prompt, `voice.models.download`).
+ * - `heyAppu.held`: the modifier keys held down now, so a held talk key ends when its keys come up even when the
+ *   island never sees them come up (null: it can't be known here).
  * - `heyAppu.warm`: the island opened or the talk key went down: open the planner's connection, warm the default bot.
  * - `heyAppu.listen`: listening started, heard more (the words so far) or ended, from the island's microphone.
  * - `heyAppu.start`: a request, typed or heard (`pointer`: where the pointer was when the talk key came up, in screen
@@ -897,6 +903,7 @@ export const HeyAppuMethods = {
     result: z.object({ planner: z.object({ label: z.string().max(80), company: z.string().max(60), slow: z.boolean().optional() }).nullable(), consent: z.array(z.string().max(60)).max(10) }),
   },
   'heyAppu.fix': { params: z.object({ fix: HeyAppuFix }), result: Ok },
+  'heyAppu.held': { params: z.object({}), result: z.object({ modifiers: z.array(HeyAppuModifier).max(5).nullable() }) },
   'heyAppu.listen': { params: z.object({ phase: z.enum(['start', 'partial', 'end']), text: z.string().max(2_000).optional() }), result: Ok },
   'heyAppu.start': {
     params: z.object({ text: z.string().min(1).max(HEY_APPU_LIMITS.typedLineChars), origin: HeyAppuRequestOrigin, pointer: HeyAppuPointSchema.optional() }),

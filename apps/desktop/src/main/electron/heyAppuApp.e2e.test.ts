@@ -247,12 +247,21 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     picture('0-rest');
     await sleep(1500);
 
-    // the talk key, tapped: it listens until the speech ends
+    // the talk key, held: its modifiers go down, Space is pressed, and they stay down well past the request's end (its
+    // quiet alone must not end the turn); their coming up does
     const parts = keys.talk!.split('+');
-    const mods = parts.slice(0, -1).map((m) => ({ Control: 'control down', Alt: 'option down', Option: 'option down', Command: 'command down', Shift: 'shift down' })[m]).filter(Boolean);
-    const script = `tell application "System Events" to key code 49 using {${mods.join(', ')}}`;
-    note(`pressing ${keys.talk}`);
-    execFileSync('osascript', ['-e', script]);
+    const mods = parts.slice(0, -1).map((m) => ({ Control: 'control', Alt: 'option', Option: 'option', Command: 'command', Shift: 'shift' })[m]).filter(Boolean);
+    note(`holding ${keys.talk}`);
+    execFileSync('osascript', ['-e', 'tell application "System Events"', '-e', `key down {${mods.join(', ')}}`, '-e', 'key code 49', '-e', 'end tell']);
+    let up = false;
+    const letGo = () => {
+      if (up) return;
+      up = true;
+      try { execFileSync('osascript', ['-e', `tell application "System Events" to key up {${mods.join(', ')}}`]); } catch (e) { note(`key up: ${String(e).slice(0, 200)}`); }
+    };
+    const heldFor = until('listening', () => states.some((s) => s.status === 'listening'), 20_000, 100)
+      .then(() => sleep(9000))
+      .then(() => { note(`letting go of ${keys.talk}`); letGo(); }, (e: unknown) => { note(String(e)); letGo(); });
 
     const words = new Set<string>();
     let shots = 0;
@@ -274,8 +283,10 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       }).catch(() => undefined);
     }, 200);
     try {
+      await heldFor;
       await until('a result', () => states.at(-1)?.result, 120_000, 500).catch((e) => note(String(e)));
     } finally {
+      letGo();
       clearInterval(watch);
       clearInterval(pictures);
       clearInterval(allow);
@@ -291,6 +302,9 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     expect(intro, 'the first run showed on the island').toMatch(/Hold|Say/);
     const statuses = states.map((s) => s.status);
     expect(statuses, notes.join('\n')).toContain('listening');
+    // held 9 s, past the request's 3 s of quiet: only the keys coming up (main asked) ended the turn
+    expect(notes.some((n) => /talk keys up \{"how":"asked"/.test(n)), 'the keys coming up ended the turn').toBe(true);
+    expect(notes.some((n) => /the turn is over/.test(n)), 'the quiet did not end a held turn').toBe(false);
     expect([...words].some((w) => w.length > 0), 'the island showed words').toBe(true);
     expect(states.some((s) => /weather/i.test(s.heard ?? s.request?.text ?? '')), 'the request was heard').toBe(true);
     if (!KEY) return;

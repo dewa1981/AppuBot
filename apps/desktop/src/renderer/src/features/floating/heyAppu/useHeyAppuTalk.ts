@@ -1,7 +1,8 @@
 // Hey Appu's voice on the island. Main sends the talk key to the island on the pointer's screen (`onHeyAppuTalk`):
-// held, the request goes when the keys come up (the island holds the keyboard meanwhile, without bringing AppuBot
-// forward), or after a long quiet, since a quick press can be over before the keyboard reaches the island; tapped, or the mic button, it listens until the speech ends or the key comes again. The mic's samples go
-// through the VAD and a `TalkTurn` (talkTurn.ts), which hears each phrase as it is said and starts nothing before the
+// held, the request goes when the keys come up: the island hears them (it holds the keyboard meanwhile, without
+// bringing AppuBot forward), or main says their modifiers are up, as a quick press can be over before the keyboard
+// reaches the island; where nobody can tell, a long quiet ends it. Tapped, or the mic button, it listens until the
+// speech ends or the key comes again. The mic's samples go through the VAD and a `TalkTurn` (talkTurn.ts), which hears each phrase as it is said and starts nothing before the
 // keys come up; the pointer at that moment goes with the request (for "click"). A second press while the last words are
 // still being heard is refused, and a turn is cut at `HEY_APPU_LIMITS.talkSeconds`. The island main names as Hey Appu's
 // voice reads answers aloud (Settings › Hey Appu › Speak answers), and stops reading when the person talks or stops.
@@ -23,12 +24,14 @@ import { readiness } from '../../voice/models';
 import { loadVad } from '../../voice/silero';
 import { speaker } from '../../voice/speech';
 import { VadFeed } from '../../voice/vad';
-import { TalkTurn } from './talkTurn';
+import { TalkTurn, talkKeysHeld } from './talkTurn';
 
 /** a press shorter than this was a tap: it listens until the speech ends or the key comes again */
 const TAP_MS = 350;
 /** a held press whose island hasn't the keyboard by then can't hear the keys come up: it listens as a tap */
 const FOCUS_MS = 400;
+/** how often a held talk key's modifiers are asked about (main asks the helper), so its coming up ends the turn */
+const KEYS_MS = 120;
 const TICK_MS = 100;
 /** a microphone that has given no sound by now isn't working */
 const NO_SOUND_MS = 3000;
@@ -207,12 +210,54 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
   useEffect(() => {
     /** where the pointer was as the keys came up */
     let pointerAt: { x: number; y: number } | undefined;
+    /**
+     * The talk key's last press, watched: when it went down, whether its modifiers were seen held, when they came up.
+     * Asked of main while it is held, so the keys coming up end the turn even when the island never hears them (a
+     * press over before the keyboard reached it); where nobody can tell (`heyAppu.held` null), the turn's own quiet does.
+     */
+    let watch: { at: number; accel: string | null; seen: boolean; upAt: number | null; timer?: ReturnType<typeof setInterval> } | null = null;
+    const unwatch = (): void => { if (watch?.timer) { clearInterval(watch.timer); watch.timer = undefined; } };
+    /** the press's keys are watched and were seen held: only their coming up ends a held turn */
+    const watched = (): boolean => !!watch?.seen && !!watch.timer;
+    const keysUp = (how: 'asked' | 'seen'): void => {
+      const w = watch;
+      if (!w || w.upAt) return;
+      w.upAt = Date.now();
+      unwatch();
+      const quick = w.upAt - w.at < TAP_MS;
+      log('talk keys up', { how, ms: w.upAt - w.at });
+      const l = live.current;
+      if (!l?.held) return;
+      // a quick press was a tap: it listens until the speech ends
+      if (quick) l.held = false;
+      else void finish();
+    };
+    const watchKeys = (): void => {
+      unwatch();
+      const w: NonNullable<typeof watch> = { at: Date.now(), accel: null, seen: false, upAt: null };
+      watch = w;
+      void native().heyAppuKeys().then((k) => { w.accel = k?.talk ?? null; }, () => undefined);
+      let asking = false;
+      w.timer = setInterval(() => {
+        if (asking || !w.accel || watch !== w) return;
+        asking = true;
+        rpc('heyAppu.held', {}).then(({ modifiers }) => {
+          if (watch !== w || !w.timer) return;
+          const held = modifiers && w.accel ? talkKeysHeld(w.accel, modifiers) : null;
+          // nobody can tell here, or never seen held (released before the first answer, or this Mac won't say): the turn's quiet ends it
+          if (held === null || (!held && !w.seen)) { if (!w.seen) log('talk keys not watched', { modifiers }); unwatch(); return; }
+          if (held) w.seen = true;
+          else keysUp('asked');
+        }, () => unwatch()).finally(() => { asking = false; });
+      }, KEYS_MS);
+    };
     const stopMic = (): Live | null => {
       const l = live.current;
       live.current = null;
       if (!l) return null;
       clearInterval(l.timer);
       clearTimeout(l.focusTimer);
+      unwatch();
       l.capture.stop();
       closeStream(l.stream);
       setLevel(0);
@@ -300,6 +345,8 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       if (!capture) { log('the microphone gave no sound'); closeStream(stream); turn.cancel(); stopFor('microphone'); return; }
       pointerAt = undefined;
       const startedAt = Date.now();
+      // the keys came up while the mic was opening: it listens as a tap does
+      if (held && watch?.upAt) held = false;
       live.current = {
         stream, capture, turn, held, startedAt, loudest: -Infinity,
         timer: setInterval(() => {
@@ -308,11 +355,11 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
           const age = Date.now() - l.startedAt;
           if (l.turn.ms === 0 && age >= NO_SOUND_MS) { log('the microphone gave no sound'); stopFor('microphone'); return; }
           // the clock too, should the microphone stall
-          if (l.turn.over(l.held) || age >= HEY_APPU_LIMITS.talkSeconds * 1000 + NO_SOUND_MS) { log('the turn is over', { held: l.held, ms: Math.round(l.turn.ms), spoke: l.turn.spoke, loudestDb: Math.round(l.loudest), track: l.stream.getAudioTracks()[0]?.label ?? null }); void finish(); }
+          if (l.turn.over(l.held, watched()) || age >= HEY_APPU_LIMITS.talkSeconds * 1000 + NO_SOUND_MS) { log('the turn is over', { held: l.held, watched: watched(), ms: Math.round(l.turn.ms), spoke: l.turn.spoke, loudestDb: Math.round(l.loudest), track: l.stream.getAudioTracks()[0]?.label ?? null }); void finish(); }
         }, TICK_MS),
-        focusTimer: setTimeout(() => { const l = live.current; if (l?.held && !document.hasFocus()) l.held = false; }, FOCUS_MS),
+        focusTimer: setTimeout(() => { const l = live.current; if (l?.held && !document.hasFocus() && !watched()) l.held = false; }, FOCUS_MS),
       };
-      log('listening', { held });
+      log('listening', { held, watched: watched() });
       go('listening');
     };
 
@@ -323,6 +370,7 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       if (phaseRef.current === 'opening' || phaseRef.current === 'hearing') return;
       const l = live.current;
       if (l) { if (!l.held) void finish(); return; }
+      watchKeys();
       void begin(true);
     };
     const tap = (): void => {
@@ -335,6 +383,7 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
     const up = (e: KeyboardEvent): void => {
       const l = live.current;
       if (!l?.held || !shortcutKey(e)) return;
+      if (watch && !watch.upAt) { keysUp('seen'); return; }
       if (Date.now() - l.startedAt < TAP_MS) { l.held = false; return; }
       void finish();
     };
@@ -354,6 +403,7 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       off();
       window.removeEventListener('keyup', up);
       window.removeEventListener('keydown', down);
+      unwatch();
       cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

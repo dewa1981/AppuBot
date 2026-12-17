@@ -497,6 +497,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       }
       return { ok: true as const };
     },
+    'heyAppu.held': async () => { heyAppu(); return { modifiers: await s.computer.modifiersHeld() }; },
     'heyAppu.listen': (p) => { heyAppu().listen(p.phase, p.text); return { ok: true as const }; },
     'heyAppu.start': (p) => heyAppu().start(p.text, p.origin, p.pointer),
     'heyAppu.stop': (p) => { heyAppu().stop(p.all); return { ok: true as const }; },
