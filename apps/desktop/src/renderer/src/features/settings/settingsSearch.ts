@@ -46,7 +46,7 @@ export function settingRows(): SettingRow[] {
     const trail = settingTrail(e.section);
     return {
       key: `setting:${e.section}:${e.title}`, icon: settingsPage(e.section).icon, label: e.title, section: e.section, trail,
-      anchor: settingAnchorId(e.title), find: [...(e.keywords ? [keywords(e.keywords)] : []), keywords(trail, 0.25)],
+      anchor: settingAnchorId(e.on ?? e.title), find: [...(e.keywords ? [keywords(e.keywords)] : []), keywords(trail, 0.25)],
     };
   });
   return [...tabs, ...parts, ...rows];

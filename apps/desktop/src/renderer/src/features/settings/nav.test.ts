@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERMISSIONS_TITLE, SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_PART_IDS, SETTINGS_SEARCH_ENTRIES, SHOW_COMPUTER_SETTINGS, VAULT_TITLE, settingAnchorId, settingsPage, settingsPart } from './nav';
+import { CALLS_TITLE, LIVE_CALL_TITLE, ON_DEVICE_TITLE, PERMISSIONS_TITLE, SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_PART_IDS, SETTINGS_SEARCH_ENTRIES, SHOW_COMPUTER_SETTINGS, VAULT_TITLE, settingAnchorId, settingsPage, settingsPart } from './nav';
 import { searchSettings, settingRows } from './settingsSearch';
 import { SETTINGS_PAGE_IDS, getState, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
 
@@ -156,6 +156,16 @@ describe('settings search', () => {
     for (const p of [...SETTINGS_PAGES, ...SETTINGS_PARTS]) expect(rows.some((r) => r.key === `tab:${p.id}`), p.id).toBe(true);
     // a setting that is a section's own name is that section's row, not a second one
     for (const e of SETTINGS_SEARCH_ENTRIES) expect(rows.filter((r) => r.label === e.title && r.section === e.section).length, e.title).toBe(1);
+  });
+
+  it('lands a choice of Calls on Calls: it has a row of its own only while it is in the way', () => {
+    const rows = settingRows();
+    for (const title of [LIVE_CALL_TITLE, ON_DEVICE_TITLE]) {
+      expect(rows.find((r) => r.label === title), title).toMatchObject({ section: 'voice', anchor: settingAnchorId(CALLS_TITLE) });
+    }
+    // every other setting lands on its own row
+    expect(rows.find((r) => r.label === CALLS_TITLE)?.anchor).toBe(settingAnchorId(CALLS_TITLE));
+    expect(rows.filter((r) => r.anchor === settingAnchorId(CALLS_TITLE)).length).toBe(3);
   });
 });
 

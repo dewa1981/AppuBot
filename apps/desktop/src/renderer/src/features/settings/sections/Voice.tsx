@@ -1,15 +1,17 @@
-// Settings › Voice, for people: how calls talk (Automatic, a live call through Codex, or on this device, with whether
-// each can be had and the live call's voice); who hears
-// you, this computer or a speech service with your own key (typed in here, kept in the Vault), and on this computer the
-// model (picked from "All speech models", which downloads it) and the language it expects where it takes one; who reads
-// replies, likewise, with its voice (with a sample); Telegram voice replies, and a folded Storage list of what's downloaded.
+// Settings › Voice, for people. One card holds what a person picks: the voice replies are read in (with a sample), how
+// calls talk (Automatic, a live call through Codex, or on this device; a live call's voice where one can be had) and
+// Telegram voice replies. A call's state shows only while it is in the way of what was picked: why a live call can't
+// be had, or the download this device still needs. Under the card, folded, Advanced: who hears you and who reads
+// replies (this computer or a speech service with your own key, typed in here, kept in the Vault), the model this
+// computer uses for each (picked from "All speech models" / "All voice models", which downloads it; its credit under
+// it) with the language it expects where it takes one, and what's downloaded, each file with its size and Remove.
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   ASR_LEADERBOARD, CLOUD_HEARERS, CLOUD_READERS, CLOUD_VOICE_NAMES, callWithOf, findVoiceModel, isCloudHearer, isCloudReader, voiceFor,
   type CloudReader, type CloudVoiceProvider, type HearWith, type LiveCallStatus, type ReadWith, type Settings, type VoiceModelId, type VoiceModelStatus, type VoiceStatus,
 } from '@appubot/protocol';
 import { intlLocale, languageChoices, othersLabel, pickVoiceModel, pickedModel, shownLanguage, voiceModelFacts, voiceModelRows, voiceModelSize, type VoiceKind, type VoiceModelRow } from '@appubot/chat-core';
-import { Badge, Button, Icon, Input, Menu, Select, Spinner, Switch, cn, type MenuItem } from '../../../components/ui';
+import { Badge, Button, Icon, Input, Menu, SETTINGS_ROW_BUTTON, Select, Spinner, Switch, cn, type MenuItem } from '../../../components/ui';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Play, Square } from '../../../components/ui/icons';
 import { call } from '../../../lib/actions';
 import { errorMessage, rpc } from '../../../lib/gateway';
@@ -22,8 +24,8 @@ import { readingLanguage, speaker, useReading } from '../../voice/speech';
 import { removeCloudKey, saveCloudKey, useCloudKeys, useCloudVoices } from '../../voice/cloudVoices';
 import { VoiceWithMark } from '../../voice/voiceServiceLogos';
 import { FIELD_TRIGGER } from '../../providers/ModelPicker';
-import { ALL_SPEECH_MODELS_TITLE, ALL_VOICE_MODELS_TITLE, HEAR_WITH_TITLE, CALLS_TITLE, LIVE_CALL_TITLE, ON_DEVICE_TITLE, READ_WITH_TITLE, LIVE_VOICE_TITLE, SPEECH_MODEL_TITLE, SPEECH_VOICE_TITLE, TELEGRAM_VOICE_TITLE, VOICE_MODEL_TITLE, VOICE_STORAGE_TITLE, WHICH_LANGUAGE_TITLE } from '../nav';
-import { storedLabel, storedModels } from '../voiceChoices';
+import { ALL_SPEECH_MODELS_TITLE, ALL_VOICE_MODELS_TITLE, HEAR_WITH_TITLE, CALLS_TITLE, LIVE_CALL_TITLE, ON_DEVICE_TITLE, READ_WITH_TITLE, LIVE_VOICE_TITLE, SPEECH_MODEL_TITLE, SPEECH_VOICE_TITLE, TELEGRAM_VOICE_TITLE, VOICE_MODEL_TITLE, VOICE_STORAGE_TITLE, WHICH_LANGUAGE_TITLE, settingAnchorId } from '../nav';
+import { callNeeds, storedLabel, storedModels } from '../voiceChoices';
 import {
   SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsCard, SettingsEmptyState,
   SettingsGroup, SettingsSegmented, updateSettings, useSolo,
@@ -47,36 +49,40 @@ function onDeviceState(status: VoiceStatus, v: VoiceSettings) {
   return { models, ready, bytes: models.reduce((n, m) => n + m.bytes, 0), missing: models.filter((m) => m.phase === 'missing' || m.phase === 'error') };
 }
 
-const READY = 'inline-flex items-center gap-1.5 text-ui font-medium text-accent-strong';
+type LiveCalls = LiveCallStatus | null | 'none';
 
-/** "Ready", like a model's "In use" */
-function ReadyMark() {
-  const t = useT();
-  return <span className={READY}><span className="size-1.5 rounded-full bg-current" />{t('prefs.voice.ready')}</span>;
+/**
+ * Whether live calls can be had here: asked as the page opens, and again by "Check again". `none`: this computer has
+ * no live calls, or it is not one that hears (`on` false).
+ */
+function useLiveCalls(on: boolean): { live: LiveCalls; looking: boolean; check: () => void } {
+  const [live, setLive] = useState<LiveCalls>(null);
+  const [looking, setLooking] = useState(false);
+  const look = (refresh: boolean) => {
+    setLooking(true);
+    void rpc('liveCall.status', { refresh }).then(setLive, () => setLive('none')).finally(() => setLooking(false));
+  };
+  useEffect(() => { if (on) look(false); }, [on]);
+  return { live: on ? live : 'none', looking, check: () => look(true) };
 }
 
 /**
  * How voice mode talks: Automatic (a live call where one can be had, else this computer), Live call, or On this
- * device; then the state of each the choice uses. Shown where the computer has live calls.
+ * device; and, where live calls can be had, their voice. A call's state shows only while it is in the way of the
+ * choice (`callNeeds`): why a live call can't be had, with Check again, and what this computer still has to download.
+ * Shown where the computer has live calls.
  */
-function Calls({ v, status: voice }: { v: VoiceSettings; status: VoiceStatus }) {
+function CallRows({ v, here, live, looking, onCheck }: {
+  v: VoiceSettings; here: ReturnType<typeof onDeviceState>; live: LiveCalls; looking: boolean; onCheck: () => void;
+}) {
   const t = useT();
-  const [status, setStatus] = useState<LiveCallStatus | null | 'none'>(null);
-  const [looking, setLooking] = useState(false);
-  const look = (refresh: boolean) => {
-    setLooking(true);
-    void rpc('liveCall.status', { refresh }).then(setStatus, () => setStatus('none')).finally(() => setLooking(false));
-  };
-  useEffect(() => { look(false); }, []);
-  if (status === 'none') return null;
+  if (live === 'none') return null;
   const choice = callWithOf(v);
-  const live = choice !== 'device';
-  const device = choice !== 'live';
-  const here = onDeviceState(voice, v);
+  const needs = callNeeds(choice, live, here.ready.state === 'ready');
   const downloading = here.ready.state === 'downloading' ? here.ready.progress : null;
   const failed = here.models.find((m) => m.phase === 'error');
   return (
-    <SettingsGroup>
+    <>
       <SettingRow title={CALLS_TITLE}>
         <SettingsSegmented
           label={CALLS_TITLE}
@@ -89,25 +95,20 @@ function Calls({ v, status: voice }: { v: VoiceSettings; status: VoiceStatus }) 
           onChange={(callWith) => updateVoice(v, { callWith, live: callWith !== 'device' })}
         />
       </SettingRow>
-      {live ? (
-        <SettingRow
-          title={LIVE_CALL_TITLE}
-          description={status && !status.available ? <span className="text-warning">{status.reason}</span> : t('prefs.voice.live.about')}
-        >
-          {!status ? <span role="status" aria-busy="true" aria-label={t('ui.loading')} className="ab-skeleton ab-pill squircle h-5 w-16 rounded-control bg-[color-mix(in_srgb,var(--ab-fg)_7%,transparent)]" />
-            : status.available ? <ReadyMark />
-              : <Button size="sm" variant="secondary" disabled={looking} onClick={() => look(true)}>{t('prefs.voice.live.checkAgain')}</Button>}
+      {needs.live && live ? (
+        <SettingRow title={LIVE_CALL_TITLE} description={live.reason ? <span className="text-warning">{live.reason}</span> : undefined}>
+          <Button size="sm" variant="secondary" disabled={looking} onClick={onCheck}>{t('prefs.voice.live.checkAgain')}</Button>
         </SettingRow>
       ) : null}
-      {live && status && status.available && status.voices.length ? (
+      {choice !== 'device' && live?.available && live.voices.length ? (
         <SettingRow title={LIVE_VOICE_TITLE}>
           <Select aria-label={LIVE_VOICE_TITLE} fit value={v.liveVoice ?? ''} onChange={(e) => updateVoice(v, { liveVoice: e.target.value })}>
             <option value="">{t('prefs.voice.liveVoice.default')}</option>
-            {status.voices.map((id) => <option key={id} value={id}>{voiceName(id)}</option>)}
+            {live.voices.map((id) => <option key={id} value={id}>{voiceName(id)}</option>)}
           </Select>
         </SettingRow>
       ) : null}
-      {device ? (
+      {needs.device ? (
         <SettingRow
           title={ON_DEVICE_TITLE}
           description={downloading !== null ? <DownloadProgress progress={downloading} models={here.models} />
@@ -115,15 +116,14 @@ function Calls({ v, status: voice }: { v: VoiceSettings; status: VoiceStatus }) 
               : t('prefs.voice.onDevice.about')}
         >
           {downloading !== null ? <span className="text-ui text-muted tabular-nums">{percent(downloading)}</span>
-            : here.ready.state === 'ready' ? <>{here.bytes ? <span className="text-ui text-muted tabular-nums">{voiceModelSize(here.bytes)}</span> : null}<ReadyMark /></>
-              : here.missing.length && !failed ? (
-                <Button size="sm" variant="secondary" icon={Download} onClick={() => { for (const m of here.missing) void download(m.id); }}>
-                  {t('prefs.voice.onDevice.download', { size: voiceModelSize(here.missing.reduce((n, m) => n + m.bytes, 0)) })}
-                </Button>
-              ) : null}
+            : here.missing.length && !failed ? (
+              <Button size="sm" variant="secondary" icon={Download} onClick={() => { for (const m of here.missing) void download(m.id); }}>
+                {t('prefs.voice.onDevice.download', { size: voiceModelSize(here.missing.reduce((n, m) => n + m.bytes, 0)) })}
+              </Button>
+            ) : null}
         </SettingRow>
       ) : null}
-    </SettingsGroup>
+    </>
   );
 }
 
@@ -421,53 +421,56 @@ function ModelList({ kind, models, v, onBack }: { kind: VoiceKind; models: Voice
   );
 }
 
-/** What's downloaded, folded: one quiet line each with its size and Remove. */
-function Storage({ models }: { models: VoiceModelStatus[] }) {
+/**
+ * What's downloaded, at the end of Advanced: the total, then one quiet line each with its size and Remove. A section,
+ * so a search result only scrolls to it: a row would be handed the focus, on Remove (landOn.ts).
+ */
+function StoredFiles({ models }: { models: VoiceModelStatus[] }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const bodyId = useId();
   const { models: stored, bytes } = storedModels(models);
   if (!stored.length) return null;
   return (
-    <SettingsGroup title={VOICE_STORAGE_TITLE} bare>
-      <SettingsCard>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={() => setOpen((o) => !o)}
-          // the focus ring sits inside the button: an outline outside it would be clipped by the card into a stray line
-          className={cn(SETTINGS_ROW, 'flex w-full items-center gap-2 text-start outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_3%,transparent)] focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]')}
-        >
-          <span className={cn('flex-1', SETTINGS_ROW_TITLE)}>
-            {t('prefs.voice.files')} <span className="font-normal text-muted">· {voiceModelSize(bytes)}</span>
-          </span>
-          <Icon icon={ChevronRight} size={14} className={cn('shrink-0 text-muted transition-transform duration-150', open && 'rotate-90')} />
-        </button>
-        {open ? (
-          <div id={bodyId} className="contents">
-            {stored.map((m) => (
-              <div key={m.id} className="flex items-center gap-2 px-4 py-1.5 text-copy">
-                <span className="min-w-0 flex-1 truncate text-fg-2">{storedLabel(m)}</span>
-                <span className="text-note text-muted tabular-nums">{voiceModelSize(m.bytes)}</span>
-                <Button size="xs" variant="ghost" className="text-muted" onClick={() => void act('voice.models.remove', m.id, t('prefs.voice.removeFailed'))}>{t('prefs.voice.remove')}</Button>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </SettingsCard>
-    </SettingsGroup>
+    <section id={settingAnchorId(VOICE_STORAGE_TITLE)} className={cn(SETTINGS_ROW, 'scroll-mt-24 space-y-1')}>
+      <h3 className={cn(SETTINGS_ROW_TITLE, 'flex min-h-5 items-center gap-1')}>
+        {t('prefs.voice.files')}<span className="font-normal text-muted">· {voiceModelSize(bytes)}</span>
+      </h3>
+      {stored.map((m) => (
+        <div key={m.id} className="flex items-center gap-2 text-copy">
+          <span className="min-w-0 flex-1 truncate text-fg-2">{storedLabel(m)}</span>
+          <span className="text-note text-muted tabular-nums">{voiceModelSize(m.bytes)}</span>
+          <Button size="xs" variant="ghost" className="text-muted" onClick={() => void act('voice.models.remove', m.id, t('prefs.voice.removeFailed'))}>{t('prefs.voice.remove')}</Button>
+        </div>
+      ))}
+    </section>
   );
 }
+
+/**
+ * The fold under the card: which engine and model do the hearing and the reading, and their files. Closed until it is
+ * asked for, so the page stays what a person picks.
+ */
+function Advanced({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: ReactNode }) {
+  const t = useT();
+  return (
+    <SettingsCard>
+      <button type="button" aria-expanded={open} className={cn(SETTINGS_ROW, SETTINGS_ROW_BUTTON)} onClick={onToggle}>
+        <span className={cn('min-w-0 flex-1', SETTINGS_ROW_TITLE)}>{t('prefs.voice.advanced')}</span>
+        <Icon icon={ChevronDown} size={16} className={cn('shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
+      </button>
+      {/* its rows are the card's own, so the hairlines between them are the card's */}
+      {open ? children : null}
+    </SettingsCard>
+  );
+}
+
+/** a search result's row is one Advanced holds */
+const landsInAdvanced = (target: string | null): boolean =>
+  !!target && [HEAR_WITH_TITLE, SPEECH_MODEL_TITLE, WHICH_LANGUAGE_TITLE, READ_WITH_TITLE, VOICE_MODEL_TITLE, VOICE_STORAGE_TITLE].some((title) => settingAnchorId(title) === target);
 
 export function VoiceSection() {
   const t = useT();
   const settings = useStore((s) => s.settings);
   const status = useStore((s) => s.voice);
-  const botName = useStore((s) => selectSelectedBot(s)?.name ?? s.bots[0]?.name ?? 'Appu');
-  const [browsing, setBrowsing] = useState<VoiceKind | null>(null);
-  // a model's list is a view of its own: the page shows it alone
-  useSolo(!!browsing);
 
   // the models' state may have moved while this window wasn't listening (a download that ended)
   useEffect(() => { void call('voice.status').then((st) => { if (st) setState({ voice: st }); }); }, []);
@@ -482,8 +485,21 @@ export function VoiceSection() {
       </SettingsGroup>
     );
   }
-  const v = settings.voice;
-  if (browsing) return <ModelList kind={browsing} models={status.models} v={v} onBack={() => setBrowsing(null)} />;
+  return <VoicePage v={settings.voice} status={status} speaksOnly={speaksOnly} />;
+}
+
+/** The page on a computer that speaks: the card and Advanced under it, or a model's list alone. */
+function VoicePage({ v, status, speaksOnly }: { v: VoiceSettings; status: VoiceStatus; speaksOnly: boolean }) {
+  const t = useT();
+  const botName = useStore((s) => selectSelectedBot(s)?.name ?? s.bots[0]?.name ?? 'Appu');
+  const target = useStore((s) => s.settingsTarget);
+  const visit = useStore((s) => s.settingsVisit);
+  const keys = useCloudKeys();
+  const calls = useLiveCalls(!speaksOnly);
+  const [browsing, setBrowsing] = useState<VoiceKind | null>(null);
+  const [advanced, setAdvanced] = useState(() => landsInAdvanced(useStore.getState().settingsTarget));
+  // a model's list is a view of its own: the page shows it alone
+  useSolo(!!browsing);
 
   const byId = new Map(status.models.map((m) => [m.id as string, m]));
   const sttId = pickedModel('stt', v);
@@ -498,64 +514,90 @@ export function VoiceSection() {
   const voice = voiceFor(ttsId, v.voice);
   const hearsHere = !speaksOnly && !isCloudHearer(v.hearWith);
   const cloudReader = isCloudReader(v.readWith) ? v.readWith : null;
+  const here = onDeviceState(status, v);
+  // this computer's download is asked for under Calls: a model's own row doesn't ask a second time
+  const asked = calls.live !== 'none' && callNeeds(callWithOf(v), calls.live, here.ready.state === 'ready').device;
+  // a speech service picked before its key is here: the key is asked for inside Advanced
+  const lacksKey = (p: string | undefined) => !!keys && (isCloudHearer(p) || isCloudReader(p)) && !keys.includes(p);
+  const wantsKey = (!speaksOnly && lacksKey(v.hearWith)) || lacksKey(v.readWith);
+
+  // Advanced opens by itself for what is inside it: a search result's row, a key that is still needed
+  useEffect(() => { if (landsInAdvanced(target)) setAdvanced(true); }, [target, visit]);
+  useEffect(() => { if (wantsKey) setAdvanced(true); }, [wantsKey]);
+
+  if (browsing) return <ModelList kind={browsing} models={status.models} v={v} onBack={() => setBrowsing(null)} />;
+
   const picker = (kind: VoiceKind, name: string | undefined, label: string) => (
     <Button size="sm" variant="secondary" iconRight={ChevronRight} aria-label={`${label}: ${name ?? ''}`} onClick={() => setBrowsing(kind)}>
       {name ?? t('prefs.voice.choose')}
     </Button>
   );
+  // the voice replies are read in: a speech service's own, or this computer's (with its download, and how far that is)
+  const voiceRow = cloudReader ? (keys?.includes(cloudReader) ? <CloudVoiceRow v={v} provider={cloudReader} botName={botName} /> : null) : (
+    <SettingRow
+      title={SPEECH_VOICE_TITLE}
+      description={!asked && (voiceModel?.phase === 'downloading' || voiceModel?.phase === 'error') ? <DownloadLine m={voiceModel} /> : undefined}
+    >
+      {!voiceModel || voiceModel.phase === 'ready' ? <ListenButton botName={botName} />
+        : voiceModel.phase === 'missing' && !asked ? (
+          <Button size="sm" variant="secondary" icon={Download} onClick={() => void download(voiceModel.id)}>
+            {t('prefs.voice.downloadVoice', { size: voiceModelSize(voiceModel.bytes) })}
+          </Button>
+        ) : null}
+      {voices.length ? (
+        <Select aria-label={SPEECH_VOICE_TITLE} fit value={voice} onChange={(e) => updateVoice(v, { voice: e.target.value })}>
+          {voices.map((x) => <option key={x.id} value={x.id}>{x.about ? `${x.name} (${x.about})` : x.name}</option>)}
+        </Select>
+      ) : null}
+    </SettingRow>
+  );
 
   return (
     <div className="space-y-6">
-      {speaksOnly ? null : <Calls v={v} status={status} />}
-      <SettingsGroup title={t('prefs.voice.speech')}>
-        {speaksOnly ? null : <WithRow kind="hear" v={v} />}
-        {hearsHere ? <SettingRow
-          title={SPEECH_MODEL_TITLE}
-          description={modelNote(hearing, sttId)}
-        >
-          {picker('stt', sttInfo?.name ?? hearing?.name, SPEECH_MODEL_TITLE)}
-        </SettingRow> : null}
-        {languages.length && hearsHere ? (
-          <SettingRow title={WHICH_LANGUAGE_TITLE}>
-            <Select aria-label={WHICH_LANGUAGE_TITLE} fit value={shown} onChange={(e) => updateVoice(v, { language: e.target.value })}>
-              {languages.map((code) => ({ code, name: code === 'auto' ? t('prefs.voice.automatic') : languageName(code) }))
-                .sort((a, b) => (a.code === 'auto' ? -1 : b.code === 'auto' ? 1 : a.name.localeCompare(b.name, intlLocale())))
-                .map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
-            </Select>
-          </SettingRow>
-        ) : null}
+      {voiceRow || !speaksOnly ? (
+        <SettingsGroup>
+          {voiceRow}
+          {speaksOnly ? null : <CallRows v={v} here={here} live={calls.live} looking={calls.looking} onCheck={calls.check} />}
+          {/* a voice message has to be heard before it can be answered: only where the computer hears */}
+          {speaksOnly ? null : (
+            <SettingRow title={TELEGRAM_VOICE_TITLE}>
+              <Switch label={TELEGRAM_VOICE_TITLE} checked={v.telegramVoiceReplies} onChange={(telegramVoiceReplies) => updateVoice(v, { telegramVoiceReplies })} />
+            </SettingRow>
+          )}
+        </SettingsGroup>
+      ) : null}
 
-        <WithRow kind="read" v={v} />
-        {cloudReader ? <CloudVoiceRow v={v} provider={cloudReader} botName={botName} /> : <>
-        <SettingRow
-          title={VOICE_MODEL_TITLE}
-          description={modelNote(voiceModel, ttsId)}
-        >
-          {picker('tts', ttsInfo?.name ?? voiceModel?.name, VOICE_MODEL_TITLE)}
-        </SettingRow>
-        <SettingRow title={SPEECH_VOICE_TITLE}>
-          {!voiceModel || voiceModel.phase === 'ready' ? (
-            <>
-              <ListenButton botName={botName} />
-              <Select aria-label={SPEECH_VOICE_TITLE} fit value={voice} onChange={(e) => updateVoice(v, { voice: e.target.value })}>
-                {voices.map((x) => <option key={x.id} value={x.id}>{x.about ? `${x.name} (${x.about})` : x.name}</option>)}
-              </Select>
-            </>
-          ) : voiceModel.phase === 'missing' ? (
-            <Button size="sm" variant="secondary" icon={Download} onClick={() => void download(voiceModel.id)}>
-              {t('prefs.voice.downloadVoice', { size: voiceModelSize(voiceModel.bytes) })}
-            </Button>
+      <SettingsGroup bare>
+        <Advanced open={advanced} onToggle={() => setAdvanced((o) => !o)}>
+          {speaksOnly ? null : <WithRow kind="hear" v={v} />}
+          {hearsHere ? (
+            <SettingRow title={SPEECH_MODEL_TITLE} description={modelNote(hearing, sttId)}>
+              {hearing?.phase === 'missing' && !asked ? (
+                <Button size="sm" variant="secondary" icon={Download} onClick={() => void download(hearing.id)}>
+                  {t('prefs.voice.onDevice.download', { size: voiceModelSize(hearing.bytes) })}
+                </Button>
+              ) : null}
+              {picker('stt', sttInfo?.name ?? hearing?.name, SPEECH_MODEL_TITLE)}
+            </SettingRow>
           ) : null}
-        </SettingRow>
-        </>}
-
-        {/* a voice message has to be heard before it can be answered: only where the computer hears */}
-        {speaksOnly ? null : <SettingRow title={TELEGRAM_VOICE_TITLE}>
-          <Switch label={TELEGRAM_VOICE_TITLE} checked={v.telegramVoiceReplies} onChange={(telegramVoiceReplies) => updateVoice(v, { telegramVoiceReplies })} />
-        </SettingRow>}
+          {languages.length && hearsHere ? (
+            <SettingRow title={WHICH_LANGUAGE_TITLE}>
+              <Select aria-label={WHICH_LANGUAGE_TITLE} fit value={shown} onChange={(e) => updateVoice(v, { language: e.target.value })}>
+                {languages.map((code) => ({ code, name: code === 'auto' ? t('prefs.voice.automatic') : languageName(code) }))
+                  .sort((a, b) => (a.code === 'auto' ? -1 : b.code === 'auto' ? 1 : a.name.localeCompare(b.name, intlLocale())))
+                  .map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+              </Select>
+            </SettingRow>
+          ) : null}
+          <WithRow kind="read" v={v} />
+          {cloudReader ? null : (
+            <SettingRow title={VOICE_MODEL_TITLE} description={modelNote(voiceModel, ttsId)}>
+              {picker('tts', ttsInfo?.name ?? voiceModel?.name, VOICE_MODEL_TITLE)}
+            </SettingRow>
+          )}
+          <StoredFiles models={status.models} />
+        </Advanced>
       </SettingsGroup>
-
-      <Storage models={status.models} />
     </div>
   );
 }

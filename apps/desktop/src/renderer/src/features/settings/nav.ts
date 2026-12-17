@@ -304,13 +304,15 @@ export interface SettingsSearchEntry {
   /** the row or group title exactly as rendered (its anchor is derived from it) */
   title: string;
   keywords?: string;
+  /** the row it is found on, for a choice inside a row that has no row of its own ("Live call", on Calls): where it lands */
+  on?: string;
 }
 
 /**
  * A searchable setting: its title (it must match the rendered row's) and the words that find it, both in the current
  * language; the English words (`en`) find it in every language too.
  */
-const entry = (section: SettingsSection, title: () => string, words: string): SettingsSearchEntry => ({
+const entry = (section: SettingsSection, title: () => string, words: string, on?: () => string): SettingsSearchEntry => ({
   section,
   get title() { return title(); },
   get keywords() {
@@ -318,6 +320,7 @@ const entry = (section: SettingsSection, title: () => string, words: string): Se
     const english = (en as Record<string, string>)[words] ?? '';
     return own === english ? own : `${own} ${english}`;
   },
+  get on() { return on?.(); },
 });
 const key = (k: string) => (): string => t(k);
 
@@ -413,8 +416,9 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('voice', () => TELEGRAM_VOICE_TITLE, 'prefs.kw.telegramVoice'),
   // after the speech rows, so "voice" finds the Voice model first
   entry('voice', () => CALLS_TITLE, 'prefs.kw.calls'),
-  entry('voice', () => LIVE_CALL_TITLE, 'prefs.kw.liveCalls'),
-  entry('voice', () => ON_DEVICE_TITLE, 'prefs.kw.onDevice'),
+  // choices of Calls: each has a row of its own only while it is in the way (Voice.tsx), so they land on Calls
+  entry('voice', () => LIVE_CALL_TITLE, 'prefs.kw.liveCalls', () => CALLS_TITLE),
+  entry('voice', () => ON_DEVICE_TITLE, 'prefs.kw.onDevice', () => CALLS_TITLE),
   entry('voice', () => LIVE_VOICE_TITLE, 'prefs.kw.liveVoice'),
   entry('voice', () => HEAR_WITH_TITLE, 'prefs.kw.hearWith'),
   entry('voice', () => READ_WITH_TITLE, 'prefs.kw.readWith'),
