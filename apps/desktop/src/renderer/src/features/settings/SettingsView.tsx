@@ -377,7 +377,7 @@ export function SettingsModal() {
   if (!open) return null;
   return (
     // closed, it is gone at once and a still copy of it fades out (leave.ts)
-    <div data-leave-root="" className="fixed inset-y-0 end-0 z-40 flex items-center justify-center p-6" style={{ insetInlineStart: RAIL_WIDTH }}>
+    <div data-leave-root="" className="settings-layer fixed inset-y-0 end-0 z-40 flex items-center justify-center p-6" style={{ insetInlineStart: RAIL_WIDTH }}>
       <div aria-hidden data-leave="scrim" className={cn('ab-scrim absolute inset-0', MODAL_BACKDROP)} onMouseDown={ui.closeSettings} />
       <div
         ref={popup}

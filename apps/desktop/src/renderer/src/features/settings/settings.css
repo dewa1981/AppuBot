@@ -100,4 +100,5 @@
   border-radius: 6px; background: var(--st-key); box-shadow: inset 0 0 0 .5px var(--st-key-edge), 0 1px 0 var(--st-key-edge);
   font: 500 12px/1 var(--font-sans, inherit); color: var(--ab-fg-2); -electron-corner-smoothing: 0%;
 }
-
+/* the glass frame: above the chat's own hairline (.content-card::before, index.css), which would run through the popup */
+html[data-glass='on'] .settings-layer { z-index: 46; }
