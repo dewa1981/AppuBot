@@ -16,7 +16,8 @@ import { rpc } from '../../../lib/gateway';
 import { native } from '../../../lib/native';
 import { COMPUTER_PERMISSIONS } from '../../../lib/platform';
 import { getState, setState, useStore } from '../../../lib/store';
-import { capturePcm, closeStream, createMeter, openMic, toBase64, type Meter, type PcmCapture } from '../../voice/audio';
+import { capturePcm, closeStream, openMic, toBase64, type PcmCapture } from '../../voice/audio';
+import { LEVEL_INTERVAL_MS, createLoudness, stepLoudness } from '../../voice/levels';
 import { carefulHearing } from '../../voice/endpoint';
 import { readiness } from '../../voice/models';
 import { loadVad } from '../../voice/silero';
@@ -53,7 +54,6 @@ const NEED_MS = 45_000;
 interface Live {
   stream: MediaStream;
   capture: PcmCapture;
-  meter: Meter;
   turn: TalkTurn;
   held: boolean;
   startedAt: number;
@@ -214,7 +214,6 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       clearInterval(l.timer);
       clearTimeout(l.focusTimer);
       l.capture.stop();
-      l.meter.stop();
       closeStream(l.stream);
       setLevel(0);
       return l;
@@ -279,17 +278,30 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       });
       const feed = new VadFeed((pcm, prob) => turn.push(pcm, prob));
       loadVad().then((m) => feed.use(m), (e: unknown) => log('the voice detector did not load', String(e)));
-      const capture = await capturePcm(stream, (pcm) => feed.push(pcm));
-      if (!capture) { log('the microphone gave no sound'); closeStream(stream); turn.cancel(); stopFor('microphone'); return; }
-      const meter = createMeter(stream, (level, _now, db) => {
-        setLevel(level);
+      // the meter reads the same samples that are heard (the island's window has no gesture to start a second audio context)
+      const loudness = createLoudness();
+      let sum = 0;
+      let count = 0;
+      let measuredAt = 0;
+      const capture = await capturePcm(stream, (pcm) => {
+        feed.push(pcm);
+        for (let i = 0; i < pcm.length; i++) { const v = pcm[i]! / 32768; sum += v * v; }
+        count += pcm.length;
+        const now = Date.now();
+        if (now - measuredAt < LEVEL_INTERVAL_MS || !count) return;
+        const db = 20 * Math.log10(Math.sqrt(sum / count) + 1e-10);
+        sum = 0;
+        count = 0;
+        measuredAt = now;
+        setLevel(stepLoudness(loudness, db));
         const l = live.current;
         if (l && db > l.loudest) l.loudest = db;
       });
+      if (!capture) { log('the microphone gave no sound'); closeStream(stream); turn.cancel(); stopFor('microphone'); return; }
       pointerAt = undefined;
       const startedAt = Date.now();
       live.current = {
-        stream, capture, meter, turn, held, startedAt, loudest: -Infinity,
+        stream, capture, turn, held, startedAt, loudest: -Infinity,
         timer: setInterval(() => {
           const l = live.current;
           if (!l) return;

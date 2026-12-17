@@ -131,11 +131,16 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     const data = mkdtempSync(join(tmpdir(), 'heyappu-app-'));
     if (MODELS) { mkdirSync(MODELS, { recursive: true }); symlinkSync(MODELS, join(data, 'voice-models')); }
     const wav = speech(SAID, OUT);
+    /** what the fixture saw happen to it */
+    const acted: { ev: string; value?: string }[] = [];
     note(`speech: ${wav}`);
 
     if (FIXTURE) {
       fixture = spawn(FIXTURE, ['heyappu', '500', '300', '620', '460'], { stdio: ['pipe', 'pipe', 'inherit'] });
-      createInterface({ input: fixture.stdout! }).on('line', (l) => note(`fixture: ${l}`));
+      createInterface({ input: fixture.stdout! }).on('line', (l) => {
+        note(`fixture: ${l}`);
+        try { acted.push(JSON.parse(l) as { ev: string; value?: string }); } catch { /* not an event */ }
+      });
     }
 
     const electron = (await import('electron')).default as unknown as string;
@@ -235,6 +240,15 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
 
     const words = new Set<string>();
     let shots = 0;
+    // the person taps Allow on the island when a step asks (Return sends the search)
+    const allowed = new Set<string>();
+    const allow = setInterval(() => {
+      const c = states.at(-1)?.confirm;
+      if (!c || allowed.has(c.confirmId)) return;
+      allowed.add(c.confirmId);
+      void island.eval<string>(`(() => { const b = [...document.querySelectorAll('.ha-confirm button')].find((x) => /allow/i.test(x.textContent ?? '')); if (!b) return 'no Allow on the island'; b.click(); return 'tapped Allow'; })()`)
+        .then((r) => note(`confirm "${c.summary}": ${r}`), (e: unknown) => note(`confirm: ${String(e)}`));
+    }, 150);
     // a picture a second while it listens and works, whatever the words
     const pictures = setInterval(() => { if (shots < 12) picture(`${++shots}-island`); }, 1000);
     const watch = setInterval(() => {
@@ -248,6 +262,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     } finally {
       clearInterval(watch);
       clearInterval(pictures);
+      clearInterval(allow);
     }
     note(`in front: ${front()}`);
     note(`island page: ${await look()}`);
@@ -263,5 +278,8 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     expect(states.some((s) => /weather/i.test(s.heard ?? s.request?.text ?? '')), 'the request was heard').toBe(true);
     if (!KEY) return;
     expect(states.at(-1)?.result?.status, notes.join('\n')).toBe('done');
+    if (!FIXTURE) return;
+    expect(acted.some((a) => a.ev === 'search' && /weather/i.test(a.value ?? '')), 'the fixture’s search box got the words').toBe(true);
+    expect(acted.some((a) => a.ev === 'search_submit' && /weather/i.test(a.value ?? '')), 'the search was sent').toBe(true);
   }, 900_000);
 });
