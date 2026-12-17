@@ -80,7 +80,7 @@ async function pages(): Promise<{ url: string; webSocketDebuggerUrl: string; typ
   try { return await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json() as never; } catch { return []; }
 }
 
-/** A recording of `text` as 16 kHz mono WAV, with a second of quiet before and three after. */
+/** A recording of `text` as 16 kHz mono WAV, with a second of quiet before and six after (it loops: one request a hold). */
 function speech(text: string, dir: string): string {
   const aiff = join(dir, 'said.aiff');
   const raw = join(dir, 'said-raw.wav');
@@ -96,7 +96,7 @@ function speech(text: string, dir: string): string {
     at += 8 + size + (size % 2);
   }
   if (!pcm) throw new Error('no audio in the recording');
-  const body = Buffer.concat([Buffer.alloc(32_000), pcm, Buffer.alloc(96_000)]);
+  const body = Buffer.concat([Buffer.alloc(32_000), pcm, Buffer.alloc(192_000)]);
   const head = Buffer.alloc(44);
   head.write('RIFF', 0); head.writeUInt32LE(36 + body.length, 4); head.write('WAVE', 8);
   head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
@@ -239,6 +239,11 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     let signInStarted = false;
     if (!check.planner) {
       client.on('cloudAccount.updated', (v) => { if ((v as { signingIn?: boolean }).signingIn) signInStarted = true; });
+      // the pointer rests on the island, its panel open, as the key is pressed
+      await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 40 });
+      await until('the open panel', async () => (await island.eval<number>(`document.querySelectorAll('.glance-panel').length`)) > 0, 10_000, 200).catch((e: unknown) => note(String(e)));
+      await sleep(800);
+      note(`panel open: ${await island.eval<string>(`getComputedStyle(document.querySelector('.glance-island')).clipPath`).catch((e) => String(e))}`);
       execFileSync('osascript', ['-e', `tell application "System Events" to key code 49 using {${mods.map((m) => `${m} down`).join(', ')}}`]);
       signInLine = await until('the sign-in line', async () => {
         const t = await island.eval<string>(`document.querySelector('.ha-session .ha-note')?.innerText ?? ''`);
@@ -255,6 +260,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       await until('the sign-in to start', () => signInStarted, 10_000, 200).then(() => note('sign-in started'), (e: unknown) => note(String(e)));
       await sleep(1500);
       picture('0-sign-in-tapped');
+      await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 600 });
       note(`close: ${await island.eval<string>(`(() => { const b = document.querySelector('.ha-stop'); if (!b) return 'none'; b.click(); return 'tapped'; })()`)}`);
       await sleep(1000);
     }
@@ -292,7 +298,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       try { execFileSync('osascript', ['-e', `tell application "System Events" to key up {${mods.join(', ')}}`]); } catch (e) { note(`key up: ${String(e).slice(0, 200)}`); }
     };
     const heldFor = until('listening', () => states.some((s) => s.status === 'listening'), 20_000, 100)
-      .then(() => sleep(9000))
+      .then(() => sleep(7000))
       .then(() => { note(`letting go of ${keys.talk}`); letGo(); }, (e: unknown) => { note(String(e)); letGo(); });
 
     const words = new Set<string>();
@@ -338,7 +344,8 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     }
     const statuses = states.map((s) => s.status);
     expect(statuses, notes.join('\n')).toContain('listening');
-    // held 9 s, past the request's 3 s of quiet: only the keys coming up (main asked) ended the turn
+    // held 7 s, past the request's end and the quiet that would end an unwatched turn: only the keys coming up (main
+    // asked) ended it
     expect(notes.some((n) => /talk keys up \{"how":"asked"/.test(n)), 'the keys coming up ended the turn').toBe(true);
     expect(notes.some((n) => /the turn is over/.test(n)), 'the quiet did not end a held turn').toBe(false);
     expect([...words].some((w) => w.length > 0), 'the island showed words').toBe(true);
