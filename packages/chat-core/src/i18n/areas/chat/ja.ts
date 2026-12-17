@@ -28,7 +28,6 @@ export default {
   'chat.header.hideDetails': '詳細を隠す',
   'chat.header.botDetails': 'ボットの詳細',
   'chat.header.detailsOf': '{name} の詳細',
-  'chat.tabs.list': '開いているチャット',
   'chat.tabs.none': '開いているチャットはありません',
   'chat.context.theBot': 'ボット',
   'chat.context.compactFailed': 'チャットを圧縮できませんでした',

@@ -31,7 +31,6 @@ export const en = {
   'chat.header.hideDetails': 'Hide details',
   'chat.header.botDetails': 'Bot details',
   'chat.header.detailsOf': '{name} details',
-  'chat.tabs.list': 'Open chats',
   'chat.tabs.none': 'No chat open',
   'chat.context.theBot': 'The bot',
   'chat.context.compactFailed': 'Could not compact the chat',

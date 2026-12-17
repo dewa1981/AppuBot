@@ -30,7 +30,6 @@ export default {
   'chat.header.hideDetails': 'Ocultar detalles',
   'chat.header.botDetails': 'Detalles del bot',
   'chat.header.detailsOf': 'Detalles de {name}',
-  'chat.tabs.list': 'Chats abiertos',
   'chat.tabs.none': 'Ningún chat abierto',
   'chat.context.theBot': 'El bot',
   'chat.context.compactFailed': 'No se pudo compactar el chat',

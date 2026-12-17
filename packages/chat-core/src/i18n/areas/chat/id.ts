@@ -28,7 +28,6 @@ export default {
   'chat.header.hideDetails': 'Sembunyikan detail',
   'chat.header.botDetails': 'Detail bot',
   'chat.header.detailsOf': 'Detail {name}',
-  'chat.tabs.list': 'Obrolan terbuka',
   'chat.tabs.none': 'Tidak ada obrolan yang terbuka',
   'chat.context.theBot': 'Bot',
   'chat.context.compactFailed': 'Tidak dapat memadatkan chat',

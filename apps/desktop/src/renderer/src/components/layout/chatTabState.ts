@@ -1,4 +1,4 @@
-// The chats open as tabs in the chat's top bar (ChatTabs.tsx): the bots and group rooms opened, in their order, and
+// The chats open as tabs: the bots and group rooms opened, in their order, and
 // the one on screen. Opening a chat from anywhere (the sidebar, Search, a notice, a link, back and forward) adds its tab
 // at the end, or picks it when it's open already; closing the one on screen shows its neighbour, and the last one open
 // can't be closed (it has no ×). Kept on this device for each computer; a deleted or moved bot's tab, or a deleted room's, leaves.
