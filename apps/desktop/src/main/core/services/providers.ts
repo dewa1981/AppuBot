@@ -13,7 +13,7 @@ import { findProfiles, keychainItem, profileSlug } from './providerProfiles';
 import { ModelCatalog } from './modelCatalog';
 import { quietInstall } from './cloudInstall';
 import { installFreeAgent } from './freeAgentInstall';
-import { installNativeAgent, installRoute, type InstallRoute } from './nativeInstall';
+import { NATIVE_AGENTS, installNativeAgent, installRoute, removeNativeAgent, type InstallRoute, type NativeAgent } from './nativeInstall';
 import { defaultUpdateIo } from './providerUpdates';
 import { errMsg, notFound, RpcError, shq } from '../util';
 import { getLocale } from '@appubot/chat-core';
@@ -771,6 +771,17 @@ export class ProvidersService {
     const pass = (p: string) => { try { if (lstatSync(p).isDirectory()) chmodSync(p, lstatSync(p).mode | 0o001); } catch { /* not there */ } };
     for (const p of [home, data, join(home, '.local'), join(home, '.local', 'share'), join(home, '.local', 'share', 'uv')]) pass(p);
     for (const p of [join(data, 'agents'), join(data, 'free-agent'), join(home, '.local', 'bin'), join(home, '.local', 'lib'), join(home, '.local', 'share', 'pipx'), join(home, '.local', 'share', 'uv', 'tools')]) open(p, true);
+  }
+
+  /**
+   * Remove the program AppuBot downloaded for a built-in agent (Codex, Copilot: `nativeDir`) and its link, then look
+   * for the agent again (one installed some other way is still found). Settings › Storage.
+   */
+  async removeDownload(agent: string): Promise<void> {
+    if (!(NATIVE_AGENTS as readonly string[]).includes(agent)) throw notFound('Provider', agent);
+    removeNativeAgent(agent as NativeAgent, this.nativeDir(agent), this.homeDir());
+    await this.refresh([agent]).catch((e) => this.ctx.log.warn(`providers: re-checking ${agent} failed`, errMsg(e)));
+    this.ctx.bus.emit('providers.updated', this.list());
   }
 
   /** where AppuBot keeps the programs it downloads for an agent (OpenCode's: `FreeAgentService.installPaths`) */

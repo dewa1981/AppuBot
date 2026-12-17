@@ -1575,6 +1575,25 @@ export const StorageSummarySchema = z.object({
   freedBytes: z.number().optional(),
 });
 export type StorageSummary = z.infer<typeof StorageSummarySchema>;
+export const StoragePartId = StorageItemSchema.shape.id;
+export type StoragePartId = z.infer<typeof StoragePartId>;
+/** One thing a part of Storage holds, to pick and delete there (`storage.list`). */
+export const StorageEntrySchema = z.object({
+  /** files: the file's id; voice: the model's; agents and logs: its name in the part's folder */
+  id: z.string(),
+  name: z.string(),
+  bytes: z.number(),
+  /** when it was made (files) or last written */
+  at: z.number().optional(),
+  /** files: the chat it is in, its bot and the chat's title */
+  threadId: z.string().optional(),
+  botId: z.string().optional(),
+  chat: z.string().optional(),
+  /** voice: a model voice hears or reads with now; agents: one a bot runs on (`bots`, their names) */
+  inUse: z.boolean().optional(),
+  bots: z.array(z.string()).optional(),
+});
+export type StorageEntry = z.infer<typeof StorageEntrySchema>;
 
 /**
  * Whether this Mac is being kept on for the bots (PowerService on the Mac). `lidClosed`: off; on (sleep is switched
