@@ -212,7 +212,7 @@ const glowStrokes = Array.from({ length: 22 }, (_, i) => 21 - i).map((i) => {
   return `<use href="#edge" stroke-width="${2 * (i + 1) * STEP}" stroke-opacity="${opacity.toFixed(4)}"/>`;
 }).join('');
 writeFileSync(join(root, 'icon.svg'), svg(
-  `<path d="${tilePath(412)}" fill="url(#tile)"/>`
+  `<use href="#edge" transform="translate(100 100) scale(${k})" fill="url(#tile)"/>`
   + `<g transform="translate(100 100) scale(${k})">`
   + `<g clip-path="url(#body)"><g fill="none" stroke="#fff" mask="url(#corners)">${glowStrokes}</g>`
   + `<ellipse cx="${f(GLOSS.cx * S)}" cy="${f(GLOSS.cy * S)}" rx="${f(GLOSS.rx * S * 1.5)}" ry="${f(GLOSS.ry * S * 1.5)}" fill="url(#light)"/></g>`
