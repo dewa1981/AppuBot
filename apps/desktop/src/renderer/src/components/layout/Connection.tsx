@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { RotateCw, WifiOff } from '../ui/icons';
-import { Button, Icon, Logo, Spinner, StatusOrb } from '../ui';
+import { Button, Icon, Logo, Spinner } from '../ui';
+import './splash.css';
 import { native } from '../../lib/native';
 import { useStore } from '../../lib/store';
 import { useCloudLink } from '../../features/cloud/cloudClient';
@@ -67,15 +68,18 @@ export function Splash({ error }: { error?: string }) {
   return (
     <div className="drag relative flex h-full items-center justify-center overflow-hidden">
       <div className="no-drag relative flex flex-col items-center gap-4 text-center">
-        <Logo size={48} />
+        {error ? <Logo size={48} /> : (
+          // starting: the icon comes alive instead of a spinner (splash.css)
+          <div role="status" aria-label={t('ui.loading')} className="splash-appu" style={{ '--s': '64px' } as React.CSSProperties}>
+            <div className="splash-appu-eyes"><span className="splash-appu-eye" /><span className="splash-appu-eye" /></div>
+          </div>
+        )}
         {error ? (
           <>
             <p className="max-w-[360px] text-copy text-muted">{t('nav.conn.gatewayError', { error })}</p>
             <Button variant="primary" icon={RotateCw} onClick={() => native().relaunch()}>{t('nav.conn.relaunch')}</Button>
           </>
-        ) : (
-          <StatusOrb loading state="working" size={28} />
-        )}
+        ) : null}
       </div>
     </div>
   );

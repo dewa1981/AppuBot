@@ -4,7 +4,7 @@ import {
   SettingsMic, SettingsMonitor, SettingsChannels, SettingsShield, SettingsSparkles, SettingsSun, SettingsUpload, SettingsUser, SettingsUsers, SettingsVault,
 } from './settingsIcons';
 import type { SettingsSection } from '../../lib/store';
-import { ACP_REGISTRY } from '@appubot/protocol';
+import { ACP_REGISTRY, heyAppuAvailable } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
 import { machineParams, t } from '../../lib/i18n';
@@ -77,7 +77,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   page('apps', AppsAdd),
   page('vault', SettingsVault),
   page('voice', SettingsMic),
-  page('heyAppu', SettingsAudioLines),
+  ...(heyAppuAvailable() ? [page('heyAppu', SettingsAudioLines)] : []),
   page('channels', SettingsChannels),
   page('api', SettingsCode),
   page('transfer', SettingsUpload),
@@ -114,7 +114,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   row('ai', 'usage'),
   row('ai', 'voice'),
   // only while Hey Appu is on (SettingsView), on this computer's own window
-  ...(IS_WEB ? [] : [row('ai', 'heyAppu')]),
+  ...(IS_WEB || !heyAppuAvailable() ? [] : [row('ai', 'heyAppu')]),
   // what bots reach and what reaches them: apps and the Vault's saved logins beside them first
   row('connections', 'apps'),
   row('connections', 'vault'),

@@ -35,7 +35,7 @@ import { AskAppu, SessionBand, SessionPanel } from './heyAppu/IslandSession';
 import { sessionShows } from './heyAppu/heyAppuModel';
 import { useHeyAppu } from './heyAppu/useHeyAppu';
 import { useHeyAppuTalk } from './heyAppu/useHeyAppuTalk';
-import type { HeyAppuState } from '@appubot/protocol';
+import { heyAppuOn, type HeyAppuState } from '@appubot/protocol';
 import { useGlance, type Ask, type BotCell, type Glance, type Live, type Room } from './glanceNews';
 import './floating.css';
 import './glance.css';
@@ -474,7 +474,7 @@ export function GlanceApp() {
   const g = useMemo<Glance>(() => (BOTS_OFF ? { ...all, cells: [], wakes: [], asks: [], working: [] } : all), [all]);
   const haScene = heyAppuScene();
   const ha = useHeyAppu(useMemo(() => heyAppuDemo(haScene), [haScene]));
-  const haOn = !!ha?.enabled;
+  const haOn = heyAppuOn(ha);
   const session = sessionShows(ha);
   const reduced = useReducedMotion() ?? false;
   const hasBots = g.cells.length > 0;

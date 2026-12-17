@@ -7,7 +7,7 @@
  * `appubot:heyAppuKeys›).
  */
 import { ipcMain } from 'electron';
-import type { Settings } from '@appubot/protocol';
+import { heyAppuOn, type Settings } from '@appubot/protocol';
 import type { Core } from '../core/app';
 import type { Logger } from '../core/util';
 import { applyDock } from './dock';
@@ -23,7 +23,7 @@ function apply(f: Settings['floating'], h: Settings['heyAppu'] | undefined, log:
   releaseHeyAppuKeys();
   applyTalk(f, log);
   applyHeyAppuKeys(f, h, log);
-  applyGlance(f.glance, f.glanceScreens, { enabled: !!h?.enabled, seeAppu: !!h?.seeAppu });
+  applyGlance(f.glance, f.glanceScreens, { enabled: heyAppuOn(h), seeAppu: !!h?.seeAppu });
   applyDock(f.dock, f.dockSide);
 }
 
@@ -49,7 +49,7 @@ export function startFloating(core: Core, log: Logger): () => void {
   let last = '';
   const check = (): void => {
     const all = core.services.settings.get();
-    applyDrawLayer(all.heyAppu.enabled);
+    applyDrawLayer(heyAppuOn(all.heyAppu));
     const f = all.floating;
     const h = all.heyAppu;
     const key = JSON.stringify([f, h?.enabled, h?.seeAppu, h?.talkShortcut, h?.openShortcut]);

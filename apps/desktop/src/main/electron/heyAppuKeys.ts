@@ -6,7 +6,7 @@
  * speech ends or the key comes again). Settings asks which shortcuts apply and whether the system gave us the open one.
  */
 import { globalShortcut } from 'electron';
-import type { Settings } from '@appubot/protocol';
+import { heyAppuOn, type Settings } from '@appubot/protocol';
 import type { Logger } from '../core/util';
 import { heyAppuKeys, type HeyAppuKeys } from './floatingGeometry';
 import { heyAppuTalk, openHeyAppuBox } from './glance';
@@ -38,8 +38,8 @@ function register(what: string, accelerator: string, run: () => void, log: Logge
 /** Registers the open and talk shortcuts as Settings say, while Hey Appu is on. */
 export function applyHeyAppuKeys(f: Settings['floating'], h: Settings['heyAppu'] | undefined, log: Logger): void {
   keys = h ? heyAppuKeys(f, h, process.platform) : null;
-  const wantOpen = h?.enabled ? keys?.open ?? null : null;
-  const wantTalk = h?.enabled ? keys?.talk ?? null : null;
+  const wantOpen = heyAppuOn(h) ? keys?.open ?? null : null;
+  const wantTalk = heyAppuOn(h) ? keys?.talk ?? null : null;
   if (wantOpen === open && wantTalk === talk && (!wantOpen || registered) && (!wantTalk || talkRegistered)) return;
   releaseHeyAppuKeys();
   open = wantOpen;

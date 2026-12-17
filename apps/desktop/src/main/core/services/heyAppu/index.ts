@@ -10,7 +10,7 @@ import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnCommand } from '@appubot/agent-runtime';
-import { HEY_APPU_SETTINGS_DEFAULTS, isCloudHearer, type HeyAppuPlatform, type HeyAppuSettings } from '@appubot/protocol';
+import { HEY_APPU_SETTINGS_DEFAULTS, heyAppuOn, isCloudHearer, type HeyAppuPlatform, type HeyAppuSettings } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
 import type { Clock, ElementStore, HeyAppuHelper, ModelResolver } from './contracts';
 import { HeyAppuCursor } from './cursor';
@@ -179,7 +179,7 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: 
     close = undefined;
   };
   const sync = (): void => {
-    const on = !!ctx.s.settings.get().heyAppu?.enabled;
+    const on = heyAppuOn(ctx.s.settings.get().heyAppu);
     if (on && !ctx.s.heyAppu) {
       const clock = { now: () => Date.now() };
       const got = helperFor(ctx, clock);
