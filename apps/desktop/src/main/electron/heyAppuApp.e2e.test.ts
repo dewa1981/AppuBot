@@ -245,8 +245,12 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
         return /sign in/i.test(t) ? t.replace(/\s+/g, ' ') : null;
       }, 20_000, 200).catch((e: unknown) => { note(String(e)); return null; });
       note(`blocker: "${signInLine}"`);
-      await sleep(1000);
-      picture('0-sign-in');
+      // how the island settles around the line: its clip, the session's height and opacity, the panel still leaving
+      for (let i = 0; i < 6; i++) {
+        await sleep(400);
+        note(`island: ${await island.eval<string>(`JSON.stringify({ clip: getComputedStyle(document.querySelector('.glance-island')).clipPath, session: (() => { const s = document.querySelector('.ha-session'); return s ? { h: s.offsetHeight, opacity: getComputedStyle(s).opacity } : null; })(), panels: document.querySelectorAll('.glance-panel').length, focus: document.hasFocus(), visible: document.visibilityState })`).catch((e) => String(e))}`);
+        if (i === 1 || i === 5) picture(`0-sign-in-${i}`);
+      }
       note(`sign in: ${await tap('.ha-session .ha-note button', /sign in/i)}`);
       await until('the sign-in to start', () => signInStarted, 10_000, 200).then(() => note('sign-in started'), (e: unknown) => note(String(e)));
       await sleep(1500);
