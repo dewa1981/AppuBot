@@ -29,7 +29,7 @@ import { botName, useBotNames } from './botNames';
 export type LibraryView = 'mosaic' | 'grid' | 'list';
 
 /** a mosaic column at its narrowest (as many columns as the page holds) and the gap between tiles */
-const MOSAIC_MIN = 232;
+const MOSAIC_MIN = 220;
 const MOSAIC_GAP = 10;
 /** a file's card in the mosaic: 12px in, its type and name, then where it came from */
 const CARD_H = 86;
