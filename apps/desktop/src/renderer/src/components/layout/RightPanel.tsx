@@ -11,7 +11,6 @@ import { MemoryPanel } from '../../features/memory/MemoryPanel';
 import { RoutinesPanel } from '../../features/routines/RoutinesPanel';
 import { FilesPanel } from '../../features/files/FilesPanel';
 import { ComputerPanel } from '../../features/cloud/ComputerPanel';
-import { ComputerPromo } from '../../features/cloud/ComputerPromo';
 import { BrowserPanel } from '../../features/browser/BrowserPanel';
 import { useCloudLink } from '../../features/cloud/cloudClient';
 import { openCloudDesktop } from '../../features/cloud/DesktopView';
@@ -55,7 +54,7 @@ function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
     case 'memory': return <MemoryPanel />;
     case 'routines': return <RoutinesPanel />;
     case 'files': return <FilesPanel />;
-    case 'computer': return remote ? <ComputerPanel /> : <ComputerPromo />;
+    case 'computer': return <ComputerPanel />;
     case 'browser': return <BrowserPanel />;
   }
 }
@@ -132,7 +131,7 @@ function PanelBox({ section, icon, tone, label, sub, open, onToggle, action, chi
           {/* the box's picture at rest; under the pointer (and open) the way it opens: a chevron pointing on, or the full-screen mark */}
           <span className="panel-box-end" data-action={action ? '' : undefined}>
             <span className="panel-box-glyph"><Icon icon={icon} size={18} /></span>
-            <span className="panel-box-arrow" data-rtl-mirror={action ? undefined : ''}><Icon icon={action ?? ChevronRight} size={18} /></span>
+            <span className="panel-box-arrow" data-rtl-mirror={(action ?? ChevronRight) === ChevronRight ? '' : undefined}><Icon icon={action ?? ChevronRight} size={18} /></span>
           </span>
         </button>
         {(open || held) && !action ? (
@@ -149,7 +148,7 @@ function PanelBox({ section, icon, tone, label, sub, open, onToggle, action, chi
  * The bot's panel beside its chat, opened by the bot in the chat's header (⌥⌘B) and closed by the round × in its top
  * corner, and the one place a bot is set up (there is no editor dialog). No bar: the bot's avatar, name and job, each
  * changed where it stands (features/bots/BotHero.tsx), then its boxes (PanelBox): Computer (on a remote computer its
- * screen full screen; on This Mac what a computer of its own gives), Browser while it browses, Configuration (everything
+ * screen full screen; on This Mac it opens Billing), Browser while it browses, Configuration (everything
  * it runs on and its instructions), Skills, Memory, Routines and Files. A group's room has no bot of its own, so only the computer's screen (a remote computer) shows beside it, bare,
  * and the × hides it.
  */
@@ -165,7 +164,7 @@ export function RightPanel() {
   const browsing = useStore((s) => !!s.computer?.browsers?.some((b) => b.botId === s.selectedBotId));
   // one of the person's servers has no screen to show here
   const noScreen = useServerLacks().desktop;
-  const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && noScreen) ? 'overview' : chosen;
+  const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && (noScreen || !remote)) ? 'overview' : chosen;
   // the box open under the bot: the tab the panel was opened on (the chat's header opens none), until a click closes it
   const [box, setBox] = useState<RightTab | null>(tab === 'computer' && remote ? null : tab);
   useEffect(() => { setBox(chosen === 'computer' && remote ? null : chosen); }, [chosen, remote]);
@@ -201,15 +200,15 @@ export function RightPanel() {
             <div className="flex flex-col items-center px-1 pt-11 pb-4"><BotHero bot={bot} working={working} /></div>
             <div className="flex flex-col">
               {!noScreen ? (
-                // on an AppuBot computer the screen opens full screen at once; on This Mac, what a computer of its own gives
+                // on an AppuBot computer the screen opens full screen at once; on This Mac, Billing
                 <PanelBox
                   section={t('nav.panel.computer')} icon={Monitor} tone="#4f8cff"
                   label={remote ? t('nav.panel.box.computer', { name: bot.name }) : t('app.thisMac')}
                   sub={remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
-                  open={box === 'computer'}
-                  action={remote ? Maximize2 : undefined}
-                  onToggle={(from) => (remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : toggle('computer'))}
-                ><ComputerPromo /></PanelBox>
+                  open={false}
+                  action={remote ? Maximize2 : ChevronRight}
+                  onToggle={(from) => (remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : ui.openBilling())}
+                />
               ) : null}
               {browsing ? <PanelBox section={t('nav.panel.browser')} icon={Globe} tone="#14b8a6" label={t('nav.panel.box.browser')} sub={t('nav.panel.box.browserSub')} open={box === 'browser'} onToggle={() => toggle('browser')}><BrowserPanel /></PanelBox> : null}
               <PanelBox section={t('nav.panel.configuration')} icon={SlidersHorizontal} tone="#8b7cf6" label={t('nav.panel.box.config')} sub={t('nav.panel.box.configSub')} open={box === 'bot'} onToggle={() => toggle('bot')}><BotPanel /></PanelBox>

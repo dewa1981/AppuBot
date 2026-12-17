@@ -66,9 +66,6 @@ export const en = {
   // the computer menu’s labels for screen readers; {name} is a computer’s name
   'cloud.menu.computer': 'Computer: {name}',
   // the Computer tab on this computer
-  'cloud.promo.ownScreen': 'Your bots there have a screen of their own',
-  'cloud.promo.openToWatch': 'Open {name} to watch its screen here, or take over.',
-  'cloud.promo.open': 'Open {name}',
   // the sidebar’s cloud card: close button
   'cloud.card.hide': 'Hide for a day',
   // the card’s label for screen readers: {title} and {cta} are the card’s title and offer

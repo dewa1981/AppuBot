@@ -1,7 +1,7 @@
 /**
  * Billing as a popup of its own (Settings' Billing row, the command palette and Settings' search through `ui.openSettings`,
  * main's old Cloud page), Settings staying on its page beneath, and the full-window Plans screen every way to buy or change a
- * plan opens (the rail's +, the account menu's Upgrade plan, the sidebar's promo card, the Computer tab's promo, the cloud's
+ * plan opens (the rail's +, the account menu's Upgrade plan, the sidebar's promo card, the cloud's
  * notices, Add a computer, a team's seats, Billing's own Change plan and See plans). In it the plan cards, laid out as the
  * site's /pricing, start a trial, change a plan and manage billing through the same calls as before.
  */
@@ -144,15 +144,6 @@ describe('the Billing popup', async () => {
       find(/Try 3 days for \$1/).click();
       const { getState } = await import('../../lib/store');
       expect([getState().billingOpen, getState().plans]).toEqual([false, { kind: 'auto' }]);
-    });
-
-    it("the Computer tab's promo opens the Plans screen", async () => {
-      cloudState.view = { ...(await mockView('no-plan')), teams: [] };
-      const { ComputerPromo } = await import('../cloud/ComputerPromo');
-      draw(createElement(ComputerPromo));
-      find(/Try 3 days for \$1/).click();
-      const { getState } = await import('../../lib/store');
-      expect(getState().plans).toEqual({ kind: 'auto' });
     });
 
     it("Add a computer's Upgrade (a server needs a bigger plan) opens the Plans screen", async () => {
