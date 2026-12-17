@@ -142,7 +142,9 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     const log = createWriteStream(join(OUT, 'app-stdout.log'));
     app = spawn(electron, [
       APP_DIR, `--remote-debugging-port=${CDP_PORT}`, '--use-mock-keychain',
-      // looped: the request comes round again within a few seconds of whenever the island opens the mic
+      // looped: the request comes round again within a few seconds of whenever the island opens the mic. The audio
+      // service runs in the browser process, as its sandbox can't read the recording (the fake input is silent then)
+      '--disable-features=AudioServiceSandbox,AudioServiceOutOfProcess',
       '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`,
     ], { env: { ...process.env, APPUBOT_DATA_DIR: data, APPUBOT_BOTS_ROOT: join(data, 'bots'), ELECTRON_ENABLE_LOGGING: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     app.stdout!.pipe(log);
