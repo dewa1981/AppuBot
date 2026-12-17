@@ -240,9 +240,12 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     if (!check.planner) {
       client.on('cloudAccount.updated', (v) => { if ((v as { signingIn?: boolean }).signingIn) signInStarted = true; });
       // the pointer rests on the island, its panel open, as the key is pressed
-      await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 40 });
-      await until('the open panel', async () => (await island.eval<number>(`document.querySelectorAll('.glance-panel').length`)) > 0, 10_000, 200).catch((e: unknown) => note(String(e)));
-      await sleep(800);
+      const openBottom = async () => Number(/inset\(0px [\d.]+px ([\d.]+)px/.exec(await island.eval<string>(`getComputedStyle(document.querySelector('.glance-island')).clipPath`))?.[1] ?? 680);
+      await until('the open panel', async () => {
+        await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 12 });
+        return (await openBottom()) < 560;
+      }, 10_000, 300).catch((e: unknown) => note(String(e)));
+      await sleep(500);
       note(`panel open: ${await island.eval<string>(`getComputedStyle(document.querySelector('.glance-island')).clipPath`).catch((e) => String(e))}`);
       execFileSync('osascript', ['-e', `tell application "System Events" to key code 49 using {${mods.map((m) => `${m} down`).join(', ')}}`]);
       signInLine = await until('the sign-in line', async () => {
