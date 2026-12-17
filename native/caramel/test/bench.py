@@ -7,6 +7,17 @@ sys.path.insert(0, str(repo))
 import mlx.core as mx
 import caramel
 
+for name, m, k, n in (("flow mlp 22x1024x8192", 22, 1024, 8192), ("step mlp 1x2048x6144", 1, 2048, 6144), ("step qkv 1x2048x2560", 1, 2048, 2560)):
+    w = mx.random.normal((n, k)).astype(mx.bfloat16)
+    x = mx.random.normal((m, k)).astype(mx.bfloat16)
+    mx.eval(w, x)
+    for _ in range(5):
+        mx.eval(x @ w.T)
+    t = time.perf_counter()
+    for _ in range(100):
+        mx.eval(x @ w.T)
+    print(f"{name}: {(time.perf_counter() - t) * 10:.3f} ms", flush=True)
+
 engine = caramel.CaramelEngine(weights)
 print("device", mx.default_device(), flush=True)
 for run in range(2):

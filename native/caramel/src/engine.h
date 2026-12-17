@@ -68,5 +68,7 @@ void resetPeak();
 void clearCache();
 void setLimits(size_t memoryLimit, size_t cacheLimit);
 bool gpuAvailable();
+/** milliseconds per bf16 matmul of a few shapes the model runs (a check of the build's kernels) */
+std::string bench();
 
 }  // namespace caramel

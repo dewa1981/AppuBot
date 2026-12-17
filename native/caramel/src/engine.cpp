@@ -603,4 +603,22 @@ void setLimits(size_t memoryLimit, size_t cacheLimit) {
 }
 bool gpuAvailable() { return mx::metal::is_available(); }
 
+std::string bench() {
+  std::string out;
+  struct Case { const char* name; int m, k, n; };
+  for (auto c : {Case{"flow mlp 22x1024x8192", 22, 1024, 8192}, Case{"step mlp 1x2048x6144", 1, 2048, 6144}, Case{"step qkv 1x2048x2560", 1, 2048, 2560}}) {
+    auto w = mx::astype(mx::random::normal({c.n, c.k}), mx::bfloat16);
+    auto x = mx::astype(mx::random::normal({c.m, c.k}), mx::bfloat16);
+    mx::eval({w, x});
+    for (int i = 0; i < 5; i++) mx::eval(mx::matmul(x, mx::transpose(w)));
+    auto t = std::chrono::steady_clock::now();
+    int n = 100;
+    for (int i = 0; i < n; i++) mx::eval(mx::matmul(x, mx::transpose(w)));
+    char line[160];
+    std::snprintf(line, sizeof line, "%s: %.3f ms\n", c.name, msSince(t) / n);
+    out += line;
+  }
+  return out;
+}
+
 }  // namespace caramel

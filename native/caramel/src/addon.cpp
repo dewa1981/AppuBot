@@ -234,6 +234,14 @@ napi_value Generate(napi_env env, napi_callback_info info) {
 }
 
 /** memory(): { active, peak, cache } in bytes; memory(true) resets the peak after reading it */
+napi_value Bench(napi_env env, napi_callback_info) {
+  napi_value out;
+  std::string text;
+  try { text = caramel::bench(); } catch (const std::exception& e) { return fail(env, e.what()); }
+  CHECK(napi_create_string_utf8(env, text.c_str(), text.size(), &out));
+  return out;
+}
+
 napi_value Memory(napi_env env, napi_callback_info info) {
   size_t argc = 1;
   napi_value args[1];
@@ -277,6 +285,7 @@ napi_value Init(napi_env env, napi_value exports) {
       {"generate", nullptr, Generate, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"close", nullptr, Close, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"memory", nullptr, Memory, nullptr, nullptr, nullptr, napi_default, nullptr},
+      {"bench", nullptr, Bench, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"clearCache", nullptr, ClearCache, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
   napi_define_properties(env, exports, sizeof(props) / sizeof(props[0]), props);
