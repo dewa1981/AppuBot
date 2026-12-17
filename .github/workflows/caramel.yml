@@ -53,7 +53,7 @@ jobs:
           fi
           "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/reference.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights "$RUNNER_TEMP/reference"
       - name: parity
-        run: PARITY_MIN=0.98 node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference"
+        run: node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference"
       # where a take's time goes (prefill, flow, model step), and the first patch's arrays side by side: caramel.py's,
       # then the module's
       - name: profile

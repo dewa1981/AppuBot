@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const [ours, theirs] = process.argv.slice(2);
 const f32 = (p) => { const b = readFileSync(p); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); };
-for (const name of ['lm_h', 'res_h', 'mu', 'flow0', 'pred0']) {
+for (const name of ['rope', 'text_emb', 'lm_h', 'res_h', 'mu', 'flow0', 'pred0']) {
   if (!existsSync(join(ours, `${name}.f32`)) || !existsSync(join(theirs, `${name}.f32`))) { console.log(`${name}: missing`); continue; }
   const a = f32(join(ours, `${name}.f32`)), r = f32(join(theirs, `${name}.f32`));
   let err = 0, ref = 0, same = 0;

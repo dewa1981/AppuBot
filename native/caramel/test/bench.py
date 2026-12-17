@@ -39,6 +39,8 @@ for run in range(2):
     noise = mx.random.normal((cap, 1, engine.patch_size, engine.feat_dim), dtype=mx.bfloat16)
     mx.eval(lm_h, res_h, prefix_cond, noise, *caches)
     if run == 0:
+        dump("rope", engine.model.base_lm._rope.cos)
+        dump("text_emb", engine.model.base_lm.embed_tokens(mx.array([engine.tokenizer.encode("Done. I booked the table for Friday evening.") + [caramel.AUDIO_START_ID]], dtype=mx.int32)))
         dump("lm_h", lm_h)
         dump("res_h", res_h)
     prefill = time.perf_counter() - t0

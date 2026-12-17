@@ -484,6 +484,8 @@ struct Engine::Impl {
 
     const bool profile = std::getenv("CARAMEL_PROFILE") != nullptr;
     if (profile) mx::eval(caches);
+    dump("rope", lmRope->cos);
+    dump("text_emb", textEmb);
     dump("lm_h", lmH);
     dump("res_h", resH);
     double prefillMs = msSince(started);
