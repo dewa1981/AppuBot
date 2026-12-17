@@ -1,19 +1,15 @@
 /**
- * The app icon picked in Settings › Appearance (`settings.appIcon`: resources/app-icons), drawn where a running app
- * can change it: the Dock's on macOS (for the default, the bundle's own icon comes back), every window's and so the
- * taskbar's on Windows and Linux. What the system draws from the installed files keeps the default: Finder, Launchpad
- * and the Dock while the app isn't running, Explorer, the Start menu and pinned shortcuts, Linux launchers.
+ * The Dock's icon follows the system: the orange tile when it is light, the near-black one when it is dark. On macOS 26+
+ * the packaged app's own icon (resources/AppuBot.icon in Assets.car) does that by itself in every icon style (Default,
+ * Dark, Clear, Tinted), so it is left alone there. Older macOS shows one icon only, so the Dock gets the dark picture
+ * while the system is in dark mode; and a dev run, which is Electron's own app, gets ours, following the icon style on
+ * macOS 26+ and dark mode before it. Windows and Linux keep the light icon: their app icons don't follow the theme.
  */
 import { join } from 'node:path';
-import { app, BrowserWindow, nativeTheme, systemPreferences } from 'electron';
-import type { AppIcon } from '@appubot/protocol';
-import type { Core } from '../core/app';
-
-/** What to draw for a pick: the Dock's picture on macOS (null: the bundle's own), the windows' elsewhere. */
-export interface AppIconFiles { dock?: string | null; window?: string }
+import { app, nativeTheme, systemPreferences } from 'electron';
 
 /**
- * Whether macOS draws app icons dark: System Settings › Appearance › Icon & widget style (`AppleIconAppearanceTheme`,
+ * Whether macOS 26+ draws app icons dark: System Settings › Appearance › Icon & widget style (`AppleIconAppearanceTheme`,
  * absent for Default), its Auto settings following the system's dark mode. The Clear and Tinted styles count by their
  * light or dark side, the nearest a picture can come.
  */
@@ -23,52 +19,46 @@ export function darkIconStyle(theme: string | undefined, darkMode: boolean): boo
   return theme.endsWith('Automatic') && darkMode;
 }
 
-/**
- * The files for an icon pick (`resources`: the app's resources folder, packaged or not; `dark`: macOS draws icons dark,
- * which only a dev run's default needs to know, the bundle's own icon following the style by itself).
- */
-export function appIconFiles(id: AppIcon | undefined, platform: NodeJS.Platform, packaged: boolean, resources: string, dark = false): AppIconFiles {
-  const pick = id ?? 'default';
-  if (platform === 'darwin') {
-    // a dev run is Electron's own app: its default is our icon on macOS's grid (make-icon.mjs dock-icon.png), or the
-    // Dark rendition under the Dark style (dock-icon-dark.png), as the bundle's would be
-    if (pick === 'default') return { dock: packaged ? null : join(resources, dark ? 'dock-icon-dark.png' : 'dock-icon.png') };
-    return { dock: join(resources, 'app-icons', `${pick}-mac.png`) };
-  }
-  // Windows takes an .ico (every size, so the title bar and taskbar stay sharp); Linux a PNG
-  if (platform === 'win32') return { window: join(resources, 'app-icons', `${pick}.ico`) };
-  return { window: pick === 'default' ? join(resources, 'icon.png') : join(resources, 'app-icons', `${pick}.png`) };
-}
-
-export interface AppIconHost {
+export interface DockIconHost {
   platform: NodeJS.Platform;
   packaged: boolean;
+  /** the macOS major version (26 for Tahoe) */
+  macOS: number;
+  /** the app's resources folder, packaged or not */
   resources: string;
+  /** the system is in dark mode (not the app's own theme) */
+  darkMode(): boolean;
+  /** `AppleIconAppearanceTheme` (macOS 26+'s icon style) */
+  iconStyle(): string | undefined;
+  /** null puts the bundle's own icon back */
   setDock(file: string | null): void;
-  /** every open window, and the ones opened after */
-  setWindows(file: string): void;
-  /** macOS draws icons dark now (`darkIconStyle`) */
-  darkIcons?(): boolean;
+}
+
+/** Whether this Mac's Dock icon is ours to draw: on macOS before 26 and in a dev run; elsewhere the system draws it. */
+export const drawsDockIcon = (host: Pick<DockIconHost, 'platform' | 'packaged' | 'macOS'>): boolean =>
+  host.platform === 'darwin' && (!host.packaged || host.macOS < 26);
+
+/** The Dock picture now (null: the bundle's own icon), for a host that `drawsDockIcon`. */
+export function dockIcon(host: DockIconHost): string | null {
+  const dark = host.macOS >= 26 ? darkIconStyle(host.iconStyle(), host.darkMode()) : host.darkMode();
+  if (dark) return join(host.resources, 'dock-icon-dark.png');
+  return host.packaged ? null : join(host.resources, 'dock-icon.png');
 }
 
 /**
- * Draws the pick now and again whenever it changes. At launch the default is left to the system (the bundle's icon,
- * the .exe's, the window's own on Linux), except in a dev run on macOS, whose Dock would show Electron's. A dev run's
- * default also follows the icon style, checked again on every `onChange`.
+ * Draws the Dock icon now and again on `onChange` when it differs. At launch the bundle's own icon is left as it is;
+ * a dev run's Dock would show Electron's, so it always gets ours.
  */
-export function followAppIcon(read: () => AppIcon | undefined, onChange: (fn: () => void) => () => void, host: AppIconHost): () => void {
-  let last: string | null = null;
+export function followDockIcon(onChange: (fn: () => void) => () => void, host: DockIconHost): () => void {
+  if (!drawsDockIcon(host)) return () => undefined;
+  let last: string | null | undefined;
   const check = (): void => {
-    const id = read() ?? 'default';
-    const dark = host.platform === 'darwin' && !host.packaged && id === 'default' && (host.darkIcons?.() ?? false);
-    const key = `${id}${dark ? ':dark' : ''}`;
-    if (key === last) return;
-    const first = last === null;
-    last = key;
-    if (first && id === 'default' && (host.platform !== 'darwin' || host.packaged)) return;
-    const files = appIconFiles(id, host.platform, host.packaged, host.resources, dark);
-    if (files.dock !== undefined) host.setDock(files.dock);
-    if (files.window) host.setWindows(files.window);
+    const file = dockIcon(host);
+    if (file === last) return;
+    const first = last === undefined;
+    last = file;
+    if (first && file === null) return;
+    host.setDock(file);
   };
   check();
   return onChange(check);
@@ -76,33 +66,28 @@ export function followAppIcon(read: () => AppIcon | undefined, onChange: (fn: ()
 
 const resourcesDir = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'));
 
-/** Follows this computer's `settings.appIcon`. */
-export function startAppIcon(core: Core): () => void {
-  let windowIcon: string | null = null;
-  const created = (_e: unknown, win: BrowserWindow): void => { if (windowIcon) win.setIcon(windowIcon); };
-  app.on('browser-window-created', created);
-  const stop = followAppIcon(
-    () => core.services.settings.get().appIcon,
+/** Follows the system's dark mode (and on macOS 26+ its icon style) in the Dock, where the app draws the icon. */
+export function startDockIcon(): () => void {
+  return followDockIcon(
     (fn) => {
-      const off = core.ctx.bus.on(({ event }) => { if (event === 'settings.updated') fn(); });
-      // a dev run's Dock follows the icon style: dark mode turning (its Auto settings) and coming back to the app after
-      // changing the style in System Settings
-      const styleMayChange = process.platform === 'darwin' && !app.isPackaged;
-      if (styleMayChange) { nativeTheme.on('updated', fn); app.on('did-become-active', fn); }
-      return () => { off(); if (styleMayChange) { nativeTheme.off('updated', fn); app.off('did-become-active', fn); } };
+      // the system's appearance turning, its Auto setting included, and coming back to the app after changing the icon
+      // style in System Settings
+      const id = systemPreferences.subscribeNotification('AppleInterfaceThemeChangedNotification', fn);
+      nativeTheme.on('updated', fn);
+      app.on('did-become-active', fn);
+      return () => { systemPreferences.unsubscribeNotification(id); nativeTheme.off('updated', fn); app.off('did-become-active', fn); };
     },
     {
       platform: process.platform,
       packaged: app.isPackaged,
+      macOS: Number(process.getSystemVersion().split('.')[0]) || 0,
       resources: resourcesDir(),
-      darkIcons: () => darkIconStyle(systemPreferences.getUserDefault('AppleIconAppearanceTheme', 'string') || undefined, nativeTheme.shouldUseDarkColors),
+      // the system's own setting, not the app's theme (which sets nativeTheme.themeSource); while the app follows the
+      // system, nativeTheme also tells Auto's turns
+      darkMode: () => systemPreferences.getUserDefault('AppleInterfaceStyle', 'string') === 'Dark' || (nativeTheme.themeSource === 'system' && nativeTheme.shouldUseDarkColors),
+      iconStyle: () => systemPreferences.getUserDefault('AppleIconAppearanceTheme', 'string') || undefined,
       // null puts the bundle's own icon back (Electron's types only list a picture or a path)
       setDock: (file) => app.dock?.setIcon(file as string),
-      setWindows: (file) => {
-        windowIcon = file;
-        for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.setIcon(file);
-      },
     },
   );
-  return () => { stop(); app.off('browser-window-created', created); };
 }

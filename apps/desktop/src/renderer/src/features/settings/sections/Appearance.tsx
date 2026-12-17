@@ -1,10 +1,9 @@
 // Settings › Appearance: the colour scheme as three preview tiles,
 // the theme (packages/theme `palettes.ts`: the built-in ones and those designed here, by the person's bot) as a tile each,
-// the app icon (the Dock's on macOS, the window's and taskbar's elsewhere: main/electron/appIcon.ts) as a tile each,
 // what is behind the chat (a dithered wallpaper or a picture of the person's own, dimmed), the window's glass (macOS), how solid menus and the chat box are, and how chats read: maths, the send
 // shortcut, 12/24-hour times, the empty chat's animated background, and whether a chat shows the bot's work as a trail.
-// The scheme, the theme and the app icon are this computer's settings; everything else stays on this device (lib/appearance.ts).
-import { APP_ICONS, type AppIcon, type Settings } from '@appubot/protocol';
+// The scheme and the theme are this computer's settings; everything else stays on this device (lib/appearance.ts).
+import type { Settings } from '@appubot/protocol';
 import { DEFAULT_PALETTE, PALETTES, isBuiltInPalette, paletteOf, type Palette, type PaletteScheme } from '@appubot/theme';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button, Icon, Select, Switch, cn } from '../../../components/ui';
@@ -14,7 +13,7 @@ import { IS_WEB, MAC_WINDOW, shortcut } from '../../../lib/platform';
 import { useStore } from '../../../lib/store';
 import { useIsDark } from '../../../lib/theme';
 import { machineParams, useLocale, useT } from '../../../lib/i18n';
-import { animatedBackgroundTitle, appIconTitle, chatBackgroundTitle, chatShowsTitle, clockTitle, colorSchemeTitle, glassOpacityTitle, interfaceSizeTitle, mathTitle, sendShortcutTitle, shapeTitle, soundsTitle, themeTitle, tooltipsTitle } from '../nav';
+import { animatedBackgroundTitle, chatBackgroundTitle, chatShowsTitle, clockTitle, colorSchemeTitle, glassOpacityTitle, interfaceSizeTitle, mathTitle, sendShortcutTitle, shapeTitle, soundsTitle, themeTitle, tooltipsTitle } from '../nav';
 import { INTERFACE_SIZES, useInterfaceSize } from '../interfaceSize';
 import { Slider } from '../Slider';
 import { updateMacSettings, useMacSetting } from '../../../lib/thisMac';
@@ -24,10 +23,6 @@ import { drawChatBackground, wallpaperSource } from '../../chat/chatBackgroundCa
 import { clearChatPicture, pickChatPicture, useChatPictureState } from '../../../lib/chatPicture';
 import { dismissToast, getState, macSettingsOf, pushToast } from '../../../lib/store';
 import { playSound } from '../../../lib/sounds';
-import defaultIcon from '../../../assets/app-icon.png';
-import darkIcon from '../../../assets/app-icons/dark.png';
-import christmasIcon from '../../../assets/app-icons/christmas.png';
-import newYearIcon from '../../../assets/app-icons/newYear.png';
 
 type Theme = Settings['theme'];
 const NO_CUSTOM: readonly Palette[] = [];
@@ -123,37 +118,6 @@ function ThemeTiles({ value, custom, dark }: { value: string; custom: readonly P
               </button>
             )}
           </div>
-        );
-      })}
-    </div>
-  );
-}
-
-const APP_ICON_ART: Record<AppIcon, string> = { default: defaultIcon, dark: darkIcon, christmas: christmasIcon, newYear: newYearIcon };
-
-/** The app icons as tiles; picking one redraws the Dock's (macOS) or the window's and taskbar's icon at once. */
-function AppIconTiles({ value }: { value: AppIcon }) {
-  const t = useT();
-  return (
-    <div role="radiogroup" aria-label={appIconTitle()} className="grid w-full grid-cols-4 gap-3">
-      {APP_ICONS.map((id) => {
-        const on = id === value;
-        const name = t(`appearance.appIcon.${id}`);
-        return (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={name}
-            onClick={() => void updateMacSettings({ appIcon: id })}
-            className="group flex min-w-0 flex-col gap-2 text-start outline-none"
-          >
-            <span className={cn(tileFrame(on), 'flex items-center justify-center bg-[color:var(--ab-surface-2)]')}>
-              <img src={APP_ICON_ART[id]} alt="" draggable={false} className="size-14 drop-shadow-[0_1px_2px_rgba(0,0,0,0.16)]" />
-            </span>
-            <span className={cn('truncate text-copy', on ? 'font-medium text-fg' : 'text-fg-2')}>{name}</span>
-          </button>
         );
       })}
     </div>
@@ -282,7 +246,6 @@ export function AppearanceSection() {
   const dark = useIsDark();
   const custom = useMacSetting((s) => s.customThemes, undefined) ?? NO_CUSTOM;
   const palette = paletteOf(useMacSetting((s) => s.palette, undefined), custom);
-  const appIcon = useMacSetting((s) => s.appIcon, undefined) ?? 'default';
   if (!loaded) return <SectionLoading />;
   const glass = prefs.opacity ?? GLASS_DEFAULT;
   const solid = prefs.solid ?? SOLID_DEFAULT;
@@ -306,12 +269,6 @@ export function AppearanceSection() {
       <SettingsGroup title={themeTitle()} bare>
         <div className="pt-1"><ThemeTiles value={palette.id} custom={custom} dark={dark} /></div>
       </SettingsGroup>
-
-      {IS_WEB ? null : (
-        <SettingsGroup title={appIconTitle()} bare>
-          <div className="pt-1"><AppIconTiles value={appIcon} /></div>
-        </SettingsGroup>
-      )}
 
       <SettingsGroup title={chatBackgroundTitle()} bare>
         <div className="pt-1"><BackgroundTiles value={prefs.chatBackground} dark={dark} /></div>
