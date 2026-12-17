@@ -54,3 +54,9 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -u native/caramel/test/reference.py "$RUNNER_TEMP/caramel-2" ~/caramel-weights "$RUNNER_TEMP/reference"
       - name: parity
         run: PARITY_MIN=0.98 node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference"
+      # where a take's time goes (prefill, flow, model step), compiled and not
+      - name: profile
+        if: always() && steps.weights.outcome == 'success'
+        run: |
+          CASES=short-f1 CARAMEL_PROFILE=1 node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference" || true
+          CASES=short-f1 CARAMEL_PROFILE=1 CARAMEL_NO_COMPILE=1 node native/caramel/test/parity.mjs native/caramel/.build/out/caramel.node ~/caramel-weights "$RUNNER_TEMP/reference" || true

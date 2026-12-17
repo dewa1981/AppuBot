@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -468,6 +470,9 @@ struct Engine::Impl {
     }
     auto noise = b == 1 ? noises[0] : mx::concatenate(noises, 1);
 
+    const bool profile = std::getenv("CARAMEL_PROFILE") != nullptr;
+    if (profile) mx::eval(caches);
+    double prefillMs = msSince(started);
     const auto& sch = schedule(steps);
     auto& flow = flowStep(b);
     auto& ar = arStep(cacheLen, b);
@@ -482,7 +487,9 @@ struct Engine::Impl {
     std::vector<bool> done(b, false);
     std::vector<int> finishLens;
     int runawayCap = cap;
+    double flowMs = 0, arMs = 0;
     for (int i = 0; i < cap; i++) {
+      auto patchStart = std::chrono::steady_clock::now();
       auto mu = mx::reshape(mx::concatenate({linear(w, "lm_to_dit_proj", lmH), linear(w, "res_to_dit_proj", resH)}, -1), {b, 2, hf});
       auto bothMu = mx::concatenate({mu, mx::zeros_like(mu)}, 0);
       auto cp = linear(w, "estimator.cond_proj", prefixCond);
@@ -495,6 +502,12 @@ struct Engine::Impl {
         x = flow({x, bothMu, tEmb, bothCond, wsj, dtj})[0];
       }
       auto pred = x;
+      auto flowDone = std::chrono::steady_clock::now();
+      if (profile) {
+        mx::eval(pred);
+        flowMs += msSince(patchStart);
+        flowDone = std::chrono::steady_clock::now();
+      }
       std::vector<array> in{lmH, pred, array(int32_t(prefixLen + i), mx::int32)};
       in.insert(in.end(), caches.begin(), caches.end());
       auto out = ar(in);
@@ -508,6 +521,7 @@ struct Engine::Impl {
         e.insert(e.end(), caches.begin(), caches.end());
         mx::eval(e);
       }
+      if (profile) arMs += msSince(flowDone);
       auto stops = mx::astype(stop, mx::int32);
       mx::eval(stops);
       const int32_t* s = stops.data<int32_t>();
@@ -531,6 +545,7 @@ struct Engine::Impl {
     }
 
     double patchesMs = msSince(started);
+    if (profile) std::fprintf(stderr, "caramel: %zu patches, prefill %.0f ms, flow %.0f ms, step %.0f ms, all %.0f ms\n", seqs[0].size(), prefillMs, flowMs, arMs, patchesMs);
     std::vector<Take> result;
     for (int k = 0; k < b; k++) {
       auto latents = mx::concatenate(seqs[k], 1);
@@ -552,6 +567,7 @@ struct Engine::Impl {
 
 Engine::Engine(const std::string& model, const std::string& vocoder, const std::string& voices, const Config& cfg)
     : impl_(std::make_unique<Impl>(cfg)) {
+  if (std::getenv("CARAMEL_NO_COMPILE")) mx::disable_compile();
   auto& m = *impl_;
   const auto& b = cfg.backbone;
   m.lmRope = std::make_unique<Rotary>(b.headDim, cfg.ropeTheta, cfg.maxPos, cfg.ropeOrigMaxPos, cfg.ropeShortFactor, cfg.ropeLongFactor, cfg.maxLength);

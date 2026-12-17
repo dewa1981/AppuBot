@@ -33,6 +33,16 @@ function compare(a, r, n = Math.min(a.length, r.length)) {
   for (let i = 0; i < n; i++) { const d = a[i] - r[i]; maxAbs = Math.max(maxAbs, Math.abs(d)); dot += a[i] * r[i]; aa += a[i] * a[i]; rr += r[i] * r[i]; err += d * d; }
   return { n, corr: +(dot / Math.sqrt(aa * rr || 1)).toFixed(5), snrDb: +(10 * Math.log10(rr / (err || 1e-20))).toFixed(1), maxAbs: +maxAbs.toFixed(5) };
 }
+/** each of the first `count` patches' error, relative to caramel.py's (RMS) */
+function patchErrors(a, r, dim, count = 10) {
+  const out = [];
+  for (let i = 0; i < count && (i + 1) * dim <= Math.min(a.length, r.length); i++) {
+    let err = 0, ref = 0;
+    for (let j = i * dim; j < (i + 1) * dim; j++) { err += (a[j] - r[j]) ** 2; ref += r[j] ** 2; }
+    out.push(+Math.sqrt(err / (ref || 1)).toFixed(4));
+  }
+  return out;
+}
 /** the patch where the two first differ by more than rounding (relative error over 5%), or -1 */
 function parting(a, r, dim) {
   const rows = Math.min(a.length, r.length) / dim;
@@ -45,7 +55,7 @@ function parting(a, r, dim) {
 }
 
 const dim = cfg.patch_size * cfg.feat_dim;
-const cases = JSON.parse(readFileSync(join(refDir, 'cases.json'), 'utf8'));
+const cases = JSON.parse(readFileSync(join(refDir, 'cases.json'), 'utf8')).filter((c) => !process.env.CASES || process.env.CASES.split(',').includes(c.id));
 const failures = [];
 for (const c of cases) {
   for (const pass of [0, 1]) {
@@ -62,7 +72,7 @@ for (const c of cases) {
       const prefix = compare(take.audio, refAudio, Math.min(take.audio.length, refAudio.length, Math.round(PREFIX_PATCHES * samplesPerPatch)));
       const lengths = [take.patches.length / dim, refPatches.length / dim];
       const row = {
-        case: c.id, take: k, stopped: [take.stopped, c.out[k].stopped], patches: lengths, partsAt: parting(take.patches, refPatches, dim),
+        case: c.id, take: k, stopped: [take.stopped, c.out[k].stopped], patches: lengths, partsAt: parting(take.patches, refPatches, dim), patchErrors: patchErrors(take.patches, refPatches, dim),
         prefixAudio: prefix, wholeAudio: compare(take.audio, refAudio),
         seconds: { patches: [+(take.patchesMs / 1000).toFixed(2), c.seconds], vocoder: [+(take.decodeMs / 1000).toFixed(2), c.decodeSeconds ?? null], total: +took.toFixed(2) },
         peakGb: +(mem.peak / 2 ** 30).toFixed(2),
