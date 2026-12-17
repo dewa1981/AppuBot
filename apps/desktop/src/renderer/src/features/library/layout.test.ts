@@ -25,4 +25,11 @@ describe("the Library's mosaic", () => {
     expect(columnsFor(200, 220, 8, 4)).toBe(1);
     expect(columnsFor(2000, 220, 8, 4)).toBe(4);
   });
+
+  it('adds columns as the page widens when there is no most', () => {
+    expect(columnsFor(1000, 232, 10)).toBe(4);
+    expect(columnsFor(1300, 232, 10)).toBe(5);
+    expect(columnsFor(1600, 232, 10)).toBe(6);
+    expect(columnsFor(100, 232, 10)).toBe(1);
+  });
 });

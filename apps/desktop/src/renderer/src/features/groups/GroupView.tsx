@@ -9,8 +9,8 @@ import { currentGroupChat, groupChatOf, groupChats, stripMarkdown, type Bot, typ
 import { conversationSeparators, groupAuthorName, isDefaultThreadTitle, linkMentions, splitFileLines } from '@appubot/chat-core';
 import { JumpButton, Separator } from '../chat/Transcript';
 import { PathChip } from '../chat/MediaParts';
-import { Code, Copy, Monitor, MoreHorizontal, Search, Settings, SquarePen, Trash2, Users } from '../../components/ui/icons';
-import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, type MenuItem, type MenuItems } from '../../components/ui';
+import { ChevronRight, Code, Copy, Monitor, MoreHorizontal, Search, Settings, SquarePen, Trash2, Users } from '../../components/ui/icons';
+import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, useLiquidGlass, type MenuItem, type MenuItems } from '../../components/ui';
 import { GroupTile } from '../../components/layout/Sidebar';
 import { setState, ui, useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
@@ -56,6 +56,8 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
   // the computer's screen is the one thing the side panel has for a room (a remote computer's)
   const remote = useCloudLink((s) => s.computer === 'cloud');
   const chats = groupChats(group);
+  const orbGlass = useLiquidGlass<HTMLSpanElement>();
+  const nameGlass = useLiquidGlass<HTMLSpanElement>();
   return (
     // no bar over the room, as a bot's chat: the group's picture in a glass orb with its name in a glass pill under
     // it (features/chat/chatIdentity.css); pressing it opens the room's menu, which lists its threads and opens its settings
@@ -66,8 +68,8 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
         align="center"
         trigger={(p) => (
           <button {...p} type="button" aria-label={tr('groups.view.actions')} className="chat-identity-btn no-drag">
-            <span className="chat-identity-orb"><GroupTile members={members} size={34} bare={members.length < 2} /></span>
-            <span className="chat-identity-name">{group.name}</span>
+            <span ref={orbGlass} className="chat-identity-orb liquid-glass"><GroupTile members={members} size={34} bare={members.length < 2} /></span>
+            <span ref={nameGlass} className="chat-identity-name liquid-glass"><span className="chat-identity-label">{group.name}</span><Icon icon={ChevronRight} size={10} className="chat-identity-chev" aria-hidden /></span>
           </button>
         )}
         items={[

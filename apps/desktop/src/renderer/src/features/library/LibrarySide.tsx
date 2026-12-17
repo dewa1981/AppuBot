@@ -5,7 +5,7 @@
 // open or closed and the favourites are kept per computer.
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { ANY_BOT, LIBRARY_FOLDER_NAME_MAX, type Bot } from '@appubot/protocol';
-import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, FolderPlus, Inbox, Library, MoreHorizontal, Pencil, Plus, Search, Star, Trash2, Users, Waypoints } from '../../components/ui/icons';
+import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, FolderPlus, Inbox, MoreHorizontal, Pencil, Plus, Search, Star, Trash2, Users, Waypoints } from '../../components/ui/icons';
 import { BotAvatar, Icon, Input, MENU_ITEM, Menu, Popover, ROW_HOVER, ROW_PRESS, cn, type MenuItems } from '../../components/ui';
 import { remember } from '../../lib/remembered';
 import { useStore } from '../../lib/store';
@@ -239,7 +239,7 @@ export function LibrarySide({ place, onPlace, places, query, onQuery, searchLabe
         {places === null ? <SideSkeleton /> : (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-0.5">
-              <li><SideRow dim={faded(null)} still={!!dragging} on={current === 'all'} lead={<Icon icon={Library} size={16} />} label={t('library.place.all')} count={places.total} onClick={() => onPlace({ kind: 'all' })} /></li>
+              <li><SideRow dim={faded(null)} still={!!dragging} on={current === 'all'} lead={<Icon icon={current === 'all' ? FolderOpen : Folder} size={16} />} label={t('library.place.all')} count={places.total} onClick={() => onPlace({ kind: 'all' })} /></li>
               <li><SideRow dim={faded(null)} still={!!dragging} on={current === 'recent'} lead={<Icon icon={Clock} size={16} />} label={t('library.place.recent')} count={places.recent} onClick={() => onPlace({ kind: 'recent' })} /></li>
               {folders.length && places.unsorted !== undefined ? (
                 <li><SideRow dim={!!dragging && (dragging.kind === 'folder' || !dragging.files.some((x) => x.folderId))} still={!!dragging} drop={{ spot: { kind: 'unsorted' }, name: t('library.place.unsorted') }} on={current === 'unsorted'} lead={<Icon icon={Inbox} size={16} />} label={t('library.place.unsorted')} count={places.unsorted} onClick={() => onPlace({ kind: 'unsorted' })} /></li>

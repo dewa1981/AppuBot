@@ -28,9 +28,8 @@ import { botName, useBotNames } from './botNames';
 
 export type LibraryView = 'mosaic' | 'grid' | 'list';
 
-/** a mosaic column at its narrowest, the most columns, and the gap between tiles */
+/** a mosaic column at its narrowest (as many columns as the page holds) and the gap between tiles */
 const MOSAIC_MIN = 220;
-const MOSAIC_MAX = 4;
 const MOSAIC_GAP = 10;
 /** a file's card in the mosaic: 12px in, its type and name, then where it came from */
 const CARD_H = 86;
@@ -359,7 +358,7 @@ function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
 export function Mosaic({ items }: { items: LibraryItem[] }) {
   const [ref, width] = useWidth<HTMLUListElement>();
   const [, relayout] = useReducer((n: number) => n + 1, 0);
-  const columns = columnsFor(width, MOSAIC_MIN, MOSAIC_GAP, MOSAIC_MAX);
+  const columns = columnsFor(width, MOSAIC_MIN, MOSAIC_GAP);
   const colWidth = width ? (width - MOSAIC_GAP * (columns - 1)) / columns : 0;
   const heights = items.map((i) => (isPicture(i) || isClip(i) ? Math.round(colWidth / aspectOf(i.key)) : CARD_H));
   const { places, height } = masonry(heights, columns, MOSAIC_GAP);

@@ -62,7 +62,6 @@ function seed(): LibraryItem[] {
   add(DAY + 2 * HOUR + 30 * MIN, 'bot', IDS.appu, IDS.appuGoa, 'image', { file: pic('pano', 'Baga panorama.jpg') });
   add(DAY + 3 * HOUR, 'bot', IDS.appu, IDS.appuGoa, 'video', { file: file('f_lib_clip', 'Baga sunset.mp4', 'video/mp4', 8_400_000) });
   add(DAY + 5 * HOUR, 'bot', IDS.appu, IDS.appuGoa, 'file', { file: file('f_lib_itin', 'goa-itinerary.md', 'text/markdown', 3_108) });
-  add(DAY + 5 * HOUR + 30 * MIN, 'bot', IDS.appu, IDS.main, 'file', { link: { url: 'https://www.goa-tourism.com/files/goa-travel-guide-2026.pdf', name: 'Goa travel guide' } });
   add(DAY + 6 * HOUR, 'bot', IDS.appu, IDS.main, 'audio', { file: file('f_lib_reply', 'Morning digest.ogg', 'audio/ogg', 44_120) });
   // earlier
   add(3 * DAY, 'you', IDS.appu, IDS.appuScreens, 'image', kept, 'whiteboard');

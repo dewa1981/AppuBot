@@ -16,6 +16,6 @@ export function masonry(heights: readonly number[], columns: number, gap: number
   return { places, height: Math.max(0, Math.max(...tops) - gap) };
 }
 
-/** how many columns of at least `min` wide fit in `width` with `gap` between, from 1 to `max` */
-export const columnsFor = (width: number, min: number, gap: number, max: number): number =>
+/** how many columns of at least `min` wide fit in `width` with `gap` between, from 1 to `max` (no most by default) */
+export const columnsFor = (width: number, min: number, gap: number, max = Infinity): number =>
   Math.max(1, Math.min(max, Math.floor((width + gap) / (min + gap))));

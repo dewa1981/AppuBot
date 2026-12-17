@@ -171,7 +171,7 @@ export function UsagePage() {
       )}
     >
       <div ref={scroller} className="usage-canvas min-h-0 flex-1 overflow-y-auto outline-none [scrollbar-gutter:stable]" aria-busy={loading}>
-        <div className="@container mx-auto flex w-full max-w-[1200px] flex-col gap-4 p-4 @min-[850px]:p-6">
+        <div className="@container flex w-full flex-col gap-4 p-4 @min-[850px]:p-6">
           {elsewhere.answers.length && data ? (
             <div className="usage-muted flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
               {elsewhere.answers.map(({ c, at: when }) => (
