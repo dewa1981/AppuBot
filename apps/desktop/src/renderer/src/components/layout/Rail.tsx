@@ -25,22 +25,24 @@ import { UsageRings } from './UsageRings';
 import { useWindowEntry } from '../../features/dashboard/windowEntry';
 
 /**
- * The rail's buttons, every one of them (RailButton), rounded squares: quiet on the window's coat (no fill at rest), a light
+ * The rail's buttons, every one of them (RailButton), rounded squares (circles at its foot: `round`): quiet on the window's coat (no fill at rest), a light
  * fill under the pointer, the darker one while pressed and for what is on screen or open, the app's focus ring for the
  * keyboard only. 36px, 6px apart.
  */
 const RAIL_BUTTON = 'ab-press squircle no-drag relative grid size-[36px] shrink-0 place-items-center rounded-control text-fg-2 outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] hover:text-fg active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
 const RAIL_ON = 'ab-edge bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] text-fg hover:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
+/** the rail's foot (Support and the account): circles, like the usage rings above them */
+const RAIL_ROUND = RAIL_BUTTON.replace('squircle ', '').replace('rounded-control', 'rounded-full');
 /** the rail's icons: 20px, with a 1.67px line */
 const RAIL_ICON = { size: 20, strokeWidth: 2 } as const;
 /** a dot on a button's bottom-right corner, ringed in the window's colour like an avatar's presence dot */
 const RAIL_DOT = 'ab-dot pointer-events-none absolute -end-px -bottom-px size-2.5 rounded-full ring-2 ring-[var(--ab-coat-solid,var(--ab-bg))]';
 
-/** One rail button: its icon in a rounded square, its name in the tooltip beside it (`tip`, else its label); filled while `on`. */
-function RailButton({ label, tip = label, on, children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & { label: string; tip?: string; on: boolean }) {
+/** One rail button: its icon in a rounded square (a circle with `round`, the rail's foot), its name in the tooltip beside it (`tip`, else its label); filled while `on`. */
+function RailButton({ label, tip = label, on, round, children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & { label: string; tip?: string; on: boolean; round?: boolean }) {
   return (
     <Tooltip label={tip} side="right">
-      <button type="button" aria-label={label} {...rest} className={cn(RAIL_BUTTON, on && RAIL_ON)}>
+      <button type="button" aria-label={label} {...rest} className={cn(round ? RAIL_ROUND : RAIL_BUTTON, on && RAIL_ON)}>
         {children}
       </button>
     </Tooltip>
@@ -138,6 +140,7 @@ function SupportButton() {
   const label = unread ? `${t('nav.account.chat')} · ${t('sidebar.unread')}` : t('nav.account.chat');
   return (
     <RailButton
+      round
       label={label}
       on={open}
       aria-expanded={open}
@@ -204,7 +207,7 @@ function AccountButton() {
       className="mb-1 min-w-[228px]"
       items={items}
       trigger={(p) => (
-        <RailButton {...p} label={label} tip={name ?? t('common.settings')} on={p['aria-expanded'] || shown}>
+        <RailButton {...p} round label={label} tip={name ?? t('common.settings')} on={p['aria-expanded'] || shown}>
           {email
             ? <PersonAvatar email={email} name={view?.account?.name} size={RAIL_ICON.size} photoUrl={view?.account?.photoUrl} />
             : <Icon icon={User} {...RAIL_ICON} />}
@@ -228,7 +231,7 @@ export function Rail() {
   const rule = useRailRule();
   const shown = railShown(pins, rule);
   return (
-    <div className="drag flex h-full shrink-0 flex-col items-center pt-[72px] pb-2" style={{ width: RAIL_WIDTH }}>
+    <div className="drag flex h-full shrink-0 flex-col items-center pt-[72px] pb-4" style={{ width: RAIL_WIDTH }}>
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center gap-1.5">
         {RAIL_TABS.map((tab) => <TabButton key={tab.id} tab={tab} on={tab.id === picked && !isRailPage(page)} />)}
       </div>
