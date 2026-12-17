@@ -1,25 +1,13 @@
 /**
- * The menu bar glyph: the app icon ("Orange tile", scripts/make-icon.mjs) as a one-colour template image. The tile is
- * solid, the visor is cut out of it and the happy eyes are drawn back in the visor, so it reads like the logo in black
- * or white. Pure (no electron import): BGRA pixels, black with alpha, antialiased by supersampling.
+ * The menu bar glyph: the app icon ("Appu", scripts/make-icon.mjs) as a one-colour template image. The tile is solid
+ * and the two pill eyes are cut out of it, so it reads like the icon in black or white. Pure (no electron import):
+ * BGRA pixels, black with alpha, antialiased by supersampling.
  */
 
-type Pt = readonly [number, number];
-
-// the logo's geometry in tile units (make-icon.mjs: 1024 = the tile edge to edge); the eyes are bolder so they
-// survive 18px
+// the icon's geometry in tile units (make-icon.mjs: 1024 = the tile edge to edge); the eyes are bolder and sit on
+// whole pixels at 18px (64 units to a pixel there: each eye 2 by 4, 2 apart), so they stay crisp
 const TILE = { c: 512, half: 512, n: 5 };
-const VISOR = { cx: 512, cy: 519, w: 733, h: 326, rot: -5 };
-// in the visor's untilted frame: both eyes closed in a smile (the upper half of a circle)
-const EYES = [{ x: -149, y: 37, r: 72 }, { x: 149, y: 37, r: 72 }];
-const EYE_W = 64;
-
-/** A point in the visor's own frame: the tilt undone, relative to its centre. */
-function visorFrame(x: number, y: number): Pt {
-  const a = (-VISOR.rot * Math.PI) / 180;
-  const dx = x - VISOR.cx, dy = y - VISOR.cy;
-  return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
-}
+const EYE = { w: 128, h: 256, dx: 128, cy: 512 };
 
 /** Inside the tile: macOS's superellipse. */
 function inTile(x: number, y: number): boolean {
@@ -27,26 +15,16 @@ function inTile(x: number, y: number): boolean {
   return u ** TILE.n + v ** TILE.n <= 1;
 }
 
-/** Inside the visor: a pill (a rounded rectangle whose radius is half its height). */
-function inVisor(x: number, y: number): boolean {
-  const [vx, vy] = visorFrame(x, y);
-  const r = VISOR.h / 2;
-  const qx = Math.max(Math.abs(vx) - (VISOR.w / 2 - r), 0);
-  return Math.hypot(qx, vy) <= r;
-}
-
-/** On a happy eye: the upper half of a circle, stroked with round caps. */
-function onEye(x: number, y: number): boolean {
-  const [vx, vy] = visorFrame(x, y);
-  return EYES.some(({ x: cx, y: cy, r }) => {
-    if (vy <= cy && Math.abs(Math.hypot(vx - cx, vy - cy) - r) <= EYE_W / 2) return true;
-    return Math.hypot(vx - (cx - r), vy - cy) <= EYE_W / 2 || Math.hypot(vx - (cx + r), vy - cy) <= EYE_W / 2;
-  });
+/** In an eye: a tall pill (a rounded rectangle whose radius is half its width). */
+function inEye(x: number, y: number): boolean {
+  const r = EYE.w / 2;
+  const qx = Math.abs(Math.abs(x - TILE.c) - EYE.dx);
+  const qy = Math.max(Math.abs(y - EYE.cy) - (EYE.h / 2 - r), 0);
+  return Math.hypot(qx, qy) <= r;
 }
 
 function filled(x: number, y: number): boolean {
-  if (!inTile(x, y)) return false;
-  return !inVisor(x, y) || onEye(x, y);
+  return inTile(x, y) && !inEye(x, y);
 }
 
 /** The glyph at `size`×`size` pixels (BGRA, black with alpha): the tile fills it but for a one-pixel margin (a whole

@@ -1,5 +1,5 @@
 /**
- * The X (Twitter) account's pictures, drawn from the app icon ("Orange tile", resources/icon.svg) and chat-core's avatars:
+ * The X (Twitter) account's pictures, drawn from the app icon ("Appu", resources/icon.svg) and chat-core's avatars:
  * - `x-avatar-v2.png`, 1000×1000 (X shows it as a circle, 400×400 at most): the icon's face on its orange, edge to edge.
  *   (`x-avatar.png` is the round bot from before the Orange tile; nothing writes it any more.)
  * - `x-banner.png`, 3000×1000 (X's 1500×500 at 2x): "Meet [icon] AppuBot" on the site's #0a0a0a, the crew (flat, as

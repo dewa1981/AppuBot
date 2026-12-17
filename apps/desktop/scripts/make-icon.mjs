@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * The app icon, "Orange tile": the whole tile is the bot's head. An orange tile (lighter at the top), a dark rounded
- * visor bar across it tilted a touch, and two cream happy eyes in it (both closed in a smile). On the Mac it is Liquid
- * Glass (the owner's call, 2026-11-11, after seeing it flat beside the Dock's other icons): the Icon Composer bundle
- * (`resources/AppuBot.icon`: the tile is the fill; the visor is a group of its own, dark glass with a lit rim, a
- * shadow and a little of the orange showing through it; the eyes sit on it as a second glass group), which macOS 26+
- * draws in every appearance (Default, Dark, Clear light/dark, Tinted light/dark). The flat `resources/icon.svg` (the
- * site, the installers' art) keeps the plain drawing. Run it again after changing the drawing:
- * `node scripts/make-icon.mjs` (`--preview <dir>` renders each appearance with ictool). Needs Xcode 26+ (Icon
- * Composer). The menu bar glyph (src/main/electron/trayGlyph.ts) and the phone's icons share this geometry: change
- * them together.
+ * The app icon, "Appu": the whole tile is the bot's body, drawn as the bots' avatars are (chat-core botAvatar.ts): the
+ * orange in three tones down the tile (the lit top, the colour, the deeper foot), a soft light on its upper part, a glow
+ * just inside its edge, and two tall white pill eyes. On the Mac it is an Icon Composer bundle
+ * (`resources/AppuBot.icon`: the body is a picture layer over a fill of its own tones, one picture for Default and a
+ * deeper one for Dark; the eyes are a layer of their own), which macOS 26+ draws in every appearance: Default, Dark, and
+ * Clear and Tinted (light/dark), where the body's picture is hidden and the eyes stay on the system's own tile. The
+ * flat `resources/icon.svg` (the installers' art) is the same drawing without the blur. Run it again after changing the
+ * drawing: `node scripts/make-icon.mjs` (`--preview <dir>` renders each appearance with ictool). Needs Xcode 26+
+ * (Icon Composer). The menu bar glyph (src/main/electron/trayGlyph.ts) shares this geometry: change them together.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 
 // /usr/bin/ictool is only actool's shim; the renderer is Icon Composer's own
 const ICTOOL = ['/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool'].find(existsSync) ?? 'ictool';
@@ -26,81 +26,162 @@ const f = (n) => Math.round(n * 10) / 10;
 // ictool writes Display P3 PNGs; Windows, Linux and the web may ignore the profile, so the PNGs we ship are sRGB
 const SRGB = '/System/Library/ColorSync/Profiles/sRGB Profile.icc';
 const toSrgb = (file) => execFileSync('sips', ['--matchTo', SRGB, file, '--out', file], { stdio: 'ignore' });
+/** one appearance of the bundle, drawn by Icon Composer's renderer at `size` px, edge to edge, in sRGB */
+const exportRendition = (bundle, rendition, size, file, scale = 1) => {
+  execFileSync(ICTOOL, [bundle, '--export-image', '--output-file', file, '--platform', 'macOS', '--rendition', rendition, '--width', String(size), '--height', String(size), '--scale', String(scale), ...(rendition.startsWith('Tinted') ? ['--tint-color', '0.08', '--tint-strength', '0.8'] : [])], { stdio: 'inherit' });
+  toSrgb(file);
+};
 
 // Geometry in tile units: 1024 = the tile edge to edge (Icon Composer's canvas; the flat SVG puts it on macOS's 824px
-// grid). The visor is a full pill, tilted a touch (the bot leans its head).
-const VISOR = { cx: 512, cy: 519, w: 733, h: 326, rot: -5 };
-// happy eyes, in the visor's own (untilted) frame: the upper half of a circle, stroked with round caps
-const EYES = [{ x: -149, y: 37, r: 72 }, { x: 149, y: 37, r: 72 }];
-const EYE_W = 52;
-const ORANGE = ['#F98C2A', '#EE7414']; // top, bottom (the flat drawing)
-// the glass icon's tile: a wider run of the same orange, so the tile has depth under the system's own rim light
-const GLASS_ORANGE = { light: ['#FFA245', '#EA680A'], dark: ['#F58A2A', '#CC5708'] };
-// the glass visor: graphite, lighter at its top edge
-const VISOR_GLASS = ['#34363E', '#0B0C0E'];
-const VISOR_INK = '#151515';
-const CREAM = '#FFF2E2';
+// grid). The eyes are the avatars' (chat-core BOT_FACE: tall pills, close together), sized for a body the tile's width.
+const EYE = { w: 108, h: 248, dx: 118, cy: 503 };
+const WHITE = '#FFFFFF';
+// the body's tones (chat-core botTones of the palette's orange, #F28327): top, the colour 42% of the way down, foot
+const BODY = ['#F6AD70', '#F28327', '#ED5507'];
+// Dark: the same body a step deeper, so it doesn't glare among dark icons
+const BODY_DARK = ['#EE8A3C', '#DC6A12', '#A84404'];
+const MID = 0.42;
+// the light on the body's upper part: where it is (of the tile), how far it reaches, how strong at its middle
+const GLOSS = { cx: 0.46, cy: 0.2, rx: 0.4, ry: 0.26, opacity: 0.34 };
+// the glow just inside the body's edge: white, 40% at the edge itself, fading out over about a tenth of the tile
+const GLOW = { opacity: 0.8, reach: 48 };
+// macOS 26's tile on Icon Composer's canvas, near enough for the glow: a rounded square edge to edge, its corners this round
+const TILE_RADIUS = 264;
 
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const svg = (body, defs = '', box = `0 0 ${S} ${S}`) => `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="${box}">${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>\n`;
-const visorEl = (fill) => `<rect x="${VISOR.cx - VISOR.w / 2}" y="${VISOR.cy - VISOR.h / 2}" width="${VISOR.w}" height="${VISOR.h}" rx="${VISOR.h / 2}" fill="${fill}" transform="rotate(${VISOR.rot} ${VISOR.cx} ${VISOR.cy})"/>`;
-const eyesEl = (ink, w = EYE_W) => `<g transform="translate(${VISOR.cx} ${VISOR.cy}) rotate(${VISOR.rot})">`
-  + EYES.map((e) => `<path d="M${e.x - e.r} ${e.y}A${e.r} ${e.r} 0 0 1 ${e.x + e.r} ${e.y}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round"/>`).join('') + '</g>';
-const tileGrad = `<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ORANGE[0]}"/><stop offset="1" stop-color="${ORANGE[1]}"/></linearGradient>`;
-const srgb = (hex) => `srgb:${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(5)).join(',')},1.00000`;
+const eyesEl = (ink) => [-1, 1].map((side) => `<rect x="${f(S / 2 + side * EYE.dx - EYE.w / 2)}" y="${f(EYE.cy - EYE.h / 2)}" width="${EYE.w}" height="${EYE.h}" rx="${EYE.w / 2}" fill="${ink}"/>`).join('');
+const srgb = (h) => `srgb:${hex(h).map((v) => v.toFixed(5)).join(',')},1.00000`;
 
-/** macOS's tile on its 1024 grid: a superellipse (n = 5) 824px across, centred */
-function tilePath() {
+/** macOS's tile as a superellipse (n = 5) `half` px from its middle to its edge, centred on the 1024 grid */
+function tilePath(half) {
   const sp = (c) => Math.sign(c) * Math.abs(c) ** (2 / 5);
   const pts = [];
   for (let i = 0; i < 360; i++) {
     const t = (i / 360) * 2 * Math.PI;
-    pts.push(`${i ? 'L' : 'M'}${f(512 + 412 * sp(Math.cos(t)))} ${f(512 + 412 * sp(Math.sin(t)))}`);
+    pts.push(`${i ? 'L' : 'M'}${f(512 + half * sp(Math.cos(t)))} ${f(512 + half * sp(Math.sin(t)))}`);
   }
   return `${pts.join('')}Z`;
+}
+
+/* ---------- the body as a picture: its tones, the light on it, the glow inside its edge ---------- */
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc = (buf) => {
+  let c = 0xffffffff;
+  for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+/** An 8-bit RGB PNG from `size`×`size` pixels (3 bytes each). */
+function png(size, rgb) {
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, 'latin1');
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc(Buffer.concat([head.subarray(4), data])), 0);
+    return Buffer.concat([head, data, tail]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const raw = Buffer.alloc(size * (size * 3 + 1));
+  for (let y = 0; y < size; y++) rgb.copy(raw, y * (size * 3 + 1) + 1, y * size * 3, (y + 1) * size * 3);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+/** How much of a wide blur of the tile is left `d` px inside its edge (the normal curve's running total). */
+function faded(d) {
+  const x = d / (GLOW.reach * Math.SQRT2);
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return 0.5 * (1 + Math.sign(x) * erf);
+}
+/** The body filling the canvas, in `tones`; `lit`: how much of the light and the glow it takes (Dark takes less). */
+function bodyPicture(tones, lit) {
+  const [top, mid, foot] = tones.map(hex);
+  const rgb = Buffer.alloc(S * S * 3);
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const straight = S / 2 - TILE_RADIUS;
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const x = (px + 0.5) / S;
+    const y = (py + 0.5) / S;
+    const t = y < MID ? y / MID : (y - MID) / (1 - MID);
+    const [a, b] = y < MID ? [top, mid] : [mid, foot];
+    const gloss = Math.exp(-(((x - GLOSS.cx) / GLOSS.rx) ** 2 + ((y - GLOSS.cy) / GLOSS.ry) ** 2) * 1.6) * GLOSS.opacity * lit.gloss;
+    // how far inside the tile's edge this pixel is
+    const qx = Math.abs(px + 0.5 - S / 2) - straight;
+    const qy = Math.abs(py + 0.5 - S / 2) - straight;
+    const inside = TILE_RADIUS - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
+    const glow = GLOW.opacity * (1 - faded(inside)) * lit.glow;
+    const dither = (bayer[(py & 3) * 4 + (px & 3)] + 0.5) / 16 - 0.5;
+    for (let c = 0; c < 3; c++) {
+      let v = a[c] + (b[c] - a[c]) * t;
+      v += (1 - v) * gloss;
+      v += (1 - v) * glow;
+      rgb[(py * S + px) * 3 + c] = Math.max(0, Math.min(255, Math.round(v * 255 + dither)));
+    }
+  }
+  return png(S, rgb);
 }
 
 /* ---------- Icon Composer bundle ---------- */
 const bundle = join(root, 'AppuBot.icon');
 rmSync(bundle, { recursive: true, force: true });
 mkdirSync(join(bundle, 'Assets'), { recursive: true });
-writeFileSync(join(bundle, 'Assets', 'visor.svg'), svg(visorEl('url(#visor)'), `<linearGradient id="visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${VISOR_GLASS[0]}"/><stop offset="1" stop-color="${VISOR_GLASS[1]}"/></linearGradient>`));
-writeFileSync(join(bundle, 'Assets', 'eyes.svg'), svg(eyesEl(CREAM)));
-const fillOf = ([top, bottom]) => ({ 'linear-gradient': [srgb(top), srgb(bottom)], orientation: { start: { x: 0.5, y: 0 }, stop: { x: 0.5, y: 1 } } });
+writeFileSync(join(bundle, 'Assets', 'body.png'), bodyPicture(BODY, { gloss: 1, glow: 1 }));
+writeFileSync(join(bundle, 'Assets', 'body-dark.png'), bodyPicture(BODY_DARK, { gloss: 0.8, glow: 0.55 }));
+writeFileSync(join(bundle, 'Assets', 'eyes.svg'), svg(eyesEl(WHITE)));
+const fillOf = ([top, , foot]) => ({ 'linear-gradient': [srgb(top), srgb(foot)], orientation: { start: { x: 0.5, y: 0 }, stop: { x: 0.5, y: 1 } } });
+const flat = { shadow: { kind: 'none', opacity: 0 }, translucency: { enabled: false, value: 0.5 }, specular: false };
 const icon = {
-  // the tile is the head: the orange, lighter at the top. Dark keeps it orange (the icon is the colour), a shade
-  // deeper so it doesn't glare among dark icons; Tinted/Clear take the fill away and keep the face.
+  // under the body's picture, its own tones; Clear and Tinted take the fill away and draw the system's tile
   'fill-specializations': [
-    { value: fillOf(GLASS_ORANGE.light) },
-    { appearance: 'dark', value: fillOf(GLASS_ORANGE.dark) },
+    { value: fillOf(BODY) },
+    { appearance: 'dark', value: fillOf(BODY_DARK) },
   ],
-  // front to back: the eyes, raised a little on the visor; the visor, dark glass on the tile
+  // front to back: the eyes; the body, one picture per appearance, out of the way where the Mac tints the icon itself
   groups: [
+    { name: 'Eyes', layers: [{ name: 'eyes', 'image-name': 'eyes.svg', glass: false }], ...flat },
     {
-      name: 'Eyes',
-      layers: [{ name: 'eyes', 'image-name': 'eyes.svg', glass: true }],
-      shadow: { kind: 'neutral', opacity: 0.5 },
-      translucency: { enabled: false, value: 0.5 },
-      specular: true,
-    },
-    {
-      name: 'Visor',
-      layers: [{ name: 'visor', 'image-name': 'visor.svg', glass: true }],
-      shadow: { kind: 'neutral', opacity: 0.8 },
-      translucency: { enabled: true, value: 0.3 },
-      'blur-material': 0.6,
-      specular: true,
+      name: 'Body',
+      layers: [
+        { name: 'body', 'image-name': 'body.png', glass: false, 'hidden-specializations': [{ appearance: 'dark', value: true }, { appearance: 'tinted', value: true }] },
+        { name: 'body-dark', 'image-name': 'body-dark.png', glass: false, 'hidden-specializations': [{ value: true }, { appearance: 'dark', value: false }, { appearance: 'tinted', value: true }] },
+      ],
+      ...flat,
     },
   ],
   'supported-platforms': { squares: ['macOS'] },
 };
 writeFileSync(join(bundle, 'icon.json'), `${JSON.stringify(icon, null, 2)}\n`);
 
-/* ---------- flat SVG (older macOS, Windows/Linux, docs): the same drawing on the 824px macOS tile ---------- */
+/* ---------- flat SVG (the installers' art): the same drawing on the 824px macOS tile ---------- */
 const k = 824 / S;
+const stop = (at, color, opacity) => `<stop offset="${at}" stop-color="${color}"${opacity === undefined ? '' : ` stop-opacity="${opacity}"`}/>`;
+// the glow without a blur: white strokes round the tile's edge, cut to the tile, each a step further in and fainter, so
+// that together they fade as the picture's glow does
+const STEP = 8;
+const glowAt = (d) => GLOW.opacity * (1 - faded(d));
+let under = 0;
+const glowStrokes = Array.from({ length: 18 }, (_, i) => 17 - i).map((i) => {
+  const want = glowAt((i + 0.5) * STEP);
+  const opacity = 1 - (1 - want) / (1 - under);
+  under = want;
+  return `<use href="#edge" stroke-width="${2 * (i + 1) * STEP}" stroke-opacity="${opacity.toFixed(4)}"/>`;
+}).join('');
 writeFileSync(join(root, 'icon.svg'), svg(
-  `<path d="${tilePath()}" fill="url(#tile)"/>`
-  + `<g transform="translate(100 100) scale(${k})">${visorEl(VISOR_INK)}${eyesEl(CREAM)}</g>`,
-  tileGrad,
+  `<path d="${tilePath(412)}" fill="url(#tile)"/>`
+  + `<g transform="translate(100 100) scale(${k})">`
+  + `<g clip-path="url(#body)"><g fill="none" stroke="#fff">${glowStrokes}</g>`
+  + `<ellipse cx="${f(GLOSS.cx * S)}" cy="${f(GLOSS.cy * S)}" rx="${f(GLOSS.rx * S * 1.5)}" ry="${f(GLOSS.ry * S * 1.5)}" fill="url(#light)"/></g>`
+  + `${eyesEl(WHITE)}</g>`,
+  `<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">${stop(0, BODY[0])}${stop(MID, BODY[1])}${stop(1, BODY[2])}</linearGradient>`
+  + `<radialGradient id="light">${[0, 0.2, 0.4, 0.6, 0.8, 1].map((r) => stop(r, '#fff', +(GLOSS.opacity * Math.exp(-1.6 * (1.5 * r) ** 2)).toFixed(3))).join('')}</radialGradient>`
+  + `<path id="edge" d="${tilePath(512)}"/><clipPath id="body"><use href="#edge"/></clipPath>`,
 ));
 
 /* ---------- previews: every appearance, through Icon Composer's renderer ---------- */
@@ -109,18 +190,15 @@ if (at > 0) {
   const out = process.argv[at + 1];
   mkdirSync(out, { recursive: true });
   for (const r of ['Default', 'Dark', 'ClearLight', 'ClearDark', 'TintedLight', 'TintedDark']) {
-    execFileSync(ICTOOL, [bundle, '--export-image', '--output-file', join(out, `${r}.png`), '--platform', 'macOS', '--rendition', r, '--width', '512', '--height', '512', '--scale', '1', ...(r.startsWith('Tinted') ? ['--tint-color', '0.08', '--tint-strength', '0.8'] : [])], { stdio: 'inherit' });
-    toSrgb(join(out, `${r}.png`));
+    for (const size of [1024, 128, 32, 16]) exportRendition(bundle, r, size, join(out, `${r}-${size}.png`));
   }
 }
 // icon.png: the Default rendition at full size, edge to edge (Windows/Linux window icon, the fallback icns)
-execFileSync(ICTOOL, [bundle, '--export-image', '--output-file', join(root, 'icon.png'), '--platform', 'macOS', '--rendition', 'Default', '--width', '1024', '--height', '1024', '--scale', '1']);
-toSrgb(join(root, 'icon.png'));
+exportRendition(bundle, 'Default', 1024, join(root, 'icon.png'));
 // the app's own copy (About, onboarding, the connection screen): small, at 2x for a 128px mark
 const appCopy = join(root, '..', 'src', 'renderer', 'src', 'assets', 'app-icon.png');
 mkdirSync(dirname(appCopy), { recursive: true });
-execFileSync(ICTOOL, [bundle, '--export-image', '--output-file', appCopy, '--platform', 'macOS', '--rendition', 'Default', '--width', '128', '--height', '128', '--scale', '2']);
-toSrgb(appCopy);
+exportRendition(bundle, 'Default', 128, appCopy, 2);
 // The Mac app's icon, compiled as electron-builder would (its macosIconComposer), so packaging needs no actool: the
 // asset catalog (Assets.car, app icon "Icon") and the icns older macOS shows. actool needs Xcode 26+ on macOS 26+.
 const compiled = join(root, 'compiled-icon');
@@ -135,9 +213,36 @@ execFileSync('xcrun', [
   '--minimum-deployment-target', '26.0', '--platform', 'macosx',
 ], { stdio: 'ignore' });
 mkdirSync(compiled, { recursive: true });
-for (const f of ['Assets.car', 'Icon.icns']) cpSync(join(work, 'out', f), join(compiled, f));
-rmSync(work, { recursive: true, force: true });
-// dock-icon.png: the dev build's Dock icon, icon.png's glass rendition on macOS's icon grid (the 824px tile centred in
-// 1024px with a transparent margin, like every app in the Dock; icon.png fills the whole canvas).
+for (const file of ['Assets.car', 'Icon.icns']) cpSync(join(work, 'out', file), join(compiled, file));
+// dock-icon.png and dock-icon-dark.png: the dev build's Dock icon under the Default and the Dark icon style, the
+// renditions on macOS's icon grid (the 824px tile centred in 1024px with a transparent margin, like every app in the
+// Dock; icon.png fills the whole canvas).
 execFileSync('swift', [join(here, 'pad-icon.swift'), join(root, 'icon.png'), join(root, 'dock-icon.png')], { stdio: 'inherit' });
-console.log('wrote', bundle, 'icon.svg, icon.png, dock-icon.png, the app copy and compiled-icon/');
+const darkFull = join(work, 'dark.png');
+exportRendition(bundle, 'Dark', 1024, darkFull);
+execFileSync('swift', [join(here, 'pad-icon.swift'), darkFull, join(root, 'dock-icon-dark.png')], { stdio: 'inherit' });
+// Windows' default window icon (Settings › Appearance, electron/appIcon.ts): an .ico of PNGs, each size drawn at that
+// size, so the title bar, the taskbar and Alt-Tab each get a sharp one
+const sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+const images = sizes.map((size) => {
+  const file = join(work, `default-${size}.png`);
+  exportRendition(bundle, 'Default', size, file);
+  return readFileSync(file);
+});
+const head = Buffer.alloc(6 + 16 * images.length);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(images.length, 4);
+let offset = head.length;
+images.forEach((image, i) => {
+  const o = 6 + 16 * i;
+  head.writeUInt8(sizes[i] % 256, o);
+  head.writeUInt8(sizes[i] % 256, o + 1);
+  head.writeUInt16LE(1, o + 4);
+  head.writeUInt16LE(32, o + 6);
+  head.writeUInt32LE(image.length, o + 8);
+  head.writeUInt32LE(offset, o + 12);
+  offset += image.length;
+});
+writeFileSync(join(root, 'app-icons', 'default.ico'), Buffer.concat([head, ...images]));
+rmSync(work, { recursive: true, force: true });
+console.log('wrote', bundle, 'icon.svg, icon.png, dock-icon.png, dock-icon-dark.png, the app copy, app-icons/default.ico and compiled-icon/');

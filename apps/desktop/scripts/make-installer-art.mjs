@@ -1,5 +1,5 @@
 /**
- * The install screens' art, drawn around the app icon (resources/icon.svg, scripts/make-icon.mjs: the orange tile):
+ * The install screens' art, drawn around the app icon (resources/icon.svg, scripts/make-icon.mjs: Appu's orange tile):
  * - macOS: the window the .dmg opens in, where AppuBot is dragged into Applications (`resources/background.tiff`,
  *   660×400 with its 2x inside). Finder draws the icons' labels black in light mode and white in dark mode, whatever
  *   the picture, so the row they sit on is a warm stone mid-tone both read on (about 4.4:1 for white, 4.8:1 for black),
@@ -32,7 +32,7 @@ const TILE = `data:image/svg+xml;base64,${Buffer.from(iconSvg.replace(/viewBox="
 
 /** warm stone, light at the top, deepest under the labels: Finder's black and white labels both read on it */
 const STONE = 'linear-gradient(180deg, #C9BFB7 0%, #A79B93 42%, #857971 70%, #6A5F59 100%)';
-/** the visor's ink, for the Windows installer's sidebar */
+/** a near-black, for the Windows installer's sidebar */
 const NIGHT = 'linear-gradient(180deg, #232020 0%, #151515 100%)';
 const INK = '#1E1713';
 const CREAM = '#FFF2E2';
