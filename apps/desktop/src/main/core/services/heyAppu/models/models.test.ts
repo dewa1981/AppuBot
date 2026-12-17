@@ -344,6 +344,10 @@ describe('resolving the pick', () => {
     const r = await new HeyAppuModels(world({ settings: { consent }, lane: 'none', agents, botsDefault: { providerId: 'claude-code', modelId: 'sonnet' } })).resolve();
     expect(r.planners.map((p) => [p.id, p.slow])).toEqual([['claude-cli:claude-sonnet-5-5', true], ['agent:grok', true], ['agent:opencode', true]]);
     expect(r.fallback).toBeUndefined();
+    // with nothing fast to check with, the same agent answers the checks, so a run can be confirmed done
+    expect(r.decider.name).toBe('agent:claude-cli:claude-sonnet-5-5');
+    const picked = await new HeyAppuModels(world({ settings: { consent, planner: { providerId: 'grok' } }, lane: 'none', agents })).resolve();
+    expect(picked.decider.name).toBe('agent:agent:grok');
     const grokFirst = await new HeyAppuModels(world({ settings: { consent }, lane: 'none', agents, botsDefault: { providerId: 'grok', modelId: 'grok-5' } })).resolve();
     expect(grokFirst.planners.map((p) => p.id)).toEqual(['agent:grok:grok-5', 'claude-cli:haiku', 'agent:opencode']);
     // the spares after the first are used only where the person already agreed: never asked about

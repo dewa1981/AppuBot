@@ -245,6 +245,8 @@ function anthropicKey(deps: ModelDeps): string | undefined {
 }
 
 export class HeyAppuModels implements ModelResolver {
+  /** the pick each of Automatic's slow models was made from, so its fast checks can be asked of the same agent */
+  private picks = new WeakMap<PlannerModel, { pick: HeyAppuModelPick; switchedOff: boolean }>();
   constructor(private deps: ModelDeps) {}
 
   /**
@@ -269,7 +271,7 @@ export class HeyAppuModels implements ModelResolver {
       if (out.length >= AUTOMATIC_SLOW_MAX || tried.has(pick.providerId)) return;
       tried.add(pick.providerId);
       const got = await plannerFor(pick, d, switchedOff);
-      if ('model' in got) out.push(got.model);
+      if ('model' in got) { out.push(got.model); this.picks.set(got.model, { pick, switchedOff }); }
     };
     const own = d.botsDefault?.();
     if (own) await add(own);
@@ -326,6 +328,12 @@ export class HeyAppuModels implements ModelResolver {
       }
     } else if (!(d.lane && ready) && key) {
       if (ok('Anthropic')) checks.push(anthropicKeyDecider({ apiKey: key, ...(d.fetch ? { fetch: d.fetch } : {}) })); else needsConsent.add('Anthropic');
+    } else if (!(d.lane && ready) && planners[0]) {
+      // nothing fast to check with: the model that plans answers the checks too (the done and stale ones; never risk),
+      // else no run could ever be confirmed done
+      const from = s.planner && !pickProblem ? { pick: s.planner, switchedOff: false } : this.picks.get(planners[0]);
+      const got = from ? await plannerFor(from.pick, d, from.switchedOff) : undefined;
+      if (got && 'model' in got) { checks.push(plannerDecider(got.model)); slowChecks = !!got.model.slow; }
     }
     if (d.lane && ready) { if (ok('Anthropic')) checks.push(cloudDecider(d.lane)); else needsConsent.add('Anthropic'); }
     const offline = offlineDecider(d.offlineRisk ? { risk: d.offlineRisk } : {});

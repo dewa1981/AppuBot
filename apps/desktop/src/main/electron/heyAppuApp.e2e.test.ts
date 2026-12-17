@@ -323,6 +323,9 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
      */
     const talk = async (tag: string): Promise<{ states: HeyAppuState[]; acted: typeof acted }> => {
       const fromState = states.length;
+      // the fixture's search box empty again, as the person would find it
+      fixture?.stdin?.write('reset\n');
+      await sleep(300);
       const fromActed = acted.length;
       if (fixture?.pid) {
         try { execFileSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${fixture.pid}) to true`]); } catch (e) { note(`could not bring the fixture forward: ${String(e).slice(0, 200)}`); }
