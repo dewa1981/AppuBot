@@ -70,7 +70,7 @@ export interface SessionParts {
 export type StartResult = { status: 'started' | 'queued' | 'busy' | 'stopped'; runId?: string };
 
 /** what a run says when nothing can plan it (the island's fix signs in) */
-export const NO_PLANNER = 'Nothing can plan yet. Sign in to AppuBot or ChatGPT.';
+export const NO_PLANNER = 'Nothing can plan yet. Sign in to AppuBot or one of your agents.';
 
 type Ended = { status: HeyAppuRunStatus; message?: string; fix?: HeyAppuFix };
 
@@ -551,7 +551,7 @@ export class HeyAppuSession {
       if (run.mode !== 'dry-run') { run.mode = 'dry-run'; run.release?.(); run.release = undefined; }
     } else planners = planners.filter((p) => !p.demo);
     if (!planners.length) return consent.asked ? { status: 'denied', message: 'You said no.' } : { status: 'model-failed', message: NO_PLANNER, fix: 'sign-in' };
-    this.set({ mode: run.mode, screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
+    this.set({ mode: run.mode, screenTo: planners[0]!.company, slow: planners[0]!.slow ? true : undefined, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
     const limits = parts.settings().limits;
     return runPlanner({
       clock: parts.clock, createParser: parts.createParser, frames: parts.frames, elements: parts.elements,
@@ -682,7 +682,7 @@ export class HeyAppuSession {
     } catch (e) {
       return refuse({ status: 'failed', message: runMessage('failed', errorText(e)) });
     }
-    this.set({ status: 'working', screenTo: callCompany });
+    this.set({ status: 'working', screenTo: callCompany, slow: undefined });
     parts.cursor?.state('working');
     const host: LiveHost = {
       runId: run.id, platform: parts.platform, clock: parts.clock, frames: parts.frames, elements: parts.elements, createParser: parts.createParser,

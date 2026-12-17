@@ -661,6 +661,8 @@ export const HeyAppuStateSchema = z.object({
   consent: z.object({ company: z.string().min(1).max(60) }).optional(),
   fallback: z.string().max(40).optional(),
   screenTo: z.string().max(60).optional(),
+  /** the run plans on a slow model (an agent the person is signed in to), shown as Slow beside `screenTo` */
+  slow: z.boolean().optional(),
   voiceLocal: z.boolean(),
   speech: z.string().max(64).optional(),
   stopBlind: HeyAppuStopBlind.optional(),

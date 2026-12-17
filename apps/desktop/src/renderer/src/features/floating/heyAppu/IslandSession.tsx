@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionValue } from 'motion/react';
 import type { HeyAppuFix, HeyAppuMode, HeyAppuState } from '@appubot/protocol';
 import { BotAvatar, Button, Icon, StatusOrb, cn } from '../../../components/ui';
-import { AlertTriangle, ArrowUp, CircleCheck, Mic, Monitor, PauseCircle, Send, Stop, X, Zap, type IconComponent } from '../../../components/ui/icons';
+import { AlertTriangle, ArrowUp, CircleCheck, Hourglass, Mic, Monitor, PauseCircle, Send, Stop, X, Zap, type IconComponent } from '../../../components/ui/icons';
 import { Shimmer } from '../../../components/rare/AiStatus';
 import { rpc } from '../../../lib/gateway';
 import { t } from '../../../lib/i18n';
@@ -248,6 +248,7 @@ export function SessionPanel({ state, need, met, cells, width, left, top, measur
         <div className="ha-where">
           {state.status === 'listening' && state.voiceLocal ? <span className="ha-where-item"><Icon icon={Mic} size={11} />{t('heyAppu.voiceLocal')}</span> : null}
           {state.screenTo && state.status !== 'listening' ? <span className="ha-where-item"><Icon icon={Monitor} size={11} />{t('heyAppu.screenTo', { company: state.screenTo })}</span> : null}
+          {state.slow && state.screenTo && state.status !== 'listening' ? <span className="ha-where-item ha-slow"><Icon icon={Hourglass} size={11} />{t('heyAppu.settings.slow')}</span> : null}
         </div>
       ) : null}
       <span role="status" aria-live="polite" className="sr-only">{said}</span>

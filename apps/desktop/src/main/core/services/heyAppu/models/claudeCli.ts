@@ -3,17 +3,12 @@
  * and out, one process a turn (fresh context every turn), no tools, no MCP servers, no settings or session files,
  * thinking off. The next turn's process is started as soon as one ends (and on the talk key), with the same system
  * prompt, so a turn doesn't wait for the CLI to start; a warm process unused for a minute is stopped. Marked Slow.
- *
- * Built but not offered: `CLAUDE_CLI_PLANNER` stays false until the owner's call on Anthropic's terms for using a
- * subscription this way. Until then `models/index.ts` never picks it.
+ * Used when the person picks a Claude model with no Anthropic key, and by Automatic when Claude Code is what they have.
  */
 import type { ChildProcess } from 'node:child_process';
 import type { HeyAppuPlanRequest, HeyAppuUsage } from '@appubot/protocol';
 import { PlannerError, type PlannerModel } from '../contracts';
 import { IDLE_EXIT_MS, IdleTimer, spawnProgram, stopProgram, type ProgramCli, type Spawner } from './process';
-
-/** the owner's terms call is pending: never offered while false */
-export const CLAUDE_CLI_PLANNER = false;
 
 const TURN_MS = 60_000;
 
