@@ -101,7 +101,7 @@ function RowWash() {
  * dimmed and says so in its tooltip; `asleep` a cloud computer asleep, which a click wakes: the row looks as it did
  * last, only its chip is quieter and its tooltip says so.
  */
-interface Where { c: ComputerEntry; away: boolean; out: string | null; asleep: string | null }
+interface Where { c: ComputerEntry; away: boolean; out: string | null; asleep: string | null; solo?: boolean }
 
 /** a dimmed row: the computer it is on can't answer now */
 const OUT = 'opacity-55';
@@ -112,7 +112,7 @@ const OUT = 'opacity-55';
  * icon's accessible name.
  */
 function DeviceMark({ where, size, className }: { where?: Where; size: number; className?: string }) {
-  if (!where) return null;
+  if (!where || where.solo) return null;
   const tip = where.asleep ? `${where.c.name} · ${where.asleep}` : where.c.name;
   const mark = (
     <span role="img" aria-label={where.out ? `${where.c.name} · ${where.out}` : tip} data-device={where.c.key} className={cn('flex shrink-0', where.asleep && 'opacity-60', className)}>
@@ -872,12 +872,12 @@ export function Sidebar() {
     ...[...pinned, ...listed].map((r): FiledRow => ({ key: r.key, here: r.here, bot: r.bot })),
     ...[...pinnedGroups, ...groups].map((g): FiledRow => ({ key: g.key, here: g.here, group: g.group })),
   ];
-  // where each row's bot lives, on every row (one computer too: the owner's call, 2026-12-07)
+  // where each row's bot lives; its computer's icon shows only when there is more than one computer to tell apart
   const wheres = useMemo(() => {
     const out: Record<string, Where> = {};
-    for (const c of computers) out[c.key] = { c, away: !c.current, out: c.current ? null : rowOutOfReach(c, view), asleep: !c.current && asleepNow(c, view) ? outOfReach(c, view) : null };
+    for (const c of computers) out[c.key] = { c, away: !c.current, out: c.current ? null : rowOutOfReach(c, view), asleep: !c.current && asleepNow(c, view) ? outOfReach(c, view) : null, solo: !many };
     return out;
-  }, [shape, view, lists, computers.map((c) => c.name + c.warn + (c.server ?? '')).join()]);
+  }, [shape, many, view, lists, computers.map((c) => c.name + c.warn + (c.server ?? '')).join()]);
 
   /** a bot's row in a list, and its threads under it while they show */
   const botItem = (r: BotListing) => {

@@ -508,11 +508,11 @@ html[data-glass="on"] .chat-float .chat-rail { top: var(--chat-top-room); bottom
    --color-*, resolved at the root, so both are given here. */
 .bot-accent {
   --ab-accent: var(--ab-bot); --ab-accent-strong: var(--ab-bot-text); --ab-accent-soft: color-mix(in srgb, var(--ab-bot) 13%, transparent);
-  --ab-link: var(--ab-bot-text); --ab-ring: color-mix(in srgb, var(--ab-bot) 70%, transparent); --ab-on-accent: var(--ab-bot-ink);
+  --ab-link: var(--ab-bot-text); --ab-ring: color-mix(in srgb, var(--ab-fg) 32%, transparent); --ab-on-accent: var(--ab-bot-ink);
 }
 .dark .bot-accent {
   --ab-accent-strong: var(--ab-bot-text-dark); --ab-accent-soft: color-mix(in srgb, var(--ab-bot) 16%, transparent);
-  --ab-link: var(--ab-bot-text-dark); --ab-ring: color-mix(in srgb, var(--ab-bot) 65%, transparent);
+  --ab-link: var(--ab-bot-text-dark); --ab-ring: color-mix(in srgb, var(--ab-fg) 32%, transparent);
 }
 .room-accent {
   --ab-accent: var(--ab-primary); --ab-accent-strong: var(--ab-fg); --ab-accent-soft: color-mix(in srgb, var(--ab-fg) 8%, transparent);

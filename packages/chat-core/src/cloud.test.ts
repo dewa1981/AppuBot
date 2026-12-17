@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { agentDisplayName, agentProfileLabel } from './providers';
 import {
   botLoginsText, cloudNoticeTitle, cloudStateText, cloudStateTitle, formatHours, intervalText, moneyText, planTitle, priceText, scheduledChangeText, shapeShort, shapeText, shortDate, skippedRoutinesText, seatDropOffer, teamLoginsText, TEAM_LOGINS_OPTIONS, creditAmount, creditFraction, creditLine, creditNotice, isAppubotAi, teamTint, TEAM_TINTS, computerDisplayName, possessive, firstName, macDisplayName, ADD_COMPUTER_LABEL, computerNameSteps } from './cloud';
-import { APP_MARK, appMarkEyeWidth } from './appMark';
+import { APP_MARK, appMarkEyes } from './appMark';
 
 const H = 3600;
 const now = Date.UTC(2026, 10, 10, 12);
@@ -173,8 +173,17 @@ describe('team tiles', () => {
     for (const t of TEAM_TINTS) { const h = hue(t); expect(h < 0 || (h > 60 && h < 340)).toBe(true); }
   });
   it('draws the mark’s eyes bolder on small tiles', () => {
-    expect(appMarkEyeWidth(16)).toBe(APP_MARK.eyeWidthSmall);
-    expect(appMarkEyeWidth(40)).toBe(APP_MARK.eyeWidth);
+    expect(appMarkEyes(16).map((e) => e.w)).toEqual([APP_MARK.eyeSmall.w, APP_MARK.eyeSmall.w]);
+    expect(appMarkEyes(40).map((e) => e.w)).toEqual([APP_MARK.eye.w, APP_MARK.eye.w]);
+  });
+  it('draws the mark’s eyes as two pills mirrored about the tile’s middle', () => {
+    for (const size of [16, 40]) {
+      const [l, r] = appMarkEyes(size);
+      expect(l!.x + l!.w / 2 + r!.x + r!.w / 2).toBe(APP_MARK.size);
+      expect(l!.y).toBe(r!.y);
+      expect(l!.r).toBe(l!.w / 2);
+      expect(l!.h).toBeGreaterThan(l!.w);
+    }
   });
 });
 
