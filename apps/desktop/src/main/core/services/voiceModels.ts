@@ -183,6 +183,21 @@ export const VOICE_MODEL_SPECS: Record<VoiceModelId, VoiceModelSpec> = {
       { name: 'LICENSE', bytes: 11_358, sha256: 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' },
     ],
   },
+  // Caramel-2 (Apache 2.0, Cloudy), its MLX weights as published: Apple-silicon Macs run it with native/caramel
+  'caramel-2': {
+    id: 'caramel-2',
+    dir: 'caramel-2',
+    base: 'https://huggingface.co/naklecha/caramel-2/resolve/c9d3330b16626cbbf49339387c67386326aed792/',
+    files: [
+      { name: 'model.safetensors', bytes: 2_201_743_416, sha256: '8b450164f911c252e4bf3c6814acc4baf7c1c77d9c991fa0c129da07a87ff08a' },
+      { name: 'vocoder.safetensors', bytes: 182_957_428, sha256: 'ca9f684d651c06ce388a091300afac81675102c10a11b39f4454adc721fe1e73' },
+      { name: 'tokenizer.json', bytes: 3_676_772, sha256: 'f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20' },
+      { name: 'voices.safetensors', bytes: 1_789_343, sha256: 'd7d9b56e15e1a2be6a4200cfae415a86f3c91ef6122a85a1a35ff747dd6f76f1' },
+      { name: 'config.json', bytes: 4_171, sha256: '8e1d5c0363d9cc824d7ac4030c7e67234c4a518566d9ad15b9275b634d2b937e' },
+      { name: 'LICENSE', bytes: 11_358, sha256: 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' },
+      { name: 'NOTICE', bytes: 517, sha256: 'fbcaaf333db910e44f017df16ef68cc35e75f0e822a4a09b4f06dd9e67404ce1' },
+    ],
+  },
   'supertonic-3': {
     id: 'supertonic-3',
     dir: 'supertonic-3-int8',

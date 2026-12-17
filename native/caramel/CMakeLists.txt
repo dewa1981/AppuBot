@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # MLX, built from source as a static library with its Metal kernels (mlx.metallib, shipped beside the module)
-set(MLX_VERSION "v0.32.5" CACHE STRING "MLX release")
+set(CARAMEL_MLX_TAG "v0.32.5" CACHE STRING "MLX release")
 set(MLX_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(MLX_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(MLX_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
@@ -17,7 +17,7 @@ set(MLX_BUILD_SAFETENSORS ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 include(FetchContent)
-FetchContent_Declare(mlx GIT_REPOSITORY https://github.com/ml-explore/mlx.git GIT_TAG ${MLX_VERSION} GIT_SHALLOW TRUE)
+FetchContent_Declare(mlx GIT_REPOSITORY https://github.com/ml-explore/mlx.git GIT_TAG ${CARAMEL_MLX_TAG} GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(mlx)
 
 if(NOT NODE_API_HEADERS)

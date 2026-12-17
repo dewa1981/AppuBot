@@ -1659,6 +1659,11 @@ export const VoiceStatusSchema = z.object({
    */
   speaks: z.boolean().optional(),
   models: z.array(VoiceModelStatusSchema),
+  /**
+   * The voice picked couldn't read the last reading (Caramel-2 failed, or is too slow on this Mac for a live
+   * conversation): `id` read it instead, and `reason` says why in a few words. Absent while the picked voice reads.
+   */
+  standIn: z.object({ id: VoiceModelId, reason: z.string() }).optional(),
   /** a transcription or a reading is running now */
   busy: z.object({ stt: z.boolean(), tts: z.boolean() }),
 });
