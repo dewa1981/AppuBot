@@ -1,6 +1,6 @@
 /**
  * The Library: every picture, clip and file shared in the chats on a computer, by the person or by a bot (attached,
- * sent, spoken as a voice message, or linked to on the web), newest first
+ * sent or made in a chat; not voice messages, a bot's pages or addresses on the web), newest first
  * (`files.library`). The computer keeps them in its message index (services/messageSearch.ts) as it keeps the
  * messages' words, so a page of them is one indexed read however long the chats are. A picture pasted into a message
  * (kept in the message itself, not as a file) comes with its type only; its bytes are read one at a time
@@ -31,7 +31,7 @@ export const LIBRARY_PLACED_MAX = 20_000;
 export const LIBRARY_MOVE_MAX = 2_000;
 
 export const LibraryItemSchema = z.object({
-  /** `<messageId>:<part>`, and `:<n>` for a part's nth link: one item for good */
+  /** `<messageId>:<part>` (`:<n>` after it for a part's nth link, from a computer from before): one item for good */
   key: z.string(),
   threadId: Id,
   /** the chat's bot */
@@ -47,7 +47,7 @@ export const LibraryItemSchema = z.object({
   file: FileAttachmentSchema.optional(),
   /** a picture kept in the message itself: its bytes from `files.picture` */
   picture: z.object({ mimeType: z.string() }).optional(),
-  /** a file on the web the message links to (a PDF, a picture): its address, and its label or file name */
+  /** a file on the web the message links to (a PDF, a picture): its address, and its label or file name (a computer from before sends these) */
   link: z.object({ url: z.string(), name: z.string() }).optional(),
   /** the folder it is in */
   folderId: Id.optional(),
