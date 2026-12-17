@@ -363,6 +363,7 @@ export default {
   "prefs.voice.sampleFailed": "เล่นตัวอย่างไม่ได้",
   "prefs.voice.listen": "ฟัง",
   "prefs.voice.credit": "{name} โดย {by} · {license}",
+  "prefs.voice.standIn": "{name} อ่านแทน · {reason}",
   "prefs.voice.creditNote": "{name} โดย {by} ({note}) · {license}",
   "prefs.voice.inUse": "กำลังใช้",
   "prefs.voice.use": "ใช้",

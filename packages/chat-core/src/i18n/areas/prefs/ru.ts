@@ -378,6 +378,7 @@ export default {
   "prefs.voice.sampleFailed": "Не удалось воспроизвести образец",
   "prefs.voice.listen": "Прослушать",
   "prefs.voice.credit": "{name} от {by} · {license}",
+  "prefs.voice.standIn": "Вместо него читает {name} · {reason}",
   "prefs.voice.creditNote": "{name} от {by} ({note}) · {license}",
   "prefs.voice.inUse": "Используется",
   "prefs.voice.use": "Выбрать",

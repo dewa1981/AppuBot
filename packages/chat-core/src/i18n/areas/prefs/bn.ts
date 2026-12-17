@@ -368,6 +368,7 @@ export default {
   "prefs.voice.sampleFailed": "নমুনা চালানো যায়নি",
   "prefs.voice.listen": "শুনুন",
   "prefs.voice.credit": "{by}-এর {name} · {license}",
+  "prefs.voice.standIn": "এর বদলে {name} পড়ছে · {reason}",
   "prefs.voice.creditNote": "{by}-এর {name} ({note}) · {license}",
   "prefs.voice.inUse": "ব্যবহৃত হচ্ছে",
   "prefs.voice.use": "ব্যবহার করুন",

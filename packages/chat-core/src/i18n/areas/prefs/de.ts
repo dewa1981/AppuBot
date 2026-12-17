@@ -368,6 +368,7 @@ export default {
   "prefs.voice.sampleFailed": "Hörprobe konnte nicht abgespielt werden",
   "prefs.voice.listen": "Anhören",
   "prefs.voice.credit": "{name} von {by} · {license}",
+  "prefs.voice.standIn": "{name} liest stattdessen · {reason}",
   "prefs.voice.creditNote": "{name} von {by} ({note}) · {license}",
   "prefs.voice.inUse": "In Gebrauch",
   "prefs.voice.use": "Nutzen",

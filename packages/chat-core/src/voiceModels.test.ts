@@ -15,7 +15,8 @@ describe('voice model rows', () => {
     expect(others.map((r) => r.info.id)).toEqual(['indicconformer-hi']);
     expect(othersLabel(1)).toBe('1 more that doesn’t speak English');
     expect(othersLabel(3)).toBe('3 more that don’t speak English');
-    expect(voiceModelRows('tts', status(), v()).rows.map((r) => r.info.id)).toEqual(['supertonic-3', 'kokoro-en']);
+    // (an Apple-silicon Mac's list: Caramel-2 too)
+    expect(voiceModelRows('tts', status(), v()).rows.map((r) => r.info.id)).toEqual(['supertonic-3', 'kokoro-en', 'caramel-2']);
     // nothing downloaded: nothing in use
     expect(voiceModelRows('stt', status(), v()).rows.some((r) => r.inUse)).toBe(false);
   });
@@ -23,7 +24,7 @@ describe('voice model rows', () => {
   it('says In use of the model the computer uses: the picked one once here, else the first one here', () => {
     const models = status().map((m) => (m.id === 'supertonic-3' || m.id === 'parakeet-tdt-0.6b-v3' ? { ...m, phase: 'ready' as const } : m));
     const tts = voiceModelRows('tts', models, v({ ttsModel: 'kokoro-en' })).rows;
-    expect(tts.map((r) => [r.info.id, r.picked, r.inUse])).toEqual([['supertonic-3', false, true], ['kokoro-en', true, false]]);
+    expect(tts.map((r) => [r.info.id, r.picked, r.inUse])).toEqual([['supertonic-3', false, true], ['kokoro-en', true, false], ['caramel-2', false, false]]);
     const stt = voiceModelRows('stt', models, v()).rows.filter((r) => r.inUse).map((r) => r.info.id);
     expect(stt).toEqual(['parakeet-tdt-0.6b-v3']);
   });
@@ -43,6 +44,7 @@ describe('voice model rows', () => {
     expect(voiceModelFacts(voiceModelInfo('cohere-transcribe'))).toBe('2 s · 1 in 15 words wrong · 14 languages · 2.9 GB');
     expect(voiceModelFacts(voiceModelInfo('bark-3.0-clean'))).toMatch(/^Under 1 s · English · \d+ MB$/);
     expect(voiceModelFacts(voiceModelInfo('kokoro-en'))).toMatch(/^English · 28 voices · \d+ MB$/);
+    expect(voiceModelFacts(voiceModelInfo('caramel-2'))).toBe('English · 10 voices · 2.4 GB');
     expect(voiceModelSize(145_296_838)).toBe('145 MB');
   });
 });

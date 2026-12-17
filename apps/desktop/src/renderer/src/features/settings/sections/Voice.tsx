@@ -296,13 +296,23 @@ function CloudVoiceRow({ v, provider, botName }: { v: VoiceSettings; provider: C
   );
 }
 
-/** the model's license asks for its credit (CC BY) */
-const credited = (id: string) => !!findVoiceModel(id)?.credit.license.startsWith('CC BY');
+/** the model's license or notice asks for its credit (CC BY, Caramel-2's NOTICE) */
+const credited = (id: string) => { const c = findVoiceModel(id)?.credit; return !!c && (c.license.startsWith('CC BY') || !!c.shown); };
 
-/** A row's line under its title: the model's download while it runs or failed, and its credit where the license asks for one. */
-function modelNote(m: VoiceModelStatus | undefined, id: string): ReactNode {
-  if (!credited(id) && m?.phase !== 'downloading' && m?.phase !== 'error') return undefined;
-  return <><DownloadLine m={m} /><ModelCredit id={id as VoiceModelId} /></>;
+/**
+ * A row's line under its title: the model's download while it runs or failed, who read the last reading in its place
+ * and why (`standIn`), and its credit where the license asks for one.
+ */
+function modelNote(m: VoiceModelStatus | undefined, id: string, standIn?: VoiceStatus['standIn']): ReactNode {
+  const stood = standIn && standIn.id !== id ? standIn : undefined;
+  if (!credited(id) && !stood && m?.phase !== 'downloading' && m?.phase !== 'error') return undefined;
+  return (
+    <>
+      <DownloadLine m={m} />
+      {stood ? <span className="block text-note text-muted">{t('prefs.voice.standIn', { name: findVoiceModel(stood.id)?.name ?? stood.id, reason: stood.reason })}</span> : null}
+      <ModelCredit id={id as VoiceModelId} />
+    </>
+  );
 }
 
 /** Who made the model a row uses and its license, linked to its model card, where the license asks for it. */
@@ -527,7 +537,7 @@ export function VoiceSection() {
         {cloudReader ? <CloudVoiceRow v={v} provider={cloudReader} botName={botName} /> : <>
         <SettingRow
           title={VOICE_MODEL_TITLE}
-          description={modelNote(voiceModel, ttsId)}
+          description={modelNote(voiceModel, ttsId, status.standIn)}
         >
           {picker('tts', ttsInfo?.name ?? voiceModel?.name, VOICE_MODEL_TITLE)}
         </SettingRow>

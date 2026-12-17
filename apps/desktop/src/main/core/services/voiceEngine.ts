@@ -19,6 +19,10 @@ export const IDLE_MS = 60_000;
 /** Whisper hears Hindi at about 1.4x real time on Apple silicon: 3 min of it (`VOICE_MAX_SECONDS`) takes ~4 */
 export const STT_TIMEOUT_MS = 360_000;
 export const TTS_TIMEOUT_MS = 120_000;
+/** Caramel-2's readings run on the GPU and slower on older Macs: a part of four takes may take minutes there */
+export const CARAMEL_TIMEOUT_MS = 300_000;
+/** a reading host that read with Caramel-2 stays up this long after it (loading it again takes seconds) */
+export const CARAMEL_HOLD_MS = 5 * 60_000;
 
 export type VoiceEngineErrorCode = HostErrorCode | 'host-exited' | 'timeout';
 export class VoiceEngineError extends Error {
@@ -163,6 +167,7 @@ export const STT_ENGINES: Record<VoiceSttModelId, { engine: SttEngine; leadMs?: 
 /** how a voice of a voice model is asked for: its engine, the part of the model it needs, and its speaker id */
 export function ttsVoice(model: VoiceTtsModelId, voice: SpeechVoice): { engine: TtsEngine; variant?: string; speakerId: number } {
   const id = voiceFor(model, voice);
+  if (model === 'caramel-2') return { engine: 'caramel', variant: id, speakerId: 0 };
   if (model === 'kokoro-en') {
     const k = KOKORO_VOICES.find(([, v]) => v === id) ?? KOKORO_VOICES[0]!;
     return { engine: 'kokoro', variant: k[1].startsWith('b') ? 'gb' : 'us', speakerId: k[0] };
@@ -173,6 +178,8 @@ export function ttsVoice(model: VoiceTtsModelId, voice: SpeechVoice): { engine: 
 export interface HostVoiceEngineOptions {
   hostPath: string;
   addonPath: string;
+  /** Caramel-2's module (native/caramel), on an Apple-silicon Mac that has it */
+  caramelPath?: string;
   /** the Node that runs the hosts (unsent: this process's own) */
   execPath?: string;
   log?: Logger;
@@ -198,9 +205,14 @@ export class HostVoiceEngine implements VoiceEngine {
     return res.text;
   }
 
-  async speak(o: { text: string; language: SpeechLanguage; model: VoiceTtsModelId; voice: SpeechVoice; modelDir: string; steps?: number }): Promise<{ pcm16: Int16Array; sampleRate: number }> {
+  async speak(o: { text: string; language: SpeechLanguage; model: VoiceTtsModelId; voice: SpeechVoice; modelDir: string; steps?: number; takes?: number }): Promise<{ pcm16: Int16Array; sampleRate: number }> {
     const { engine, variant, speakerId } = ttsVoice(o.model, o.voice);
-    const res = await this.tts.request({ type: 'speak', addonPath: this.o.addonPath, engine, ...(variant ? { variant } : {}), modelDir: o.modelDir, text: o.text, language: o.language, speakerId, ...(o.steps ? { numSteps: o.steps } : {}) }, TTS_TIMEOUT_MS);
+    const addonPath = this.addonFor(engine);
+    if (engine === 'caramel') this.tts.hold(Date.now() + CARAMEL_HOLD_MS);
+    const res = await this.tts.request({
+      type: 'speak', addonPath, engine, ...(variant ? { variant } : {}), modelDir: o.modelDir, text: o.text, language: o.language, speakerId,
+      ...(o.steps ? { numSteps: o.steps } : {}), ...(o.takes ? { takes: o.takes } : {}),
+    }, engine === 'caramel' ? CARAMEL_TIMEOUT_MS : TTS_TIMEOUT_MS);
     if (!('pcm16' in res)) throw new VoiceEngineError('inference-failed', 'voice host answered without audio');
     return { pcm16: res.pcm16, sampleRate: res.sampleRate };
   }
@@ -210,8 +222,15 @@ export class HostVoiceEngine implements VoiceEngine {
       await this.stt.request({ type: 'warm', kind: 'stt', addonPath: this.o.addonPath, engine: STT_ENGINES[o.model].engine, modelDir: o.modelDir, language: o.language }, STT_TIMEOUT_MS);
     } else {
       const { engine, variant } = ttsVoice(o.model, o.voice);
-      await this.tts.request({ type: 'warm', kind: 'tts', addonPath: this.o.addonPath, engine, ...(variant ? { variant } : {}), modelDir: o.modelDir }, TTS_TIMEOUT_MS);
+      await this.tts.request({ type: 'warm', kind: 'tts', addonPath: this.addonFor(engine), engine, ...(variant ? { variant } : {}), modelDir: o.modelDir }, engine === 'caramel' ? CARAMEL_TIMEOUT_MS : TTS_TIMEOUT_MS);
     }
+  }
+
+  /** the module that runs `engine`: sherpa-onnx's, or Caramel-2's own */
+  private addonFor(engine: TtsEngine): string {
+    if (engine !== 'caramel') return this.o.addonPath;
+    if (!this.o.caramelPath) throw new VoiceEngineError('runtime-unavailable', 'Caramel-2 runs on Apple-silicon Macs only');
+    return this.o.caramelPath;
   }
 
   hold(ms: number): void {

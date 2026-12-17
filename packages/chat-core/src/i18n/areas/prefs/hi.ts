@@ -368,6 +368,7 @@ export default {
   "prefs.voice.sampleFailed": "सैंपल नहीं चल सका",
   "prefs.voice.listen": "सुनें",
   "prefs.voice.credit": "{by} का {name} · {license}",
+  "prefs.voice.standIn": "इसकी जगह {name} पढ़ता है · {reason}",
   "prefs.voice.creditNote": "{by} का {name} ({note}) · {license}",
   "prefs.voice.inUse": "इस्तेमाल में",
   "prefs.voice.use": "इस्तेमाल करें",

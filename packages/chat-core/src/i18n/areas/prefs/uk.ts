@@ -378,6 +378,7 @@ export default {
   "prefs.voice.sampleFailed": "Не вдалося відтворити зразок",
   "prefs.voice.listen": "Прослухати",
   "prefs.voice.credit": "{name} від {by} · {license}",
+  "prefs.voice.standIn": "Замість нього читає {name} · {reason}",
   "prefs.voice.creditNote": "{name} від {by} ({note}) · {license}",
   "prefs.voice.inUse": "Використовується",
   "prefs.voice.use": "Вибрати",

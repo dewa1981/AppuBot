@@ -92,8 +92,11 @@ export interface VoiceModelInfo {
   reads?: readonly SpeechLanguage[];
   /** it runs on an Apple-silicon Mac's GPU only: other computers don't list it */
   appleSilicon?: boolean;
-  /** who made it and its license, credited under it in Settings › Voice (CC BY asks for it); `url`: its model card */
-  credit: { by: string; license: string; url: string; note?: string };
+  /**
+   * who made it and its license, credited under it in Settings › Voice where CC BY or its notice asks for it (`shown`);
+   * `url`: its model card
+   */
+  credit: { by: string; license: string; url: string; note?: string; shown?: boolean };
 }
 
 const supertonicVoices: SpeechVoiceInfo[] = SPEECH_VOICES.map((v) => ({ id: v, name: `${v.startsWith('F') ? 'Female' : 'Male'} ${v.slice(1)}` }));
@@ -144,7 +147,7 @@ export const VOICE_MODELS: readonly VoiceModelInfo[] = [
 
   { id: 'supertonic-3', kind: 'tts', name: 'Supertonic 3', tag: 'Recommended', bytes: 145_296_838, about: 'Reads replies in 31 languages, English and Hindi among them.', speaks: '31 languages', english: true, voices: supertonicVoices, reads: SPEECH_LANGUAGES, credit: { by: 'Supertone', license: 'OpenRAIL-M', url: 'https://huggingface.co/Supertone/supertonic-3' } },
   { id: 'kokoro-en', kind: 'tts', name: 'Kokoro', bytes: 154_739_518, about: 'Natural English voices, American and British. It may skip a name it has never seen.', speaks: 'English', english: true, voices: kokoroVoices, reads: ['en'], credit: { by: 'hexgrad', license: 'Apache 2.0', url: 'https://huggingface.co/hexgrad/Kokoro-82M' } },
-  { id: 'caramel-2', kind: 'tts', name: 'Caramel-2', bytes: 2_390_183_005, about: 'Lifelike English voices that hesitate and laugh like a person, in five tones. A big download.', speaks: 'English', english: true, voices: caramelVoices, reads: ['en'], appleSilicon: true, credit: { by: 'Cloudy', license: 'Apache 2.0', url: 'https://huggingface.co/naklecha/caramel-2' } },
+  { id: 'caramel-2', kind: 'tts', name: 'Caramel-2', bytes: 2_390_183_005, about: 'Lifelike English voices in five tones, on this Mac’s GPU.', speaks: 'English', english: true, voices: caramelVoices, reads: ['en'], appleSilicon: true, credit: { by: 'Cloudy', license: 'Apache 2.0', url: 'https://huggingface.co/naklecha/caramel-2', shown: true } },
 ];
 export const voiceModelInfo = (id: VoiceModelId): VoiceModelInfo => VOICE_MODELS.find((m) => m.id === id)!;
 /** a model this build knows, or undefined (a newer computer's) */

@@ -132,7 +132,8 @@ function agentApart(): { apart?: { launcher: string } } {
 
 /**
  * The sherpa-onnx addon for this OS and chip (an optional dependency: pnpm installs only this platform's package),
- * loaded by the voice host with dlopen, so packaged it is the app.asar.unpacked copy.
+ * loaded by the voice host with dlopen, so packaged it is the app.asar.unpacked copy. On an Apple-silicon Mac, also
+ * Caramel-2's module: packaged in Resources/caramel, else as native/caramel/build.sh leaves it.
  */
 function voiceRuntime(): VoiceRuntime {
   const os = process.platform === 'darwin' ? 'darwin' : process.platform === 'win32' ? 'win' : process.platform === 'linux' ? 'linux' : null;
@@ -141,7 +142,12 @@ function voiceRuntime(): VoiceRuntime {
   if (!os || !arch) return { get error() { return t('main.voiceRuntime.needs64bit'); } };
   if (os === 'win' && arch === 'arm64') return { get error() { return t('main.voiceRuntime.windowsArm'); } };
   try {
-    return { addonPath: unpacked(createRequire(__filename).resolve(`sherpa-onnx-${os}-${arch}/sherpa-onnx.node`)) };
+    const addonPath = unpacked(createRequire(__filename).resolve(`sherpa-onnx-${os}-${arch}/sherpa-onnx.node`));
+    if (os !== 'darwin' || arch !== 'arm64') return { addonPath };
+    const caramelPath = app.isPackaged
+      ? join(process.resourcesPath, 'caramel', 'caramel.node')
+      : join(app.getAppPath(), '..', '..', 'native', 'caramel', '.build', 'out', 'caramel.node');
+    return { addonPath, ...(existsSync(caramelPath) ? { caramelPath } : {}) };
   } catch {
     return { get error() { return t('main.voiceRuntime.runtimeMissing'); } };
   }

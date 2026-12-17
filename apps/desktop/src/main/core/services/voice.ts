@@ -1,12 +1,15 @@
 /**
  * Voice: speech on this computer, for every client (this window, a phone app, Telegram). Speech-to-text (the model
  * Settings › Voice picks: Parakeet, Cohere Transcribe, Whisper…) and text-to-speech (Supertonic 3 or Kokoro) run on
- * the CPU through sherpa-onnx in host processes of their own
+ * the CPU through sherpa-onnx, and Caramel-2 on an Apple-silicon Mac's GPU (native/caramel), in host processes of their own
  * (`voiceHost`), on models downloaded once into `<dataDir>/voice-models` (`VOICE_MODELS`, sha256-checked). Nothing is
  * sent anywhere. Audio comes in as 16 kHz PCM, OGG/Opus (a Telegram voice note) or anything the desktop decodes
  * (`deps.decodeAudio`); replies go out as OGG/Opus (`audio/opus.ts`), or as WAV for a live conversation, which also
  * reads with fewer model passes (`TTS_LIVE_STEPS`). `warm` loads both models ahead and keeps them loaded while a
  * conversation goes on (a lease the engine honours).
+ *
+ * Caramel-2 reads English, and only where it can: a reading in another language, a live conversation it can't keep up
+ * with, or one on a run where it failed to load is read by Supertonic 3 instead, which `voice.status` says (`standIn`).
  *
  * The models' files are `VoiceModelsStore`'s (`voiceModels.ts`), the processes `HostVoiceEngine`'s (`voiceEngine.ts`;
  * `deps.voiceEngine` in tests). Every change of a model's state or of what runs goes out as `voice.status`.
@@ -27,7 +30,7 @@ import { durationMs, pcmToWav, resample, wavDecode } from '../audio/pcm';
 import { decodeOggOpus, encodeOggOpus } from '../audio/opus';
 import { VoiceModelsStore } from './voiceModels';
 import { HostVoiceEngine, VoiceEngineError } from './voiceEngine';
-import { TTS_LIVE_STEPS } from './voiceHostCore';
+import { CARAMEL_LIVE_STEPS, CARAMEL_STEPS, CARAMEL_TAKES, TTS_LIVE_STEPS } from './voiceHostCore';
 import { CLOUD_READ_RATE, CloudVoices } from './cloudVoice';
 
 export interface TranscribeInput {
@@ -59,8 +62,11 @@ export interface SpeakResult { audio: Uint8Array; mimeType: 'audio/ogg' | 'audio
 export interface VoiceEngine {
   /** 16 kHz mono PCM → text */
   transcribe(o: { pcm16: Int16Array; model: VoiceSttModelId; modelDir: string; language: string }): Promise<string>;
-  /** text in one language → PCM at the model's rate; `steps`: the voice model's passes (its default unsent) */
-  speak(o: { text: string; language: SpeechLanguage; model: VoiceTtsModelId; voice: SpeechVoice; modelDir: string; steps?: number }): Promise<{ pcm16: Int16Array; sampleRate: number }>;
+  /**
+   * text in one language → PCM at the model's rate; `steps`: the voice model's passes (its default unsent); `takes`:
+   * how many readings Caramel-2 makes to keep the cleanest
+   */
+  speak(o: { text: string; language: SpeechLanguage; model: VoiceTtsModelId; voice: SpeechVoice; modelDir: string; steps?: number; takes?: number }): Promise<{ pcm16: Int16Array; sampleRate: number }>;
   /** loads a model ahead of its first use (optional) */
   warm?(o: { kind: 'stt'; model: VoiceSttModelId; modelDir: string; language: string } | { kind: 'tts'; model: VoiceTtsModelId; voice: SpeechVoice; modelDir: string }): Promise<void>;
   /** keeps the loaded models up for `ms` from now, even idle (optional) */
@@ -79,6 +85,8 @@ export type VoiceRuntime =
      * itself), and this says so to whoever asks it to hear. `VoiceStatus.supported` stays false, `speaks` is true.
      */
     speakOnly?: string;
+    /** Caramel-2's module (native/caramel's caramel.node, mlx.metallib beside it): Apple-silicon Macs only */
+    caramelPath?: string;
   }
   | { error: string };
 
@@ -89,6 +97,12 @@ const MAX_INPUT_BYTES = 40 * 1024 * 1024;
 
 const tag = (b: Uint8Array, at: number): string => (b.byteLength >= at + 4 ? String.fromCharCode(b[at]!, b[at + 1]!, b[at + 2]!, b[at + 3]!) : '');
 const isWav = (b: Uint8Array): boolean => tag(b, 0) === 'RIFF' && tag(b, 8) === 'WAVE';
+
+/**
+ * A live conversation hears Caramel-2 while it reads a part in at most this share of the part's length (the next part
+ * is then ready before this one ends); past it Supertonic 3 reads the conversation's parts.
+ */
+export const CARAMEL_LIVE_RTF_MAX = 0.6;
 
 /** how long after launch the models the settings pick start downloading in the background (launch comes first) */
 export const VOICE_PREFETCH_DELAY_MS = 30_000;
@@ -105,6 +119,12 @@ export class VoiceService {
   private prefetchTimer: NodeJS.Timeout | undefined;
   /** speech services with the person's own keys (`settings.voice.hearWith` / `readWith`, a bot's own voice) */
   private cloud: CloudVoices;
+  /** how long Caramel-2's last live part took to read, as a share of its length (0: none read yet) */
+  private caramelLiveRtf = 0;
+  /** Caramel-2 failed to load on this run: Supertonic 3 reads until the app starts again */
+  private caramelBroken = false;
+  /** who read the last reading in Caramel-2's place, and why */
+  private standIn: VoiceStatus['standIn'];
 
   constructor(private ctx: CoreCtx) {
     this.cloud = new CloudVoices(ctx);
@@ -152,7 +172,7 @@ export class VoiceService {
     const v = this.ctx.s.settings.get().voice;
     const done = this.prefetched();
     const before = done.size;
-    for (const id of [...(rt.supported ? [v.sttModel] : []), v.ttsModel ?? DEFAULT_VOICE_TTS_MODEL] as VoiceModelId[]) {
+    for (const id of [...(rt.supported ? [v.sttModel] : []), this.pickedTts()] as VoiceModelId[]) {
       const phase = this.store.state(id).phase;
       if (phase === 'ready') { done.add(id); continue; }
       if (done.has(id) || phase === 'downloading') continue;
@@ -180,7 +200,8 @@ export class VoiceService {
       ...(reason ? { reason } : {}),
       ...(speakOnly ? { speaks: true } : {}),
       // a computer that only speaks lists its voices alone
-      models: VOICE_MODELS.filter((m) => !speakOnly || m.kind === 'tts').map((m) => ({ id: m.id, kind: m.kind, name: m.name, bytes: m.bytes, ...this.store.state(m.id) })),
+      models: VOICE_MODELS.filter((m) => (!speakOnly || m.kind === 'tts') && (!m.appleSilicon || this.caramelHere())).map((m) => ({ id: m.id, kind: m.kind, name: m.name, bytes: m.bytes, ...this.store.state(m.id) })),
+      ...(this.standIn ? { standIn: this.standIn } : {}),
       busy: { stt: this.busy.stt > 0, tts: this.busy.tts > 0 },
     };
   }
@@ -199,6 +220,7 @@ export class VoiceService {
   download(id: VoiceModelId): VoiceStatus {
     const { supported, speaks, reason } = this.runtime();
     if (!speaks || (!supported && voiceModelInfo(id).kind === 'stt')) throw new RpcError('unsupported', reason ?? t('main.voice.unavailable'));
+    if (voiceModelInfo(id).appleSilicon && !this.caramelHere()) throw new RpcError('unsupported', t('main.voice.appleSiliconOnly'));
     this.fetchModel(id);
     return this.status();
   }
@@ -232,7 +254,7 @@ export class VoiceService {
     // what a speech service does needs nothing downloaded here
     const hears = rt.supported && only !== 'voice' && !isCloudHearer(v.hearWith);
     const reads = only !== 'speech' && !isCloudReader(v.readWith);
-    for (const id of [...(hears ? [v.sttModel] : []), ...(reads ? [v.ttsModel ?? DEFAULT_VOICE_TTS_MODEL] : [])] as VoiceModelId[]) {
+    for (const id of [...(hears ? [v.sttModel] : []), ...(reads ? [this.pickedTts()] : [])] as VoiceModelId[]) {
       const st = this.store.state(id).phase;
       if (st === 'missing' || st === 'error') this.fetchModel(id);
     }
@@ -276,7 +298,9 @@ export class VoiceService {
     // a client that hears you itself asks for the voice alone (no 2 GB speech model loaded for nothing), and one
     // that has the reply read elsewhere for the speech model alone
     const model = rt.supported && only !== 'voice' && !cloud.stt ? this.sttModel() : null;
-    const tts = only !== 'speech' && !cloud.tts ? this.ttsModel() : null;
+    const picked = only !== 'speech' && !cloud.tts ? this.ttsModel() : null;
+    // a conversation: the voice that will read it (Supertonic 3 when Caramel-2 can't keep up here)
+    const tts = picked && this.caramelOrNot(picked, 'en', true).model;
     if (!model && !tts) return cloud;
     const engine = this.engine();
     engine.hold?.(VOICE_WARM_MS);
@@ -352,11 +376,36 @@ export class VoiceService {
     return VOICE_STT_MODEL_IDS.find((id) => this.store.onDisk(id)) ?? null;
   }
 
+  /** the voice model Settings picks, as this computer can run it (Caramel-2 off an Apple-silicon Mac: the default) */
+  private pickedTts(): VoiceTtsModelId {
+    const picked = this.ctx.s.settings.get().voice.ttsModel ?? DEFAULT_VOICE_TTS_MODEL;
+    return voiceModelInfo(picked).appleSilicon && !this.caramelHere() ? DEFAULT_VOICE_TTS_MODEL : picked;
+  }
+
   /** the voice model to read with: the one picked in Settings, else another one already here */
   private ttsModel(): VoiceTtsModelId | null {
-    const picked = this.ctx.s.settings.get().voice.ttsModel ?? DEFAULT_VOICE_TTS_MODEL;
+    const picked = this.pickedTts();
     if (this.store.onDisk(picked)) return picked;
-    return VOICE_TTS_MODEL_IDS.find((id) => this.store.onDisk(id)) ?? null;
+    return VOICE_TTS_MODEL_IDS.find((id) => this.store.onDisk(id) && (!voiceModelInfo(id).appleSilicon || this.caramelHere())) ?? null;
+  }
+
+  /** this computer has Caramel-2's module (an Apple-silicon Mac) */
+  private caramelHere(): boolean {
+    const rt = this.ctx.deps.voiceRuntime;
+    return !!rt && 'addonPath' in rt && !!rt.caramelPath && !rt.speakOnly && (!!this.ctx.deps.voiceEngine || existsSync(rt.caramelPath));
+  }
+
+  /**
+   * Who reads when Caramel-2 is picked: it, or Supertonic 3 in its place (when that is here) for a reading in another
+   * language, a live conversation it is too slow for, or on a run where it failed to load.
+   */
+  private caramelOrNot(model: VoiceTtsModelId, asked: SpeechLanguage, live: boolean): { model: VoiceTtsModelId; reason?: string } {
+    if (!voiceModelInfo(model).appleSilicon || !this.store.onDisk(DEFAULT_VOICE_TTS_MODEL)) return { model };
+    const other = DEFAULT_VOICE_TTS_MODEL;
+    if (this.caramelBroken) return { model: other, reason: t('main.voice.standIn.failed') };
+    if (!(voiceModelInfo(model).reads ?? ['en']).includes(asked)) return { model: other, reason: t('main.voice.standIn.language') };
+    if (live && this.caramelLiveRtf > CARAMEL_LIVE_RTF_MAX) return { model: other, reason: t('main.voice.standIn.slow') };
+    return { model };
   }
 
   private engine(): VoiceEngine {
@@ -364,7 +413,10 @@ export class VoiceService {
     const rt = this.ctx.deps.voiceRuntime;
     if (this.ctx.deps.voiceEngine) this.engineInstance = this.ctx.deps.voiceEngine;
     else if (rt && 'addonPath' in rt && this.ctx.paths.voiceHostPath) {
-      this.engineInstance = new HostVoiceEngine({ hostPath: this.ctx.paths.voiceHostPath, addonPath: rt.addonPath, ...(rt.nodePath ? { execPath: rt.nodePath } : {}), log: this.ctx.log });
+      this.engineInstance = new HostVoiceEngine({
+        hostPath: this.ctx.paths.voiceHostPath, addonPath: rt.addonPath, ...(rt.caramelPath ? { caramelPath: rt.caramelPath } : {}),
+        ...(rt.nodePath ? { execPath: rt.nodePath } : {}), log: this.ctx.log,
+      });
     } else throw new RpcError('unsupported', t('main.voice.unavailable'));
     return this.engineInstance;
   }
@@ -413,38 +465,78 @@ export class VoiceService {
       return { reading, words };
     }
     const rt = this.runtime();
-    const model = rt.speaks ? this.ttsModel() : null;
-    if (!model && rt.speaks && !rt.supported) {
+    const picked = rt.speaks ? this.ttsModel() : null;
+    if (!picked && rt.speaks && !rt.supported) {
       // it fetches its own voice (`start`); one that failed then is asked for again now
       this.prepare();
       throw new RpcError('voice_not_ready', t('main.voice.settingUp'));
     }
-    if (!model) throw new RpcError('voice_not_ready', t('main.voice.voiceModelMissing'));
+    if (!picked) throw new RpcError('voice_not_ready', t('main.voice.voiceModelMissing'));
     const words = cutText(speechText(o.text), VOICE_SPEAK_MAX_CHARS);
     if (!words) throw new RpcError('invalid_params', t('main.voice.noWords'));
+    const asked = o.language ?? speechLanguage(words, 'en');
+    const live = !!o.live;
+    const { model, reason } = this.caramelOrNot(picked, asked, live);
+    const read = (m: VoiceTtsModelId) => this.readWith(m, who.voice, words, asked, live);
+    if (!voiceModelInfo(model).appleSilicon || !this.store.onDisk(DEFAULT_VOICE_TTS_MODEL)) {
+      const reading = await read(model);
+      this.setStandIn(reason ? { id: model, reason } : undefined);
+      return { reading, words };
+    }
+    try {
+      const reading = await read(model);
+      this.setStandIn(undefined);
+      return { reading, words };
+    } catch (e) {
+      this.ctx.log.warn('voice: Caramel-2 failed, Supertonic 3 reads instead', errMsg(e));
+      const reading = await read(DEFAULT_VOICE_TTS_MODEL);
+      this.setStandIn({ id: DEFAULT_VOICE_TTS_MODEL, reason: t('main.voice.standIn.failed') });
+      return { reading, words };
+    }
+  }
+
+  private setStandIn(s: VoiceStatus['standIn']): void {
+    if (JSON.stringify(s) === JSON.stringify(this.standIn)) return;
+    this.standIn = s;
+    this.changed();
+  }
+
+  /** `words` read by `model` (in `voice`, else Settings'), part by part, as one recording */
+  private async readWith(model: VoiceTtsModelId, voiceAsked: string | undefined, words: string, asked: SpeechLanguage, live: boolean): Promise<Reading> {
     const reads = voiceModelInfo(model).reads ?? ['en'];
     // a model that reads only some languages reads the rest as its first (Kokoro: English)
-    const asked = o.language ?? speechLanguage(words, 'en');
     const language = reads.includes(asked) ? asked : reads[0]!;
-    const voice = voiceFor(model, who.voice || this.ctx.s.settings.get().voice.voice);
+    const voice = voiceFor(model, voiceAsked || this.ctx.s.settings.get().voice.voice);
     const modelDir = this.store.dir(model);
+    const caramel = !!voiceModelInfo(model).appleSilicon;
     // all of it comes back as one recording, so nothing waits on a short first part: whole sentences, never a cut for
     // a sooner start (a cut inside a sentence is read as a line's end, a pause, and a new line)
     const parts = speechChunks(words, language, { after: Infinity });
-    const steps = o.live ? TTS_LIVE_STEPS : undefined;
-    const reading = await this.running('tts', async () => {
+    // Caramel-2 reads a live conversation's part once, everything else as the cleanest of its takes
+    const steps = caramel ? (live ? CARAMEL_LIVE_STEPS : CARAMEL_STEPS) : live ? TTS_LIVE_STEPS : undefined;
+    const takes = caramel ? (live ? 1 : CARAMEL_TAKES) : undefined;
+    return this.running('tts', async () => {
       const pieces: Int16Array[] = [];
       let rate = 0;
+      const started = Date.now();
       // the voice reads one language per request and a sentence at a time: part by part, joined
       for (const text of parts.length ? parts : [words]) {
-        const out = await this.engine().speak({ text, language, model, voice, modelDir, ...(steps ? { steps } : {}) });
+        let out: { pcm16: Int16Array; sampleRate: number };
+        try {
+          out = await this.engine().speak({ text, language, model, voice, modelDir, ...(steps ? { steps } : {}), ...(takes ? { takes } : {}) });
+        } catch (e) {
+          // one that didn't load isn't loaded again on every reading
+          if (caramel && e instanceof VoiceEngineError && (e.code === 'model-load-failed' || e.code === 'runtime-unavailable')) this.caramelBroken = true;
+          throw e;
+        }
         if (!rate) rate = out.sampleRate;
         pieces.push(out.sampleRate === rate ? out.pcm16 : resample(out.pcm16, out.sampleRate, rate));
       }
       const pcm16 = joinReadings(pieces, rate);
-      return { pcm16, sampleRate: rate, durationMs: durationMs(pcm16.length, rate), language };
+      const ms = durationMs(pcm16.length, rate);
+      if (caramel && live && ms > 0) this.caramelLiveRtf = (Date.now() - started) / ms;
+      return { pcm16, sampleRate: rate, durationMs: ms, language };
     });
-    return { reading, words };
   }
 
   /**

@@ -363,6 +363,7 @@ export default {
   "prefs.voice.sampleFailed": "サンプルを再生できませんでした",
   "prefs.voice.listen": "試聴",
   "prefs.voice.credit": "{name}（{by}）· {license}",
+  "prefs.voice.standIn": "代わりに {name} が読み上げます · {reason}",
   "prefs.voice.creditNote": "{name}（{by}、{note}）· {license}",
   "prefs.voice.inUse": "使用中",
   "prefs.voice.use": "使う",

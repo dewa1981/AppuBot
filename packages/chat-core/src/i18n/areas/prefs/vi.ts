@@ -363,6 +363,7 @@ export default {
   "prefs.voice.sampleFailed": "Không phát được mẫu",
   "prefs.voice.listen": "Nghe",
   "prefs.voice.credit": "{name} của {by} · {license}",
+  "prefs.voice.standIn": "{name} đọc thay · {reason}",
   "prefs.voice.creditNote": "{name} của {by} ({note}) · {license}",
   "prefs.voice.inUse": "Đang dùng",
   "prefs.voice.use": "Dùng",

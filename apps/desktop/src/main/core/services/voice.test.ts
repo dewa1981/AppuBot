@@ -11,8 +11,9 @@ import { RpcError, silentLogger } from '../util';
 import { decodeOggOpus, encodeOggOpus } from '../audio/opus';
 import { pcmToWav, wavDecode } from '../audio/pcm';
 import { VOICE_MODEL_SPECS, markerOf } from './voiceModels';
-import { joinReadings, type VoiceEngine } from './voice';
-import { TTS_LIVE_STEPS } from './voiceHostCore';
+import { CARAMEL_LIVE_RTF_MAX, joinReadings, type VoiceEngine } from './voice';
+import { CARAMEL_LIVE_STEPS, CARAMEL_STEPS, CARAMEL_TAKES, TTS_LIVE_STEPS } from './voiceHostCore';
+import { VoiceEngineError } from './voiceEngine';
 
 /** a model's files as they'd be after a download: sparse files of the right sizes and the marker */
 function placeModel(dataDir: string, id: VoiceModelId): void {
@@ -28,11 +29,19 @@ const sine = (sec: number, rate: number, hz = 440) => Int16Array.from({ length: 
 
 class FakeEngine implements VoiceEngine {
   heard: { pcm16: Int16Array; model: string; language: string }[] = [];
-  said: { text: string; language: string; model: string; voice: string; steps?: number }[] = [];
+  said: { text: string; language: string; model: string; voice: string; steps?: number; takes?: number }[] = [];
+  /** Caramel-2's readings: how long one takes, or why it fails */
+  caramel: { ms?: number; fail?: VoiceEngineError } = {};
   warmed: string[] = [];
   held: number[] = [];
   async transcribe(o: { pcm16: Int16Array; model: string; modelDir: string; language: string }) { this.heard.push(o); return '  hello\n  world '; }
-  async speak(o: { text: string; language: string; model: string; voice: string; modelDir: string; steps?: number }) { this.said.push(o); return { pcm16: sine(0.3, 44_100), sampleRate: 44_100 }; }
+  async speak(o: { text: string; language: string; model: string; voice: string; modelDir: string; steps?: number; takes?: number }) {
+    this.said.push(o);
+    if (o.model !== 'caramel-2') return { pcm16: sine(0.3, 44_100), sampleRate: 44_100 };
+    if (this.caramel.fail) throw this.caramel.fail;
+    if (this.caramel.ms) await new Promise((r) => setTimeout(r, this.caramel.ms));
+    return { pcm16: sine(1, 48_000), sampleRate: 48_000 };
+  }
   async warm(o: { kind: 'stt' | 'tts'; modelDir: string }) { this.warmed.push(`${o.kind}:${o.modelDir.split(/[\\/]/).pop()}`); }
   hold(ms: number) { this.held.push(ms); }
   async shutdown() {}
@@ -79,7 +88,7 @@ describe('VoiceService', () => {
     const st = voice.status();
     expect(st.supported).toBe(false);
     expect(st.reason).toMatch(/64-bit/);
-    expect(st.models.map((m) => m.phase)).toEqual(VOICE_MODELS.map(() => 'missing'));
+    expect(st.models.map((m) => m.phase)).toEqual(VOICE_MODELS.filter((m) => !m.appleSilicon).map(() => 'missing'));
     expect(voice.ready('stt')).toBe(false);
     expect(() => voice.download('supertonic-3')).toThrow(RpcError);
     expect(voice.prepare().supported).toBe(false);
@@ -91,7 +100,7 @@ describe('VoiceService', () => {
     const st = voice.status();
     // apps from before see voice unavailable here, as they did; newer ones read `speaks`
     expect(st).toMatchObject({ supported: false, speaks: true, reason: why });
-    expect(st.models.map((m) => m.kind)).toEqual(VOICE_MODELS.filter((m) => m.kind === 'tts').map(() => 'tts'));
+    expect(st.models.map((m) => m.kind)).toEqual(VOICE_MODELS.filter((m) => m.kind === 'tts' && !m.appleSilicon).map(() => 'tts'));
     expect(voice.ready('tts')).toBe(true);
     // a speech model on disk changes nothing: nothing here hears
     expect(voice.ready('stt')).toBe(false);
@@ -349,7 +358,7 @@ describe('VoiceService', () => {
     voice.cancel('parakeet-unified-en');
     release();
     await new Promise((r) => setTimeout(r, 50));
-    expect(statuses().at(-1)!.models.map((m) => m.phase)).toEqual(VOICE_MODELS.map(() => 'missing'));
+    expect(statuses().at(-1)!.models.map((m) => m.phase)).toEqual(VOICE_MODELS.filter((m) => !m.appleSilicon).map(() => 'missing'));
     expect((await voice.remove('supertonic-3')).models.find((m) => m.id === 'supertonic-3')!.phase).toBe('missing');
   });
 
@@ -360,6 +369,98 @@ describe('VoiceService', () => {
     const m = voice.status().models.find((x) => x.id === 'supertonic-3')!;
     expect(m.phase).toBe('error');
     expect(m.message).toMatch(/503/);
+  });
+});
+
+describe('Caramel-2', () => {
+  /** an Apple-silicon Mac: Caramel-2's module is there (this file stands in for it) */
+  const mac = { voiceRuntime: { addonPath: __filename, caramelPath: __filename } };
+  const pickCaramel = (voice = 'female-happy') => core.services.settings.update({ voice: { ...core.services.settings.get().voice, ttsModel: 'caramel-2', voice } });
+  const standIn = () => core.services.voice.status().standIn;
+
+  it('is offered on an Apple-silicon Mac', async () => {
+    const voice = await boot({ deps: mac });
+    expect(voice.status().models.find((m) => m.id === 'caramel-2')).toMatchObject({ kind: 'tts', phase: 'missing' });
+  });
+
+  it('is not offered elsewhere', async () => {
+    const voice = await boot();
+    expect(voice.status().models.some((m) => m.id === 'caramel-2')).toBe(false);
+    expect(() => voice.download('caramel-2')).toThrow(/Apple-silicon/);
+  });
+
+  it('elsewhere, a Caramel-2 pick (synced from a Mac) reads with the default voice', async () => {
+    const voice = await boot({ models: ['supertonic-3', 'caramel-2'] });
+    pickCaramel();
+    await voice.speak({ text: 'Hello there.' });
+    expect(engine.said.map((s) => s.model)).toEqual(['supertonic-3']);
+  });
+
+  it('reads a reply as the cleanest of its takes, in the voice and tone picked', async () => {
+    const voice = await boot({ models: ['supertonic-3', 'caramel-2'], deps: mac });
+    pickCaramel('male-serious');
+    const r = await voice.speak({ text: 'Hello there.', format: 'wav' });
+    expect(engine.said).toEqual([expect.objectContaining({ model: 'caramel-2', voice: 'male-serious', language: 'en', steps: CARAMEL_STEPS, takes: CARAMEL_TAKES })]);
+    expect(wavDecode(r.audio).sampleRate).toBe(48_000);
+    expect(standIn()).toBeUndefined();
+  });
+
+  it('reads a live conversation’s part once, with fewer passes', async () => {
+    const voice = await boot({ models: ['supertonic-3', 'caramel-2'], deps: mac });
+    pickCaramel();
+    await voice.speak({ text: 'Hello there.', format: 'wav', live: true });
+    expect(engine.said[0]).toMatchObject({ model: 'caramel-2', steps: CARAMEL_LIVE_STEPS, takes: 1 });
+  });
+
+  it('hands another language to Supertonic 3, and says so', async () => {
+    const voice = await boot({ models: ['supertonic-3', 'caramel-2'], deps: mac });
+    pickCaramel();
+    await voice.speak({ text: 'Bonjour, comment allez-vous aujourd’hui ?' });
+    expect(engine.said.at(-1)).toMatchObject({ model: 'supertonic-3', voice: 'F1', language: 'fr' });
+    expect(standIn()).toEqual({ id: 'supertonic-3', reason: 'Caramel-2 reads English only' });
+    await voice.speak({ text: 'Hello there.' });
+    expect(engine.said.at(-1)).toMatchObject({ model: 'caramel-2' });
+    expect(standIn()).toBeUndefined();
+  });
+
+  it('leaves a live conversation to Supertonic 3 once it can’t keep up', async () => {
+    const voice = await boot({ models: ['supertonic-3', 'caramel-2'], deps: mac });
+    pickCaramel();
+    // a second of speech that takes longer than the limit to read
+    engine.caramel.ms = 1000 * CARAMEL_LIVE_RTF_MAX + 150;
+    await voice.speak({ text: 'Hello there.', format: 'wav', live: true });
+    expect(engine.said.at(-1)).toMatchObject({ model: 'caramel-2' });
+    await voice.speak({ text: 'And again.', format: 'wav', live: true });
+    expect(engine.said.at(-1)).toMatchObject({ model: 'supertonic-3', steps: TTS_LIVE_STEPS });
+    expect(standIn()).toEqual({ id: 'supertonic-3', reason: 'Too slow on this Mac for live voice' });
+    // a voice note isn't live: Caramel-2 still reads it
+    await voice.speak({ text: 'A note.' });
+    expect(engine.said.at(-1)).toMatchObject({ model: 'caramel-2', takes: CARAMEL_TAKES });
+    // and the conversation warms the voice that will read it
+    engine.warmed = [];
+    await voice.warm('voice');
+    expect(engine.warmed).toEqual(['tts:supertonic-3-int8']);
+  });
+
+  it('falls back to Supertonic 3 when it fails, and stops trying one that didn’t load', async () => {
+    const voice = await boot({ models: ['supertonic-3', 'caramel-2'], deps: mac });
+    pickCaramel();
+    engine.caramel.fail = new VoiceEngineError('inference-failed', 'boom');
+    await voice.speak({ text: 'Hello there.' });
+    expect(engine.said.map((s) => s.model)).toEqual(['caramel-2', 'supertonic-3']);
+    expect(standIn()).toEqual({ id: 'supertonic-3', reason: 'Caramel-2 couldn’t read it' });
+    // a failed reading is tried again next time; a failed load isn't, until the app restarts
+    engine.caramel.fail = new VoiceEngineError('model-load-failed', 'no metallib');
+    await voice.speak({ text: 'Hello there.' });
+    await voice.speak({ text: 'Hello there.' });
+    expect(engine.said.map((s) => s.model)).toEqual(['caramel-2', 'supertonic-3', 'caramel-2', 'supertonic-3', 'supertonic-3']);
+  });
+
+  it('fails as before without Supertonic 3 to stand in', async () => {
+    const voice = await boot({ models: ['caramel-2'], deps: mac });
+    pickCaramel();
+    engine.caramel.fail = new VoiceEngineError('inference-failed', 'boom');
+    await expect(voice.speak({ text: 'Hello there.' })).rejects.toMatchObject({ code: 'internal' });
   });
 });
 

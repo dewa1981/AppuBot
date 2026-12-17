@@ -368,6 +368,7 @@ export default {
   "prefs.voice.sampleFailed": "Não foi possível tocar a amostra",
   "prefs.voice.listen": "Ouvir",
   "prefs.voice.credit": "{name} por {by} · {license}",
+  "prefs.voice.standIn": "{name} lê no lugar · {reason}",
   "prefs.voice.creditNote": "{name} por {by} ({note}) · {license}",
   "prefs.voice.inUse": "Em uso",
   "prefs.voice.use": "Usar",

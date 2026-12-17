@@ -2,7 +2,7 @@ import { VOICE_STT_MODEL_IDS } from '@appubot/protocol';
 import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HostRequest } from './voiceHostCore';
-import { HostVoiceEngine, STT_ENGINES, STT_TIMEOUT_MS, VoiceEngineError, ttsVoice, type HostChild } from './voiceEngine';
+import { CARAMEL_TIMEOUT_MS, HostVoiceEngine, STT_ENGINES, STT_TIMEOUT_MS, TTS_TIMEOUT_MS, VoiceEngineError, ttsVoice, type HostChild } from './voiceEngine';
 
 class FakeChild extends EventEmitter implements HostChild {
   sent: HostRequest[] = [];
@@ -21,9 +21,12 @@ class FakeChild extends EventEmitter implements HostChild {
 
 afterEach(() => vi.useRealTimers());
 
-function engine(reply?: (req: HostRequest) => unknown, idleMs?: number) {
+function engine(reply?: (req: HostRequest) => unknown, idleMs?: number, caramelPath?: string) {
   const children: FakeChild[] = [];
-  const e = new HostVoiceEngine({ hostPath: '/x/voiceHost.js', addonPath: '/x/addon.node', idleMs, spawn: () => { const c = new FakeChild(reply); children.push(c); return c; } });
+  const e = new HostVoiceEngine({
+    hostPath: '/x/voiceHost.js', addonPath: '/x/addon.node', ...(caramelPath ? { caramelPath } : {}), idleMs,
+    spawn: () => { const c = new FakeChild(reply); children.push(c); return c; },
+  });
   return { e, children };
 }
 
@@ -133,5 +136,23 @@ describe('HostVoiceEngine', () => {
     const { e, children } = engine(echo);
     await e.speak({ text: 'Hi', language: 'en', model: 'kokoro-en', voice: 'bf_emma', modelDir: '/m/k' });
     expect(children[0]!.sent[0]).toMatchObject({ type: 'speak', engine: 'kokoro', variant: 'gb', speakerId: 21 });
+  });
+
+  it('reads Caramel-2 on its own module, in the voice and tone picked, with the takes asked for', async () => {
+    expect(ttsVoice('caramel-2', 'male-happy')).toEqual({ engine: 'caramel', variant: 'male-happy', speakerId: 0 });
+    // a voice it doesn't have: its first
+    expect(ttsVoice('caramel-2', 'F1')).toEqual({ engine: 'caramel', variant: 'female', speakerId: 0 });
+    const { e, children } = engine(echo, undefined, '/x/caramel/caramel.node');
+    await e.speak({ text: 'Hi', language: 'en', model: 'caramel-2', voice: 'female-serious', modelDir: '/m/c', steps: 16, takes: 4 });
+    await e.speak({ text: 'Hi', language: 'en', model: 'supertonic-3', voice: 'F1', modelDir: '/m/s' });
+    expect(children[0]!.sent.map((r) => r.addonPath)).toEqual(['/x/caramel/caramel.node', '/x/addon.node']);
+    expect(children[0]!.sent[0]).toMatchObject({ type: 'speak', engine: 'caramel', variant: 'female-serious', numSteps: 16, takes: 4 });
+    expect(CARAMEL_TIMEOUT_MS).toBeGreaterThan(TTS_TIMEOUT_MS);
+  });
+
+  it('says Caramel-2 is unavailable on a computer without its module', async () => {
+    const { e, children } = engine(echo);
+    await expect(e.speak({ text: 'Hi', language: 'en', model: 'caramel-2', voice: 'female', modelDir: '/m/c' })).rejects.toMatchObject({ code: 'runtime-unavailable' });
+    expect(children.flatMap((c) => c.sent)).toEqual([]);
   });
 });

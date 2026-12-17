@@ -125,6 +125,16 @@ jobs:
         run: |
           swift build -c release -q > "$RUNNER_TEMP/swift.log" 2>&1 || { cat "$RUNNER_TEMP/swift.log"; exit 1; }
           codesign --force --sign - .build/release/appubot-helper .build/release/appubot-notify .build/release/appubot-spawn .build/release/libappubot-glass.dylib
+      # the Caramel-2 voice's module (native/caramel: MLX built from source, then our port), Apple silicon only: on Intel
+      # build.sh leaves its folder empty
+      - if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: native/caramel/.build/cmake
+          key: caramel-cmake-${{ runner.arch }}-${{ hashFiles('native/caramel/CMakeLists.txt') }}-${{ hashFiles('native/caramel/src/**') }}
+          restore-keys: caramel-cmake-${{ runner.arch }}-${{ hashFiles('native/caramel/CMakeLists.txt') }}-
+      - if: runner.os == 'macOS'
+        run: native/caramel/build.sh
       # the build's last step fetches Electron's release from GitHub for the Chromium notices, which answers 504 now and then
       # our releases only send usage analytics: Databuddy's Client ID is built in here, never kept in the source
       - env:
