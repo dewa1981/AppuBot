@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import type { ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,7 @@ import { DecisionUnavailable, MalformedDecision, PlannerError, type Decider, typ
 import { AnthropicKeyPlanner } from './anthropicKey';
 import { claudeApiModel, claudeSlow, coordinateSpaceOf, modelLabel, openCodeModel } from './catalog';
 import { AgentSessionPlanner, agentMessage, type AgentTurn, type AgentTurns } from './agentSession';
-import { claudeCliArgs } from './claudeCli';
+import { ClaudeCliPlanner, claudeCliArgs } from './claudeCli';
 import { CodexAppServerPlanner, LINES_TOOL, toolLines } from './codexAppServer';
 import { FallbackPlanner, HeyAppuModels, chainDecider, fastCheckFor, pickSupport, plannerFor, type AgentState, type ModelDeps } from './index';
 import { OpenAiCompatiblePlanner, isLocalUrl } from './openaiCompatible';
@@ -564,6 +565,36 @@ describe('the Claude CLI planner', () => {
     const args = claudeCliArgs('claude-haiku-5-5', 'sys');
     expect(args).toEqual(expect.arrayContaining(['-p', '--tools', '', '--strict-mcp-config', '--setting-sources', '--no-session-persistence', '--disable-slash-commands']));
     expect(args[args.indexOf('--model') + 1]).toBe('claude-haiku-5-5');
+  });
+
+  const fakeChild = () => Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null, killed: false, pid: undefined }) as unknown as ChildProcess;
+  const cli = async (): Promise<ProgramCli> => ({ command: 'claude', args: [], env: {} });
+
+  it('streams the reply’s text in a folder of its own, made when missing', async () => {
+    const cwd = join(tmpdir(), `appu-claude-test-${process.pid}-${Date.now()}`);
+    const spawn = vi.fn(() => {
+      const child = fakeChild();
+      setTimeout(() => {
+        const out = child.stdout as PassThrough;
+        out.write(`${JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'click 4 5\n' } } })}\n`);
+        out.write(`${JSON.stringify({ type: 'result', usage: { input_tokens: 9, output_tokens: 3 } })}\n`);
+      }, 5);
+      return child;
+    });
+    const p = new ClaudeCliPlanner({ cli, cwd, spawn });
+    expect(text(await collect(p.plan(request, never)))).toBe('click 4 5\n');
+    expect(existsSync(cwd)).toBe(true);
+    expect(p.usage()).toEqual({ input: 9, output: 3 });
+    p.close();
+  });
+
+  it('says at once when Claude Code couldn’t start, rather than waiting out the turn', async () => {
+    const spawn = () => { const child = fakeChild(); setTimeout(() => child.emit('error', new Error('ENOENT')), 5); return child; };
+    const p = new ClaudeCliPlanner({ cli, cwd: join(tmpdir(), 'appu-claude-test'), spawn, turnMs: 30_000 });
+    const started = Date.now();
+    await expect(collect(p.plan(request, never))).rejects.toMatchObject({ code: 'unavailable' });
+    expect(Date.now() - started).toBeLessThan(5_000);
+    p.close();
   });
 });
 

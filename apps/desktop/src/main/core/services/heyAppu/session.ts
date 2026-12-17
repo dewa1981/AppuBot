@@ -313,6 +313,7 @@ export class HeyAppuSession {
         if (!got?.ok) return { state: this.get(), held: 'no-window' };
         only = got.app;
       }
+      parts.frames.restart?.();
       await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
       if (this.observing) clearTimeout(this.observing);
       this.observing = setTimeout(() => {
@@ -608,6 +609,7 @@ export class HeyAppuSession {
       only = got.app;
     }
     await parts.helper.startTap(settings.tolerance);
+    parts.frames.restart?.();
     await parts.helper.startStream({ seeAppu: settings.seeAppu, ...(only ? { private: only } : {}) });
     if (run.ctl.signal.aborted) return { ok: false, result: { status: 'stopped' } };
     if (this.st.stopBlind === 'no-global-input' && (run.mode === 'background' || run.mode === 'drive')) return { ok: false, result: { status: 'denied', message: "Esc can't stop Hey Appu here" } };
