@@ -33,14 +33,15 @@ html:is([data-platform='win32'], [data-platform='linux']) .chat-frame-edge > .ch
 }
 .chat-identity-orb { position: relative; z-index: 1; width: 54px; height: 54px; border-radius: 9999px; display: grid; place-items: center; }
 /* in the chat header: an avatar-sized circle over a name capsule, as a contact header */
-.chat-identity .chat-identity-orb { width: 46px; height: 46px; }
+.chat-identity { --orb-size: 46px; --orb-tuck: 6px; }
+.chat-identity .chat-identity-orb { width: var(--orb-size); height: var(--orb-size); }
 /* a reply unread in another of its threads: a dot on the orb's rim, at its top end */
 .chat-identity-dot { position: absolute; top: 5px; inset-inline-end: 5px; width: 8px; height: 8px; box-shadow: 0 0 0 1.5px var(--ab-content); }
 /* the name: a clear capsule tucked behind the orb's lower edge, a bright rim along its top, a soft drop */
 .chat-identity-name {
   position: relative; display: inline-flex; align-items: center; gap: 2px;
   max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  margin-top: -6px; padding: 5px 9px 5px 13px;
+  margin-top: calc(-1 * var(--orb-tuck, 6px)); padding: 5px 9px 5px 13px;
   border-radius: 9999px; font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: -.005em;
   background: color-mix(in srgb, var(--ab-content) 38%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.1); backdrop-filter: blur(10px) saturate(190%) brightness(1.1);
@@ -55,6 +56,12 @@ html:is([data-platform='win32'], [data-platform='linux']) .chat-frame-edge > .ch
 .chat-identity-chev { flex: none; opacity: .5; }
 /* the name reads over whatever passes under it: its glass a little frostier than the orb's */
 .chat-identity-name.liquid-glass { --lg-blur: 4px; }
+/* the name's bright rim stops where the orb sits over it: the orb's lens would otherwise bend that rim up into a white
+   smear under the bot. Only the rim is cut; the capsule itself still runs behind the orb. */
+.chat-identity .chat-identity-name.liquid-glass::before {
+  --orb-cut: radial-gradient(circle at 50% calc(var(--orb-tuck) - var(--orb-size) / 2), transparent calc(var(--orb-size) / 2 + 1px), #000 calc(var(--orb-size) / 2 + 4px));
+  -webkit-mask: var(--orb-cut); mask: var(--orb-cut);
+}
 .chat-identity-mini { width: 30px; height: 30px; border-radius: 9999px; display: grid; place-items: center; cursor: pointer; transition: scale 150ms var(--ease-out-quint); }
 .chat-identity-mini:active { scale: .94; }
 @media (prefers-reduced-motion: reduce) { .chat-identity-mini:active { scale: none; } }
