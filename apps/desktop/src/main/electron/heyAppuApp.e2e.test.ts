@@ -186,8 +186,8 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       }
     }
     // seeAppu: AppuBot's windows are left out of screen pictures otherwise, the island too, and the pictures here are its proof
-    await client.call('settings.update', { heyAppu: { enabled: true, seeAppu: true, consent: [{ company: 'Anthropic', at: Date.now() }] } } as never);
-    note('hey appu on');
+    // it stays off here: the person turns it on from the island below
+    await client.call('settings.update', { heyAppu: { enabled: false, seeAppu: true, consent: [{ company: 'Anthropic', at: Date.now() }] } } as never);
 
     const status = await client.call('voice.status', {});
     note(`voice: ${JSON.stringify(status).slice(0, 400)}`);
@@ -202,6 +202,20 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     const island = await Page.open(glance.url, glance.webSocketDebuggerUrl, 'island');
     opened.push(island);
     note(`island: ${glance.url}`);
+
+    // a new person finds Hey Appu on the island: the pointer on it opens the panel, Turn on, then the first run there
+    const tap = (selector: string, text: RegExp) => island.eval<string>(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => ${text}.test(x.textContent ?? '')); if (!b) return 'none'; b.click(); return 'tapped'; })()`);
+    await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 12 });
+    note(`turn on: ${await until('the Turn on row', async () => { const r = await tap('.ha-offer button', /turn on/i); return r === 'tapped' ? r : null; }, 15_000, 300)}`);
+    await until('Hey Appu on', () => states.some((s) => s.enabled), 15_000, 200);
+    note('hey appu on, from the island');
+    const intro = await until('the first run', async () => { const t = await island.eval<string>(`document.querySelector('.ha-intro')?.innerText ?? ''`); return t.trim() ? t : null; }, 15_000, 300);
+    note(`first run: "${intro.replace(/\s+/g, ' ')}"`);
+    picture('0-first-run');
+    note(`first run done: ${await tap('.ha-intro-try button', /done/i)}`);
+    await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 600 });
+    await sleep(1500);
+
     note(`hey appu: ${JSON.stringify(await client.call('heyAppu.get', {}).catch((e: unknown) => String(e))).slice(0, 300)}`);
     const look = () => island.eval<string>(`JSON.stringify({ html: document.body.innerHTML.length, island: document.querySelector('.glance-island')?.getBoundingClientRect() ?? null, clip: document.querySelector('.glance-island') ? getComputedStyle(document.querySelector('.glance-island')).clipPath : null, visible: document.visibilityState, focus: document.hasFocus() })`).catch((e) => String(e));
     note(`island page: ${await look()}`);
@@ -272,6 +286,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     const logs = join(data, 'logs');
     if (existsSync(logs)) for (const f of readdirSync(logs)) writeFileSync(join(OUT, `main-${f}`), readFileSync(join(logs, f)));
 
+    expect(intro, 'the first run showed on the island').toMatch(/Hold|Say/);
     const statuses = states.map((s) => s.status);
     expect(statuses, notes.join('\n')).toContain('listening');
     expect([...words].some((w) => w.length > 0), 'the island showed words').toBe(true);
