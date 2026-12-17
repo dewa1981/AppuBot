@@ -120,3 +120,7 @@
 }
 /* the glass frame: above the chat's own hairline (.content-card::before, index.css), which would run through the popup */
 html[data-glass='on'] .settings-layer { z-index: 46; }
+/* macOS: the traffic lights (16 to 68pt in from the window's left, down to 27pt: electron/window.ts `windowButtonsAt`)
+   stay 8px clear of the popup. In a window too narrow for it to sit beside them (under 1038px) it moves under them,
+   and as far from the window's foot, so it stays centred. */
+html[data-platform='darwin']:not([data-fullscreen]) .settings-layer { padding-block: clamp(24px, calc(24px + (1038px - 100vw) * .8), 35px); }

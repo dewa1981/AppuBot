@@ -4,7 +4,7 @@ import { Search, X } from '../../components/ui/icons';
 import './settings.css';
 import { Button, FIELD_SHAPE, Icon, Kbd, MODAL_BACKDROP, MODAL_SURFACE, cn, isDialogOpen } from '../../components/ui';
 import { useHotkey } from '../../lib/hooks';
-import { RAIL_WIDTH, settingsPartAnchor, ui, useStore, type SettingsPageId, type SettingsSection } from '../../lib/store';
+import { settingsPartAnchor, ui, useStore, type SettingsPageId, type SettingsSection } from '../../lib/store';
 import { SETTINGS_PAGES, invitedTeam, settingsPage } from './nav';
 import { searchSettings, settingRows, type SettingRow } from './settingsSearch';
 import { Marked, PALETTE_ROW, PALETTE_ROW_ON, PaletteFooter } from '../../components/layout/PaletteRow';
@@ -228,8 +228,9 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 /**
  * Settings over the dimmed app (the owner's call 2026-11-27; from 2026-11-14 it filled the window):
  * an ≈898×700 panel, smaller windows keep a 24px margin. It opens and closes in one frame. Escape (once a field has
- * let go), ✕ or a click on the dimmed app closes it, and Tab stays inside it. The rail stays live beside it: a
- * computer picked there brings its own settings, and a page that computer doesn't have gives way to General.
+ * let go), ✕ or a click on the dimmed app closes it, and Tab stays inside it. The whole window is dimmed, the rail
+ * with it (the owner's call 2026-12-17). A computer picked in the page's header brings its own settings, and a page
+ * that computer doesn't have gives way to General.
  */
 export function SettingsModal() {
   const t = useT();
@@ -309,7 +310,7 @@ export function SettingsModal() {
   if (!open) return null;
   return (
     // closed, it is gone at once and a still copy of it fades out (leave.ts)
-    <div data-leave-root="" className="settings-layer fixed inset-y-0 end-0 z-40 flex items-center justify-center p-6" style={{ insetInlineStart: RAIL_WIDTH }}>
+    <div data-leave-root="" className="settings-layer fixed inset-0 z-40 flex items-center justify-center p-6">
       <div aria-hidden data-leave="scrim" className={cn('ab-scrim absolute inset-0', MODAL_BACKDROP)} onMouseDown={ui.closeSettings} />
       <div
         ref={popup}
