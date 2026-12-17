@@ -1,8 +1,7 @@
 /**
- * AppuBot's logo mark, the face of the "Orange tile" app icon (`apps/desktop/scripts/make-icon.mjs`): a dark visor bar
- * tilted -5° with two cream happy eyes in it, in tile units (1024 = the tile edge to edge). Both apps draw it over
- * their own fill: a team's tile wears it on the team's colour (`teamTint`), so every team reads as AppuBot's and still
- * tells apart from the others and from the orange app icon itself. Change it with make-icon.mjs.
+ * AppuBot's logo mark: a dark visor bar tilted -5° with two cream happy eyes in it, in tile units (1024 = the tile edge
+ * to edge). Both apps draw it over their own fill: a team's tile wears it on the team's colour (`teamTint`), so every
+ * team reads as AppuBot's and still tells apart from the others and from the orange app icon itself.
  */
 export const APP_MARK = {
   /** the tile's edge, the viewBox's size */

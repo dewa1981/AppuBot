@@ -2,13 +2,13 @@ import { APP_MARK, APP_MARK_VISOR_TRANSFORM, appMarkEyePath, appMarkEyeWidth } f
 import appIcon from '../../assets/app-icon.png';
 import { cn } from './cn';
 
-/** AppuBot's app icon (the orange bot; `scripts/make-icon.mjs` renders it from the Icon Composer bundle). */
+/** AppuBot's app icon (Appu: the orange tile with two white eyes; `scripts/make-icon.mjs` renders it from the Icon Composer bundle). */
 export function Logo({ size = 40, className }: { size?: number; className?: string }) {
   return <img src={appIcon} width={size} height={size} alt="AppuBot" draggable={false} className={className} />;
 }
 
 /**
- * The app icon's face alone (chat-core `APP_MARK`: the dark visor and the cream happy eyes, placed as on the icon), drawn
+ * AppuBot's mark (chat-core `APP_MARK`: a dark visor with two cream happy eyes), drawn
  * edge to edge over whatever fill sits behind it: a team's tile wears it on the team's colour. Vector, so it stays crisp
  * at any size; under 24 px the eyes are drawn a little bolder.
  */
