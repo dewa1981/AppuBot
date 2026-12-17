@@ -486,6 +486,17 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       return h.enabled && s.heyAppu ? s.heyAppu.get() : heyAppuIdle(h.enabled, h.mode);
     },
     'heyAppu.warm': async () => { await heyAppu().warm(); return { ok: true as const }; },
+    'heyAppu.check': () => heyAppu().check(),
+    'heyAppu.fix': async (p) => {
+      heyAppu();
+      if (p.fix === 'sign-in') ctx.deps.openSettings?.(s.cloudAccount.isSignedIn() ? 'providers' : 'account');
+      else if (p.fix === 'accessibility' || p.fix === 'screen-recording') {
+        const st = await s.computer.requestPermissions();
+        const key = p.fix === 'accessibility' ? 'accessibility' : 'screenRecording';
+        if (!st.permissions?.[key]) await s.computer.openSettings(p.fix === 'accessibility' ? 'accessibility' : 'screen_recording');
+      }
+      return { ok: true as const };
+    },
     'heyAppu.listen': (p) => { heyAppu().listen(p.phase, p.text); return { ok: true as const }; },
     'heyAppu.start': (p) => heyAppu().start(p.text, p.origin, p.pointer),
     'heyAppu.stop': (p) => { heyAppu().stop(p.all); return { ok: true as const }; },
@@ -840,7 +851,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'voice.prepare': (p) => s.voice.prepare(p.only),
     'voice.transcribe': async (p) => {
       const audio = Buffer.from(p.audio, 'base64');
-      const r = await s.voice.transcribe({ audio: new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength), format: p.format, mimeType: p.mimeType, language: p.language });
+      const r = await s.voice.transcribe({ audio: new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength), format: p.format, mimeType: p.mimeType, language: p.language, ...(p.model ? { model: p.model } : {}) });
       if (!p.keep) return r;
       // the recording as a file (never copied into a bot's inbox: the bot gets only the words); PCM is kept as
       // OGG/Opus (about 4 KB a second, an eighth of WAV), a compressed recording as it came

@@ -5,12 +5,18 @@
 // keys come up; the pointer at that moment goes with the request (for "click"). A second press while the last words are
 // still being heard is refused, and a turn is cut at `HEY_APPU_LIMITS.talkSeconds`. The island main names as Hey Appu's
 // voice reads answers aloud (Settings › Hey Appu › Speak answers), and stops reading when the person talks or stops.
+//
+// The island opens on the press itself, before main has heard anything. Nothing that keeps it from listening is
+// silent: Hey Appu's speech model still to download (the download starts, and the island shows how far), the
+// microphone not allowed, Accessibility or Screen Recording missing, or nothing that can plan; each is a `need` the
+// island shows with its one-tap fix.
 import { useEffect, useRef, useState } from 'react';
-import { HEY_APPU_LIMITS, isCloudHearer, type HeyAppuState } from '@appubot/protocol';
+import { HEY_APPU_LIMITS, isCloudHearer, type HeyAppuFix, type HeyAppuState, type VoiceSttModelId } from '@appubot/protocol';
 import { rpc } from '../../../lib/gateway';
 import { native } from '../../../lib/native';
-import { getState } from '../../../lib/store';
-import { capturePcm, closeStream, openMic, toBase64, type PcmCapture } from '../../voice/audio';
+import { COMPUTER_PERMISSIONS } from '../../../lib/platform';
+import { getState, setState, useStore } from '../../../lib/store';
+import { capturePcm, closeStream, createMeter, openMic, toBase64, type Meter, type PcmCapture } from '../../voice/audio';
 import { carefulHearing } from '../../voice/endpoint';
 import { readiness } from '../../voice/models';
 import { loadVad } from '../../voice/silero';
@@ -23,12 +29,29 @@ const TAP_MS = 350;
 /** a held press whose island hasn't the keyboard by then can't hear the keys come up: it listens as a tap */
 const FOCUS_MS = 400;
 const TICK_MS = 100;
+/** a check that something can plan holds this long */
+const CHECK_MS = 60_000;
 
-type Phase = 'idle' | 'opening' | 'listening' | 'hearing';
+export type TalkPhase = 'idle' | 'opening' | 'listening' | 'hearing';
+
+/** What Hey Appu's voice is doing on this island, and what keeps it from listening (shown with its fix). */
+export interface Talk {
+  phase: TalkPhase;
+  need: HeyAppuFix | null;
+  /** the need was just met (the speech model downloaded, a permission allowed): the island says so for a moment */
+  met: HeyAppuFix | null;
+  clearNeed(): void;
+}
+
+/** how long the island says a need was met */
+const MET_MS = 4000;
+/** a need nobody fixed goes after this long (the speech model's download stays until it is done) */
+const NEED_MS = 45_000;
 
 interface Live {
   stream: MediaStream;
   capture: PcmCapture;
+  meter: Meter;
   turn: TalkTurn;
   held: boolean;
   startedAt: number;
@@ -46,23 +69,136 @@ export function talkTap(): void { for (const tap of taps) tap(); }
 /** The island's Stop: what is being said is thrown away. */
 export function talkCancel(): void { for (const cancel of cancels) cancel(); }
 
+/** the microphone's loudness while listening, 0..1, for the island's meter (kept out of React: it changes every 80 ms) */
+const levels = new Set<(level: number) => void>();
+export function onTalkLevel(fn: (level: number) => void): () => void { levels.add(fn); return () => { levels.delete(fn); }; }
+const setLevel = (level: number): void => { for (const fn of levels) fn(level); };
+
 const call = (p: Promise<unknown>): void => { p.catch(() => undefined); };
+const log = (msg: string, meta?: unknown): void => { console.info(`[hey appu] ${msg}`, ...(meta === undefined ? [] : [meta])); };
+
+/** Hey Appu's speech model as this window knows it: ready, downloading, missing or failed (it hears through a service: ready). */
+export function speechPhase(model: string | undefined): 'ready' | 'downloading' | 'missing' | 'error' {
+  const { voice, settings } = getState();
+  if (isCloudHearer(settings?.voice.hearWith)) return 'ready';
+  const m = model ? voice?.models.find((x) => x.id === model) : undefined;
+  if (m) return m.phase;
+  const r = readiness(voice, settings, 'dictate').state;
+  return r === 'ready' ? 'ready' : r === 'downloading' ? 'downloading' : r === 'error' ? 'error' : 'missing';
+}
+
+/** One tap on a need's fix: the microphone's prompt (System Settings once macOS no longer asks), the speech model's download, or main's. */
+export async function fixNeed(fix: HeyAppuFix, speech: string | undefined): Promise<void> {
+  log('fix', fix);
+  if (fix === 'microphone') {
+    const was = await native().microphoneAccess().catch(() => 'unknown' as const);
+    if (was === 'denied') await native().openSystemSettings('microphone').catch(() => undefined);
+    else await native().requestMicrophone().catch(() => undefined);
+  } else if (fix === 'speech') {
+    if (speech) await rpc('voice.models.download', { id: speech as VoiceSttModelId }).catch((e: unknown) => log('the speech model did not start downloading', String(e)));
+    else call(rpc('voice.prepare', { only: 'speech' }));
+  } else {
+    await rpc('heyAppu.fix', { fix }).catch((e: unknown) => log('the fix failed', String(e)));
+    if (fix === 'accessibility' || fix === 'screen-recording') await rpc('computer.status', {}).then((computer) => setState({ computer }), () => undefined);
+  }
+}
+
+/** What is in the way of a run before anything is heard: the speech model, the microphone, the permissions. */
+async function blocked(model: string | undefined): Promise<HeyAppuFix | null> {
+  // main's word on the models now: this window may not have heard of a download that finished
+  await rpc('voice.status', {}).then((voice) => setState({ voice }), (e: unknown) => log('no voice status', String(e)));
+  const speech = speechPhase(model);
+  log('speech', { model: model ?? null, phase: speech });
+  if (speech !== 'ready') {
+    if (model && (speech === 'missing' || speech === 'error')) call(rpc('voice.models.download', { id: model as VoiceSttModelId }));
+    else if (!model) call(rpc('voice.prepare', { only: 'speech' }));
+    return 'speech';
+  }
+  const mic = await native().microphoneAccess().catch(() => 'unknown' as const);
+  if (mic === 'denied') return 'microphone';
+  if (COMPUTER_PERMISSIONS) {
+    const perms = getState().computer?.permissions;
+    if (perms && !perms.accessibility) return 'accessibility';
+    if (perms && !perms.screenRecording) return 'screen-recording';
+  }
+  return null;
+}
 
 /**
  * Runs Hey Appu's voice on this island. `state`: Hey Appu's state (null or a preview scene: nothing runs); `open`: the
- * island's panel is open, which warms the planner and the bot.
+ * island's panel is open, which warms the planner and the bot and checks again that something can plan.
  */
-export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean; open: boolean }): Phase {
-  const [phase, setPhase] = useState<Phase>('idle');
-  const phaseRef = useRef<Phase>('idle');
+export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean; open: boolean }): Talk {
+  const [phase, setPhase] = useState<TalkPhase>('idle');
+  const [need, setNeed] = useState<HeyAppuFix | null>(null);
+  const [met, setMet] = useState<HeyAppuFix | null>(null);
+  /** the need is met: gone, and said so for a moment */
+  const meet = useRef((fix: HeyAppuFix): void => { log('met', fix); setNeed(null); setMet(fix); }).current;
+  useEffect(() => {
+    if (!need || need === 'speech') return;
+    const timer = setTimeout(() => setNeed(null), NEED_MS);
+    return () => clearTimeout(timer);
+  }, [need]);
+  useEffect(() => {
+    if (!met) return;
+    const timer = setTimeout(() => setMet(null), MET_MS);
+    return () => clearTimeout(timer);
+  }, [met]);
+  const phaseRef = useRef<TalkPhase>('idle');
   const live = useRef<Live | null>(null);
   const on = !o.preview && !!state?.enabled;
   const onRef = useRef(on);
   onRef.current = on;
-  const go = (p: Phase): void => { phaseRef.current = p; setPhase(p); };
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  /** the last check that something can plan */
+  const checked = useRef<{ at: number; ok: boolean } | null>(null);
+  const go = (p: TalkPhase): void => { phaseRef.current = p; setPhase(p); };
 
-  // warm the planner and the bot when the panel opens
-  useEffect(() => { if (on && o.open) call(rpc('heyAppu.warm', {})); }, [on, o.open]);
+  /** Whether something can plan the next run (a model, or one waiting on the person's yes); held a minute. */
+  const canPlan = useRef(async (fresh = false): Promise<boolean> => {
+    const c = checked.current;
+    if (!fresh && c && Date.now() - c.at < CHECK_MS) return c.ok;
+    try {
+      const r = await rpc('heyAppu.check', {});
+      const ok = !!r.planner || r.consent.length > 0;
+      checked.current = { at: Date.now(), ok };
+      if (!ok) log('nothing can plan');
+      return ok;
+    } catch (e) {
+      log('could not check the models', String(e));
+      return true;
+    }
+  }).current;
+
+  // warm the planner and the bot, and look again at what can plan, when the panel opens
+  useEffect(() => {
+    if (!on || !o.open) return;
+    call(rpc('heyAppu.warm', {}));
+    void canPlan(true);
+  }, [on, o.open, canPlan]);
+
+  // a need goes once it is met: the speech model downloaded, the microphone or the permission allowed, a sign-in made
+  const speech = state?.speech;
+  const speechNow = useStore((s) => s.voice?.models.find((m) => m.id === speech)?.phase);
+  const perms = useStore((s) => s.computer?.permissions);
+  useEffect(() => {
+    if (!need) return;
+    if (need === 'speech' && speechPhase(speech) === 'ready') meet('speech');
+    else if (need === 'accessibility' && perms?.accessibility) meet('accessibility');
+    else if (need === 'screen-recording' && perms?.screenRecording) meet('screen-recording');
+  }, [need, speech, speechNow, perms, meet]);
+  useEffect(() => {
+    if (need !== 'microphone' && need !== 'sign-in' && need !== 'accessibility' && need !== 'screen-recording') return;
+    const look = async () => {
+      if (need === 'microphone' && (await native().microphoneAccess().catch(() => 'unknown')) !== 'denied') meet('microphone');
+      else if (need === 'sign-in' && (await canPlan(true))) meet('sign-in');
+      // allowed in System Settings: main's status says so, which this window hears only when it asks
+      else if (need === 'accessibility' || need === 'screen-recording') await rpc('computer.status', {}).then((computer) => setState({ computer }), () => undefined);
+    };
+    const timer = setInterval(() => void look(), 2000);
+    return () => clearInterval(timer);
+  }, [need, canPlan, meet]);
 
   useEffect(() => {
     /** where the pointer was as the keys came up */
@@ -74,7 +210,9 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       clearInterval(l.timer);
       clearTimeout(l.focusTimer);
       l.capture.stop();
+      l.meter.stop();
       closeStream(l.stream);
+      setLevel(0);
       return l;
     };
 
@@ -85,7 +223,7 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       native().heyAppuTalking(false);
       // where the pointer is as the keys come up, for "click"
       pointerAt = await native().heyAppuPointer().catch(() => undefined);
-      try { await l.turn.release(); } catch { call(rpc('heyAppu.listen', { phase: 'end' })); }
+      try { await l.turn.release(); } catch (e) { log('the turn failed', String(e)); call(rpc('heyAppu.listen', { phase: 'end' })); }
       go('idle');
     };
 
@@ -97,24 +235,35 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       go('idle');
     };
 
+    /** Something keeps it from listening: the island shows it with its fix, and nothing is heard. */
+    const stopFor = (fix: HeyAppuFix): void => {
+      log('not listening', fix);
+      cancel();
+      native().heyAppuTalking(false);
+      go('idle');
+      setNeed(fix);
+    };
+
     const begin = async (held: boolean): Promise<void> => {
-      const { voice, settings } = getState();
-      if (readiness(voice, settings, 'dictate').state !== 'ready') {
-        // no speech model yet: it downloads, and the island's box takes typing meanwhile
-        call(rpc('voice.prepare', { only: 'speech' }));
-        native().heyAppuTalking(false);
-        return;
-      }
       go('opening');
+      setNeed(null);
+      setMet(null);
+      const model = stateRef.current?.speech;
+      const why = await blocked(model);
+      if (why) { stopFor(why); return; }
+      // nothing that can plan: said now, before anything is heard (the check runs beside the mic's opening)
+      void canPlan().then((ok) => { if (!ok && phaseRef.current !== 'idle') stopFor('sign-in'); });
       speaker.stop();
       call(rpc('heyAppu.warm', {}));
       call(rpc('voice.warm', { only: 'speech' }));
       let stream: MediaStream;
-      try { stream = await openMic(); } catch { go('idle'); native().heyAppuTalking(false); return; }
+      try { stream = await openMic(); } catch (e) { log('the microphone did not open', String(e)); stopFor('microphone'); return; }
+      if (phaseRef.current !== 'opening') { closeStream(stream); return; }
+      const { settings } = getState();
       const turn = new TalkTurn({
-        hear: async (pcm) => (await rpc('voice.transcribe', { audio: toBase64(pcm), format: 'pcm16' }, { timeoutMs: 60_000 })).text,
+        hear: async (pcm) => (await rpc('voice.transcribe', { audio: toBase64(pcm), format: 'pcm16', ...(model ? { model: model as VoiceSttModelId } : {}) }, { timeoutMs: 60_000 })).text,
         session: {
-          listen: (p, text) => call(rpc('heyAppu.listen', { phase: p, ...(text ? { text } : {}) })),
+          listen: (p, text) => { rpc('heyAppu.listen', { phase: p, ...(text ? { text } : {}) }).catch((e: unknown) => log(`listen ${p} failed`, String(e))); },
           start: async (text) => {
             const res = await rpc('heyAppu.start', { text: text.slice(0, HEY_APPU_LIMITS.typedLineChars), origin: 'voice', ...(pointerAt ? { pointer: pointerAt } : {}) });
             if (res.status === 'stopped') speaker.stop();
@@ -125,20 +274,23 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
         maxMs: HEY_APPU_LIMITS.talkSeconds * 1000,
       });
       const feed = new VadFeed((pcm, prob) => turn.push(pcm, prob));
-      loadVad().then((m) => feed.use(m), () => undefined);
+      loadVad().then((m) => feed.use(m), (e: unknown) => log('the voice detector did not load', String(e)));
       const capture = await capturePcm(stream, (pcm) => feed.push(pcm));
-      if (!capture) { closeStream(stream); turn.cancel(); go('idle'); native().heyAppuTalking(false); return; }
+      if (!capture) { log('the microphone gave no sound'); closeStream(stream); turn.cancel(); stopFor('microphone'); return; }
+      const meter = createMeter(stream, (level) => setLevel(level));
       pointerAt = undefined;
       const startedAt = Date.now();
       live.current = {
-        stream, capture, turn, held, startedAt,
+        stream, capture, meter, turn, held, startedAt,
         timer: setInterval(() => { const l = live.current; if (l?.turn.over(l.held)) void finish(); }, TICK_MS),
         focusTimer: setTimeout(() => { const l = live.current; if (l?.held && !document.hasFocus()) l.held = false; }, FOCUS_MS),
       };
+      log('listening', { held });
       go('listening');
     };
 
     const press = (): void => {
+      log('talk key', { on: onRef.current, phase: phaseRef.current, live: !!live.current });
       if (!onRef.current) { native().heyAppuTalking(false); return; }
       // the last words are still being heard: this press is refused
       if (phaseRef.current === 'opening' || phaseRef.current === 'hearing') return;
@@ -162,7 +314,7 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
     const down = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
       if (live.current) cancel();
-      else speaker.stop();
+      else { speaker.stop(); setNeed(null); }
     };
     taps.add(tap);
     cancels.add(cancel);
@@ -177,10 +329,11 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       window.removeEventListener('keydown', down);
       cancel();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useSpokenAnswers(on ? state : null);
-  return phase;
+  return { phase, need, met, clearNeed: () => { setNeed(null); setMet(null); } };
 }
 
 /** Reads Hey Appu's answers aloud on the island that is its voice; quiet again when the person talks or stops a run. */

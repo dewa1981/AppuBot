@@ -6,7 +6,7 @@
  */
 import {
   HEY_APPU_LIMITS, heyAppuActs, heyAppuGuideAllows, heyAppuIdle,
-  type ApprovalLevel, type HeyAppuAppRef, type HeyAppuClocks, type HeyAppuCommand, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
+  type ApprovalLevel, type HeyAppuAppRef, type HeyAppuClocks, type HeyAppuCommand, type HeyAppuFix, type HeyAppuConfirm, type HeyAppuDrawFeedback, type HeyAppuElement, type HeyAppuElementTable,
   type HeyAppuGateReason, type HeyAppuHeldReason, type HeyAppuLine, type HeyAppuLineOrigin, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
   type HeyAppuRunStatus, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuStatus, type HeyAppuStep, type HeyAppuVerdict,
 } from '@appubot/protocol';
@@ -52,6 +52,8 @@ export interface SessionParts {
   route?: Router;
   /** speech is heard on this computer (Settings › Voice hears with no service) */
   voiceLocal?(): boolean;
+  /** the speech model Hey Appu hears with (`settings.heyAppu.speech`, else the one for the system's language) */
+  speech?(): string | undefined;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
   /** lines that run before the planner for these words (a saved routine's replay); absent: none */
   lead?(req: { text: string; origin: HeyAppuRequestOrigin; mode: HeyAppuMode }): Lead | undefined;
@@ -67,7 +69,10 @@ export interface SessionParts {
 
 export type StartResult = { status: 'started' | 'queued' | 'busy' | 'stopped'; runId?: string };
 
-type Ended = { status: HeyAppuRunStatus; message?: string };
+/** what a run says when nothing can plan it (the island's fix signs in) */
+export const NO_PLANNER = 'Nothing can plan yet. Sign in to AppuBot or ChatGPT.';
+
+type Ended = { status: HeyAppuRunStatus; message?: string; fix?: HeyAppuFix };
 
 /**
  * A Live run as it starts (`beginLive`): the host the Live agent acts through, the planner model the person agreed may
@@ -224,7 +229,8 @@ export class HeyAppuSession {
 
   get(): HeyAppuState {
     const s = this.parts.settings();
-    return { ...this.st, enabled: s.enabled, voiceLocal: this.parts.voiceLocal?.() ?? true, ...(this.run ? {} : { mode: this.clampMode(this.nextMode ?? s.mode) }) };
+    const speech = this.parts.speech?.();
+    return { ...this.st, enabled: s.enabled, voiceLocal: this.parts.voiceLocal?.() ?? true, ...(speech ? { speech } : {}), ...(this.run ? {} : { mode: this.clampMode(this.nextMode ?? s.mode) }) };
   }
 
   /** The island opened or the talk key went down: open the planner's connection and warm the bot before the request comes. */
@@ -232,6 +238,15 @@ export class HeyAppuSession {
     this.parts.route?.warm?.();
     const choice = await this.parts.models.resolve();
     await choice.planners[0]?.warm();
+  }
+
+  /** What the next run would plan with (null: nothing can), and the companies not yet agreed to see the screen. */
+  async check(): Promise<{ planner: { label: string; company: string; slow?: boolean } | null; consent: string[] }> {
+    const choice = await this.parts.models.resolve();
+    const first = choice.planners[0];
+    const consent = [...new Set([...(choice.needsConsent ?? []), ...choice.planners.map((p) => p.company)])].filter((c) => !this.agreed(c));
+    for (const p of choice.planners) p.close?.();
+    return { planner: first ? { label: first.label.slice(0, 80), company: first.company.slice(0, 60), ...(first.slow ? { slow: true } : {}) } : null, consent: consent.slice(0, 10) };
   }
 
   listen(phase: 'start' | 'partial' | 'end', text?: string): void {
@@ -441,7 +456,7 @@ export class HeyAppuSession {
       steps: [], confirm: undefined, consent: undefined, answer: undefined, handoff: undefined, paused: undefined, result: undefined,
     });
     this.parts.cursor?.state('thinking');
-    let result: PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string };
+    let result: PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string; fix?: HeyAppuFix };
     try {
       result = await this.go(run, req);
     } catch (e) {
@@ -460,7 +475,7 @@ export class HeyAppuSession {
     } catch { /* a record that can't be kept never ends a run */ }
   }
 
-  private async go(run: Run, req: Request): Promise<PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string }> {
+  private async go(run: Run, req: Request): Promise<PlannerResult | { status: HeyAppuRunStatus; message?: string; answer?: string; fix?: HeyAppuFix }> {
     const { parts } = this;
     const task = this.tasks.add(req.text, req.origin === 'outside' ? 'model' : 'person', true);
     this.set({ tasks: this.tasks.list() });
@@ -535,7 +550,7 @@ export class HeyAppuSession {
       planners = [planners[0]];
       if (run.mode !== 'dry-run') { run.mode = 'dry-run'; run.release?.(); run.release = undefined; }
     } else planners = planners.filter((p) => !p.demo);
-    if (!planners.length) return consent.asked ? { status: 'denied', message: 'You said no.' } : { status: 'failed', message: 'Pick a model for Hey Appu in Settings.' };
+    if (!planners.length) return consent.asked ? { status: 'denied', message: 'You said no.' } : { status: 'model-failed', message: NO_PLANNER, fix: 'sign-in' };
     this.set({ mode: run.mode, screenTo: planners[0]!.company, ...(choice.fallback ? { fallback: choice.fallback } : {}) });
     const limits = parts.settings().limits;
     return runPlanner({
@@ -688,7 +703,7 @@ export class HeyAppuSession {
     };
   }
 
-  private async finish(run: Run, result: { status: HeyAppuRunStatus; message?: string; answer?: string }): Promise<void> {
+  private async finish(run: Run, result: { status: HeyAppuRunStatus; message?: string; answer?: string; fix?: HeyAppuFix }): Promise<void> {
     await this.parts.helper.release(this.gen).catch(() => undefined);
     this.held.clear();
     run.release?.();
@@ -703,7 +718,7 @@ export class HeyAppuSession {
     const message = result.message ?? runMessage(result.status);
     this.set({
       status, confirm: undefined, consent: undefined, live: undefined, tasks: this.tasks.list(),
-      result: { status: result.status, ...(message ? { message } : {}) },
+      result: { status: result.status, ...(message ? { message } : {}), ...(result.fix ? { fix: result.fix } : {}) },
       ...(result.answer ? { answer: { text: result.answer, spoken: this.parts.settings().speak } } : {}),
     });
     this.parts.cursor?.state(status === 'error' ? 'error' : status === 'done' ? 'done' : 'idle');

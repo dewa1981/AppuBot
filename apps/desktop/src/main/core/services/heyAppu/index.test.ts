@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeyAppuSettingsSchema, type HeyAppuAnswer, type HeyAppuSettings, type HeyAppuState } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
+import { silentLogger } from '../../util';
 import { ActorLeaseHolder } from '../actorLease';
 import type { HelperTransport } from '../nativeHelper';
 import type { Decider } from './contracts';
@@ -204,7 +205,7 @@ describe('Hey Appu on and off', () => {
       },
       computer: { actors: new ActorLeaseHolder(90_000), helper: () => helper },
     };
-    const ctx = { s, bus: { emit: () => undefined }, deps: {} } as unknown as CoreCtx;
+    const ctx = { s, bus: { emit: () => undefined }, deps: {}, log: silentLogger } as unknown as CoreCtx;
     const turn = (on: boolean) => (ctx.s.settings.update as (p: object) => void)({ heyAppu: { ...settings.heyAppu, enabled: on } });
     return { ctx, turn };
   }

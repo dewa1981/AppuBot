@@ -9,7 +9,8 @@
  *   Codex app-server, Slow). A Claude subscription (`claude -p`, Slow) is built but not offered until the owner's
  *   terms call (`CLAUDE_CLI_PLANNER`). Cursor, Copilot and OpenCode's free models have no fast path.
  * - Automatic: AppuBot AI's Haiku when the plan can pay, else the first fast option the person has: an Anthropic key,
- *   an OpenAI key, the ChatGPT plan, an OpenRouter key.
+ *   an OpenAI key, the ChatGPT plan (signed in to Codex, even with Codex switched off for the bots), an OpenRouter key.
+ *   With none, nothing plans: the island says so with a sign-in fix.
  * - Fallback, per run: planner = the pick → AppuBot AI's Haiku → an Anthropic key's Haiku; fast checks = the pick →
  *   AppuBot AI's Haiku → the offline rules (which only ever ask more).
  * - Never widen: a model whose company hasn't been agreed to (`settings.heyAppu.consent`) is left out, and named in
@@ -28,7 +29,6 @@ import { AppubotAiPlanner } from './appubotAi';
 import { claudeApiModel, openCodeModel } from './catalog';
 import { CLAUDE_CLI_PLANNER, ClaudeCliPlanner } from './claudeCli';
 import { CodexAppServerPlanner } from './codexAppServer';
-import { DemoPlanner } from './demo';
 import { OpenAiCompatiblePlanner, isLocalUrl } from './openaiCompatible';
 import { openaiDecisionsDecider } from './openaiDecisions';
 import { xaiPlanner } from './xai';
@@ -75,7 +75,8 @@ export type PickSupport = HeyAppuPickSupport;
 /** a local server's company: the screen stays here, so no consent is asked */
 export const THIS_COMPUTER = 'This computer';
 
-const usable = (a: AgentState | undefined): boolean => !!a && a.installed && a.enabled && a.auth?.state !== 'logged_out' && a.authStatus !== 'needs_auth';
+const signedIn = (a: AgentState | undefined): boolean => !!a && a.installed && a.auth?.state !== 'logged_out' && a.authStatus !== 'needs_auth';
+const usable = (a: AgentState | undefined): boolean => signedIn(a) && !!a?.enabled;
 
 /** OpenCode's own key for a provider it reaches (`openrouter`, `groq`, `google`) */
 const OPENCODE_KEYS: Record<string, { env: string[]; baseUrl: string }> = {
@@ -86,8 +87,11 @@ const OPENCODE_KEYS: Record<string, { env: string[]; baseUrl: string }> = {
   xai: { env: ['XAI_API_KEY'], baseUrl: 'https://api.x.ai/v1' },
 };
 
-/** A picked agent and model as a planner, or why it can't be one now. */
-export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps): Promise<{ model: PlannerModel } | { reason: string }> {
+/**
+ * A picked agent and model as a planner, or why it can't be one now. \`switchedOff\`: an agent switched off for the bots
+ * still counts (Automatic's signed-in ChatGPT plan).
+ */
+export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps, switchedOff = false): Promise<{ model: PlannerModel } | { reason: string }> {
   const { providerId, modelId } = pick;
   const base = providerBase(providerId);
   const f = deps.fetch ? { fetch: deps.fetch } : {};
@@ -97,7 +101,7 @@ export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps): Promi
     return { model: new AppubotAiPlanner(deps.lane, modelId) };
   }
   const agent = deps.agents().find((a) => a.id === providerId);
-  if (!agent || !agent.installed || !agent.enabled) return { reason: 'not-installed' };
+  if (!agent || !agent.installed || (!agent.enabled && !switchedOff)) return { reason: 'not-installed' };
   if (modelId && deps.inCatalog(providerId, modelId) === false) return { reason: 'not-in-catalog' };
   const env = deps.secretEnv(providerId) ?? {};
   if (base === 'claude-code') {
@@ -108,7 +112,7 @@ export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps): Promi
   if (base === 'codex') {
     const model = modelId ?? deps.defaultModel?.(providerId);
     if (env.OPENAI_API_KEY && model) return { model: new OpenAiCompatiblePlanner({ provider: 'openai', company: 'OpenAI', baseUrl: OPENAI_API, model, apiKey: env.OPENAI_API_KEY, completionTokens: true, ...f }) };
-    if (!usable(agent) || !deps.codexCli) return { reason: 'signed-out' };
+    if (!signedIn(agent) || (!agent.enabled && !switchedOff) || !deps.codexCli) return { reason: 'signed-out' };
     return { model: new CodexAppServerPlanner({ cli: () => deps.codexCli!(providerId), cwd: join(deps.workDir, 'codex'), ...(modelId ? { model: modelId } : {}), ...(deps.version ? { version: deps.version } : {}) }) };
   }
   if (base === 'grok') {
@@ -228,8 +232,9 @@ export class HeyAppuModels implements ModelResolver {
       const base = providerBase(agent.id);
       if (base === 'codex' && d.secretEnv(agent.id)?.OPENAI_API_KEY) { const got = await plannerFor({ providerId: agent.id }, d); if ('model' in got) return got.model; }
     }
-    const codex = d.agents().find((a) => providerBase(a.id) === 'codex' && usable(a));
-    if (codex) { const got = await plannerFor({ providerId: codex.id }, d); if ('model' in got) return got.model; }
+    // the ChatGPT plan: a Codex signed in, on for the bots first, else one switched off for them
+    const codex = d.agents().filter((a) => providerBase(a.id) === 'codex' && signedIn(a)).sort((a, b) => Number(b.enabled) - Number(a.enabled))[0];
+    if (codex) { const got = await plannerFor({ providerId: codex.id }, d, true); if ('model' in got) return got.model; }
     const openCode = d.agents().find((a) => providerBase(a.id) === 'opencode' && a.installed && a.enabled && d.secretEnv(a.id)?.OPENROUTER_API_KEY);
     if (openCode) { const got = await plannerFor({ providerId: openCode.id, modelId: `openrouter/${OPENROUTER_DEFAULT_MODEL}` }, d); if ('model' in got) return got.model; }
     return undefined;
@@ -280,8 +285,6 @@ export class HeyAppuModels implements ModelResolver {
     const offline = offlineDecider(d.offlineRisk ? { risk: d.offlineRisk } : {});
     const decider = createDecider({ ...(checks.length ? { primary: chainDecider(checks) } : {}), offline });
 
-    // nothing can plan and nothing waits on the person's yes: the Demo model, which only ever dry-runs
-    if (!planners.length && !needsConsent.size) planners.push(new DemoPlanner());
 
     const first = planners[0];
     const own = s.planner && first && !pickProblem;
