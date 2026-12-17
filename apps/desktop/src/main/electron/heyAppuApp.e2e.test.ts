@@ -46,16 +46,20 @@ async function until<T>(what: string, get: () => T | undefined | null | false | 
 class Page {
   private seq = 0;
   private waiting = new Map<number, (v: { result?: unknown; error?: { message: string } }) => void>();
-  private constructor(private ws: WebSocket, readonly url: string) {
+  private constructor(private ws: WebSocket, readonly url: string, name: string) {
     ws.on('message', (raw) => {
-      const m = JSON.parse(String(raw)) as { id?: number; result?: unknown; error?: { message: string } };
-      if (m.id !== undefined) { this.waiting.get(m.id)?.(m); this.waiting.delete(m.id); }
+      const m = JSON.parse(String(raw)) as { id?: number; result?: unknown; error?: { message: string }; method?: string; params?: Record<string, any> };
+      if (m.id !== undefined) { this.waiting.get(m.id)?.(m); this.waiting.delete(m.id); return; }
+      if (m.method === 'Runtime.consoleAPICalled') note(`[${name} ${m.params!.type}] ${(m.params!.args as { value?: unknown; description?: string }[]).map((a) => (typeof a.value === 'string' ? a.value : a.description ?? JSON.stringify(a.value))).join(' ').slice(0, 600)}`);
+      else if (m.method === 'Runtime.exceptionThrown') note(`[${name} exception] ${String(m.params!.exceptionDetails?.exception?.description ?? m.params!.exceptionDetails?.text).slice(0, 800)}`);
     });
   }
-  static async open(url: string, socket: string): Promise<Page> {
+  static async open(url: string, socket: string, name: string): Promise<Page> {
     const ws = new WebSocket(socket, { perMessageDeflate: false });
     await new Promise<void>((ok, fail) => { ws.once('open', () => ok()); ws.once('error', fail); });
-    return new Page(ws, url);
+    const page = new Page(ws, url, name);
+    await page.send('Runtime.enable');
+    return page;
   }
   send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
     const id = ++this.seq;
@@ -105,7 +109,7 @@ function speech(text: string, dir: string): string {
 
 /** A picture of the top middle of the main screen, where the island is. */
 function picture(name: string): void {
-  try { execFileSync('screencapture', ['-x', '-R', '560,0,800,360', join(OUT, `${name}.png`)]); } catch (e) { note(`no picture ${name}: ${String(e)}`); }
+  try { execFileSync('screencapture', ['-x', join(OUT, `${name}.png`)]); } catch (e) { note(`no picture ${name}: ${String(e)}`); }
 }
 
 describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
@@ -145,7 +149,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     app.on('exit', (code, sig) => note(`app exited ${code ?? sig}`));
 
     const main = await until('the main window', async () => (await pages()).find((p) => p.type === 'page' && /^(file|http)/.test(p.url) && !p.url.includes('view=')), 60_000, 500);
-    const mainPage = await Page.open(main.url, main.webSocketDebuggerUrl);
+    const mainPage = await Page.open(main.url, main.webSocketDebuggerUrl, 'main');
     opened.push(mainPage);
     note(`main window: ${main.url}`);
     const gw = await until('the gateway', () => mainPage.eval<{ url: string; token: string } | null>('window.appubot?.getGateway?.() ?? null').catch(() => null), 30_000, 500);
@@ -186,10 +190,12 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     }, 600_000, 2000).catch((e) => note(String(e)));
 
     const glance = await until('the island page', async () => (await pages()).find((p) => p.url.includes('view=glance')), 30_000, 500);
-    const island = await Page.open(glance.url, glance.webSocketDebuggerUrl);
+    const island = await Page.open(glance.url, glance.webSocketDebuggerUrl, 'island');
     opened.push(island);
     note(`island: ${glance.url}`);
-    await island.send('Runtime.enable');
+    note(`hey appu: ${JSON.stringify(await client.call('heyAppu.get', {}).catch((e: unknown) => String(e))).slice(0, 300)}`);
+    const look = () => island.eval<string>(`JSON.stringify({ html: document.body.innerHTML.length, island: document.querySelector('.glance-island')?.getBoundingClientRect() ?? null, clip: document.querySelector('.glance-island') ? getComputedStyle(document.querySelector('.glance-island')).clipPath : null, visible: document.visibilityState, focus: document.hasFocus() })`).catch((e) => String(e));
+    note(`island page: ${await look()}`);
     const keys = await until('the talk key', async () => {
       const k = await mainPage.eval<{ talk: string | null; talkRegistered: boolean } | null>('window.appubot.heyAppuKeys()');
       return k?.talk ? k : null;
@@ -218,6 +224,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     } finally {
       clearInterval(watch);
     }
+    note(`island page: ${await look()}`);
     picture('9-end');
     await sleep(500);
 

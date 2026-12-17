@@ -63,6 +63,8 @@ jobs:
           native/appubot-helper/.build/release/appubot-helper permissions
           swiftc -O apps/desktop/bench/computer/targets/mac_target.swift -o "$RUNNER_TEMP/mac_target"
       - run: pnpm -C apps/desktop exec electron-vite build --logLevel warn
+      # Claude Code, so the Claude key can be saved as a person would (its own sign-in check)
+      - run: npm install -g @anthropic-ai/claude-code > /dev/null
       # the speech model, kept between runs (about 670 MB)
       - uses: actions/cache@v4
         with:
