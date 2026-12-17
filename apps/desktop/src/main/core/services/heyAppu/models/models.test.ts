@@ -345,6 +345,12 @@ describe('resolving the pick', () => {
     expect(r.fallback).toBeUndefined();
     const grokFirst = await new HeyAppuModels(world({ settings: { consent }, lane: 'none', agents, botsDefault: { providerId: 'grok', modelId: 'grok-5' } })).resolve();
     expect(grokFirst.planners.map((p) => p.id)).toEqual(['agent:grok:grok-5', 'claude-cli:haiku', 'agent:opencode']);
+    // the spares after the first are used only where the person already agreed: never asked about
+    const onlyAnthropic = await new HeyAppuModels(world({ settings: { consent: [{ company: 'Anthropic', at: 1 }] }, lane: 'none', agents, botsDefault: { providerId: 'claude-code', modelId: 'sonnet' } })).resolve();
+    expect(onlyAnthropic.planners.map((p) => p.id)).toEqual(['claude-cli:claude-sonnet-5-5']);
+    expect(onlyAnthropic.needsConsent).toEqual([]);
+    const firstAsks = await new HeyAppuModels(world({ settings: { consent: [] }, lane: 'none', agents: [agent('opencode')] })).resolve();
+    expect(firstAsks.needsConsent).toEqual(['OpenCode']);
     // a fast option still comes first, alone
     const keyed = await new HeyAppuModels(world({ settings: { consent }, lane: 'unpaid', agents, env: { 'claude-code': { ANTHROPIC_API_KEY: 'k' } }, botsDefault: { providerId: 'grok' } })).resolve();
     expect(keyed.planners.map((p) => p.id)).toEqual([`anthropic-key:${APPUBOT_AI_DEFAULT_MODEL}`]);

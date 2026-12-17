@@ -259,6 +259,13 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     const parts = keys.talk!.split('+');
     const mods = parts.slice(0, -1).map((m) => ({ Control: 'control', Alt: 'option', Option: 'option', Command: 'command', Shift: 'shift' })[m]).filter(Boolean);
 
+    // the free agent (OpenCode) installs itself on a new computer, and Automatic would plan on it; switched off here so
+    // the first press finds nothing at all to plan with
+    const freeAgent = await until('OpenCode installed', async () => (await client!.call('providers.list', {})).find((a) => a.id === 'opencode' && a.installed), 90_000, 1000).catch((e: unknown) => { note(String(e)); return undefined; });
+    if (freeAgent) {
+      await client.call('providers.upsert', { id: freeAgent.id, name: freeAgent.name, command: freeAgent.command, enabled: false }).then(() => note('opencode switched off'), (e: unknown) => note(`opencode: ${String(e)}`));
+    }
+
     // nothing can plan yet (no key, no sign-in): a press says so on the island with its one tap, in pictures of the
     // screen too, and the tap starts the sign-in
     const check = await client.call('heyAppu.check', {});

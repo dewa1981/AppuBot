@@ -296,11 +296,15 @@ export class HeyAppuModels implements ModelResolver {
 
     // the planner: the pick (or Automatic), then AppuBot AI's Haiku, then an Anthropic key's Haiku
     const chain: PlannerModel[] = [];
+    // Automatic's slow models after its first: used only where the person already agreed, never asked about
+    const spares = new Set<PlannerModel>();
     if (s.planner) {
       const got = await plannerFor(s.planner, d);
       if ('model' in got) chain.push(got.model); else pickProblem = got.reason;
     } else {
-      chain.push(...await this.automatic(ready));
+      const auto = await this.automatic(ready);
+      for (const m of auto.slice(1)) spares.add(m);
+      chain.push(...auto);
     }
     if (d.lane && ready) chain.push(new AppubotAiPlanner(d.lane));
     const key = anthropicKey(d);
@@ -308,7 +312,7 @@ export class HeyAppuModels implements ModelResolver {
     const planners: PlannerModel[] = [];
     for (const m of chain) {
       if (planners.some((p) => p.id === m.id)) { m.close(); continue; }
-      if (!ok(m.company)) { needsConsent.add(m.company); m.close(); continue; }
+      if (!ok(m.company)) { if (!spares.has(m)) needsConsent.add(m.company); m.close(); continue; }
       planners.push(m);
     }
 
