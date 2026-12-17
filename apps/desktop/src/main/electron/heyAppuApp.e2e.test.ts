@@ -211,7 +211,9 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     note('hey appu on, from the island');
     const intro = await until('the first run', async () => { const t = await island.eval<string>(`document.querySelector('.ha-intro')?.innerText ?? ''`); return t.trim() ? t : null; }, 15_000, 300);
     note(`first run: "${intro.replace(/\s+/g, ' ')}"`);
+    await sleep(1200);
     picture('0-first-run');
+    note(`island page: ${await island.eval<string>(`JSON.stringify({ clip: getComputedStyle(document.querySelector('.glance-island')).clipPath, focus: document.hasFocus() })`).catch((e) => String(e))}`);
     note(`first run done: ${await tap('.ha-intro-try button', /done/i)}`);
     await island.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 280, y: 600 });
     await sleep(1500);
