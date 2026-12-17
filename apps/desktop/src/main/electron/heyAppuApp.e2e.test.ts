@@ -3,8 +3,10 @@
  * elsewhere): a scratch profile, the talk key pressed for real, a spoken request played into the mic (Chromium's fake
  * capture of a recording made with `say`), and the bench's fixture window to act on. It follows the island (its page,
  * through the DevTools protocol, and pictures of the top of the screen) and Hey Appu's state, and checks that the
- * request is heard, planned with a real model (HEYAPPU_E2E_ANTHROPIC_KEY, else the job stops after the island) and
- * acted on. Pictures, the island's words and the logs go to HEYAPPU_E2E_OUT.
+ * request is heard, planned with a real model and acted on: first with nothing to plan with (the island asks for a
+ * sign-in), then on Claude Code signed in (Automatic's slow path, no key), then on a saved Anthropic key (the fast
+ * path). Both models are Haiku on HEYAPPU_E2E_ANTHROPIC_KEY; without it the job stops after the island. Pictures, the
+ * island's words and the logs go to HEYAPPU_E2E_OUT.
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -144,6 +146,31 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       });
     }
 
+    // Claude Code as a person has it, signed in: the CLI the runner installed, behind a stand-in for its sign-in (it
+    // says signed in once `on` exists) whose turns go on the e2e key. Every `claude -p` line is logged.
+    const realClaude = (() => { try { return execFileSync('which', ['claude']).toString().trim(); } catch { return ''; } })();
+    const claudeAgent = KEY && realClaude ? { dir: join(data, 'claude-agent'), on: join(data, 'claude-agent', 'on'), log: join(data, 'claude-agent', 'runs.log') } : undefined;
+    if (claudeAgent) {
+      mkdirSync(claudeAgent.dir, { recursive: true });
+      writeFileSync(join(claudeAgent.dir, 'key'), KEY!, { mode: 0o600 });
+      writeFileSync(join(claudeAgent.dir, 'claude'), [
+        '#!/bin/bash',
+        `D=${JSON.stringify(claudeAgent.dir)}`,
+        'if [ "$1" = auth ] && [ "$2" = status ]; then',
+        '  if [ -f "$D/on" ]; then echo \'{"loggedIn":true,"authMethod":"claude.ai","email":"e2e@example.com","subscriptionType":"pro"}\'; exit 0; fi',
+        '  echo \'{"loggedIn":false}\'; echo "Not logged in. Run claude login." >&2; exit 1',
+        'fi',
+        'if [ "$1" = -p ]; then',
+        '  case "$*" in *"--tools  --strict-mcp-config"*) how=locked;; *) how=open;; esac',
+        '  echo "-p --model $9 $how" >> "$D/runs.log"',
+        `  ANTHROPIC_API_KEY="$(cat "$D/key")" exec ${JSON.stringify(realClaude)} "$@"`,
+        'fi',
+        `exec ${JSON.stringify(realClaude)} "$@"`,
+        '',
+      ].join('\n'), { mode: 0o755 });
+      note(`claude: ${realClaude}, behind ${claudeAgent.dir}/claude`);
+    }
+
     const electron = (await import('electron')).default as unknown as string;
     const log = createWriteStream(join(OUT, 'app-stdout.log'));
     app = spawn(electron, [
@@ -152,7 +179,7 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       // service runs in the browser process, as its sandbox can't read the recording (the fake input is silent then)
       '--disable-features=AudioServiceSandbox,AudioServiceOutOfProcess',
       '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`,
-    ], { env: { ...process.env, APPUBOT_DATA_DIR: data, APPUBOT_BOTS_ROOT: join(data, 'bots'), ELECTRON_ENABLE_LOGGING: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { env: { ...process.env, ...(claudeAgent ? { CLAUDE_CODE_EXECUTABLE: join(claudeAgent.dir, 'claude') } : {}), APPUBOT_DATA_DIR: data, APPUBOT_BOTS_ROOT: join(data, 'bots'), ELECTRON_ENABLE_LOGGING: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     app.stdout!.pipe(log);
     app.stderr!.pipe(log);
     app.on('exit', (code, sig) => note(`app exited ${code ?? sig}`));
@@ -268,7 +295,6 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       note(`close: ${await island.eval<string>(`(() => { const b = document.querySelector('.ha-stop'); if (!b) return 'none'; b.click(); return 'tapped'; })()`)}`);
       await sleep(1000);
     }
-    await setKey();
 
     // what the island's microphone gives, on its own, before the key: the loudest second of five (dBFS) and the device
     note(`mic probe: ${await island.eval<string>(`(async () => {
@@ -283,60 +309,87 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     })()`).catch((e) => String(e))}`);
     // the person's own app is in front as they press the key (the fixture window), and stays there
     const front = () => { try { return execFileSync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']).toString().trim(); } catch (e) { return String(e).slice(0, 80); } };
-    if (fixture?.pid) {
-      try { execFileSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${fixture.pid}) to true`]); } catch (e) { note(`could not bring the fixture forward: ${String(e).slice(0, 200)}`); }
-    }
-    await sleep(800);
-    note(`in front: ${front()}`);
-    picture('0-rest');
-    await sleep(1500);
-
-    // the talk key, held: its modifiers go down, Space is pressed, and they stay down well past the request's end (its
-    // quiet alone must not end the turn); their coming up does
-    note(`holding ${keys.talk}`);
-    execFileSync('osascript', ['-e', 'tell application "System Events"', '-e', `key down {${mods.join(', ')}}`, '-e', 'key code 49', '-e', 'end tell']);
-    let up = false;
-    const letGo = () => {
-      if (up) return;
-      up = true;
-      try { execFileSync('osascript', ['-e', `tell application "System Events" to key up {${mods.join(', ')}}`]); } catch (e) { note(`key up: ${String(e).slice(0, 200)}`); }
+    /**
+     * One request: the fixture in front, the talk key held 7 s (its modifiers go down, Space is pressed, and they stay
+     * down well past the request's end; their coming up ends the turn, not its quiet), Allow tapped on the island when a
+     * step asks, and the run's end. Returns the run's states and what the fixture saw.
+     */
+    const talk = async (tag: string): Promise<{ states: HeyAppuState[]; acted: typeof acted }> => {
+      const fromState = states.length;
+      const fromActed = acted.length;
+      if (fixture?.pid) {
+        try { execFileSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${fixture.pid}) to true`]); } catch (e) { note(`could not bring the fixture forward: ${String(e).slice(0, 200)}`); }
+      }
+      await sleep(800);
+      note(`[${tag}] in front: ${front()}`);
+      picture(`${tag}-0-rest`);
+      await sleep(1500);
+      note(`[${tag}] holding ${keys.talk}`);
+      execFileSync('osascript', ['-e', 'tell application "System Events"', '-e', `key down {${mods.join(', ')}}`, '-e', 'key code 49', '-e', 'end tell']);
+      let up = false;
+      const letGo = () => {
+        if (up) return;
+        up = true;
+        try { execFileSync('osascript', ['-e', `tell application "System Events" to key up {${mods.join(', ')}}`]); } catch (e) { note(`key up: ${String(e).slice(0, 200)}`); }
+      };
+      const heldFor = until('listening', () => states.slice(fromState).some((s) => s.status === 'listening'), 20_000, 100)
+        .then(() => sleep(7000))
+        .then(() => { note(`[${tag}] letting go of ${keys.talk}`); letGo(); }, (e: unknown) => { note(String(e)); letGo(); });
+      let shots = 0;
+      const allowed = new Set<string>();
+      const allow = setInterval(() => {
+        const c = states.at(-1)?.confirm;
+        if (!c || allowed.has(c.confirmId)) return;
+        allowed.add(c.confirmId);
+        void island.eval<string>(`(() => { const b = [...document.querySelectorAll('.ha-confirm button')].find((x) => /allow/i.test(x.textContent ?? '')); if (!b) return 'no Allow on the island'; b.click(); return 'tapped Allow'; })()`)
+          .then((r) => note(`confirm "${c.summary}": ${r}`), (e: unknown) => note(`confirm: ${String(e)}`));
+      }, 150);
+      // a picture a second while it listens and works, whatever the words
+      const pictures = setInterval(() => { if (shots < 12) picture(`${tag}-${++shots}-island`); }, 1000);
+      const watch = setInterval(() => {
+        void island.eval<string>('document.body.innerText').then((t) => {
+          const w = t.replace(/\s+/g, ' ').trim();
+          if (!words.has(w)) { words.add(w); note(`island: "${w}"`); }
+        }).catch(() => undefined);
+      }, 200);
+      try {
+        await heldFor;
+        // the run's own result: a state after it started (thinking or working) that has one
+        await until('a result', () => {
+          const after = states.slice(fromState);
+          const at = after.findIndex((s) => s.status === 'thinking' || s.status === 'working');
+          return at >= 0 && after.slice(at).find((s) => s.result);
+        }, 150_000, 500).catch((e) => note(String(e)));
+      } finally {
+        letGo();
+        clearInterval(watch);
+        clearInterval(pictures);
+        clearInterval(allow);
+      }
+      note(`[${tag}] in front: ${front()}`);
+      note(`island page: ${await look()}`);
+      picture(`${tag}-9-end`);
+      await sleep(500);
+      return { states: states.slice(fromState), acted: acted.slice(fromActed) };
     };
-    const heldFor = until('listening', () => states.some((s) => s.status === 'listening'), 20_000, 100)
-      .then(() => sleep(7000))
-      .then(() => { note(`letting go of ${keys.talk}`); letGo(); }, (e: unknown) => { note(String(e)); letGo(); });
-
     const words = new Set<string>();
-    let shots = 0;
-    // the person taps Allow on the island when a step asks (Return sends the search)
-    const allowed = new Set<string>();
-    const allow = setInterval(() => {
-      const c = states.at(-1)?.confirm;
-      if (!c || allowed.has(c.confirmId)) return;
-      allowed.add(c.confirmId);
-      void island.eval<string>(`(() => { const b = [...document.querySelectorAll('.ha-confirm button')].find((x) => /allow/i.test(x.textContent ?? '')); if (!b) return 'no Allow on the island'; b.click(); return 'tapped Allow'; })()`)
-        .then((r) => note(`confirm "${c.summary}": ${r}`), (e: unknown) => note(`confirm: ${String(e)}`));
-    }, 150);
-    // a picture a second while it listens and works, whatever the words
-    const pictures = setInterval(() => { if (shots < 12) picture(`${++shots}-island`); }, 1000);
-    const watch = setInterval(() => {
-      void island.eval<string>('document.body.innerText').then((t) => {
-        const w = t.replace(/\s+/g, ' ').trim();
-        if (!words.has(w)) { words.add(w); note(`island: "${w}"`); }
-      }).catch(() => undefined);
-    }, 200);
-    try {
-      await heldFor;
-      await until('a result', () => states.at(-1)?.result, 120_000, 500).catch((e) => note(String(e)));
-    } finally {
-      letGo();
-      clearInterval(watch);
-      clearInterval(pictures);
-      clearInterval(allow);
+
+    // first on the agent he already has, signed in: Claude Code (no key saved, no AppuBot plan), planning Slow
+    let viaAgent: Awaited<ReturnType<typeof talk>> | undefined;
+    let agentCheck: { planner: { label: string; company: string; slow?: boolean } | null } | undefined;
+    if (claudeAgent) {
+      writeFileSync(claudeAgent.on, '');
+      const agents = await client.call('providers.refresh', { ids: ['claude-code'] }).catch((e: unknown) => { note(`refresh: ${String(e)}`); return []; });
+      const claude = agents.find((a) => a.id === 'claude-code');
+      note(`claude agent: ${claude ? `installed=${claude.installed} enabled=${claude.enabled} auth=${JSON.stringify(claude.auth ?? claude.authStatus)}` : 'none'}`);
+      agentCheck = await client.call('heyAppu.check', {});
+      note(`can plan: ${JSON.stringify(agentCheck)}`);
+      viaAgent = await talk('agent');
+      note(`claude -p runs: ${existsSync(claudeAgent.log) ? readFileSync(claudeAgent.log, 'utf8').trim().split('\n').length : 0}`);
     }
-    note(`in front: ${front()}`);
-    note(`island page: ${await look()}`);
-    picture('9-end');
-    await sleep(500);
+    // then on the person's own Anthropic key (Haiku), the fast path
+    await setKey();
+    const viaKey = await talk('key');
 
     const logs = join(data, 'logs');
     if (existsSync(logs)) for (const f of readdirSync(logs)) writeFileSync(join(OUT, `main-${f}`), readFileSync(join(logs, f)));
@@ -355,9 +408,22 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     expect([...words].some((w) => w.length > 0), 'the island showed words').toBe(true);
     expect(states.some((s) => /weather/i.test(s.heard ?? s.request?.text ?? '')), 'the request was heard').toBe(true);
     if (!KEY) return;
-    expect(states.at(-1)?.result?.status, notes.join('\n')).toBe('done');
-    if (!FIXTURE) return;
-    expect(acted.some((a) => a.ev === 'search' && /weather/i.test(a.value ?? '')), 'the fixture’s search box got the words').toBe(true);
-    expect(acted.some((a) => a.ev === 'search_submit' && /weather/i.test(a.value ?? '')), 'the search was sent').toBe(true);
+    const acts = (run: { acted: typeof acted }, what: string) => {
+      if (!FIXTURE) return;
+      expect(run.acted.some((a) => a.ev === 'search' && /weather/i.test(a.value ?? '')), `${what}: the fixture’s search box got the words`).toBe(true);
+      expect(run.acted.some((a) => a.ev === 'search_submit' && /weather/i.test(a.value ?? '')), `${what}: the search was sent`).toBe(true);
+    };
+    if (claudeAgent) {
+      // with no key and no AppuBot plan, Automatic planned on the signed-in Claude Code, Slow, with no sign-in asked
+      expect(agentCheck?.planner, 'Claude Code can plan').toMatchObject({ company: 'Anthropic', slow: true });
+      expect(readFileSync(claudeAgent.log, 'utf8'), 'Claude Code planned, locked down').toMatch(/^-p --model \S+ locked$/m);
+      expect(viaAgent!.states.some((s) => s.slow && s.screenTo === 'Anthropic'), 'the island said Slow').toBe(true);
+      expect(viaAgent!.states.some((s) => s.result?.fix === 'sign-in'), 'no sign-in was asked').toBe(false);
+      expect(viaAgent!.states.at(-1)?.result?.status, notes.join('\n')).toBe('done');
+      acts(viaAgent!, 'on Claude Code');
+    }
+    expect(viaKey.states.at(-1)?.result?.status, notes.join('\n')).toBe('done');
+    expect(viaKey.states.at(-1)?.slow, 'the key plans fast').toBeFalsy();
+    acts(viaKey, 'on the key');
   }, 900_000);
 });
