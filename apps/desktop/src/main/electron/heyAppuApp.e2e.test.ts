@@ -142,7 +142,8 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
     const log = createWriteStream(join(OUT, 'app-stdout.log'));
     app = spawn(electron, [
       APP_DIR, `--remote-debugging-port=${CDP_PORT}`, '--use-mock-keychain',
-      '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`,
+      // looped: the request comes round again within a few seconds of whenever the island opens the mic
+      '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`,
     ], { env: { ...process.env, APPUBOT_DATA_DIR: data, APPUBOT_BOTS_ROOT: join(data, 'bots'), ELECTRON_ENABLE_LOGGING: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     app.stdout!.pipe(log);
     app.stderr!.pipe(log);
@@ -202,6 +203,13 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       return k?.talk ? k : null;
     }, 20_000, 500);
     note(`keys: ${JSON.stringify(keys)}`);
+    // the person's own app is in front as they press the key (the fixture window), and stays there
+    const front = () => { try { return execFileSync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']).toString().trim(); } catch (e) { return String(e).slice(0, 80); } };
+    if (fixture?.pid) {
+      try { execFileSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${fixture.pid}) to true`]); } catch (e) { note(`could not bring the fixture forward: ${String(e).slice(0, 200)}`); }
+    }
+    await sleep(800);
+    note(`in front: ${front()}`);
     picture('0-rest');
     await sleep(1500);
 
@@ -214,17 +222,21 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
 
     const words = new Set<string>();
     let shots = 0;
+    // a picture a second while it listens and works, whatever the words
+    const pictures = setInterval(() => { if (shots < 12) picture(`${++shots}-island`); }, 1000);
     const watch = setInterval(() => {
       void island.eval<string>('document.body.innerText').then((t) => {
         const w = t.replace(/\s+/g, ' ').trim();
-        if (!words.has(w)) { words.add(w); note(`island: "${w}"`); if (shots < 12) picture(`${++shots}-island`); }
+        if (!words.has(w)) { words.add(w); note(`island: "${w}"`); }
       }).catch(() => undefined);
     }, 200);
     try {
       await until('a result', () => states.at(-1)?.result, 120_000, 500).catch((e) => note(String(e)));
     } finally {
       clearInterval(watch);
+      clearInterval(pictures);
     }
+    note(`in front: ${front()}`);
     note(`island page: ${await look()}`);
     picture('9-end');
     await sleep(500);
