@@ -136,7 +136,7 @@
   --ab-border:rgba(28,28,28,.1); --ab-border-subtle:rgba(28,28,28,.06);
   --ab-primary:#1c1c1c; --ab-primary-fg:#ffffff;
   --ab-accent:#ee7944; --ab-accent-strong:#c74614; --ab-accent-soft:rgba(238,121,68,.13);
-  --ab-link:#c74614; --ab-ring:color-mix(in srgb, #ee7944 70%, transparent); --ab-on-accent:#fff;
+  --ab-link:#c74614; --ab-ring:color-mix(in srgb, var(--ab-fg) 32%, transparent); --ab-on-accent:#fff;
   --ab-success:#3f7f1f; --ab-success-soft:rgba(110,163,53,.14); --ab-warning:#8a5f1a; --ab-warning-soft:rgba(254,177,43,.18);
   /* a status dot that needs you (a bot waiting, not signed in, reconnecting): --ab-warning is a text colour, a dark
      brown that reads as a muddy dot on light; dark mode's warning is already this amber */
@@ -181,7 +181,7 @@
   --ab-border:rgba(252,252,252,.072); --ab-border-subtle:rgba(252,252,252,.046);
   --ab-primary:#fcfcfc; --ab-primary-fg:#0d0d0d;
   --ab-accent:#f58056; --ab-accent-strong:#f58056; --ab-accent-soft:rgba(245,128,86,.16);
-  --ab-link:#f58056; --ab-ring:color-mix(in srgb, #f58056 65%, transparent);
+  --ab-link:#f58056; --ab-ring:color-mix(in srgb, var(--ab-fg) 32%, transparent);
   --ab-success:#90c85b; --ab-success-soft:rgba(144,200,91,.16); --ab-warning:#ffb94a; --ab-warning-soft:rgba(255,185,74,.16); --ab-attention:#ffb94a;
   --ab-danger:#e02e2a; --ab-danger-soft:rgba(224,46,42,.16); --ab-code-bg:rgba(252,252,252,.026);
   --ab-user-bubble:rgba(252,252,252,.026);

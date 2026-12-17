@@ -217,7 +217,7 @@ export function paletteVars(s: PaletteScheme, dark: boolean): Record<string, str
     '--ab-accent-strong': dark ? s.accent : link,
     '--ab-accent-soft': accent(dark ? 16 : 13),
     '--ab-link': link,
-    '--ab-ring': accent(dark ? 65 : 70),
+    '--ab-ring': ink(32),
     '--ab-code-bg': ink(dark ? 2.6 : 4),
     '--ab-user-bubble': ink(dark ? 2.6 : 3),
     '--ab-agent-bubble': ink(dark ? 5.5 : 6),
