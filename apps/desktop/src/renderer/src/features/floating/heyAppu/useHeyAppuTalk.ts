@@ -1,6 +1,6 @@
 // Hey Appu's voice on the island. Main sends the talk key to the island on the pointer's screen (`onHeyAppuTalk`):
 // held, the request goes when the keys come up (the island holds the keyboard meanwhile, without bringing AppuBot
-// forward); tapped, or the mic button, it listens until the speech ends or the key comes again. The mic's samples go
+// forward), or after a long quiet, since a quick press can be over before the keyboard reaches the island; tapped, or the mic button, it listens until the speech ends or the key comes again. The mic's samples go
 // through the VAD and a `TalkTurn` (talkTurn.ts), which hears each phrase as it is said and starts nothing before the
 // keys come up; the pointer at that moment goes with the request (for "click"). A second press while the last words are
 // still being heard is refused, and a turn is cut at `HEY_APPU_LIMITS.talkSeconds`. The island main names as Hey Appu's
@@ -29,6 +29,8 @@ const TAP_MS = 350;
 /** a held press whose island hasn't the keyboard by then can't hear the keys come up: it listens as a tap */
 const FOCUS_MS = 400;
 const TICK_MS = 100;
+/** a microphone that has given no sound by now isn't working */
+const NO_SOUND_MS = 3000;
 /** a check that something can plan holds this long */
 const CHECK_MS = 60_000;
 
@@ -282,7 +284,14 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       const startedAt = Date.now();
       live.current = {
         stream, capture, meter, turn, held, startedAt,
-        timer: setInterval(() => { const l = live.current; if (l?.turn.over(l.held)) void finish(); }, TICK_MS),
+        timer: setInterval(() => {
+          const l = live.current;
+          if (!l) return;
+          const age = Date.now() - l.startedAt;
+          if (l.turn.ms === 0 && age >= NO_SOUND_MS) { log('the microphone gave no sound'); stopFor('microphone'); return; }
+          // the clock too, should the microphone stall
+          if (l.turn.over(l.held) || age >= HEY_APPU_LIMITS.talkSeconds * 1000 + NO_SOUND_MS) { log('the turn is over', { held: l.held, ms: Math.round(l.turn.ms), spoke: l.turn.spoke }); void finish(); }
+        }, TICK_MS),
         focusTimer: setTimeout(() => { const l = live.current; if (l?.held && !document.hasFocus()) l.held = false; }, FOCUS_MS),
       };
       log('listening', { held });

@@ -12,8 +12,13 @@ import { Segmenter, joinSegments } from '../../voice/segmenter';
 
 /** quiet before the key comes up that already sends the last phrase to be heard */
 export const EARLY_PAUSE_MS = 250;
-/** a tap that hears no speech for this long ends with nothing */
+/** a turn that hears no speech for this long ends with nothing */
 export const NOTHING_SAID_MS = 8000;
+/**
+ * quiet after speech that ends a held turn whose keys the island never saw come up (the keyboard reached it only after
+ * a quick press was over, or never did): a held turn is never left listening
+ */
+export const HELD_QUIET_MS = 2500;
 
 export type Hear = (pcm: Int16Array) => Promise<string>;
 
@@ -71,11 +76,14 @@ export class TalkTurn {
     }
   }
 
-  /** A tap's turn is over: speech came and then the quiet that ends a sentence (or a thought), or nothing came at all. */
+  /**
+   * The turn is over: nothing was said at all, or speech came and then the quiet that ends a sentence (or a thought);
+   * held, a longer quiet, as the keys coming up may never be seen.
+   */
   over(held: boolean): boolean {
     if (this.ms >= this.o.maxMs) return true;
-    if (held) return false;
     if (!this.spoke) return this.ms >= NOTHING_SAID_MS;
+    if (held) return this.seg.quietMs >= HELD_QUIET_MS;
     const last = this.done.length && this.done.every((t) => t !== null) ? this.done[this.done.length - 1] ?? null : null;
     return this.seg.quietMs >= endQuietMs(last, this.o.careful);
   }

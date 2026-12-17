@@ -177,7 +177,8 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
         note(`key set: ${JSON.stringify(set)}`);
       }
     }
-    await client.call('settings.update', { heyAppu: { enabled: true, consent: [{ company: 'Anthropic', at: Date.now() }] } } as never);
+    // seeAppu: AppuBot's windows are left out of screen pictures otherwise, the island too, and the pictures here are its proof
+    await client.call('settings.update', { heyAppu: { enabled: true, seeAppu: true, consent: [{ company: 'Anthropic', at: Date.now() }] } } as never);
     note('hey appu on');
 
     const status = await client.call('voice.status', {});
