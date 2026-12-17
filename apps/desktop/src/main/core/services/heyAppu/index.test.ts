@@ -230,6 +230,20 @@ describe('Hey Appu on and off', () => {
     expect(ctx.s.heyAppu).toBeUndefined();
   });
 
+  it('tells the islands as it turns on and off, so a talk key pressed right after is heard', () => {
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    const { ctx, turn } = app(false, fakePipe().transport);
+    const sent: { enabled: boolean }[] = [];
+    (ctx as unknown as { bus: { emit: (e: string, p: unknown) => void } }).bus.emit = (e, payload) => { if (e === 'heyAppu.state') sent.push(payload as { enabled: boolean }); };
+    const stop = runHeyAppu(ctx, models);
+    expect(sent).toEqual([]);
+    turn(true);
+    expect(sent.at(-1)?.enabled).toBe(true);
+    turn(false);
+    expect(sent.at(-1)?.enabled).toBe(false);
+    stop();
+  });
+
   it('stays off without the Mac helper', () => {
     Object.defineProperty(process, 'platform', { value: 'darwin' });
     expect((() => { const { ctx } = app(true, null); runHeyAppu(ctx, models); return ctx.s.heyAppu; })()).toBeUndefined();

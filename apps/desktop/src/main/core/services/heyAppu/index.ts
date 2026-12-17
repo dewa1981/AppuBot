@@ -10,7 +10,7 @@ import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnCommand } from '@appubot/agent-runtime';
-import { HEY_APPU_SETTINGS_DEFAULTS, VoiceSttModelId, isCloudHearer, speechModelFor, type HeyAppuPlatform, type HeyAppuSettings } from '@appubot/protocol';
+import { HEY_APPU_SETTINGS_DEFAULTS, VoiceSttModelId, heyAppuIdle, isCloudHearer, speechModelFor, type HeyAppuPlatform, type HeyAppuSettings } from '@appubot/protocol';
 import type { CoreCtx } from '../../context';
 import type { Clock, ElementStore, HeyAppuHelper, ModelResolver } from './contracts';
 import { HeyAppuCursor } from './cursor';
@@ -217,8 +217,14 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: 
       ctx.s.heyAppu = createHeyAppu(ctx, { helper: got.helper, platform: got.platform, clock, models: models(), ...(records ? { records: records() } : {}), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
       ctx.s.heyAppuLive = new HeyAppuLive({ session: ctx.s.heyAppu, calls: ctx.s.liveCall, platform: got.platform, ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}), log: ctx.log });
       fetchSpeech(ctx);
+      ctx.log.info('hey appu: on');
+      // the islands read the state once as they connect: they hear it is on now
+      ctx.bus.emit('heyAppu.state', ctx.s.heyAppu.get());
     } else if (!on && ctx.s.heyAppu) {
       put();
+      ctx.log.info('hey appu: off');
+      const h = ctx.s.settings.get().heyAppu;
+      ctx.bus.emit('heyAppu.state', heyAppuIdle(false, h?.mode));
     }
   };
   sync();

@@ -75,7 +75,7 @@ export function onTalkLevel(fn: (level: number) => void): () => void { levels.ad
 const setLevel = (level: number): void => { for (const fn of levels) fn(level); };
 
 const call = (p: Promise<unknown>): void => { p.catch(() => undefined); };
-const log = (msg: string, meta?: unknown): void => { console.info(`[hey appu] ${msg}`, ...(meta === undefined ? [] : [meta])); };
+const log = (msg: string, meta?: unknown): void => { console.info(`[hey appu] ${msg}${meta === undefined ? '' : ` ${typeof meta === 'string' ? meta : JSON.stringify(meta)}`}`); };
 
 /** Hey Appu's speech model as this window knows it: ready, downloading, missing or failed (it hears through a service: ready). */
 export function speechPhase(model: string | undefined): 'ready' | 'downloading' | 'missing' | 'error' {
