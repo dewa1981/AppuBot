@@ -17,7 +17,7 @@ export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
 export const RAIL_WIDTH = 52;
 /** Settings' pages, in the order of its nav: one row each */
-export const SETTINGS_PAGE_IDS = ['general', 'appearance', 'notifications', 'account', 'bots', 'voice', 'computer', 'connections', 'data', 'about'] as const;
+export const SETTINGS_PAGE_IDS = ['account', 'general', 'appearance', 'notifications', 'bots', 'voice', 'computer', 'connections', 'data', 'about'] as const;
 export type SettingsPageId = (typeof SETTINGS_PAGE_IDS)[number];
 /** a section of a page that links, `ui.openSettings` and the search name by an id of its own: it opens its page there (`SETTINGS_PART_PAGE`) */
 export type SettingsPartId = 'keyboard' | 'team' | 'global' | 'instructions' | 'providers' | 'permissions' | 'heyAppu' | 'apps' | 'vault' | 'channels' | 'devices' | 'api' | 'storage' | 'backups' | 'import' | 'transfer' | 'whats-new';

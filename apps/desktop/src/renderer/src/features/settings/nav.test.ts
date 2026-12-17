@@ -11,7 +11,7 @@ const at = (id: SettingsSection | 'cloud', target?: string) => { ui.openSettings
 describe('settings nav', () => {
   it('is one short list of pages, in order', () => {
     expect(SETTINGS_PAGES.map((p) => [p.id, p.label])).toEqual([
-      ['general', 'General'], ['appearance', 'Appearance'], ['notifications', 'Notifications'], ['account', 'Account'], ['bots', 'Bots'], ['voice', 'Voice'],
+      ['account', 'Account'], ['general', 'General'], ['appearance', 'Appearance'], ['notifications', 'Notifications'], ['bots', 'Bots'], ['voice', 'Voice'],
       ...(SHOW_COMPUTER_SETTINGS ? [['computer', 'Computer use']] : []),
       ['connections', 'Connections'], ['data', 'Data'], ['about', 'About'],
     ]);
