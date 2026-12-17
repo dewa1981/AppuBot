@@ -41,8 +41,11 @@
 .settings-sheet .settings-row:not(.flex, .grid) { display: flex; flex-direction: column; justify-content: center; }
 .settings-sheet .settings-row-title { font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: normal; }
 .settings-sheet .settings-row-desc { font-size: 13px; line-height: 18px; color: var(--ab-muted); }
-/* the small grey label over a card */
-.settings-sheet .settings-section-title { min-height: 16px; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: normal; color: var(--st-label); }
+/* a section: its title over its card, in the text colour, 10px above the card; 36px between one section and the next on
+   every page */
+.settings-sheet .settings-section-title { min-height: 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: normal; color: var(--ab-fg); }
+.settings-sheet .settings-page .settings-group { gap: 10px; }
+.settings-sheet .settings-page .settings-group:not(:first-child) { margin-top: 36px; }
 
 /* switches: 32×20, blue when on, grey when off, a white 16px knob */
 .settings-sheet [data-slot="switch"] { width: 32px; height: 20px; background: var(--st-off); transition: none; }

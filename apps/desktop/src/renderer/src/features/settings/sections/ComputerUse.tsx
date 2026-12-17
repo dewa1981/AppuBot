@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import type { Settings } from '@appubot/protocol';
-import { Badge, Button, Switch } from '../../../components/ui';
-import { IS_MAC, PLATFORM } from '../../../lib/platform';
+import { Badge, Switch } from '../../../components/ui';
+import { PLATFORM } from '../../../lib/platform';
 import { machineParams, t, useT } from '../../../lib/i18n';
-import { ui, useStore } from '../../../lib/store';
+import { useStore } from '../../../lib/store';
 import { refreshComputerStatus } from '../../computer/PermissionRows';
-import { PERMISSIONS_TITLE, WORK_IN_BACKGROUND_TITLE, settingAnchorId } from '../nav';
+import { WORK_IN_BACKGROUND_TITLE } from '../nav';
+import { ComputerPermissionsGroup } from './Permissions';
 import { useCloudLacks } from '../../cloud/useCloudLacks';
 import { InfoRow, SectionLoading, SettingRow, SettingsGroup, updateSettings } from './shared';
 
@@ -28,9 +29,6 @@ export function ComputerUseSection() {
   useEffect(() => { void refreshComputerStatus(); }, []);
 
   if (!settings) return <SectionLoading />;
-  // Input Monitoring is only for Teach mode, so it counts once it's known to be missing
-  const p = status?.permissions;
-  const allGranted = !!p && p.accessibility && p.screenRecording && p.inputMonitoring !== false;
   const c = settings.computer;
 
   return (
@@ -58,17 +56,7 @@ export function ComputerUseSection() {
         </SettingRow>
       </SettingsGroup>
 
-      {/* both only show while something needs fixing: a missing permission (granted in About), or no backend */}
-      {!allGranted && !lacks.permissions ? (
-        <SettingsGroup>
-          <SettingRow
-            title={IS_MAC ? t('prefs.computer.permissionsNeeded') : t('prefs.computer.appAccess')}
-            description={IS_MAC ? t('prefs.computer.permissionsNeeded.desc') : t('prefs.computer.appAccess.desc')}
-          >
-            <Button size="sm" variant="secondary" onClick={() => ui.openSettings('permissions', settingAnchorId(PERMISSIONS_TITLE))}>{t('prefs.computer.openPermissions')}</Button>
-          </SettingRow>
-        </SettingsGroup>
-      ) : null}
+      <ComputerPermissionsGroup />
 
       {status && !status.available ? <SettingsGroup title={t('prefs.computer.status')}>
         <InfoRow label={t('prefs.computer.backend')}>

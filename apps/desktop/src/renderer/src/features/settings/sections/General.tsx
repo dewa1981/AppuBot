@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type NotifyAbout, type PowerStatus, type Settings } from '@appubot/protocol';
+import { type PowerStatus, type Settings } from '@appubot/protocol';
 import { Button, Select, Switch } from '../../../components/ui';
 import { call } from '../../../lib/actions';
 import { getState, macSettingsOf, setState, useStore } from '../../../lib/store';
@@ -7,21 +7,12 @@ import { updateMacSettings, useMacSetting } from '../../../lib/thisMac';
 import { IS_MAC, PLATFORM } from '../../../lib/platform';
 import { LOCALES, localeInfo, machineParams, setLanguage, systemLocale, useLanguageSetting, useT, type LanguageSetting } from '../../../lib/i18n';
 import { keepAwakeTitle, openAtLoginTitle } from '../nav';
-import { useNotificationAccess } from '../../notifications/access';
 import { SectionLoading, SettingRow, SettingsGroup, SettingsSegmented, updateSettings } from './shared';
 import { useCloudLacks } from '../../cloud/useCloudLacks';
 import { native } from '../../../lib/native';
 import { shortcutLabel } from '../../floating/shortcut';
 import { useThisComputer } from '../../cloud/thisComputer';
 import { useMacRowsShown } from '../../cloud/ComputerPicker';
-
-/** The "Chat shows" switch is hidden for now: chats show answers only (the Mac moves saved settings back to it). */
-const SHOW_CHAT_VIEW = false;
-
-const chatViews = (t: ReturnType<typeof useT>): { value: Settings['chatView']; label: string }[] => [
-  { value: 'answers', label: t('general.chatShows.answers') },
-  { value: 'everything', label: t('general.chatShows.everything') },
-];
 
 /**
  * Settings › General › Language: Automatic (the system's language, named) or one of ours by its own name. A
@@ -112,7 +103,6 @@ function PowerGroup({ settings }: { settings: Settings }) {
 }
 
 export function GeneralSection() {
-  const t = useT();
   const settings = useStore((s) => s.settings);
   const lacks = useCloudLacks();
   const computer = useThisComputer();
@@ -124,87 +114,15 @@ export function GeneralSection() {
     <div className="space-y-6">
       <LanguageGroup />
 
-      {SHOW_CHAT_VIEW ? <SettingsGroup title={t('general.chats')}>
-        <SettingRow
-          title={t('general.chatShows')}
-          description={settings.chatView === 'answers' ? t('general.chatShows.answers.desc') : t('general.chatShows.everything.desc')}
-        >
-          <SettingsSegmented label={t('general.chatShows')} options={chatViews(t)} value={settings.chatView} onChange={(chatView) => void updateSettings({ chatView })} />
-        </SettingRow>
-      </SettingsGroup> : null}
+      {/* opening at login is this app's own, also with an AppuBot computer on screen (it used to be hidden there,
+          so someone who works only in the cloud couldn't change it) */}
+      {mac ? <StartupGroup remote={computer.remote} /> : null}
 
       {/* the cloud computer never sleeps on its own terms: no power or lid settings there */}
       {lacks.power ? null : <PowerGroup settings={settings} />}
 
-      <NotificationsGroup settings={settings} remote={computer.remote} mac={mac} />
-      {mac ? <NotifyKindsGroups /> : null}
-
       {mac ? <OnScreenGroup /> : null}
-
-      {/* opening at login is this app's own, also with an AppuBot computer on screen (it used to be hidden there,
-          so someone who works only in the cloud couldn't change it) */}
-      {mac ? <StartupGroup remote={computer.remote} /> : null}
     </div>
-  );
-}
-
-function NotificationsGroup({ settings, remote, mac }: { settings: Settings; remote: boolean; mac: boolean }) {
-  const t = useT();
-  const access = useNotificationAccess();
-  // desktop notifications are this Mac's own switch, whichever computer is on screen: a remote computer shows none of
-  // its own, what its bots do is shown by this Mac (the row used to be hidden there); phone notifications are the
-  // screen computer's
-  const desktop = useStore((s) => macSettingsOf(s)?.notifications.desktop);
-  const blocked = !!desktop && (access === 'off' || access === 'not-asked');
-  const setDesktop = (on: boolean) => {
-    const mac = macSettingsOf(getState());
-    if (mac) void updateMacSettings({ notifications: { ...mac.notifications, desktop: on } });
-  };
-  return (
-    <SettingsGroup title={t('general.notifications')}>
-      {desktop === undefined || !mac ? null : <SettingRow
-        title={t('general.desktopNotifications')}
-        description={blocked
-          // when the OS won't show them: on macOS, AppuBot is off (or never allowed) in System Settings › Notifications
-          ? <span className="text-warning">{t(`general.notifications.blocked.${OS_KEY}`)}</span>
-          : t('general.desktopNotifications.desc')}
-      >
-        <Switch
-          label={t('general.desktopNotifications')}
-          checked={desktop}
-          onChange={setDesktop}
-        />
-      </SettingRow>}
-      <SettingRow title={t('general.phoneNotifications')} description={t('general.phoneNotifications.desc')}>
-        <Switch
-          label={t('general.phoneNotifications')}
-          checked={settings.notifications.mobile}
-          onChange={(mobile) => void updateSettings({ notifications: { ...settings.notifications, mobile } })}
-        />
-      </SettingRow>
-      {/* the morning digest is a notification of this computer's own: one there isn't seen from an AppuBot computer */}
-      {remote ? null : <SettingRow title={t('general.digest')} description={t('general.digest.desc')}>
-        <Switch
-          label={t('general.digest')}
-          checked={!!settings.notifications.digest}
-          onChange={(digest) => void updateSettings({ notifications: { ...settings.notifications, digest } })}
-        />
-      </SettingRow>}
-      <SettingRow title={t('general.limitAlerts')} description={t('general.limitAlerts.desc')}>
-        <Switch
-          label={t('general.limitAlerts')}
-          checked={settings.notifications.limits !== false}
-          onChange={(limits) => void updateSettings({ notifications: { ...settings.notifications, limits } })}
-        />
-      </SettingRow>
-      <SettingRow title={t('general.limitBack')} description={t('general.limitBack.desc')}>
-        <Switch
-          label={t('general.limitBack')}
-          checked={!!settings.notifications.limitBack}
-          onChange={(limitBack) => void updateSettings({ notifications: { ...settings.notifications, limitBack } })}
-        />
-      </SettingRow>
-    </SettingsGroup>
   );
 }
 
@@ -213,34 +131,6 @@ function NotificationsGroup({ settings, remote, mac }: { settings: Settings; rem
  * its shortcut, the bots at the top of the screen and on which screens, the dock and its edge. This Mac's own settings, whichever computer
  * is on screen. A shortcut another app holds says so, since a press of it would do nothing.
  */
-const NEEDS_ME: NotifyAbout[] = ['question', 'approval'];
-const UPDATES: NotifyAbout[] = ['done', 'failed', 'routine', 'channel', 'group'];
-
-/** Which bots' notices this computer's desktop notifications cover, while they're on: what needs you, and news. */
-function NotifyKindsGroups() {
-  const t = useT();
-  const notifications = useStore((s) => macSettingsOf(s)?.notifications);
-  if (!notifications?.desktop) return null;
-  const off = notifications.off ?? [];
-  const set = (kind: NotifyAbout, on: boolean) => {
-    const mac = macSettingsOf(getState());
-    if (!mac) return;
-    const was = mac.notifications.off ?? [];
-    void updateMacSettings({ notifications: { ...mac.notifications, off: on ? was.filter((k) => k !== kind) : [...was.filter((k) => k !== kind), kind] } });
-  };
-  const rows = (kinds: NotifyAbout[]) => kinds.map((kind) => (
-    <SettingRow key={kind} title={t(`general.notify.${kind}`)}>
-      <Switch label={t(`general.notify.${kind}`)} checked={!off.includes(kind)} onChange={(on) => set(kind, on)} />
-    </SettingRow>
-  ));
-  return (
-    <>
-      <SettingsGroup title={t('general.notify.needsMe')}>{rows(NEEDS_ME)}</SettingsGroup>
-      <SettingsGroup title={t('general.notify.updates')}>{rows(UPDATES)}</SettingsGroup>
-    </>
-  );
-}
-
 function OnScreenGroup() {
   const t = useT();
   const floating = useStore((s) => macSettingsOf(s)?.floating);

@@ -193,8 +193,6 @@ export const en = {
   'prefs.computer.liveViewQuality': 'Live view quality',
   'prefs.computer.permissionsNeeded': 'Permissions needed',
   'prefs.computer.permissionsNeeded.desc': 'macOS still has to allow some of what computer use needs.',
-  'prefs.computer.appAccess': 'Access to your apps',
-  'prefs.computer.appAccess.desc': 'Something computer use reaches your apps through isn’t working.',
   'prefs.computer.openPermissions': 'Open permissions',
   'prefs.computer.status': 'Status',
   'prefs.computer.backend': 'Backend',
@@ -209,7 +207,6 @@ export const en = {
 
   // Settings › Permissions
   'prefs.permissions.notify.why': 'Lets AppuBot tell you when a bot finishes, needs approval, or asks you something.',
-  'prefs.permissions.notify.off': 'Turned off in Settings › General.',
   'prefs.permissions.notify.unknown': 'Lets AppuBot tell you when a bot finishes, needs approval, or asks you something. This {machine} doesn’t say whether they show.',
   'prefs.permissions.cantTell': 'Can’t tell',
   'prefs.permissions.off': 'Off',
@@ -827,7 +824,7 @@ export const en = {
   'prefs.devices.noPush.title': 'Turn them on in AppuBot on the phone: Settings › Notifications',
   'prefs.devices.noPush': 'Notifications not set up',
   'prefs.devices.push.title': 'Notifications on this phone when a bot finishes, needs you or fails, also with AppuBot closed there',
-  'prefs.devices.push.off': 'Phone notifications are off in Settings › General',
+  'prefs.devices.push.off': 'Phone notifications are off in Settings › Notifications',
   'prefs.devices.push.label': 'Notifications on {name}',
   'prefs.devices.rename': 'Rename {name}',
   'prefs.devices.connect.off': 'Off. Phones reach {thisMachine} only over Tailscale or the same Wi-Fi.',

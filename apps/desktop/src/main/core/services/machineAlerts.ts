@@ -68,7 +68,7 @@ export class MachineAlertsService {
     if (!levels.cpu && !levels.memory && !levels.disk) { this.state = freshAlertState(); return; }
     const load = await this.ctx.s.machineLoad.read('alerts');
     for (const a of machineAlertsDue(load, levels, this.state)) {
-      this.ctx.s.notifications.notify({ title: TITLE[a.part](a.percent), level: 'warning', settings: 'storage' });
+      this.ctx.s.notifications.notify({ title: TITLE[a.part](a.percent), level: 'warning', settings: 'notifications' });
     }
   }
 }

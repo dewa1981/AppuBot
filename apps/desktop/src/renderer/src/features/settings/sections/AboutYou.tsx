@@ -1,4 +1,4 @@
-// Settings › Global › About you: ABOUT-YOU.md beside the bot folders, what every bot knows about the user (`user.about.get`/
+// Settings › Instructions › About you: ABOUT-YOU.md beside the bot folders, what every bot knows about the user (`user.about.get`/
 // `set`). Each new thread carries it first; bots add what they learn, quietly.
 // Drawn like Global › Instructions: the Markdown card, the count and the buttons in its footer.
 import { useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ import { call } from '../../../lib/actions';
 import { useT } from '../../../lib/i18n';
 import { SectionLoading, SettingsGroup } from './shared';
 
-/** The editor alone, its section label above it (Settings › Global). */
+/** The editor alone, its section label above it (Settings › Instructions). */
 export function AboutYouEditor({ title }: { title: string }) {
   const t = useT();
   const [saved, setSaved] = useState<string | null>(null);

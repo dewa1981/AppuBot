@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_NAV_GROUPS, SETTINGS_NAV_ITEMS, SETTINGS_PAGES, SETTINGS_SEARCH_ENTRIES, VAULT_TITLE, settingAnchorId, settingsNavItem } from './nav';
+import { PERMISSIONS_TITLE, SETTINGS_NAV_GROUPS, SETTINGS_NAV_ITEMS, SETTINGS_PAGES, SETTINGS_SEARCH_ENTRIES, VAULT_TITLE, settingAnchorId, settingsNavItem, settingsPage } from './nav';
 import { searchSettings, settingRows } from './settingsSearch';
-import { getState, ui } from '../../lib/store';
+import { getState, settingsPageOf, ui } from '../../lib/store';
 
 /** Settings' search as the overlay and the palette run it: pages and settings, the palette's ranking */
 const rankSettingsSearch = (query: string, limit: number) => searchSettings(settingRows(), query).slice(0, limit).map((r) => ({ section: r.section, title: r.label }));
@@ -26,8 +26,8 @@ describe('settings nav', () => {
 
   it('puts the pages that were tabs on rows of their own', () => {
     const row = (id: string) => SETTINGS_NAV_ITEMS.find((s) => s.id === id);
-    expect(['vault', 'usage', 'permissions', 'whats-new'].map((id) => [row(id)?.id, row(id)?.label])).toEqual([
-      ['vault', 'Vault'], ['usage', 'Usage'], ['permissions', 'Permissions'], ['whats-new', 'What’s new'],
+    expect(['vault', 'usage', 'whats-new'].map((id) => [row(id)?.id, row(id)?.label])).toEqual([
+      ['vault', 'Vault'], ['usage', 'Usage'], ['whats-new', 'What’s new'],
     ]);
     expect(row('vault')?.icon).toBe(SETTINGS_PAGES.find((p) => p.id === 'vault')?.icon);
     // Apps › Vault is the Vault row now, About › What’s new the What’s new row
@@ -48,6 +48,17 @@ describe('settings nav', () => {
     ui.closeSettings();
   });
 
+  it('opens Permissions on the page its rows moved to, at its group', () => {
+    const page = settingsPageOf('permissions');
+    expect(['computer', 'notifications']).toContain(page);
+    ui.openSettings('permissions', settingAnchorId(PERMISSIONS_TITLE));
+    expect([getState().settingsSection, getState().settingsTarget]).toEqual([page, 'setting-permissions']);
+    expect(settingsNavItem('permissions').id).toBe(page);
+    expect(settingsPage('permissions').id).toBe(page);
+    expect(SETTINGS_NAV_ITEMS.some((s) => s.id === 'permissions')).toBe(false);
+    ui.closeSettings();
+  });
+
   it('slugs titles into stable anchors', () => {
     expect(settingAnchorId("Show the bot's cursor")).toBe('setting-show-the-bot-s-cursor');
     expect(settingAnchorId('macOS permissions')).toBe('setting-macos-permissions');
@@ -64,7 +75,7 @@ describe('settings search', () => {
     expect(rankSettingsSearch('color', 10).map((e) => e.title)[0]).toBe('Color scheme');
     // a keyword still finds it
     expect(rankSettingsSearch('theme', 10).map((e) => e.title)).toContain('Color scheme');
-    expect(rankSettingsSearch('notif', 10).map((e) => e.title)).toEqual(['Desktop notifications', 'Phone notifications', 'Permissions', 'General']);
+    expect(rankSettingsSearch('notif', 10).map((e) => [e.section, e.title]).slice(0, 3)).toEqual([['notifications', 'Notifications'], ['notifications', 'Desktop notifications'], ['notifications', 'Phone notifications']]);
     expect(rankSettingsSearch('botfather', 10).map((e) => e.title)).toEqual(['Bot token']);
     expect(rankSettingsSearch('tailnet', 10).map((e) => e.title)).toEqual(['Tailscale']);
   });
@@ -76,35 +87,34 @@ describe('settings search', () => {
 });
 
 describe('the groups', () => {
-  it('are named for what is in them, the account first and the app last', () => {
-    expect(SETTINGS_NAV_GROUPS.map((g) => [g.id, g.label])).toEqual([['account', 'Account'], ['ai', 'AI'], ['connections', 'Connections'], ['computer', 'Computer'], ['app', 'App']]);
+  it('start with the everyday pages, General first, then a few named groups', () => {
+    expect(SETTINGS_NAV_GROUPS.map((g) => [g.id, g.label])).toEqual([['main', ''], ['bots', 'Bots'], ['connections', 'Connections'], ['data', 'Data'], ['app', 'App']]);
+    expect(SETTINGS_NAV_ITEMS.filter((s) => s.group === 'main').map((s) => [s.id, s.label])).toEqual([
+      ['general', 'General'], ['appearance', 'Appearance'], ['account', 'Account'], ['billing', 'Billing'], ['usage', 'Usage'], ['team', 'Team'],
+      ['notifications', 'Notifications'], ['keyboard', 'Shortcuts'], ['global', 'Models'],
+    ]);
     const group = (id: string) => settingsNavItem(id as never).group;
-    expect(['global', 'providers', 'usage', 'voice'].map(group)).toEqual(['ai', 'ai', 'ai', 'ai']);
-    expect(['apps', 'vault', 'channels', 'devices', 'transfer', 'import'].map(group)).toEqual(Array(6).fill('connections'));
-    expect(['general', 'permissions', 'storage'].map(group)).toEqual(Array(3).fill('computer'));
-    expect(['appearance', 'about', 'whats-new'].map(group)).toEqual(Array(3).fill('app'));
+    expect(['providers', 'instructions', 'voice', 'heyAppu'].map(group)).toEqual(Array(4).fill('bots'));
+    expect(['apps', 'vault', 'channels', 'devices', 'api'].map(group)).toEqual(Array(5).fill('connections'));
+    expect(['storage', 'backups', 'import', 'transfer'].map(group)).toEqual(Array(4).fill('data'));
+    expect(['about', 'whats-new'].map(group)).toEqual(Array(2).fill('app'));
   });
 });
 
-describe('Global', () => {
-  it('leads the AI group, with Instructions and About you inside it', () => {
-    expect(SETTINGS_NAV_ITEMS.filter((s) => s.group === 'ai').map((s) => s.id)[0]).toBe('global');
-    expect(SETTINGS_NAV_ITEMS.some((s) => (s.id as string) === 'instructions' || (s.id as string) === 'about-you')).toBe(false);
-  });
-
-  it('is where the search finds the model, About you and Instructions', () => {
-    for (const [q, title] of [['about you', 'About you'], ['instructions', 'Instructions'], ['model', 'Model'], ['full access', 'Every bot']] as const) {
+describe('Models and Instructions', () => {
+  it('Models is what every bot takes, About you and Instructions are a page of their own', () => {
+    for (const [q, title] of [['model', 'Model'], ['full access', 'Every bot']] as const) {
       const r = searchSettings(settingRows(), q).find((x) => x.section === 'global');
       expect(r, q).toMatchObject({ section: 'global', label: title, anchor: settingAnchorId(title) });
     }
-    expect(rankSettingsSearch('about you', 1)[0]).toMatchObject({ section: 'global', title: 'About you' });
-    expect(rankSettingsSearch('instructions', 1)[0]).toMatchObject({ section: 'global', title: 'Instructions' });
+    expect(rankSettingsSearch('about you', 1)[0]).toMatchObject({ section: 'instructions', title: 'About you' });
+    expect(rankSettingsSearch('instructions', 1)[0]).toMatchObject({ section: 'instructions', title: 'Instructions' });
   });
 });
 
 describe('voice settings', () => {
-  it('has its own row under AI', () => {
-    expect(SETTINGS_NAV_ITEMS.find((s) => s.id === 'voice')?.group).toBe('ai');
+  it('has its own row under Bots', () => {
+    expect(SETTINGS_NAV_ITEMS.find((s) => s.id === 'voice')?.group).toBe('bots');
   });
 
   it('finds its rows', () => {
@@ -119,8 +129,8 @@ describe('voice settings', () => {
 });
 
 describe('account, billing and team', () => {
-  it('lead the sidebar as You, and Cloud is gone as a tab', () => {
-    expect(SETTINGS_NAV_ITEMS.filter((s) => s.group === 'account').map((s) => [s.id, s.label])).toEqual([['account', 'Account'], ['billing', 'Billing'], ['team', 'Team']]);
+  it('follow General and Appearance, and Cloud is gone as a tab', () => {
+    expect(SETTINGS_NAV_ITEMS.slice(2, 6).map((s) => s.id)).toEqual(['account', 'billing', 'usage', 'team']);
     expect(SETTINGS_NAV_ITEMS.some((s) => (s.id as string) === 'cloud' || /cloud/i.test(s.label) || /AppuBot Cloud/.test(s.description))).toBe(false);
   });
 

@@ -1,9 +1,9 @@
 import { AppsAdd, type LucideIcon } from '../../components/ui/icons';
 import {
-  SettingsAudioLines, SettingsBlocks, SettingsCard, SettingsCode, SettingsChart, SettingsDevices, SettingsDownload, SettingsDrive, SettingsGear, SettingsGlobe, SettingsHistory, SettingsInfo, SettingsKeyboard,
-  SettingsMic, SettingsMonitor, SettingsChannels, SettingsShield, SettingsSparkles, SettingsSun, SettingsUpload, SettingsUser, SettingsUsers, SettingsVault,
+  SettingsAudioLines, SettingsBell, SettingsBlocks, SettingsCard, SettingsCode, SettingsChart, SettingsCpu, SettingsDevices, SettingsDownload, SettingsDrive, SettingsFileText, SettingsGear, SettingsHistory, SettingsInfo,
+  SettingsKeyboard, SettingsMic, SettingsMonitor, SettingsChannels, SettingsSparkles, SettingsSun, SettingsUpload, SettingsUser, SettingsUsers, SettingsVault,
 } from './settingsIcons';
-import type { SettingsSection } from '../../lib/store';
+import { settingsPageOf, type SettingsSection } from '../../lib/store';
 import { ACP_REGISTRY } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
@@ -13,17 +13,14 @@ import { machineParams, t } from '../../lib/i18n';
  * Settings taxonomy shared by the sidebar nav, the page header and the settings search.
  *
  * Pages (`SETTINGS_PAGES`, one per `SettingsSection`) are what deep links, `ui.openSettings` and the search name; the
- * sidebar (`SETTINGS_NAV_ITEMS`) has one row per page, in five groups, and no page hides behind tabs on another (the
- * owner's call 2026-11-28: Vault, Usage, Instructions, Permissions and What’s new each got their own row). The ids are
- * the ones the tabs had, so every old link opens its page directly.
- *
- * The groups are named for what is in them (the owner's ask 2026-11-14, after You / AppuBot / Bots / This Mac read
- * as arbitrary): Account (the person, the money, the team), AI (what bots think and speak with), Connections (what
- * they reach and what reaches them: apps, chat channels, phones, another computer's bots), Computer (how the computer
- * on screen behaves) and App (how AppuBot looks and which version it is).
+ * sidebar (`SETTINGS_NAV_ITEMS`) has one row per page. The everyday pages come first in one list without a heading
+ * (General first), then four short groups under small grey headings: Bots (what they run on, know, do on the computer
+ * and say), Connections (what they reach and what reaches them), Data (what is kept, backed up and brought in) and
+ * App (its version and what each update brought). An id a page had before it moved (Permissions) still opens it
+ * (`settingsPageOf` in lib/store.ts).
  */
 
-export type SettingsGroupId = 'account' | 'ai' | 'connections' | 'computer' | 'app';
+export type SettingsGroupId = 'main' | 'bots' | 'connections' | 'data' | 'app';
 
 export interface SettingsPage {
   id: SettingsSection;
@@ -42,20 +39,18 @@ export interface SettingsNavItem extends SettingsPage {
  * Labels and descriptions are read in the interface's language as they are used (getters over chat-core `t`), so
  * these constants stay constants while a component that re-renders on a language change sees the new words.
  */
-/** a word as a heading: its first letter a capital ("computer" → "Computer", in whatever language) */
-const heading = (word: string): string => word.charAt(0).toLocaleUpperCase() + word.slice(1);
-
+/** the groups in order; the first (the everyday pages) has no heading */
 export const SETTINGS_NAV_GROUPS: { id: SettingsGroupId; label: string }[] = [
-  { id: 'account', get label() { return t('settings.page.account'); } },
-  { id: 'ai', get label() { return t('settings.group.ai'); } },
+  { id: 'main', label: '' },
+  { id: 'bots', get label() { return t('settings.group.bots'); } },
   { id: 'connections', get label() { return t('settings.group.connections'); } },
-  { id: 'computer', get label() { return heading(t('machine.computer')); } },
+  { id: 'data', get label() { return t('settings.group.data'); } },
   { id: 'app', get label() { return t('settings.group.app'); } },
 ];
 
 /**
- * The Computer use page: allowing it, background mode, the bot's cursor, and while the system still has to allow
- * something, a way to the Permissions page (where Teach mode's "Set up" goes too).
+ * The Computer use page: allowing it, background mode, the bot's cursor, and what the system still has to allow
+ * (where Teach mode's "Set up" goes too).
  */
 export const SHOW_COMPUTER_SETTINGS = COMPUTER_USE;
 
@@ -68,34 +63,36 @@ const page = (id: SettingsSection, icon: LucideIcon): SettingsPage => ({
 });
 
 export const SETTINGS_PAGES: SettingsPage[] = [
-  page('account', SettingsUser),
-  page('billing', SettingsCard),
-  page('team', SettingsUsers),
-  page('providers', SettingsBlocks),
-  page('usage', SettingsChart),
-  page('global', SettingsGlobe),
-  page('apps', AppsAdd),
-  page('vault', SettingsVault),
-  page('voice', SettingsMic),
-  page('heyAppu', SettingsAudioLines),
-  page('channels', SettingsChannels),
-  page('api', SettingsCode),
-  page('transfer', SettingsUpload),
-  page('import', SettingsDownload),
   page('general', SettingsGear),
   page('appearance', SettingsSun),
+  page('account', SettingsUser),
+  page('billing', SettingsCard),
+  page('usage', SettingsChart),
+  page('team', SettingsUsers),
+  page('notifications', SettingsBell),
   page('keyboard', SettingsKeyboard),
+  page('global', SettingsCpu),
+  page('providers', SettingsBlocks),
+  page('instructions', SettingsFileText),
   page('computer', SettingsMonitor),
-  page('permissions', SettingsShield),
+  page('voice', SettingsMic),
+  page('heyAppu', SettingsAudioLines),
+  page('apps', AppsAdd),
+  page('vault', SettingsVault),
+  page('channels', SettingsChannels),
   page('devices', SettingsDevices),
-  page('about', SettingsInfo),
-  page('whats-new', SettingsSparkles),
+  page('api', SettingsCode),
   page('storage', SettingsDrive),
   page('backups', SettingsHistory),
+  page('import', SettingsDownload),
+  page('transfer', SettingsUpload),
+  page('about', SettingsInfo),
+  page('whats-new', SettingsSparkles),
 ];
 
 export function settingsPage(id: SettingsSection): SettingsPage {
-  return SETTINGS_PAGES.find((s) => s.id === id) ?? SETTINGS_PAGES[0]!;
+  const shown = id === 'billing' ? id : settingsPageOf(id);
+  return SETTINGS_PAGES.find((s) => s.id === shown) ?? SETTINGS_PAGES[0]!;
 }
 
 const row = (group: SettingsGroupId, id: SettingsSection): SettingsNavItem => {
@@ -104,17 +101,24 @@ const row = (group: SettingsGroupId, id: SettingsSection): SettingsNavItem => {
 };
 
 export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
-  // the account, the money and the team first: where people look for them (Team only while on one: SettingsView)
-  row('account', 'account'),
-  row('account', 'billing'),
-  row('account', 'team'),
-  // what bots think and speak with: what every bot takes unless it has its own, the agents, how much of their plans is left, their voice
-  row('ai', 'global'),
-  row('ai', 'providers'),
-  row('ai', 'usage'),
-  row('ai', 'voice'),
+  // the everyday pages: the app, the person, the money, the team, how they hear from bots, the keys, the model
+  row('main', 'general'),
+  row('main', 'appearance'),
+  row('main', 'account'),
+  row('main', 'billing'),
+  row('main', 'usage'),
+  // only while on a team (SettingsView)
+  row('main', 'team'),
+  row('main', 'notifications'),
+  row('main', 'keyboard'),
+  row('main', 'global'),
+  // what bots run on, what every bot knows, what they do on the computer, their voice
+  row('bots', 'providers'),
+  row('bots', 'instructions'),
+  ...(SHOW_COMPUTER_SETTINGS ? [row('bots', 'computer')] : []),
+  row('bots', 'voice'),
   // only while Hey Appu is on (SettingsView), on this computer's own window
-  ...(IS_WEB ? [] : [row('ai', 'heyAppu')]),
+  ...(IS_WEB ? [] : [row('bots', 'heyAppu')]),
   // what bots reach and what reaches them: apps and the Vault's saved logins beside them first
   row('connections', 'apps'),
   row('connections', 'vault'),
@@ -122,26 +126,22 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   row('connections', 'devices'),
   // scripts and MCP clients on the computer reaching the bots (the computer's own window only: SettingsView)
   row('connections', 'api'),
-  // only while an AppuBot computer is on screen (SettingsView): one way, from this Mac to it (none in a browser)
-  ...(IS_WEB ? [] : [row('connections', 'transfer')]),
+  // what is kept, backed up and brought in
+  row('data', 'storage'),
+  row('data', 'backups'),
   // bots from another assistant (Grok Bot, dots, Muse…): a prompt to send it, then the file it answers with
-  row('connections', 'import'),
-  // how the computer behaves; Computer use only where it exists, Permissions on every system
-  row('computer', 'general'),
-  ...(SHOW_COMPUTER_SETTINGS ? [row('computer', 'computer')] : []),
-  row('computer', 'permissions'),
-  row('computer', 'storage'),
-  row('computer', 'backups'),
+  row('data', 'import'),
+  // only while an AppuBot computer is on screen (SettingsView): one way, from this Mac to it (none in a browser)
+  ...(IS_WEB ? [] : [row('data', 'transfer')]),
   // the app itself
-  row('app', 'appearance'),
-  row('app', 'keyboard'),
   row('app', 'about'),
   row('app', 'whats-new'),
 ];
 
-/** The sidebar row of a page (General's for Computer use where it doesn't exist). */
+/** The sidebar row of a page (General's for a page that isn't listed here). */
 export function settingsNavItem(id: SettingsSection): SettingsNavItem {
-  return SETTINGS_NAV_ITEMS.find((s) => s.id === id) ?? SETTINGS_NAV_ITEMS.find((s) => s.id === 'general')!;
+  const shown = id === 'billing' ? id : settingsPageOf(id);
+  return SETTINGS_NAV_ITEMS.find((s) => s.id === shown) ?? SETTINGS_NAV_ITEMS.find((s) => s.id === 'general')!;
 }
 
 /** Stable DOM id for a setting row or group, so search results can scroll to it. */
@@ -359,16 +359,16 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('general', key('general.language.title'), 'prefs.kw.language'),
   entry('general', keepAwakeTitle, 'prefs.kw.keepAwake'),
   entry('general', key('general.lid'), 'prefs.kw.lid'),
-  entry('general', key('general.desktopNotifications'), 'prefs.kw.desktopNotifications'),
-  entry('general', key('general.phoneNotifications'), 'prefs.kw.phoneNotifications'),
+  entry('notifications', key('general.desktopNotifications'), 'prefs.kw.desktopNotifications'),
+  entry('notifications', key('general.phoneNotifications'), 'prefs.kw.phoneNotifications'),
   entry('general', openAtLoginTitle, 'prefs.kw.openAtLogin'),
   entry('providers', key('settings.page.providers'), 'prefs.kw.agents'),
   entry('global', key('bots.panel.model'), 'prefs.kw.model'),
   // Permissions is the Permissions page's title: Global's row is found by its card, by the same words
   entry('global', key('global.bots'), 'prefs.kw.newBotPermissions'),
   entry('global', key('general.language'), 'prefs.kw.replyLanguage'),
-  entry('global', key('settings.page.about-you'), 'prefs.kw.aboutYou'),
-  entry('global', key('settings.page.instructions'), 'prefs.kw.instructions'),
+  entry('instructions', key('settings.page.about-you'), 'prefs.kw.aboutYou'),
+  entry('instructions', key('settings.page.instructions'), 'prefs.kw.instructions'),
   ...(ACP_REGISTRY ? [entry('providers', () => MORE_AGENTS_TITLE, 'prefs.kw.moreAgents')] : []),
   entry('providers', () => 'Tailscale', 'prefs.kw.tailscale'),
   entry('apps', () => DISCONNECT_APPS_TITLE, 'prefs.kw.disconnectApps'),
@@ -418,7 +418,8 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('about', () => LINKS_TITLE, 'prefs.kw.links'),
   entry('about', () => CREDITS_TITLE, 'prefs.kw.credits'),
   entry('whats-new', () => WHATS_NEW_TITLE, 'prefs.kw.whatsNew'),
-  entry('permissions', () => PERMISSIONS_TITLE, 'prefs.kw.permissions'),
+  // the system's grants: Computer use's own group where it exists, else Notifications' (`settingsPageOf`)
+  entry(settingsPageOf('permissions'), () => PERMISSIONS_TITLE, 'prefs.kw.permissions'),
   // last, so Channels' own rows rank first for "telegram"
   entry('voice', () => SPEECH_MODEL_TITLE, 'prefs.kw.speechModel'),
   entry('voice', () => WHICH_LANGUAGE_TITLE, 'prefs.kw.whichLanguage'),

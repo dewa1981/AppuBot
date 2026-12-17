@@ -1,10 +1,10 @@
 // Settings › Storage: how much room AppuBot takes on this computer (one figure, a bar split into its
 // parts and a row a part: `SpaceHead`, `PartRow`), and how long it keeps chat
-// files and its own logs (`settings.storage`; core `StorageService` deletes what's older, `storage.clean` at once),
-// and the levels past which the computer's processor, memory or disk raise a notification (core `MachineAlertsService`).
+// files and its own logs (`settings.storage`; core `StorageService` deletes what's older, `storage.clean` at once).
+// The levels past which the computer's processor, memory or disk raise a notification are on Notifications.
 import { useEffect, useState } from 'react';
-import { bytes, intlLocale, timeAgo } from '@appubot/chat-core';
-import type { MachineAlerts, Settings, StorageItem, StorageSummary } from '@appubot/protocol';
+import { bytes, timeAgo } from '@appubot/chat-core';
+import type { Settings, StorageItem, StorageSummary } from '@appubot/protocol';
 import { Button, Icon, Select, Tooltip, cn } from '../../../components/ui';
 import { Bot, Cloud, Eraser, FolderOpen, Mic, Paperclip, ScrollText, type IconComponent } from '../../../components/ui/icons';
 import { RollingText } from '../../../components/rare/AnimatedCounter';
@@ -40,15 +40,6 @@ const FILE_DAYS = [0, 30, 90, 180, 365];
 const CLOUD_COPY_MB = [250, 500, 1000, 2000, 5000];
 const mbLabel = (mb: number): string => (mb >= 1000 ? t('prefs.storage.gb', { n: mb / 1000 }) : t('prefs.storage.mb', { n: mb }));
 const LOG_DAYS = [7, 14, 30, 90];
-
-/** alert levels in percent (0: off), and each part's row title */
-const ALERT_LEVELS = [0, 80, 85, 90, 95];
-const ALERT_PARTS = [
-  { id: 'cpu', title: 'prefs.usage.machine.cpu', description: 'prefs.storage.alert.cpu.desc' },
-  { id: 'memory', title: 'prefs.usage.machine.memory', description: 'prefs.storage.alert.memory.desc' },
-  { id: 'disk', title: 'prefs.usage.machine.disk', description: 'prefs.storage.alert.disk.desc' },
-] as const satisfies readonly { id: keyof MachineAlerts; title: string; description: string }[];
-const levelLabel = (n: number): string => (n === 0 ? t('prefs.usage.off') : new Intl.NumberFormat(intlLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(n / 100));
 
 /** a keep of `next` days (0: forever) holds fewer days than `now`: picking it deletes files at once */
 export const keepShortens = (now: number, next: number): boolean => next !== 0 && (now === 0 || next < now);
@@ -220,18 +211,6 @@ export function StorageSection() {
           </SettingRow>
         ) : null}
       </SettingsGroup>
-      {/* a core from before has no levels */}
-      {storage.alerts ? (
-        <SettingsGroup title={t('prefs.storage.alerts')}>
-          {ALERT_PARTS.map(({ id, title, description }) => (
-            <SettingRow key={id} title={t(title)} description={t(description)}>
-              <Select aria-label={t(title)} fit value={storage.alerts[id]} onChange={(e) => set({ alerts: { ...storage.alerts, [id]: Number(e.target.value) } })}>
-                {[...new Set([...ALERT_LEVELS, storage.alerts[id]])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
-              </Select>
-            </SettingRow>
-          ))}
-        </SettingsGroup>
-      ) : null}
     </div>
   );
 }

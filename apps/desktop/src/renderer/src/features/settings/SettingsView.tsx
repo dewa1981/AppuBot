@@ -6,7 +6,7 @@ import './settings.css';
 import { Button, FIELD_SHAPE, Icon, Kbd, MODAL_BACKDROP, MODAL_SURFACE, cn, isDialogOpen } from '../../components/ui';
 import { useHotkey } from '../../lib/hooks';
 import { RAIL_WIDTH, ui, useStore, type SettingsPageId, type SettingsSection } from '../../lib/store';
-import { SETTINGS_NAV_ITEMS, transferTitle, settingsPage } from './nav';
+import { SETTINGS_NAV_GROUPS, SETTINGS_NAV_ITEMS, transferTitle, settingsPage } from './nav';
 import { searchSettings, settingRows, type SettingRow } from './settingsSearch';
 import { Marked, PALETTE_ROW, PALETTE_ROW_ON, PaletteFooter } from '../../components/layout/PaletteRow';
 import { shortcut } from '../../lib/platform';
@@ -15,7 +15,6 @@ import { LeaveCopy } from '../../components/ui/leave';
 type SettingResult = ReturnType<typeof searchSettings<SettingRow>>[number];
 import { AboutSection } from './sections/About';
 import { AppearanceSection } from './sections/Appearance';
-import { PermissionsSection } from './sections/Permissions';
 import { WhatsNewSection } from '../whatsNew/WhatsNew';
 import { AppsSection } from './sections/Apps';
 import { ChannelsSection } from './sections/Channels';
@@ -23,7 +22,9 @@ import { ComputerUseSection } from './sections/ComputerUse';
 import { DevicesSection } from './sections/Devices';
 import { GeneralSection } from './sections/General';
 import { GlobalSection } from './sections/Global';
-import { usePermissionsNeeded } from './sections/Permissions';
+import { useComputerPermissionsNeeded, useNotificationsMissing } from './sections/Permissions';
+import { NotificationsSection } from './sections/Notifications';
+import { InstructionsSection } from './sections/Instructions';
 import { ProvidersSection } from './sections/Providers';
 import { VoiceSection } from './sections/Voice';
 import { UsageSection } from './sections/Usage';
@@ -40,7 +41,7 @@ import { HeyAppuSection, useHeyAppuShown } from './sections/HeyAppu';
 import { useCloudLink } from '../cloud/cloudClient';
 import { useMacName } from '../../lib/macName';
 import { useCloudLacks } from '../cloud/useCloudLacks';
-import { ComputerPicker, useMacRowsShown } from '../cloud/ComputerPicker';
+import { ComputerPicker } from '../cloud/ComputerPicker';
 import { settingsPageIsComputers } from '../cloud/allComputers';
 import { useCloud } from '../cloud/cloudAccount';
 import { landOn } from './landOn';
@@ -49,8 +50,8 @@ import { landOn } from './landOn';
  * Settings is a centred overlay over the dimmed app, about 898×700 (the owner's call
  * 2026-11-27; settings.css holds its colours): Esc, ✕ or a click outside closes it, and
  * it opens and closes in one frame. A 197px nav down its left (search with "/", 32px rows, 14px labels, Lucide's
- * 16px icons at a 1.5px line) and the section's page beside it: an 18px title, then small grey labels over rounded cards
- * of 38px rows; ✕ at the top right.
+ * 16px icons at a 1.5px line; the everyday pages first, then a few groups under small grey headings) and the section's
+ * page beside it: a 24px title, then titled sections, each one rounded card of rows; ✕ at the top right.
  */
 
 const PAGES: Record<SettingsPageId, ComponentType> = {
@@ -69,7 +70,8 @@ const PAGES: Record<SettingsPageId, ComponentType> = {
   backups: BackupsSection,
   about: AboutSection,
   'whats-new': WhatsNewSection,
-  permissions: PermissionsSection,
+  notifications: NotificationsSection,
+  instructions: InstructionsSection,
   account: AccountSection,
   team: TeamSection,
   transfer: TransferSection,
@@ -91,8 +93,7 @@ const NAV_ROW_ACTIVE = 'bg-[var(--st-selected)]';
 
 /** Which pages show here: Voice on a cloud computer only once it reads aloud, no Account/Billing without the account service, Team only on a team. */
 function useShownPages(): (id: SettingsSection) => boolean {
-  // the cloud computer hears nothing, but one that reads aloud (`VoiceStatus.speaks`) has its voice to pick; Permissions
-  // stays there too, as this Mac's notifications alone (it is this Mac that shows them: sections/Permissions.tsx)
+  // the cloud computer hears nothing, but one that reads aloud (`VoiceStatus.speaks`) has its voice to pick
   const lacks = useCloudLacks();
   const speaks = useStore((s) => !!s.voice?.speaks);
   // Account and Billing need this Mac's AppuBot account service; Team shows only to people on a team
@@ -100,13 +101,10 @@ function useShownPages(): (id: SettingsSection) => boolean {
   const onTeam = useCloud((s) => !!s.view?.signedIn && (!!s.view.teams?.length || !!s.view.workspace));
   // Transfer brings bots from this Mac to the AppuBot computer on screen: only there (one way)
   const onCloud = useCloudLink((s) => s.computer === 'cloud');
-  // Permissions on an AppuBot computer is this Mac's notifications alone: not while another computer is picked
-  const macRows = useMacRowsShown();
   // Hey Appu works on this Mac's own screen, and shows only once it is on (it is off by default)
   const heyAppu = useHeyAppuShown() && !onCloud;
   return (id) => !(id === 'heyAppu' && !heyAppu) && !(id === 'voice' && lacks.voice && !speaks)
-    && !((id === 'account' || id === 'billing') && accountOff) && !(id === 'team' && !onTeam) && !(id === 'transfer' && !onCloud) && !(id === 'api' && onCloud)
-    && !(id === 'permissions' && lacks.permissions && !macRows);
+    && !((id === 'account' || id === 'billing') && accountOff) && !(id === 'team' && !onTeam) && !(id === 'transfer' && !onCloud) && !(id === 'api' && onCloud);
 }
 
 /** the pages that follow the account's read (who is signed in, on which team) */
@@ -128,35 +126,44 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
   const active = useStore((s) => s.settingsSection) ?? 'general';
   // Billing's row opens its popup in place of a page, and shows the darker fill while it is open
   const billingOpen = useStore((s) => s.billingOpen);
-  // its row carries a dot while a permission is missing
-  const permissionsNeeded = usePermissionsNeeded();
+  // Computer use's and Notifications' rows carry a dot while the system still has to allow something there
+  const computerNeeded = useComputerPermissionsNeeded();
+  const notificationsNeeded = useNotificationsMissing();
   const shown = useShownPages();
   const searching = query.trim().length > 0;
 
-  // one list, no headings (the owner's call 2026-11-14, "rm grouping in settings"): the rows keep the order nav.ts
-  // lists them in (account, AI, connections, the computer, the app), a little space between one group and the next
+  // the everyday pages first without a heading, then each group under its small grey heading (nav.ts)
   const items = SETTINGS_NAV_ITEMS.filter((r) => shown(r.id));
+  const groups = SETTINGS_NAV_GROUPS.map((g) => ({ ...g, items: items.filter((r) => r.group === g.id) })).filter((g) => g.items.length);
   const rows = (
-    <ul className="flex flex-col gap-0.5">
-      {items.map((r, i) => {
-        const on = !searching && (r.id === active || (r.id === 'billing' && billingOpen));
-        return (
-          <li key={r.id} className={cn(i > 0 && items[i - 1]!.group !== r.group && 'mt-2.5')}>
-            <button
-              type="button"
-              aria-current={on && r.id !== 'billing' ? 'page' : undefined}
-              aria-haspopup={r.id === 'billing' ? 'dialog' : undefined}
-              className={cn(NAV_ROW, on ? NAV_ROW_ACTIVE : NAV_ROW_IDLE)}
-              onClick={() => { setQuery(''); ui.openSettings(r.id); }}
-            >
-              <Icon icon={r.icon} size={16} className="shrink-0" />
-              <span className="truncate">{r.label}</span>
-              {r.id === 'permissions' && permissionsNeeded ? <span aria-label={t('settings.needsAttention')} className="ms-auto size-1.5 shrink-0 rounded-full bg-attention" /> : null}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex flex-col gap-4">
+      {groups.map((g) => (
+        <div key={g.id} role="group" aria-labelledby={g.label ? `settings-nav-${g.id}` : undefined}>
+          {g.label ? <h2 id={`settings-nav-${g.id}`} className="truncate px-[9px] pt-1 pb-1.5 text-[13px] leading-[18px] font-normal text-[var(--st-label)] select-none">{g.label}</h2> : null}
+          <ul className="flex flex-col gap-0.5">
+            {g.items.map((r) => {
+              const on = !searching && (r.id === active || (r.id === 'billing' && billingOpen));
+              const dot = (r.id === 'computer' && computerNeeded) || (r.id === 'notifications' && notificationsNeeded);
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    aria-current={on && r.id !== 'billing' ? 'page' : undefined}
+                    aria-haspopup={r.id === 'billing' ? 'dialog' : undefined}
+                    className={cn(NAV_ROW, on ? NAV_ROW_ACTIVE : NAV_ROW_IDLE)}
+                    onClick={() => { setQuery(''); ui.openSettings(r.id); }}
+                  >
+                    <Icon icon={r.icon} size={16} className="shrink-0" />
+                    <span className="truncate">{r.label}</span>
+                    {dot ? <span aria-label={t('settings.needsAttention')} className="ms-auto size-1.5 shrink-0 rounded-full bg-attention" /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 
   return (
@@ -274,7 +281,7 @@ function SettingsContent() {
       <div className="relative me-1.5 shrink-0 overflow-clip pt-8 [scrollbar-gutter:stable]">
         <header className="mx-auto flex w-full max-w-4xl items-center gap-3 pe-14 ps-[45px]">
           {/* the title alone (each page's line stays its tooltip and the search's) */}
-          <h1 title={section === 'general' && onCloud ? t('settings.page.general.desc.cloud') : page.description} className="min-w-0 flex-1 truncate text-[18px] leading-6 font-medium text-fg">{title}</h1>
+          <h1 title={section === 'general' && onCloud ? t('settings.page.general.desc.cloud') : page.description} className="min-w-0 flex-1 truncate text-[24px] leading-8 font-medium tracking-[-0.01em] text-fg">{title}</h1>
           {/* every computer's bots showing: which computer a computer's page is, and where its changes go */}
           {settingsPageIsComputers(section) ? <ComputerPicker className="-my-0.5 shrink-0" /> : null}
         </header>

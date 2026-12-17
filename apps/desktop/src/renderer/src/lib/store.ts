@@ -8,6 +8,7 @@ import { currentChat, currentGroupChat } from '@appubot/protocol';
 import { absorbLocals, compareMessages, copyOfReply, dropReply, settleLocal } from '@appubot/chat-core';
 import { activeComputer, type ConnectionState } from './gateway';
 import { markOnce } from './perfMarks';
+import { COMPUTER_USE } from './platform';
 
 /** `overview`: the bot and its boxes, none open; `computer`: your AppuBot computer's screen (only while the app is on a remote computer) */
 export type RightTab = 'overview' | 'bot' | 'skills' | 'memory' | 'routines' | 'files' | 'computer' | 'browser';
@@ -15,11 +16,19 @@ export type RightTab = 'overview' | 'bot' | 'skills' | 'memory' | 'routines' | '
 export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
 export const RAIL_WIDTH = 52;
-export type SettingsSection = 'general' | 'vault' | 'appearance' | 'providers' | 'global' | 'apps' | 'devices' | 'computer' | 'channels' | 'voice' | 'usage' | 'storage' | 'about' | 'whats-new' | 'permissions' | 'account' | 'billing' | 'team' | 'transfer' | 'import' | 'api' | 'backups' | 'keyboard' | 'heyAppu';
+export type SettingsSection = 'general' | 'vault' | 'appearance' | 'providers' | 'global' | 'apps' | 'devices' | 'computer' | 'channels' | 'voice' | 'usage' | 'storage' | 'about' | 'whats-new' | 'permissions' | 'account' | 'billing' | 'team' | 'transfer' | 'import' | 'api' | 'backups' | 'keyboard' | 'heyAppu' | 'notifications' | 'instructions';
 /** an old name main still sends (`appubot:navigate {id: 'cloud'}` after a sign-in or checkout): opens Billing */
 export type LegacySettingsSection = 'cloud';
+/** a page's old id that opens the page it moved to (`settingsPageOf`) */
+export type SettingsAlias = 'permissions';
 /** a page Settings shows in place (Billing is a popup of its own: `ui.openBilling`) */
-export type SettingsPageId = Exclude<SettingsSection, 'billing'>;
+export type SettingsPageId = Exclude<SettingsSection, 'billing' | SettingsAlias>;
+
+/** The page an id opens: Permissions' grants are on Computer use where it exists, else its one row is on Notifications. */
+export function settingsPageOf(section: Exclude<SettingsSection, 'billing'>): SettingsPageId {
+  if (section === 'permissions') return COMPUTER_USE ? 'computer' : 'notifications';
+  return section;
+}
 /**
  * Which plans the full-window Plans screen shows (features/billing/Plans.tsx): `auto` the person's own (their plan's to change, else a
  * first one to buy; `team` prefers a team they run when they have no plan of their own), or one more computer's of theirs, or a team's.
@@ -847,7 +856,7 @@ export const ui = {
   openSettings(section: SettingsSection | LegacySettingsSection = 'general', target?: string): void {
     if (section === 'billing' || section === 'cloud') { ui.openBilling(target); return; }
     if (section === 'usage') { setState({ mainPage: 'usage', rightOpen: false, settingsSection: null, settingsTarget: target ?? null, billingOpen: false, plans: null }); return; }
-    setState({ settingsSection: section, settingsTarget: target ?? null, billingOpen: false, billingTarget: null, plans: null });
+    setState({ settingsSection: settingsPageOf(section), settingsTarget: target ?? null, billingOpen: false, billingTarget: null, plans: null });
   },
   closeSettings(): void { setState({ settingsSection: null, settingsTarget: null, agentSignIn: null }); },
   /** Settings › Agents on `providerId`'s row, with its sign-in started there (`takeAgentSignIn`). */
