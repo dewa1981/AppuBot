@@ -426,7 +426,8 @@ export class ChatService {
     const images = p.images ?? [];
     const parts: Part[] = [];
     if (text.trim()) parts.push({ type: 'text', text });
-    // a spoken message keeps its recording for replay; the bot gets only the words (never an attachment)
+    // a voice message keeps its recording for replay; the bot gets only the words (never an attachment). Voice mode's
+    // turns (`spoken`) send none: they keep only their words
     if (p.voice) {
       const rec = this.ctx.s.files.getRecord(p.voice.recordingId);
       if (!rec) throw notFound('File', p.voice.recordingId);
@@ -466,7 +467,7 @@ export class ChatService {
     }
 
     // a voice note from Telegram is answered in writing too: only the app's voice mode is a live conversation
-    const spoken = !!p.voice && via !== 'channel';
+    const spoken = (!!p.voice || !!p.spoken) && via !== 'channel';
     const job: Job = {
       userMsg, agentMessageId: newId('msg'), text, images, attachments, via, ...(via !== 'routine' && via !== 'bot' && !opts.waits ? { fresh: true } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(spoken ? { spoken } : {}),
       ...(opts.preface ? { preface: opts.preface } : {}), ...(opts.hop !== undefined ? { hop: opts.hop } : {}),

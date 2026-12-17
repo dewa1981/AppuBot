@@ -1,8 +1,8 @@
 // Voice mode: a spoken conversation with the bot on screen. It listens, sends what
-// you said once you pause (with its recording, for replay), reads the reply aloud as it streams, and listens again.
+// you said once you pause (its words only: no recording is kept), reads the reply aloud as it streams, and listens again.
 // Everything that can happen ahead does: the speech models stay loaded and the bot's agent is started while voice mode
-// is open (`voice.warm`, `threads.warm`), what you say is heard phrase by phrase while you speak (`Hearing`), the
-// recording uploads while the last words are heard, and the first piece read may end at a comma. The mic stays open
+// is open (`voice.warm`, `threads.warm`), what you say is heard phrase by phrase while you speak (`Hearing`), and
+// the first piece read may end at a comma. The mic stays open
 // while the bot thinks and speaks, so you can talk over it: a voice clearly louder than the bot's echo makes a
 // candidate, the reading is ducked while its words are heard, and only words that aren't the bot's own cut the reading
 // short (`bargeIn.ts`); what you say then becomes the next message, and the bot's turn itself runs on. Its echo or
@@ -19,7 +19,7 @@ import { create } from 'zustand';
 import type { Message, SpeechLanguage } from '@appubot/protocol';
 import { callWithOf, findVoiceModel, type CallWith } from '@appubot/protocol';
 import { loadConversation, sentShown, showSending, unsentShown } from '../../lib/actions';
-import { activeComputer, errorMessage, localGateway, rpc, upload } from '../../lib/gateway';
+import { activeComputer, errorMessage, localGateway, rpc } from '../../lib/gateway';
 import { native } from '../../lib/native';
 import { getState, isVoiceBarView, mergeConversation, setState, touchConversation, ui, useStore } from '../../lib/store';
 import { capturePcm, closeStream, createMeter, createRecorder, openMic, recordingToPcm16, setMicDevice, toBase64, type Meter, type PcmCapture, type Recording } from './audio';
@@ -535,11 +535,7 @@ class Session {
     // the next recording opens at once: what you say while this one is heard isn't lost (and may go on with it)
     if (this.stream) this.newRecording();
     set({ phase: 'transcribing' });
-    // the recording goes up while the last words are heard; the message waits for both
     const stopped = rec.stop();
-    const stored = stopped
-      .then((blob) => upload(new Blob([blob], { type: blob.type.split(';')[0] || 'audio/webm' }), `voice-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`))
-      .catch(() => null);
     try {
       let text = '';
       let heard: Heard | null = null;
@@ -578,11 +574,9 @@ class Session {
       }
       if (before) voiceLog('turn joined', { before, text });
       set({ heard: full, error: null });
-      const file = await stored;
-      if (!this.alive) { clock.close('ended'); return; }
       // a continuation began while this was heard: it sends both
       if (sent.continued) { clock.close('continued'); this.settle(); return; }
-      await this.send(full, file && heard ? { recordingId: file.id, durationMs: heard.durationMs } : undefined, clock, sent);
+      await this.send(full, clock, sent);
       this.learnVoice(dbs);
     } catch (e) {
       clock.close('failed');
@@ -611,7 +605,7 @@ class Session {
     this.settle();
   }
 
-  private async send(text: string, voice: { recordingId: string; durationMs: number } | undefined, clock: TurnClock, sent: Sent): Promise<void> {
+  private async send(text: string, clock: TurnClock, sent: Sent): Promise<void> {
     const threadId = this.threadId;
     // the bot waits on a question: the words answer it, and the reply goes on in the same message
     const q = threadId ? openQuestionIn(threadId) : null;
@@ -635,11 +629,11 @@ class Session {
       this.listenAgain();
       return;
     }
-    // your words (and recording) show in the chat at once, the bot working under them (the voice bar's transcript too)
-    const shown = threadId ? showSending({ botId: this.botId, threadId, text, ...(voice ? { voice } : {}) }) : null;
+    // your words show in the chat at once, the bot working under them (the voice bar's transcript too)
+    const shown = threadId ? showSending({ botId: this.botId, threadId, text }) : null;
     let res: Awaited<ReturnType<typeof rpc<'chat.send'>>>;
     try {
-      res = await rpc('chat.send', { botId: this.botId, threadId: threadId ?? undefined, text, ...(voice ? { voice } : {}), ...(shown ? { clientId: shown.localId } : {}) });
+      res = await rpc('chat.send', { botId: this.botId, threadId: threadId ?? undefined, text, spoken: true, ...(shown ? { clientId: shown.localId } : {}) });
     } catch (e) {
       if (shown) unsentShown(shown);
       throw e;

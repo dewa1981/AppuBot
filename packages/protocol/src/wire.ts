@@ -485,11 +485,16 @@ export const Methods = {
       botId: Id.optional(), threadId: Id.optional(),
       text: z.string(), attachments: z.array(FileAttachmentSchema.pick({ id: true })).default([]), images: z.array(z.object({ mimeType: z.string(), data: z.string() })).default([]),
       /**
-       * A spoken message: `text` is what `voice.transcribe` heard, `recordingId` the recording it kept (`keep`) or one
+       * A voice message: `text` is what `voice.transcribe` heard, `recordingId` the recording it kept (`keep`) or one
        * uploaded (`POST /api/files`). The message carries it as a `voice` part for replay; the bot gets only the text,
-       * and from the app (not Telegram) a line saying it was said in a live conversation, so it answers to be heard.
+       * and from the app (not Telegram) a line saying it was said aloud, so it answers to be heard.
        */
       voice: z.object({ recordingId: Id, durationMs: z.number().nonnegative() }).optional(),
+      /**
+       * Said aloud in voice mode: the message keeps only the words (no recording is stored or attached), and the bot
+       * gets the line saying it was said aloud, so it answers to be heard.
+       */
+      spoken: z.boolean().optional(),
       /**
        * The sending device's own id for this message (a phone's local copy): sent again after a dropped connection, the
        * same message comes back instead of a second one, and the message carries it so the device knows its copy.
