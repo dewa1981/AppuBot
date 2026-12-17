@@ -57,6 +57,8 @@ interface Live {
   turn: TalkTurn;
   held: boolean;
   startedAt: number;
+  /** the loudest the microphone was (dBFS), for the log */
+  loudest: number;
   timer: ReturnType<typeof setInterval>;
   focusTimer: ReturnType<typeof setTimeout>;
 }
@@ -279,18 +281,22 @@ export function useHeyAppuTalk(state: HeyAppuState | null, o: { preview: boolean
       loadVad().then((m) => feed.use(m), (e: unknown) => log('the voice detector did not load', String(e)));
       const capture = await capturePcm(stream, (pcm) => feed.push(pcm));
       if (!capture) { log('the microphone gave no sound'); closeStream(stream); turn.cancel(); stopFor('microphone'); return; }
-      const meter = createMeter(stream, (level) => setLevel(level));
+      const meter = createMeter(stream, (level, _now, db) => {
+        setLevel(level);
+        const l = live.current;
+        if (l && db > l.loudest) l.loudest = db;
+      });
       pointerAt = undefined;
       const startedAt = Date.now();
       live.current = {
-        stream, capture, meter, turn, held, startedAt,
+        stream, capture, meter, turn, held, startedAt, loudest: -Infinity,
         timer: setInterval(() => {
           const l = live.current;
           if (!l) return;
           const age = Date.now() - l.startedAt;
           if (l.turn.ms === 0 && age >= NO_SOUND_MS) { log('the microphone gave no sound'); stopFor('microphone'); return; }
           // the clock too, should the microphone stall
-          if (l.turn.over(l.held) || age >= HEY_APPU_LIMITS.talkSeconds * 1000 + NO_SOUND_MS) { log('the turn is over', { held: l.held, ms: Math.round(l.turn.ms), spoke: l.turn.spoke }); void finish(); }
+          if (l.turn.over(l.held) || age >= HEY_APPU_LIMITS.talkSeconds * 1000 + NO_SOUND_MS) { log('the turn is over', { held: l.held, ms: Math.round(l.turn.ms), spoke: l.turn.spoke, loudestDb: Math.round(l.loudest), track: l.stream.getAudioTracks()[0]?.label ?? null }); void finish(); }
         }, TICK_MS),
         focusTimer: setTimeout(() => { const l = live.current; if (l?.held && !document.hasFocus()) l.held = false; }, FOCUS_MS),
       };

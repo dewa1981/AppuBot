@@ -203,6 +203,17 @@ describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
       return k?.talk ? k : null;
     }, 20_000, 500);
     note(`keys: ${JSON.stringify(keys)}`);
+    // what the island's microphone gives, on its own, before the key: the loudest second of five (dBFS) and the device
+    note(`mic probe: ${await island.eval<string>(`(async () => {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const ac = new AudioContext(); await ac.resume();
+      const a = ac.createAnalyser(); a.fftSize = 2048; ac.createMediaStreamSource(s).connect(a);
+      const buf = new Float32Array(a.fftSize); let loud = -Infinity;
+      const end = Date.now() + 5000;
+      while (Date.now() < end) { await new Promise((r) => setTimeout(r, 50)); a.getFloatTimeDomainData(buf); let sum = 0; for (const v of buf) sum += v * v; loud = Math.max(loud, 10 * Math.log10(sum / buf.length + 1e-12)); }
+      const label = s.getAudioTracks()[0]?.label; s.getTracks().forEach((t) => t.stop()); const state = ac.state; await ac.close();
+      return JSON.stringify({ loudestDb: Math.round(loud), label, state });
+    })()`).catch((e) => String(e))}`);
     // the person's own app is in front as they press the key (the fixture window), and stays there
     const front = () => { try { return execFileSync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']).toString().trim(); } catch (e) { return String(e).slice(0, 80); } };
     if (fixture?.pid) {
