@@ -19,7 +19,6 @@ export const en = {
   'nav.quit.button': 'Quit',
   // the side panel
   'nav.resize': 'Resize',
-  'nav.panel.threads': 'Threads',
   'nav.panel.computer': 'Computer',
   'nav.panel.browser': 'Browser',
   'browser.tabCount': '{count} tabs',
@@ -45,8 +44,6 @@ export const en = {
   'nav.panel.box.routinesSub': 'What it does on its own',
   'nav.panel.box.files': 'Its files',
   'nav.panel.box.filesSub': 'What it made and what you gave it',
-  'nav.panel.box.threads': 'Chats with {name}',
-  'nav.panel.box.threadsSub': 'Open, running and done',
   'nav.panel.skills': 'Skills',
   'nav.panel.memory': 'Memory',
   'nav.panel.routines': 'Routines',

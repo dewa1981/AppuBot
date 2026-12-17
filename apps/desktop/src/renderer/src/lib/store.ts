@@ -9,8 +9,8 @@ import { absorbLocals, compareMessages, copyOfReply, dropReply, settleLocal } fr
 import { activeComputer, type ConnectionState } from './gateway';
 import { markOnce } from './perfMarks';
 
-/** `computer`: your AppuBot computer's screen (only while the app is on a remote computer) */
-export type RightTab = 'threads' | 'bot' | 'skills' | 'memory' | 'routines' | 'files' | 'computer' | 'browser';
+/** `overview`: the bot and its boxes, none open; `computer`: your AppuBot computer's screen (only while the app is on a remote computer) */
+export type RightTab = 'overview' | 'bot' | 'skills' | 'memory' | 'routines' | 'files' | 'computer' | 'browser';
 /** The sidebar's width as it opens, and what a double-click on its edge returns it to (the owner's own, 2026-11-14; 288 before). */
 export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
@@ -397,7 +397,7 @@ const initial: AppState = {
   frame: null, actionFrames: [], actions: [], lastAction: null,
   convo: {}, convoLru: [],
   selectedBotId: null, selectedGroupId: null, mainPage: null, searchQuery: '', selectedThreadId: null, threadPick: {}, unread: loadUnread(),
-  rightOpen: false, rightTab: 'threads', rightWidth: 380, sidebarWidth: SIDEBAR_WIDTH,
+  rightOpen: false, rightTab: 'overview', rightWidth: 380, sidebarWidth: SIDEBAR_WIDTH,
   settingsSection: null, settingsTarget: null, agentSignIn: null, billingOpen: false, billingTarget: null, plans: null, modal: null, quitPrompt: null, toasts: [], nativeDark: false,
   supportOpen: false, supportUnread: 0, voiceMode: null,
 };

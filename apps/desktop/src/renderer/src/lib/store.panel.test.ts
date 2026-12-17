@@ -16,7 +16,7 @@ const thread = (id: string, botId: string): Thread => ({
 beforeEach(() => {
   setState({
     bots: [bot('a'), bot('b')], threads: [thread('ta', 'a'), thread('ta2', 'a'), thread('tb', 'b')], threadPick: {},
-    selectedBotId: 'a', selectedThreadId: 'ta', selectedGroupId: null, rightOpen: false, rightTab: 'threads', settingsSection: null,
+    selectedBotId: 'a', selectedThreadId: 'ta', selectedGroupId: null, rightOpen: false, rightTab: 'overview', settingsSection: null,
   });
 });
 const open = () => getState().rightOpen;
@@ -33,7 +33,7 @@ describe('the side panel', () => {
 
   it('opens only for the bot on screen, by hand', () => {
     ui.selectBot('b');
-    ui.openRight('threads');
+    ui.openRight('overview');
     ui.selectBot('a');
     expect(open()).toBe(false);
     ui.selectBot('b');
@@ -41,23 +41,23 @@ describe('the side panel', () => {
   });
 
   it('stays open for the same bot: picking it again, or opening another of its threads', () => {
-    ui.openRight('threads');
+    ui.openRight('overview');
     ui.selectBot('a');
     expect(open()).toBe(true);
     ui.openThread('ta2');
     expect(open()).toBe(true);
-    expect(getState().rightTab).toBe('threads');
+    expect(getState().rightTab).toBe('overview');
   });
 
   it('closes when a thread of another bot opens (a notification, the switcher)', () => {
-    ui.openRight('threads');
+    ui.openRight('overview');
     ui.openThread('tb');
     expect(getState().selectedBotId).toBe('b');
     expect(open()).toBe(false);
   });
 
   it("closes going into a group's room and coming back out", () => {
-    ui.openRight('threads');
+    ui.openRight('overview');
     ui.selectGroup('g1');
     expect(open()).toBe(false);
     ui.openRight('computer');
@@ -66,19 +66,19 @@ describe('the side panel', () => {
   });
 
   it('closes when the bot on screen is deleted, or another computer shows other bots', () => {
-    ui.openRight('threads');
+    ui.openRight('overview');
     applyEvent('bot.deleted', { id: 'a' });
     expect(getState().selectedBotId).toBe('b');
     expect(open()).toBe(false);
 
-    ui.openRight('threads');
+    ui.openRight('overview');
     hydrate({ bots: [bot('c')], threads: [], providers: [], devices: [], settings: null, computer: null, skills: [], routines: [], channels: [], system: null, pendingPermissions: [] } as unknown as Snapshot);
     expect(getState().selectedBotId).toBe('c');
     expect(open()).toBe(false);
   });
 
   it('keeps open over a reconnect that shows the same bot', () => {
-    ui.openRight('threads');
+    ui.openRight('overview');
     hydrate({ bots: [bot('a'), bot('b')], threads: [thread('ta', 'a')], providers: [], devices: [], settings: null, computer: null, skills: [], routines: [], channels: [], system: null, pendingPermissions: [] } as unknown as Snapshot);
     expect(getState().selectedBotId).toBe('a');
     expect(open()).toBe(true);

@@ -49,7 +49,7 @@ export function StatusMark({ mark }: { mark: ThreadMark }) {
 
 /**
  * What a bot's list in the sidebar shows (chat-core `listedThreads`): its threads still going, each row ending in where
- * it stands. The rest is in the side panel's Threads box.
+ * it stands.
  */
 export function sidebarRows<T extends Thread>(all: readonly T[], bot: Pick<Bot, 'id' | 'mainThreadId'>): ListedThread<T>[] {
   return listedThreads(all, bot.id, { shown: THREADS_SHOWN, main: bot.mainThreadId }).filter((r) => !r.hidden);
@@ -126,7 +126,7 @@ export function BotThreads({ bot, away }: { bot: Bot; away?: AwayThreads }) {
  */
 function ThreadRow({ t, state, renaming, onRename, onRenamed, awayKey, archivable }: {
   t: Thread; state: RowState;
-  /** it may be archived, as the Threads tab offers it: the bot keeps a main chat (its list groups) and this isn't it */
+  /** it may be archived: the bot keeps a main chat (its list groups) and this isn't it */
   archivable: boolean;
   renaming: boolean; onRename: () => void; onRenamed: () => void;
   /** its computer isn't on screen: opening it or acting on it puts that one on screen first (features/cloud/awayActions.ts) */

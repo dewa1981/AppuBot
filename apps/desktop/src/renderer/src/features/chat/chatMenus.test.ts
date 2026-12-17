@@ -87,7 +87,7 @@ describe('the rest of the chat', () => {
     expect(labels(failureMenuItems({ retry: false, detail: false, on: { retry: noop, copy: noop } }))).toEqual([]);
   });
   it('the header’s bot: its panel, its name and pin, find, its ID', () => {
-    const on = { threads: noop, settings: noop, rename: noop, pin: noop, find: noop, copyId: noop };
-    expect(labels(headerMenuItems({ pinned: true, on }))).toEqual(['Threads', 'Bot settings', '—', 'Rename', 'Unpin', '—', 'Find in chat', 'Copy bot ID']);
+    const on = { settings: noop, rename: noop, pin: noop, find: noop, copyId: noop };
+    expect(labels(headerMenuItems({ pinned: true, on }))).toEqual(['Bot settings', '—', 'Rename', 'Unpin', '—', 'Find in chat', 'Copy bot ID']);
   });
 });

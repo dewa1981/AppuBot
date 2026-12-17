@@ -111,7 +111,7 @@ export interface ThreadMenu {
   unread: boolean;
   /** it is on screen (opening it does nothing new; it reads itself) */
   onScreen: boolean;
-  /** Archive or Unarchive, where the Threads tab offers it (a finished chat that isn't the bot's main one) */
+  /** Archive or Unarchive, where a row offers it (a finished chat that isn't the bot's main one) */
   archive?: 'archive' | 'unarchive';
   on: { open: Act; rename: Act; markRead: Act; markUnread: Act; archive: Act; remove: Act };
 }

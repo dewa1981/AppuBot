@@ -1,13 +1,11 @@
-import { AlarmClock, Blocks, Brain, ChevronRight, Folder, Globe, Maximize2, MessageSquare, Monitor, SlidersHorizontal, X, type IconComponent } from '../ui/icons';
+import { AlarmClock, Blocks, Brain, ChevronRight, Folder, Globe, Maximize2, Monitor, SlidersHorizontal, X, type IconComponent } from '../ui/icons';
 import './panelClose.css';
 import './panelBoxes.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { listedThreads } from '@appubot/chat-core';
 import { Icon, Tooltip } from '../ui';
 import { RAIL_WIDTH, selectSelectedBot, selectSelectedThread, setState, ui, useStore, type RightTab } from '../../lib/store';
 import { BotHero } from '../../features/bots/BotHero';
 import { BotPanel } from '../../features/bots/BotPanel';
-import { ThreadsPanel } from '../../features/chat/ThreadsPanel';
 import { SkillsPanel } from '../../features/skills/SkillsPanel';
 import { MemoryPanel } from '../../features/memory/MemoryPanel';
 import { RoutinesPanel } from '../../features/routines/RoutinesPanel';
@@ -51,7 +49,7 @@ function useWindowWidth(): number {
 
 function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
   switch (tab) {
-    case 'threads': return <ThreadsPanel />;
+    case 'overview': return null;
     case 'bot': return <BotPanel />;
     case 'skills': return <SkillsPanel />;
     case 'memory': return <MemoryPanel />;
@@ -152,8 +150,7 @@ function PanelBox({ section, icon, tone, label, sub, open, onToggle, action, chi
  * corner, and the one place a bot is set up (there is no editor dialog). No bar: the bot's avatar, name and job, each
  * changed where it stands (features/bots/BotHero.tsx), then its boxes (PanelBox): Computer (on a remote computer its
  * screen full screen; on This Mac what a computer of its own gives), Browser while it browses, Configuration (everything
- * it runs on and its instructions), Skills, Memory, Routines, Files, and Threads while it has chats besides its main
- * one. A group's room has no bot of its own, so only the computer's screen (a remote computer) shows beside it, bare,
+ * it runs on and its instructions), Skills, Memory, Routines and Files. A group's room has no bot of its own, so only the computer's screen (a remote computer) shows beside it, bare,
  * and the × hides it.
  */
 export function RightPanel() {
@@ -164,15 +161,12 @@ export function RightPanel() {
   const inGroup = useStore((s) => s.selectedGroupId !== null);
   const bot = useStore(selectSelectedBot);
   const working = useStore((s) => { const t = selectSelectedThread(s); return !!t && t.botId === s.selectedBotId && t.status === 'running'; });
-  // Threads shows only while the bot has chats besides its main one (older chats, channels' chats); a bot from before
-  // main threads lists its current chat too
-  const hasThreads = useStore((s) => !!bot && listedThreads(s.threads, bot.id, { open: true, main: bot.mainThreadId }).length > (bot.mainThreadId ? 0 : 1));
   // the bot's own browser has a tab only while it shows a page
   const browsing = useStore((s) => !!s.computer?.browsers?.some((b) => b.botId === s.selectedBotId));
   // one of the person's servers has no screen to show here
   const noScreen = useServerLacks().desktop;
-  const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && noScreen) ? 'threads' : chosen;
-  // the box open under the bot: the tab the panel was opened on (the chat's header opens Threads), until a click closes it
+  const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && noScreen) ? 'overview' : chosen;
+  // the box open under the bot: the tab the panel was opened on (the chat's header opens none), until a click closes it
   const [box, setBox] = useState<RightTab | null>(tab === 'computer' && remote ? null : tab);
   useEffect(() => { setBox(chosen === 'computer' && remote ? null : chosen); }, [chosen, remote]);
   const connected = useCloudLink((s) => s.conn === 'connected');
@@ -223,7 +217,6 @@ export function RightPanel() {
               <PanelBox section={t('nav.panel.memory')} icon={Brain} tone="#ec4899" label={t('nav.panel.box.memory')} sub={t('nav.panel.box.memorySub')} open={box === 'memory'} onToggle={() => toggle('memory')}><MemoryPanel /></PanelBox>
               <PanelBox section={t('nav.panel.routines')} icon={AlarmClock} tone="#22c55e" label={t('nav.panel.box.routines')} sub={t('nav.panel.box.routinesSub')} open={box === 'routines'} onToggle={() => toggle('routines')}><RoutinesPanel /></PanelBox>
               <PanelBox section={t('nav.panel.files')} icon={Folder} tone="#fb8c3c" label={t('nav.panel.box.files')} sub={t('nav.panel.box.filesSub')} open={box === 'files'} onToggle={() => toggle('files')}><FilesPanel /></PanelBox>
-              {hasThreads ? <PanelBox section={t('nav.panel.threads')} icon={MessageSquare} tone="#38bdf8" label={t('nav.panel.box.threads', { name: bot.name })} sub={t('nav.panel.box.threadsSub')} open={box === 'threads'} onToggle={() => toggle('threads')}><ThreadsPanel /></PanelBox> : null}
             </div>
           </div>
         ) : <div className="min-h-0 flex-1"><Body tab={tab} remote={remote} /></div>}

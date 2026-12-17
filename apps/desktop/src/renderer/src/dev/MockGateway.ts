@@ -8,7 +8,6 @@
  *               ?theme=dark|light  ?voice=ready|off (speech models downloaded / unsupported)  ?live=off|old (Codex signed out / too old for live calls)  ?panel=skills|memory|routines|files|computer (computer: with ?screen=asleep|waking|connecting|live|reconnecting|paused|unreachable)  ?page=apps|connected (the Connect apps popup, or its connected apps)
  *               ?settings=providers (or any Settings section)
  *               ?bot=bot_ledger (another bot than Appu)   ?approval=0|purchase   ?forms=1 (a form and a Vault card)   ?apps=onboarding|none|one|many|accounts (signed out of Composio, nothing connected, one Gmail, fifteen connected, apps with several accounts)
- *               ?threads=1 (the thread switcher open, one of Appu's older threads unread)
  *               ?unread=1 (Ledger pinned, its GSTR-1 reply not seen yet: the tile's blue dot, the chat's NEW line)
  *               ?threadlist=1 (Appu in the list with more threads: two unread, one waiting on you)
  *               ?editor=1 (the bot's side panel open on Details, where it is set up)
@@ -332,10 +331,6 @@ export class MockGateway implements GatewayLike {
     if (panel) setState({ rightOpen: true, rightTab: panel });
     if (this.opts.page) openMarketApps({ view: this.opts.page === 'connected' ? 'connected' : 'browse' });
     if (this.opts.settings) ui.openSettings(this.opts.settings);
-    if (this.opts.threads) {
-      ui.markUnread(IDS.appuScreens);
-      setState({ rightOpen: true, rightTab: 'threads' });
-    }
     if (this.opts.unread) ui.markUnread(IDS.ledgerChat, 'm_gst_2');
     if (this.opts.threadList) { ui.markUnread(IDS.appuScreens); ui.markUnread(IDS.appuGoa); }
     if (this.opts.editor) setState({ rightOpen: true, rightTab: 'bot' });

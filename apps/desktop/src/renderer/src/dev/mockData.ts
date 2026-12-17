@@ -59,8 +59,6 @@ export interface MockOptions {
   appsSeed?: 'none' | 'one' | 'many' | 'accounts';
   /** `?settings=providers` (any section) opens Settings there */
   settings?: SettingsSection;
-  /** `?threads=1` opens the side panel on its Threads tab, with one thread unread */
-  threads: boolean;
   /** `&channels=none`: no bot has a channel yet */
   noChannels: boolean;
   /** `?unread=1`: Ledger pinned, with a reply you haven't seen (its tile's blue dot; its chat's NEW line) */
@@ -145,7 +143,7 @@ const HARBOR = {
   dark: { side: '#0a0f14', page: '#0d131a', raised: '#17202a', ink: '#eef2f6', accent: '#c8963f' },
 };
 
-const PANELS: readonly RightTab[] = ['threads', 'bot', 'skills', 'memory', 'routines', 'files', 'computer', 'browser'];
+const PANELS: readonly RightTab[] = ['overview', 'bot', 'skills', 'memory', 'routines', 'files', 'computer', 'browser'];
 const SECTIONS: readonly SettingsSection[] = ['general', 'vault', 'apps', 'appearance', 'providers', 'devices', 'computer', 'channels', 'voice', 'usage', 'global', 'storage', 'about', 'whats-new', 'permissions', 'account', 'billing', 'team', 'transfer', 'import', 'api', 'backups', 'keyboard', 'heyAppu'];
 
 /** What a mock bot takes from Settings › Global: each value that is Global's (`Bot.follows`). */
@@ -183,7 +181,6 @@ export function readOptions(): MockOptions {
     appsKey: q.get('apps') !== 'onboarding',
     appsSeed: (['none', 'one', 'many', 'accounts'] as const).find((x) => x === q.get('apps')),
     settings: SECTIONS.find((x) => x === q.get('settings')) ?? (q.get('settings') === 'cloud' ? 'billing' : undefined),
-    threads: q.get('threads') === '1',
     noChannels: q.get('channels') === 'none',
     unread: q.get('unread') === '1',
     threadList: q.get('threadlist') === '1',

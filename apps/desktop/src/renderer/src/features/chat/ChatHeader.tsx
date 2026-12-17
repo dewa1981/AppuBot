@@ -1,6 +1,5 @@
 // The bot chat's header: no bar, only the bot itself floating at the top centre of the chat, its live face in a round
-// glass orb with its name in a glass pill under it. Pressing it opens or closes the bot's side panel (its threads first,
-// then its settings; ⌥⌘B, Settings › Keyboard). The bot's live browser sits at the end. The strip it sits in drags the window. A right click on the bot opens its menu (Threads, Bot
+// glass orb with its name in a glass pill under it. Pressing it opens or closes the bot's side panel (⌥⌘B, Settings › Keyboard). The bot's live browser sits at the end. The strip it sits in drags the window. A right click on the bot opens its menu (Bot
 // settings, Rename, Pin, Find in chat, Copy bot ID), and a dot on the orb marks a reply unread in another thread.
 import { useEffect, type MouseEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -18,10 +17,10 @@ import { useT } from '../../lib/i18n';
 import { headerMenuItems } from './chatMenus';
 import { openFind } from './ThreadSearch';
 
-/** The side panel's button and its keys: the bot on screen's panel opens on its threads, or closes. */
+/** The side panel's button and its keys: the bot on screen's panel opens, or closes. */
 export function toggleBotPanel(): void {
   if (getState().rightOpen) closeRightPanel();
-  else ui.openRight('threads');
+  else ui.openRight('overview');
 }
 
 export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefined }) {
@@ -44,7 +43,6 @@ export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefin
     openContextMenu(headerMenuItems({
       pinned: !!bot.pinned,
       on: {
-        threads: () => ui.openRight('threads'),
         settings: () => ui.openRight('bot'),
         rename: () => ui.openModal({ kind: 'rename-bot', botId: bot.id }),
         pin: () => void setPinned(bot, !bot.pinned),

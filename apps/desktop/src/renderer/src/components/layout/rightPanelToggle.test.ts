@@ -18,7 +18,6 @@ vi.mock('../../features/cloud/cloudClient', async (orig) => {
   return { ...real, useCloudLink };
 });
 vi.mock('../../features/bots/BotHero', () => ({ BotHero: () => null }));
-vi.mock('../../features/chat/ThreadsPanel', () => ({ ThreadsPanel: () => null }));
 vi.mock('../../features/cloud/ComputerPanel', () => ({ ComputerPanel: () => null }));
 vi.mock('../../features/cloud/ComputerPromo', () => ({ ComputerPromo: () => null }));
 
@@ -29,7 +28,7 @@ describe('the side panel\'s close button', async () => {
   const { RightPanel } = await import('./RightPanel');
   const ada = BotSchema.parse({ id: 'ada', slug: 'ada', name: 'Ada', providerId: 'claude-code', workspace: '/w', createdAt: 0, updatedAt: 0 });
   const panel = (o: object) => {
-    setState({ bots: [ada], groups: [], threads: [], selectedBotId: 'ada', selectedGroupId: null, mainPage: null, rightOpen: true, rightTab: 'threads', ...o } as never);
+    setState({ bots: [ada], groups: [], threads: [], selectedBotId: 'ada', selectedGroupId: null, mainPage: null, rightOpen: true, rightTab: 'overview', ...o } as never);
     return renderToStaticMarkup(createElement(RightPanel));
   };
 

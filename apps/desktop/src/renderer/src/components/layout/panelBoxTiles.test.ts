@@ -18,7 +18,6 @@ vi.mock('../../features/cloud/cloudClient', async (orig) => {
   return { ...real, useCloudLink };
 });
 vi.mock('../../features/bots/BotHero', () => ({ BotHero: () => null }));
-vi.mock('../../features/chat/ThreadsPanel', () => ({ ThreadsPanel: () => null }));
 vi.mock('../../features/cloud/ComputerPanel', () => ({ ComputerPanel: () => null }));
 vi.mock('../../features/cloud/ComputerPromo', () => ({ ComputerPromo: () => null }));
 
@@ -28,7 +27,7 @@ describe('the side panel\'s box tiles', async () => {
   const { RightPanel } = await import('./RightPanel');
   const ada = BotSchema.parse({ id: 'ada', slug: 'ada', name: 'Ada', providerId: 'claude-code', workspace: '/w', createdAt: 0, updatedAt: 0 });
   const tilesOf = () => {
-    setState({ bots: [ada], groups: [], threads: [], selectedBotId: 'ada', selectedGroupId: null, mainPage: null, rightOpen: true, rightTab: 'threads' } as never);
+    setState({ bots: [ada], groups: [], threads: [], selectedBotId: 'ada', selectedGroupId: null, mainPage: null, rightOpen: true, rightTab: 'overview' } as never);
     return renderToStaticMarkup(createElement(RightPanel)).match(/<span class="panel-box-end"[^>]*>.*?<\/span><\/span>(?=<\/button>)/g) ?? [];
   };
 
