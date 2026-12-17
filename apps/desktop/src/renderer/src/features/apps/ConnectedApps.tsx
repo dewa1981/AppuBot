@@ -154,7 +154,7 @@ export function ConnectedApps() {
   const total = connected.slugs.length;
   const shown = all ? total : Math.min(total, CONNECTED_SHOWN);
   return (
-    <section className="@container mx-auto w-full max-w-[1240px] pt-2">
+    <section className="@container w-full pt-2">
       <p className="mb-2 text-ui leading-snug text-muted">{tr('apps.view.connectedHint')}</p>
       <div className={COLUMNS}>
         {connected.loading
