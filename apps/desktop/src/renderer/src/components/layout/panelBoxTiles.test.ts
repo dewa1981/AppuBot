@@ -19,7 +19,6 @@ vi.mock('../../features/cloud/cloudClient', async (orig) => {
 });
 vi.mock('../../features/bots/BotHero', () => ({ BotHero: () => null }));
 vi.mock('../../features/cloud/ComputerPanel', () => ({ ComputerPanel: () => null }));
-vi.mock('../../features/cloud/ComputerPromo', () => ({ ComputerPromo: () => null }));
 
 describe('the side panel\'s box tiles', async () => {
   beforeAll(() => { (globalThis as { window?: unknown }).window ??= { innerWidth: 1280, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
