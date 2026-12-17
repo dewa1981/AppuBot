@@ -1,0 +1,234 @@
+/**
+ * Hey Appu in the built app on a real Mac (CI's "Hey Appu app on macOS" job sets HEYAPPU_APP_E2E=1; skipped
+ * elsewhere): a scratch profile, the talk key pressed for real, a spoken request played into the mic (Chromium's fake
+ * capture of a recording made with `say`), and the bench's fixture window to act on. It follows the island (its page,
+ * through the DevTools protocol, and pictures of the top of the screen) and Hey Appu's state, and checks that the
+ * request is heard, planned with a real model (HEYAPPU_E2E_ANTHROPIC_KEY, else the job stops after the island) and
+ * acted on. Pictures, the island's words and the logs go to HEYAPPU_E2E_OUT.
+ */
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import WebSocket from 'ws';
+import { afterAll, describe, expect, it } from 'vitest';
+import { GatewayClient } from '@appubot/client';
+import { providerBase, type HeyAppuState } from '@appubot/protocol';
+
+const run = process.platform === 'darwin' && process.env.HEYAPPU_APP_E2E === '1';
+const APP_DIR = resolve(__dirname, '../../..');
+const OUT = process.env.HEYAPPU_E2E_OUT ?? join(tmpdir(), 'heyappu-app-e2e');
+const KEY = process.env.HEYAPPU_E2E_ANTHROPIC_KEY;
+const FIXTURE = process.env.FIXTURE_BIN;
+/** where the speech models are kept between runs */
+const MODELS = process.env.HEYAPPU_E2E_MODELS;
+const CDP_PORT = 9339;
+const SAID = 'Search for weather';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const started = Date.now();
+const stamp = () => `${((Date.now() - started) / 1000).toFixed(1).padStart(6)}s`;
+const notes: string[] = [];
+const note = (line: string) => { const l = `${stamp()} ${line}`; notes.push(l); console.log(l); };
+
+async function until<T>(what: string, get: () => T | undefined | null | false | Promise<T | undefined | null | false>, ms: number, every = 250): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await get();
+    if (v) return v as T;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await sleep(every);
+  }
+}
+
+/** One page over the DevTools protocol: evaluate in it. */
+class Page {
+  private seq = 0;
+  private waiting = new Map<number, (v: { result?: unknown; error?: { message: string } }) => void>();
+  private constructor(private ws: WebSocket, readonly url: string) {
+    ws.on('message', (raw) => {
+      const m = JSON.parse(String(raw)) as { id?: number; result?: unknown; error?: { message: string } };
+      if (m.id !== undefined) { this.waiting.get(m.id)?.(m); this.waiting.delete(m.id); }
+    });
+  }
+  static async open(url: string, socket: string): Promise<Page> {
+    const ws = new WebSocket(socket, { perMessageDeflate: false });
+    await new Promise<void>((ok, fail) => { ws.once('open', () => ok()); ws.once('error', fail); });
+    return new Page(ws, url);
+  }
+  send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
+    const id = ++this.seq;
+    return new Promise((ok, fail) => {
+      this.waiting.set(id, (m) => (m.error ? fail(new Error(m.error.message)) : ok(m.result)));
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval<T>(expression: string): Promise<T> {
+    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }) as { result: { value: T }; exceptionDetails?: { text: string; exception?: { description?: string } } };
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  }
+  close(): void { this.ws.close(); }
+}
+
+async function pages(): Promise<{ url: string; webSocketDebuggerUrl: string; type: string }[]> {
+  try { return await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json() as never; } catch { return []; }
+}
+
+/** A recording of `text` as 16 kHz mono WAV, with a second of quiet before and three after. */
+function speech(text: string, dir: string): string {
+  const aiff = join(dir, 'said.aiff');
+  const raw = join(dir, 'said-raw.wav');
+  execFileSync('say', ['-o', aiff, text]);
+  execFileSync('afconvert', ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', aiff, raw]);
+  const wav = readFileSync(raw);
+  let at = 12;
+  let pcm: Buffer | undefined;
+  while (at + 8 <= wav.length) {
+    const id = wav.toString('ascii', at, at + 4);
+    const size = wav.readUInt32LE(at + 4);
+    if (id === 'data') { pcm = wav.subarray(at + 8, at + 8 + size); break; }
+    at += 8 + size + (size % 2);
+  }
+  if (!pcm) throw new Error('no audio in the recording');
+  const body = Buffer.concat([Buffer.alloc(32_000), pcm, Buffer.alloc(96_000)]);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + body.length, 4); head.write('WAVE', 8);
+  head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(16_000, 24); head.writeUInt32LE(32_000, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
+  head.write('data', 36); head.writeUInt32LE(body.length, 40);
+  const out = join(dir, 'said.wav');
+  writeFileSync(out, Buffer.concat([head, body]));
+  return out;
+}
+
+/** A picture of the top middle of the main screen, where the island is. */
+function picture(name: string): void {
+  try { execFileSync('screencapture', ['-x', '-R', '560,0,800,360', join(OUT, `${name}.png`)]); } catch (e) { note(`no picture ${name}: ${String(e)}`); }
+}
+
+describe.runIf(run)('Hey Appu in the app on a real Mac', () => {
+  let app: ChildProcess | undefined;
+  let fixture: ChildProcess | undefined;
+  let client: GatewayClient | undefined;
+  const opened: Page[] = [];
+
+  afterAll(() => {
+    client?.close();
+    for (const p of opened) p.close();
+    app?.kill();
+    fixture?.kill();
+    writeFileSync(join(OUT, 'timeline.txt'), notes.join('\n') + '\n');
+  });
+
+  it('hears a spoken request on the talk key, shows it on the island, plans it with a real model and acts', async () => {
+    mkdirSync(OUT, { recursive: true });
+    const data = mkdtempSync(join(tmpdir(), 'heyappu-app-'));
+    if (MODELS) { mkdirSync(MODELS, { recursive: true }); symlinkSync(MODELS, join(data, 'voice-models')); }
+    const wav = speech(SAID, OUT);
+    note(`speech: ${wav}`);
+
+    if (FIXTURE) {
+      fixture = spawn(FIXTURE, ['heyappu', '500', '300', '620', '460'], { stdio: ['pipe', 'pipe', 'inherit'] });
+      createInterface({ input: fixture.stdout! }).on('line', (l) => note(`fixture: ${l}`));
+    }
+
+    const electron = (await import('electron')).default as unknown as string;
+    const log = createWriteStream(join(OUT, 'app-stdout.log'));
+    app = spawn(electron, [
+      APP_DIR, `--remote-debugging-port=${CDP_PORT}`, '--use-mock-keychain',
+      '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ], { env: { ...process.env, APPUBOT_DATA_DIR: data, APPUBOT_BOTS_ROOT: join(data, 'bots'), ELECTRON_ENABLE_LOGGING: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    app.stdout!.pipe(log);
+    app.stderr!.pipe(log);
+    app.on('exit', (code, sig) => note(`app exited ${code ?? sig}`));
+
+    const main = await until('the main window', async () => (await pages()).find((p) => p.type === 'page' && /^(file|http)/.test(p.url) && !p.url.includes('view=')), 60_000, 500);
+    const mainPage = await Page.open(main.url, main.webSocketDebuggerUrl);
+    opened.push(mainPage);
+    note(`main window: ${main.url}`);
+    const gw = await until('the gateway', () => mainPage.eval<{ url: string; token: string } | null>('window.appubot?.getGateway?.() ?? null').catch(() => null), 30_000, 500);
+    client = new GatewayClient({ baseUrl: gw.url, token: gw.token, device: { id: 'heyappu-e2e', name: 'e2e', platform: 'cli' }, WebSocketImpl: WebSocket as never, callTimeoutMs: 30_000 });
+    let connected = false;
+    client.onState((s) => { connected = s === 'connected'; });
+    client.connect();
+    await until('the gateway connection', () => connected, 30_000);
+
+    const states: HeyAppuState[] = [];
+    client.on('heyAppu.state', (s) => {
+      const last = states.at(-1);
+      states.push(s);
+      if (!last || last.status !== s.status || last.heard !== s.heard || last.result?.status !== s.result?.status || last.steps.length !== s.steps.length) {
+        note(`state: ${s.status}${s.heard ? ` heard="${s.heard}"` : ''}${s.request ? ` request="${s.request.text}"` : ''}${s.steps.length ? ` steps=${s.steps.map((x) => `${x.label}:${x.state}`).join(' | ')}` : ''}${s.result ? ` result=${s.result.status} ${s.result.message ?? ''}` : ''}${s.fallback ? ` fallback=${s.fallback}` : ''}`);
+      }
+    });
+
+    if (KEY) {
+      const agents = await client.call('providers.list', {});
+      const claude = agents.find((a) => providerBase(a.id) === 'claude-code');
+      note(`claude agent: ${claude ? `${claude.id} installed=${claude.installed} enabled=${claude.enabled}` : 'none'}`);
+      if (claude) {
+        const set = await client.call('providers.setKeys', { id: claude.id, methodId: 'anthropic-api-key', values: { ANTHROPIC_API_KEY: KEY } });
+        note(`key set: ${JSON.stringify(set)}`);
+      }
+    }
+    await client.call('settings.update', { heyAppu: { enabled: true, consent: [{ company: 'Anthropic', at: Date.now() }] } } as never);
+    note('hey appu on');
+
+    const status = await client.call('voice.status', {});
+    note(`voice: ${JSON.stringify(status).slice(0, 400)}`);
+    await client.call('settings.update', { voice: { sttModel: 'parakeet-tdt-0.6b-v3' } } as never);
+    await client.call('voice.models.download', { id: 'parakeet-tdt-0.6b-v3' } as never).catch((e: unknown) => note(`download: ${String(e)}`));
+    await until('the speech model', async () => {
+      const m = (await client!.call('voice.status', {})).models.find((x) => x.id === 'parakeet-tdt-0.6b-v3');
+      return m?.phase === 'ready';
+    }, 600_000, 2000).catch((e) => note(String(e)));
+
+    const glance = await until('the island page', async () => (await pages()).find((p) => p.url.includes('view=glance')), 30_000, 500);
+    const island = await Page.open(glance.url, glance.webSocketDebuggerUrl);
+    opened.push(island);
+    note(`island: ${glance.url}`);
+    await island.send('Runtime.enable');
+    const keys = await until('the talk key', async () => {
+      const k = await mainPage.eval<{ talk: string | null; talkRegistered: boolean } | null>('window.appubot.heyAppuKeys()');
+      return k?.talk ? k : null;
+    }, 20_000, 500);
+    note(`keys: ${JSON.stringify(keys)}`);
+    picture('0-rest');
+    await sleep(1500);
+
+    // the talk key, tapped: it listens until the speech ends
+    const parts = keys.talk!.split('+');
+    const mods = parts.slice(0, -1).map((m) => ({ Control: 'control down', Alt: 'option down', Option: 'option down', Command: 'command down', Shift: 'shift down' })[m]).filter(Boolean);
+    const script = `tell application "System Events" to key code 49 using {${mods.join(', ')}}`;
+    note(`pressing ${keys.talk}`);
+    execFileSync('osascript', ['-e', script]);
+
+    const words = new Set<string>();
+    let shots = 0;
+    const watch = setInterval(() => {
+      void island.eval<string>('document.body.innerText').then((t) => {
+        const w = t.replace(/\s+/g, ' ').trim();
+        if (!words.has(w)) { words.add(w); note(`island: "${w}"`); if (shots < 12) picture(`${++shots}-island`); }
+      }).catch(() => undefined);
+    }, 200);
+    try {
+      await until('a result', () => states.at(-1)?.result, 120_000, 500).catch((e) => note(String(e)));
+    } finally {
+      clearInterval(watch);
+    }
+    picture('9-end');
+    await sleep(500);
+
+    const logs = join(data, 'logs');
+    if (existsSync(logs)) for (const f of readdirSync(logs)) writeFileSync(join(OUT, `main-${f}`), readFileSync(join(logs, f)));
+
+    const statuses = states.map((s) => s.status);
+    expect(statuses, notes.join('\n')).toContain('listening');
+    expect([...words].some((w) => w.length > 0), 'the island showed words').toBe(true);
+    expect(states.some((s) => /weather/i.test(s.heard ?? s.request?.text ?? '')), 'the request was heard').toBe(true);
+    if (!KEY) return;
+    expect(states.at(-1)?.result?.status, notes.join('\n')).toBe('done');
+  }, 900_000);
+});

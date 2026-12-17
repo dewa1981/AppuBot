@@ -121,6 +121,7 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
     route: router,
     handoff: async (text, to) => router.handoff(text, to, session.get().request?.origin === 'voice' ? 'voice' : 'typed'),
     voiceLocal: () => !isCloudHearer(ctx.s.settings.get().voice?.hearWith),
+    log: ctx.log,
   });
   return session;
 }
@@ -183,7 +184,7 @@ export function runHeyAppu(ctx: CoreCtx, models: () => ModelResolver, records?: 
     if (on && !ctx.s.heyAppu) {
       const clock = { now: () => Date.now() };
       const got = helperFor(ctx, clock);
-      if (!got) return;
+      if (!got) { ctx.log.warn('hey appu: on, but this computer has no helper for it yet'); return; }
       close = got.close;
       ctx.s.heyAppu = createHeyAppu(ctx, { helper: got.helper, platform: got.platform, clock, models: models(), ...(records ? { records: records() } : {}), ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}) });
       ctx.s.heyAppuLive = new HeyAppuLive({ session: ctx.s.heyAppu, calls: ctx.s.liveCall, platform: got.platform, ...(ctx.deps.heyAppuImages ? { images: ctx.deps.heyAppuImages } : {}), log: ctx.log });

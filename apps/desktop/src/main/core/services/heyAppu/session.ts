@@ -10,7 +10,7 @@ import {
   type HeyAppuGateReason, type HeyAppuHeldReason, type HeyAppuLine, type HeyAppuLineOrigin, type HeyAppuMode, type HeyAppuPlatform, type HeyAppuPoint, type HeyAppuRequestOrigin,
   type HeyAppuRunStatus, type HeyAppuSafety, type HeyAppuSettings, type HeyAppuState, type HeyAppuStatus, type HeyAppuStep, type HeyAppuVerdict,
 } from '@appubot/protocol';
-import { RpcError } from '../../util';
+import { RpcError, type Logger } from '../../util';
 import type {
   ActorLease, Clock, CreateLineParser, CursorPort, DrawPort, ElementStore, FocusReport, Frame, FrameStore, Gate, HelperEvent, HeyAppuHelper,
   MatchInstant, ModelChoice, ModelResolver, PlannerModel, Route, Router,
@@ -61,6 +61,8 @@ export interface SessionParts {
   onLine?(e: LineRecord): void;
   /** every run once it has ended */
   onRun?(e: RunRecord): void;
+  /** the session's changes of status, results and errors, for the app's log (never what was said or seen) */
+  log?: Logger;
 }
 
 export type StartResult = { status: 'started' | 'queued' | 'busy' | 'stopped'; runId?: string };
@@ -233,7 +235,10 @@ export class HeyAppuSession {
   }
 
   listen(phase: 'start' | 'partial' | 'end', text?: string): void {
-    if (this.run) return;
+    if (this.run) {
+      if (phase !== 'partial') this.parts.log?.info('hey appu: listening ignored, a run is going', { phase, status: this.st.status });
+      return;
+    }
     if (phase === 'start') this.set({ status: 'listening', heard: '', result: undefined, answer: undefined, instant: undefined });
     else if (phase === 'partial') this.set({ heard: (text ?? '').slice(0, 2_000) });
     else if (this.st.status === 'listening') this.set({ status: 'idle', heard: undefined });
@@ -392,9 +397,12 @@ export class HeyAppuSession {
   }
 
   private set(patch: Partial<HeyAppuState>): void {
+    const was = this.st;
     const next = { ...this.st, ...patch } as HeyAppuState & Record<string, unknown>;
     for (const k of Object.keys(patch)) if ((patch as Record<string, unknown>)[k] === undefined) delete next[k];
     this.st = next;
+    if (was.status !== next.status) this.parts.log?.info(`hey appu: ${was.status} -> ${next.status}`, next.runId ? { runId: next.runId } : undefined);
+    if (next.result && next.result !== was.result) this.parts.log?.[next.result.status === 'done' || next.result.status === 'answered' ? 'info' : 'warn']('hey appu: run ended', { status: next.result.status, ...(next.result.message ? { message: next.result.message } : {}) });
     this.parts.emit('heyAppu.state', this.get());
   }
 
@@ -437,6 +445,7 @@ export class HeyAppuSession {
     try {
       result = await this.go(run, req);
     } catch (e) {
+      this.parts.log?.error('hey appu: run failed', errorText(e));
       result = { status: 'failed', message: runMessage('failed', errorText(e)) };
     }
     if (run.ctl.signal.aborted && result.status !== 'handed-off') result = { status: 'stopped' };
