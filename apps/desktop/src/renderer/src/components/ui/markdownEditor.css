@@ -26,7 +26,7 @@
 }
 .rare-code[data-edit] .md-edit textarea::placeholder { color: var(--cb-gutter); -webkit-text-fill-color: var(--cb-gutter); }
 .rare-code[data-edit] .md-edit textarea::selection { background: var(--cb-selection); }
-.rare-code[data-edit]:focus-within { border-color: color-mix(in srgb, var(--cb-accent) 45%, var(--cb-border)); }
+.rare-code[data-edit]:focus-within { border-color: var(--ab-ring); }
 
 /* the colours, from the code view's own theme */
 .rare-code[data-edit] [data-t="heading"] { color: var(--shiki-token-keyword); }

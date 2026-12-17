@@ -133,7 +133,7 @@
 .wf-tab:not([aria-selected='true'], [data-renaming]) { height: var(--wf-h-sm); margin-bottom: 4px; border-radius: 8px; }
 .wf-tab:not([aria-selected='true'], [data-renaming]):is(:hover, [data-menu-open]) { background: var(--wf-hover); color: var(--wf-fg); }
 .wf-tab[aria-selected='true'] { color: var(--wf-fg); }
-.wf-tab:focus-visible { box-shadow: inset 0 0 0 1.5px var(--wf-accent); }
+.wf-tab:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 .wf-tabs[data-dragging] .wf-tab { transition: none; }
 .wf-tabs[data-dragging] .wf-tab:not([data-dragged]) { transition: transform var(--wf-slow) var(--wf-ease); }
 .wf-tab[data-dragged] { z-index: 2; }
