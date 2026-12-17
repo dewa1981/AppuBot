@@ -65,7 +65,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -104,7 +104,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -140,7 +140,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -183,7 +183,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -219,7 +219,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -257,7 +257,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -295,7 +295,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -331,7 +331,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -369,7 +369,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -405,7 +405,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -441,7 +441,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -480,7 +480,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -516,7 +516,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -554,7 +554,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -590,7 +590,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -626,7 +626,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -665,7 +665,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -696,7 +696,7 @@
         },
         "author": {
           "name": "AppuBot",
-          "x": "AppuBot_",
+          "x": "appudotbot",
           "url": null,
           "official": true
         },
@@ -763,7 +763,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "deal-watcher": {
@@ -799,7 +799,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "expenses-sorter": {
@@ -848,7 +848,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "habit-coach": {
@@ -884,7 +884,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "inbox-cleaner": {
@@ -930,7 +930,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "invoice-chaser": {
@@ -970,7 +970,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "job-scout": {
@@ -1012,7 +1012,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "launch-posts": {
@@ -1058,7 +1058,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "market-watch": {
@@ -1094,7 +1094,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "meal-planner": {
@@ -1130,7 +1130,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "meeting-prep": {
@@ -1173,7 +1173,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "news-brief": {
@@ -1215,7 +1215,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "pr-reviewer": {
@@ -1255,7 +1255,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "reading-list": {
@@ -1291,7 +1291,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "site-audit": {
@@ -1327,7 +1327,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "standup-writer": {
@@ -1370,7 +1370,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "trip-planner": {
@@ -1399,7 +1399,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     },
     "weekly-review": {
@@ -1442,7 +1442,7 @@
       ],
       "author": {
         "name": "AppuBot",
-        "x": "AppuBot_"
+        "x": "appudotbot"
       }
     }
   }

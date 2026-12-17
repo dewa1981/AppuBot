@@ -123,7 +123,7 @@ try {
 <img class="abs" src="${bannerUrl}" style="left:0; top:0; width:600px; height:200px">
 <img class="abs" src="${avatarUrl}" style="left:16px; top:134px; width:134px; height:134px; border-radius:50%; border:4px solid #000">
 <div class="abs" style="left:16px; top:282px; font-size:20px; font-weight:700">AppuBot</div>
-<div class="abs" style="left:16px; top:308px; font-size:15px; color:#71767b">@AppuBot_</div>`;
+<div class="abs" style="left:16px; top:308px; font-size:15px; color:#71767b">@appudotbot</div>`;
   writeFileSync(join(out, 'x-profile-preview.png'), (await render(600, 340, mock, 2)).toPNG());
   console.log(`wrote x-avatar-v2.png, x-banner.png and x-profile-preview.png in ${out}`);
 } finally {

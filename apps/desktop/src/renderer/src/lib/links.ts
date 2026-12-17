@@ -6,8 +6,8 @@ export const TERMS_URL = siteUrl('/terms');
 export const PRIVACY_URL = siteUrl('/privacy');
 
 /** AppuBot's X account (the same as the website's). */
-export const X_HANDLE = '@AppuBot_';
-export const X_URL = 'https://x.com/AppuBot_';
+export const X_HANDLE = '@appudotbot';
+export const X_URL = 'https://x.com/appudotbot';
 
 /** the phone apps themselves (the same links as the website's): drawn as codes by `PhoneAppCodes`. The App Store link names no country, so it opens each person's own store. */
 export const IOS_APP_URL = 'https://apps.apple.com/app/id6829390070';

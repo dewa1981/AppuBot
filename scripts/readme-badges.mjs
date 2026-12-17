@@ -50,7 +50,7 @@ const BADGES = [
   ['version', { img: APPUBOT }, ['#e8590c', '#ee7944'], 'Version', version],
   ['downloads', { stroke: ARROW }, ['#1a7f37', '#3fb950'], 'Downloads', compact],
   ['license', { stroke: SCALES }, ['#8250df', '#a371f7'], 'Licence', 'Apache 2.0'],
-  ['x-appubot', { fill: X }, null, '', '@AppuBot_'],
+  ['x-appubot', { fill: X }, null, '', '@appudotbot'],
   ['x-sarthakguptadev', { fill: X }, null, '', '@sarthakguptadev'],
 ];
 // the README's own page colours: dark buttons on the light page, light ones on the dark page
