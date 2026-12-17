@@ -12,13 +12,16 @@ fi
 mkdir -p .build
 headers="$(node -p "require('node:path').resolve(process.execPath, '../../include/node')")"
 [ -f "$headers/node_api.h" ] || { echo "caramel: node_api.h not found in $headers" >&2; exit 1; }
-cmake -S . -B .build/cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
-  -DCMAKE_OSX_ARCHITECTURES=arm64 -DNODE_API_HEADERS="$headers" > .build/cmake.log 2>&1 || { cat .build/cmake.log; exit 1; }
-cmake --build .build/cmake --target caramel -j "$(sysctl -n hw.ncpu)"
-metallib="$(find .build/cmake -name mlx.metallib -not -path '*/out/*' | head -n 1)"
+min="${CARAMEL_MACOS_MIN:-14.0}"
+build="${CARAMEL_BUILD_DIR:-.build/cmake}"
+out="${CARAMEL_OUT:-.build/out}"
+cmake -S . -B "$build" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET="$min" \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DNODE_API_HEADERS="$headers" > "$build.log" 2>&1 || { cat "$build.log"; exit 1; }
+cmake --build "$build" --target caramel -j "$(sysctl -n hw.ncpu)"
+metallib="$(find "$build" -name mlx.metallib -not -path '*/out/*' | head -n 1)"
 [ -n "$metallib" ] || { echo "caramel: mlx.metallib wasn't built" >&2; exit 1; }
-mkdir -p .build/out
-cp .build/cmake/caramel.node .build/out/caramel.node
-cp "$metallib" .build/out/mlx.metallib
-codesign --force --sign - .build/out/caramel.node
-ls -l .build/out
+mkdir -p "$out"
+cp "$build/caramel.node" "$out/caramel.node"
+cp "$metallib" "$out/mlx.metallib"
+codesign --force --sign - "$out/caramel.node"
+ls -l "$out"
