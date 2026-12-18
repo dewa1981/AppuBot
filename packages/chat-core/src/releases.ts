@@ -12,6 +12,70 @@ import type { ReleaseNotes } from './whatsNew';
  */
 export const RELEASES: readonly ReleaseNotes[] = [
   {
+    version: '2026.1218.1',
+    headline: 'A new look, the Caramel-2 voice and a simpler Settings',
+    features: [
+      {
+        id: 'new-look',
+        icon: 'bot',
+        title: 'A new look for AppuBot and your bots',
+        summary: 'A new app icon, soft new bot faces with things to wear, and a chat where the bot floats at the top.',
+        description: 'AppuBot has a new icon: Appu, the orange bot with two white eyes, which turns black in dark mode on its own, so the icon picker is gone. Bots have soft, rounded new faces with white eyes, and you can give one a cap, headphones, glasses, a beret, a bow or daisies from its look picker. The chat\'s top bar is gone: the bot floats at the top of its chat, and clicking it opens its side panel, where its settings, skills, memory, routines, files and chats sit in boxes that open in place. Groups float at the top the same way. On a Mac, the sidebar and the rail are one see-through glass frame, and the bot\'s circle and name are glass too.',
+      },
+      {
+        id: 'caramel-voice',
+        icon: 'voice',
+        title: 'Caramel-2, a lifelike voice on Macs',
+        summary: 'On Apple-silicon Macs, Settings › Voice offers Caramel-2, a lifelike English voice in five tones.',
+        description: 'On Apple-silicon Macs, Settings › Voice offers Caramel-2, a lifelike English voice in five tones, as a download. Settings › Voice is shorter too: the voice, how calls talk and voice replies, with speech engines, models and downloaded files under Advanced. Voice mode keeps your words in the chat, not recordings.',
+      },
+      {
+        id: 'settings-list',
+        icon: 'settings',
+        title: 'Settings in one short list',
+        summary: 'A short list of pages with their own icons, Account first with Billing under it, and Storage that cleans up.',
+        description: 'Settings is one short list of pages, each with its own icon, starting with Account and Billing right under it. Vault, Channels, Devices, API and Apps are under Connections, and Storage, Backups, Import and Transfer are under Data. In Storage, open a part to pick voice models, downloaded agents, chat files or logs and delete them right there.',
+      },
+      {
+        id: 'faster',
+        icon: 'bolt',
+        title: 'Faster typing, scrolling and motion',
+        summary: 'Typing and streaming are much faster in long chats, and messages spring into place.',
+        description: 'Typing and streaming replies are much faster, especially in long chats, long chats scroll more smoothly, and AppuBot uses less battery while it waits in the background. The command palette and Find in chat appear the moment you press their keys. Messages spring into place when sent and received, and dialogs, menus and popovers fade out when they close.',
+      },
+      {
+        id: 'computer-use',
+        icon: 'computer',
+        title: 'Computer use takes fewer steps',
+        description: 'A bot can go straight to a window by its name, a wait ends as soon as the window shows something new, and search results on their way come back with the step instead of costing another turn. Quick turns is a switch of its own in Settings › Computer use. On a Mac, AppuBot\'s Dock icon stays while a bot uses the computer.',
+      },
+      {
+        id: 'library',
+        icon: 'folder',
+        title: 'A tidier Library',
+        description: 'The Library shows only files shared in chats, without voice messages, pages or web links, and its icon in the side bar is now files. The Library, the Marketplace and Usage fill wide windows, and on a Mac a file opened from the Library has the window\'s see-through top bar.',
+      },
+      {
+        id: 'subagents',
+        icon: 'users',
+        title: 'Bots split work with subagents',
+        description: 'Bots no longer start side threads: when a task splits up, the bot\'s own agent hands parts to its subagents. A side thread from before reads as one of the bot\'s ordinary chats.',
+      },
+      {
+        id: 'support-analytics',
+        icon: 'shield',
+        title: 'Verified support chats and simpler analytics',
+        description: 'Support chats from a signed-in account now show as verified to our team. Usage analytics move to a cookieless service and are always on. The app never sends your messages, files, names or email with them, and the analytics notice and its switch are gone.',
+      },
+      {
+        id: 'calmer-details',
+        icon: 'sparkles',
+        title: 'Calmer details',
+        description: 'Buttons and fields no longer show a ring when focused. A working bot shows a quiet grey spinner, the app icon comes alive while AppuBot starts, new messages are marked with short wavy lines either side of NEW, and the buttons at the foot of the side bar light up as circles.',
+      },
+    ],
+  },
+  {
     version: '2026.1214.1',
     headline: 'A computer picker, iMessage contact cards and easier Settings',
     features: [
