@@ -53,6 +53,7 @@ import { isLoopback, isTailscaleIp, normalizeIp } from './services/tailscale';
 import { FRAME_TIERS, addRtt, newLink, nextTier, type LinkState } from './liveFrames';
 import { controlKey, liveModeFor, type Watcher } from './services/liveView';
 import { STREAM_TAG_HEADER } from './services/connect';
+import { IMESSAGE_HOOK_PATH } from './services/messengers';
 import { PAGE_HEADERS, pageDocument, pagePolicy } from './pageDocument';
 import { UploadError, readUploadForm, type UploadedForm } from './uploadForm';
 import { outsideRoutes } from './outsideRoutes';
@@ -169,7 +170,7 @@ export function plainLan(peer: { route?: NetRoute; secure?: boolean }): boolean 
 
 /**
  * A peer of an AppuBot Cloud computer's public port that didn't come through the channel: it may reach /api/health,
- * SECURE_PATH and Telegram's webhook (`TELEGRAM_PATH`) only, like `plainLan`.
+ * SECURE_PATH, Telegram's webhook (`TELEGRAM_PATH`) and iMessage's doorbell (`IMESSAGE_HOOK_PATH`) only, like `plainLan`.
  */
 export function plainCloud(peer: { route?: NetRoute; secure?: boolean }): boolean {
   return peer.route === 'cloud' && !peer.secure;
@@ -177,6 +178,8 @@ export function plainCloud(peer: { route?: NetRoute; secure?: boolean }): boolea
 
 /** Where Telegram delivers a cloud computer's updates: `/telegram/<channel id>` (checked by its secret token). */
 export const TELEGRAM_PATH = '/telegram/';
+/** the most a doorbell delivery may carry (one message event; files come by id) */
+const IMESSAGE_HOOK_BODY_MAX = 512 * 1024;
 
 /**
  * The role a signed-in connection gets. A device paired as `owner` (only an AppuBot Cloud computer pairs one, through
@@ -202,7 +205,7 @@ export function watchMayCall(method: string, params: unknown): boolean {
 }
 
 function cloudOpenPath(path: string): boolean {
-  return path === '/api/health' || path.startsWith(TELEGRAM_PATH);
+  return path === '/api/health' || path.startsWith(TELEGRAM_PATH) || path.startsWith(IMESSAGE_HOOK_PATH);
 }
 
 /**
@@ -467,6 +470,12 @@ export class Gateway {
       app.post(`${TELEGRAM_PATH}:id`, async (c) => {
         c.set('authed', true);
         return this.ctx.s.channels.webhook(c.req.param('id'), c);
+      });
+      // iMessage's doorbell: Photon's webhook (signed with the account's secret) wakes the computer, the stream brings the message
+      app.post(`${IMESSAGE_HOOK_PATH}:id`, bodyLimit({ maxSize: IMESSAGE_HOOK_BODY_MAX, onError: (c) => c.json({ error: 'Too large' }, 413) }), async (c) => {
+        c.set('authed', true);
+        const status = this.ctx.s.messengers.doorbell(c.req.param('id'), { id: c.req.header('webhook-id'), timestamp: c.req.header('webhook-timestamp'), signature: c.req.header('webhook-signature') }, await c.req.text());
+        return c.body(null, status as 204 | 400 | 404 | 410);
       });
     }
 

@@ -4,7 +4,8 @@
  * shared line assigned to the user's own number or Apple ID. Photon allows one line per handle per project, so each
  * bot has a project and a number of its own. What it keeps sits in the channel's tokens in messengers.json
  * (owner-only, never on the wire): the client, its return address, the refresh token, the organization and project,
- * the assignment, the user's handle, the bot's number and the event cursor.
+ * the assignment, the user's handle, the bot's number and the event cursor; on a cloud computer also its doorbell
+ * (`ensureDoorbell`).
  */
 import { randomBytes } from 'node:crypto';
 import { IMESSAGE_SIGNED_IN_LINK, IMESSAGE_SIGNED_IN_PATH } from '@appubot/protocol';
@@ -12,12 +13,14 @@ import type { CoreCtx } from '../context';
 import type { StoredMessenger } from '../store';
 import { errMsg, RpcError } from '../util';
 import { t } from '../i18n';
-import { PHOTON_ORIGINS, PhotonApi, PhotonAuth, PhotonError, PhotonOAuth, pkce, signedOut, type PhotonOrigins } from './photon';
+import { PHOTON_ORIGINS, PhotonApi, PhotonAuth, PhotonError, PhotonOAuth, pkce, signedOut, verifyWebhook, type PhotonOrigins } from './photon';
 import { normalHandle, type ImessageOptions } from './imessageClient';
 
 const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
 /** waits while a new project's free plan is still being set up */
 const PROVISION_WAIT_MS = [1_000, 2_000, 4_000, 8_000, 15_000];
+/** what rings the doorbell: a message to the line (typing, reads and the rest wait for the event stream) */
+const DOORBELL_EVENTS = ['message.received'];
 
 /** an iPhone number (E.164 once its spaces and dashes go) or an Apple ID email */
 export function validHandle(typed: string): string | null {
@@ -159,7 +162,7 @@ export class ImessageSetup {
       const api = this.api(auth);
       const org = await api.organization();
       const sameOrg = before.org === org.organizationId;
-      if (!sameOrg) this.setTokens(s.id, { org: org.organizationId, project: undefined, assignment: undefined, owner: undefined, line: undefined, cursor: undefined });
+      if (!sameOrg) this.setTokens(s.id, { org: org.organizationId, project: undefined, assignment: undefined, owner: undefined, line: undefined, cursor: undefined, hook: undefined, hookUrl: undefined, hookSecret: undefined });
       if (!sameOrg || !before.project) await this.ensureProject(s.id, api, org.organizationId, botName(s.id));
       // a line already assigned in that project (set up before, from here or the dashboard) is the bot's
       if (!this.tokens(s.id).assignment) {
@@ -216,6 +219,42 @@ export class ImessageSetup {
     }
   }
 
+  /* ------------------------------------------------------------ doorbell */
+
+  /**
+   * A cloud computer sleeps when idle and wakes on a request to its public address, but the event stream is a
+   * connection it makes itself, so a message to a sleeping computer's line waited until something else woke it. The
+   * doorbell is a Photon webhook to `url` (the computer's public address): each message rings it, which wakes the
+   * computer, and the stream, opened again from its cursor, brings the message itself. Made once and checked on each
+   * connect: a destination Photon turned off (deliveries failed while the computer was stopped) is turned on again,
+   * one at an old address is replaced.
+   */
+  async ensureDoorbell(id: string, url: string): Promise<void> {
+    const auth = this.auth(id);
+    const tk = this.tokens(id);
+    if (!auth || !tk.project) return;
+    const api = this.api(auth);
+    const all = await api.destinations(tk.project);
+    const mine = all.find((d) => d.destinationId === tk.hook);
+    if (mine && mine.url === url && tk.hookSecret) {
+      if (mine.status !== 'enabled') await api.updateDestination(tk.project, mine.destinationId, { status: 'enabled' });
+      return;
+    }
+    // ours from before (another address, a lost secret, a create whose answer never came): gone, then one made afresh
+    for (const d of all) if (d.destinationId === tk.hook || d.url === url) await api.deleteDestination(tk.project, d.destinationId).catch(() => undefined);
+    const made = await api.createDestination(tk.project, { url, name: 'AppuBot', events: DOORBELL_EVENTS });
+    if (!made.signingSecret) throw new Error('Photon gave no signing secret');
+    this.setTokens(id, { hook: made.destination.destinationId, hookUrl: url, hookSecret: made.signingSecret });
+  }
+
+  /** whether a delivery to the doorbell is Photon's own, signed with this channel's secret */
+  doorbellRang(id: string, headers: { id?: string; timestamp?: string; signature?: string }, body: string): boolean {
+    const secret = this.tokens(id).hookSecret;
+    return !!secret && verifyWebhook(secret, headers, body);
+  }
+
+  hasDoorbell(m: StoredMessenger): boolean { return !!(m.tokens?.hook && m.tokens.hookSecret); }
+
   /** Disconnecting: the line goes back (one of the plan's 25 free again) and the sign-in ends. The project stays. */
   async remove(id: string): Promise<void> {
     for (const [state, s] of this.signIns) if (s.id === id) { clearTimeout(s.timer); this.signIns.delete(state); }
@@ -223,6 +262,7 @@ export class ImessageSetup {
     const tk = this.tokens(id);
     this.auths.delete(id);
     if (!auth) return;
+    if (tk.project && tk.hook) await this.api(auth).deleteDestination(tk.project, tk.hook).catch((e) => this.ctx.log.warn('imessage: could not remove the doorbell', errMsg(e)));
     if (tk.project && tk.assignment) await this.api(auth).release(tk.project, tk.assignment).catch((e) => this.ctx.log.warn('imessage: could not give the line back', errMsg(e)));
     await auth.revoke();
   }

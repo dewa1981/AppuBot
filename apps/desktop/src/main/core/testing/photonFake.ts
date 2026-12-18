@@ -1,9 +1,10 @@
 /**
  * A stand-in for Photon in tests: its OAuth server (dynamic registration, PKCE code exchange, rotating refresh tokens,
  * revocation), the slice of its API a bot's iMessage uses, and its Socket.IO event stream (a real socket.io server,
- * so the client is held to the protocol Photon speaks). Everything a test may check is recorded.
+ * so the client is held to the protocol Photon speaks, replaying from a subscription's `startSeq`), and its webhook
+ * destinations with Standard Webhooks signatures. Everything a test may check is recorded.
  */
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Server as SocketServer, type Socket } from 'socket.io';
@@ -34,6 +35,9 @@ export class PhotonFake {
   uploads: { id: string; contentType: string; filename?: string; sizeBytes: number; data: Buffer }[] = [];
   files = new Map<string, { contentType: string; filename?: string; data: Buffer }>();
   subscribes: { startSeq: number; apiVersion: string }[] = [];
+  /** every event made, for a subscription from an earlier `startSeq` */
+  private events: { seq: number; event: Record<string, unknown> }[] = [];
+  destinations: { destinationId: string; projectId: string; url: string; name: string; enabledEvents: string[]; apiVersion: string; status: 'enabled' | 'disabled'; secret: string; deleted?: boolean }[] = [];
   sockets: Socket[] = [];
   /** answers the next assignment with "billing still being set up" this many times */
   billingPending = 0;
@@ -54,6 +58,8 @@ export class PhotonFake {
       socket.on('subscribe', (p: { startSeq: number; apiVersion: string }, ack: (r: unknown) => void) => {
         this.subscribes.push(p);
         ack({ ok: true, projectId: FAKE_PROJECT, apiVersion: p.apiVersion, connectionId: socket.id, startSeq: p.startSeq || this.seq, limits: { maxFrameBytes: 1572864, maxReplyBodyBytes: 1048576 } });
+        // what came since that point, as Photon's stream does
+        if (p.startSeq) for (const e of this.events) if (e.seq > p.startSeq) socket.emit('delivery', e.event, { seq: e.seq, replyExpected: false });
       });
     });
   }
@@ -72,8 +78,18 @@ export class PhotonFake {
   deliver(object: Record<string, unknown>): number {
     const seq = ++this.seq;
     const event = { id: `pho_evt_${seq}`, type: 'message.received', data: { organizationId: FAKE_ORG, projectId: FAKE_PROJECT, object } };
+    this.events.push({ seq, event });
     for (const s of this.sockets) if (s.connected) s.emit('delivery', event, { seq, replyExpected: false });
     return seq;
+  }
+
+  /** the last event made, as a destination would get it: its body and signed headers (`secret` to forge one) */
+  signed(secret: string, at = Math.floor(Date.now() / 1000)): { body: string; headers: Record<string, string> } {
+    const last = this.events.at(-1)!;
+    const body = JSON.stringify({ ...last.event, apiVersion: '2026-07-01' });
+    const id = String(last.event.id);
+    const sig = createHmac('sha256', Buffer.from(secret.replace(/^whsec_/, ''), 'base64')).update(`${id}.${at}.${body}`).digest('base64');
+    return { body, headers: { 'content-type': 'application/json', 'webhook-id': id, 'webhook-timestamp': String(at), 'webhook-signature': `v1,${sig}` } };
   }
 
   /** a text from `handle` in conversation `space` */
@@ -207,6 +223,23 @@ export class PhotonFake {
       const id = `pho_att_${++this.n}`;
       this.uploads.push({ id, ...meta, data });
       return this.json(res, 201, { id, ...meta, projectId: FAKE_PROJECT, createdAt: '', updatedAt: '' });
+    }
+    const hooks = /^\/v1\/projects\/([^/]+)\/webhooks\/destinations(?:\/([^/]+))?$/.exec(path);
+    if (hooks) {
+      const live = this.destinations.filter((d) => d.projectId === hooks[1] && !d.deleted);
+      const view = ({ secret: _s, deleted: _d, ...d }: PhotonFake['destinations'][number]) => d;
+      if (req.method === 'GET' && !hooks[2]) return this.json(res, 200, { destinations: live.map(view) });
+      if (req.method === 'POST' && !hooks[2]) {
+        if (!req.headers['idempotency-key']) return this.json(res, 400, { code: 'IDEMPOTENCY_KEY_REQUIRED' });
+        const b = JSON.parse(raw.toString()) as { url: string; name: string; enabledEvents: string[]; apiVersion: string; status?: 'enabled' | 'disabled' };
+        const d = { destinationId: `pho_whd_${++this.n}`, projectId: hooks[1]!, url: b.url, name: b.name, enabledEvents: b.enabledEvents, apiVersion: b.apiVersion, status: b.status ?? 'enabled' as const, secret: `whsec_${randomBytes(24).toString('base64')}` };
+        this.destinations.push(d);
+        return this.json(res, 201, { destination: view(d), signingSecret: d.secret });
+      }
+      const d = live.find((x) => x.destinationId === hooks[2]);
+      if (!d) return this.json(res, 404, { code: 'RESOURCE_NOT_FOUND' });
+      if (req.method === 'PATCH') { Object.assign(d, JSON.parse(raw.toString()) as Partial<typeof d>); return this.json(res, 200, view(d)); }
+      if (req.method === 'DELETE') { d.deleted = true; res.writeHead(204); res.end(); return; }
     }
     const att = /^\/v1\/projects\/[^/]+\/attachments\/([^/]+)(\/content)?$/.exec(path);
     if (att && req.method === 'GET') {

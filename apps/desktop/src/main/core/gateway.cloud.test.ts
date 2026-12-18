@@ -140,6 +140,8 @@ describe('a cloud gateway', () => {
     expect(await plainUpgrade(`ws://127.0.0.1:${core.gateway.port}/ws?token=${core.ownerToken}`)).toBe(403);
     // the webhook path is open (Telegram proves itself with its secret); no such channel here
     expect((await fetch(`${base}/telegram/telegram`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(404);
+    // so is iMessage's doorbell (Photon signs each delivery); no such account here
+    expect((await fetch(`${base}/photon/im_nope`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(404);
     // the computer's own name is a valid Host, another name isn't
     expect(await getWithHost(core.gateway.port, '/api/health', 'ab12cd34ef.agent37.app')).toBe(200);
     expect(await getWithHost(core.gateway.port, '/api/health', 'evil.com')).toBe(403);

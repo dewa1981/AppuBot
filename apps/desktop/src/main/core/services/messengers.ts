@@ -25,6 +25,7 @@ import { WhatsappClient, whatsappSignedIn } from './whatsappClient';
 import { ImessageClient, type ImessageOptions } from './imessageClient';
 import { ImessageSetup, isImessageReturn } from './imessageSetup';
 import { ContactCards, type CardFile } from './contactCard';
+import { hosted } from '../mode';
 
 /** Where a turn answers: a conversation, a Slack thread in it, and the message it answers. */
 export interface Place { conv: string; thread?: string; replyTo?: string }
@@ -101,6 +102,8 @@ const ID_PREFIX: Record<MessengerKind, string> = { slack: 'sl', discord: 'dc', w
 const PENDING_MAX = 20;
 /** the waits between a connection lost for a passing reason and the next try (then every last one) */
 export const MESSENGER_RETRY_MS = [5_000, 30_000, 120_000, 600_000];
+/** where Photon rings a cloud computer's iMessage doorbell: `/photon/<account id>` (checked by its signature) */
+export const IMESSAGE_HOOK_PATH = '/photon/';
 
 /** A turn a service started: where its reply (and what it asks on the way) goes, and who it answers. */
 interface Turn { runnerId: string; place: Place; threadId: string; who?: string; sentFiles?: Set<string>; sending?: Promise<void> }
@@ -326,6 +329,39 @@ export class MessengersService {
   /** the accounts that are connected now */
   listening(): string[] { return this.all().filter((m) => m.status === 'connected' && this.live.has(m.id)).map((m) => m.id); }
 
+  /**
+   * The accounts that hear nothing while a cloud computer sleeps, so they keep it awake: Slack's Socket Mode, Discord's
+   * gateway and WhatsApp's linked device are connections the computer makes itself, and nothing they carry can wake
+   * it. iMessage counts only until its doorbell is set (`doorbellUp`); Telegram's webhooks wake it by themselves. An
+   * account that is on and signed in counts while it reconnects too: asleep, it would not.
+   */
+  holding(): string[] {
+    return this.all().filter((m) => m.enabled && m.status !== 'needs-sign-in' && m.status !== 'stopped' && this.signedIn(m) && !(m.kind === 'imessage' && this.imessage.hasDoorbell(m))).map((m) => m.id);
+  }
+
+  /** iMessage connected on a cloud computer: its doorbell is made or checked (`ImessageSetup.ensureDoorbell`) */
+  private doorbellUp(id: string): void {
+    const publicUrl = hosted(this.ctx.deps)?.publicUrl;
+    if (!publicUrl) return;
+    void this.imessage.ensureDoorbell(id, `${publicUrl.replace(/\/+$/, '')}${IMESSAGE_HOOK_PATH}${id}`)
+      .catch((e) => this.ctx.log.warn(`imessage ${id}: the doorbell could not be set`, errMsg(e)));
+  }
+
+  /**
+   * Photon rang an iMessage account's doorbell (`IMESSAGE_HOOK_PATH`): the request itself woke the computer, and the
+   * stream brings the message, so a stream that isn't up opens now. The HTTP status to answer: 404 for an account
+   * that isn't here, 400 for a delivery that isn't Photon's, 410 for one switched off (Photon turns the destination off
+   * and stops waking the computer for it, until `doorbellUp` turns it on again).
+   */
+  doorbell(id: string, headers: { id?: string; timestamp?: string; signature?: string }, body: string): number {
+    const m = this.stored(id);
+    if (!m || m.kind !== 'imessage') return 404;
+    if (!this.imessage.doorbellRang(id, headers, body)) return 400;
+    if (!m.enabled || !this.signedIn(m)) return 410;
+    if (!this.live.has(id)) void this.restart(id).catch((e) => this.ctx.log.warn(`imessage ${id}: reconnecting failed`, errMsg(e)));
+    return 204;
+  }
+
   private async disconnect(id: string, markStopped = true): Promise<void> {
     const r = this.retries.get(id);
     if (r?.timer) clearTimeout(r.timer);
@@ -361,7 +397,7 @@ export class MessengersService {
           if (!mine()) return;
           // a sign-in that just finished: its code goes, and what the account is called comes
           this.save(id, { status: s, error: undefined, ...(s === 'connected' ? { qr: undefined, pairingCode: undefined, ...tr.face?.() } : {}) });
-          if (s === 'connected') this.retries.delete(id);
+          if (s === 'connected') { this.retries.delete(id); if (m.kind === 'imessage') this.doorbellUp(id); }
         },
         signIn: (c) => { if (mine()) this.save(id, { qr: c.qr, pairingCode: c.pairingCode }); },
         failed: (e) => { if (mine()) void this.lost(id, e); },

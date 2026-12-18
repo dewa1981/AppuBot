@@ -3,9 +3,10 @@
  * user's own Photon account as a public OAuth client (dynamic client registration, PKCE, no secret), so each user
  * stays on their own plan and the tokens stay on the computer that runs the bot. This is the slice of the API the
  * channel uses: the sign-in and its tokens, the bot's project, the shared iMessage line assigned to the user's own
- * number or Apple ID, messages, attachments and read marks. The event stream is `photonSocket.ts`.
+ * number or Apple ID, messages, attachments and read marks, and the webhook that wakes a sleeping cloud computer. The
+ * event stream is `photonSocket.ts`.
  */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 /** where Photon answers (tests point these at a stand-in) */
 export interface PhotonOrigins { oauth: string; api: string }
@@ -125,6 +126,7 @@ export const signedOut = (e: unknown): boolean => e instanceof PhotonError && (e
 export interface PhotonProject { projectId: string; name: string; organizationId: string }
 export interface PhotonAssignment { id: string; handle: string; assignedPhoneNumber: string; optIn?: { state: string }; releasedAt?: string }
 export interface PhotonAttachment { id: string; contentType: string; filename?: string; sizeBytes: number }
+export interface PhotonDestination { destinationId: string; url: string; status: 'enabled' | 'disabled'; enabledEvents: string[] }
 /** what goes out: text, a file or voice note already uploaded, typing on or off */
 export type PhotonSend =
   | { type: 'text'; format: 'plain'; text: string }
@@ -191,6 +193,25 @@ export class PhotonApi {
     return this.call('GET', `/v1/projects/${encodeURIComponent(projectId)}/attachments/${encodeURIComponent(attachmentId)}`);
   }
 
+  /** the project's webhook destinations (the first page: a bot's project has one or two) */
+  async destinations(projectId: string): Promise<PhotonDestination[]> {
+    const page = await this.call<{ destinations?: PhotonDestination[] }>('GET', `/v1/projects/${encodeURIComponent(projectId)}/webhooks/destinations`, { query: { pageSize: '100' } });
+    return page.destinations ?? [];
+  }
+
+  /** a destination for `events` at `url`, and its signing secret (shown this once) */
+  createDestination(projectId: string, p: { url: string; name: string; events: string[] }): Promise<{ destination: PhotonDestination; signingSecret: string | null }> {
+    return this.call('POST', `/v1/projects/${encodeURIComponent(projectId)}/webhooks/destinations`, { body: { apiVersion: PHOTON_API_VERSION, enabledEvents: p.events, name: p.name, url: p.url, status: 'enabled' } });
+  }
+
+  updateDestination(projectId: string, destinationId: string, patch: { status?: 'enabled' | 'disabled'; url?: string }): Promise<PhotonDestination> {
+    return this.call('PATCH', `/v1/projects/${encodeURIComponent(projectId)}/webhooks/destinations/${encodeURIComponent(destinationId)}`, { body: patch });
+  }
+
+  async deleteDestination(projectId: string, destinationId: string): Promise<void> {
+    await this.call('DELETE', `/v1/projects/${encodeURIComponent(projectId)}/webhooks/destinations/${encodeURIComponent(destinationId)}`);
+  }
+
   async download(projectId: string, attachmentId: string): Promise<Uint8Array> {
     const res = await this.fetcher(`${this.origins.api}/v1/projects/${encodeURIComponent(projectId)}/attachments/${encodeURIComponent(attachmentId)}/content`, {
       headers: { authorization: `Bearer ${await this.auth()}`, 'photon-version': PHOTON_API_VERSION },
@@ -198,4 +219,28 @@ export class PhotonApi {
     if (!res.ok) throw await problem(res);
     return new Uint8Array(await res.arrayBuffer());
   }
+}
+
+/* --------------------------------------------------------------- webhooks */
+
+/** how far a delivery's timestamp may be from this computer's clock */
+const WEBHOOK_TOLERANCE_S = 5 * 60;
+
+/**
+ * Whether a webhook delivery is Photon's (Standard Webhooks): an HMAC-SHA256 with the destination's secret (`whsec_`
+ * and the key in base64) over `id.timestamp.body`, matching one of the `v1,<base64>` signatures, within five minutes.
+ */
+export function verifyWebhook(secret: string, headers: { id?: string; timestamp?: string; signature?: string }, body: string, now = Date.now()): boolean {
+  const { id, timestamp, signature } = headers;
+  if (!id || !timestamp || !signature || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(now / 1000 - Number(timestamp)) > WEBHOOK_TOLERANCE_S) return false;
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+  if (!key.length) return false;
+  const want = createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest();
+  return signature.split(' ').some((s) => {
+    const [v, sig] = s.split(',');
+    if (v !== 'v1' || !sig) return false;
+    const got = Buffer.from(sig, 'base64');
+    return got.length === want.length && timingSafeEqual(got, want);
+  });
 }
