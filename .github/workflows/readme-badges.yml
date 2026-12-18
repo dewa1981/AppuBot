@@ -1,6 +1,6 @@
 name: Readme badges
-# Redraws the README's badges (scripts/readme-badges.mjs: the version and downloads from the API, the licence and the X
-# accounts) every day and after every release, onto the readme-assets branch the README loads them from: one commit,
+# Redraws the README's badges (scripts/readme-badges.mjs: the version and downloads from the API, the licence, the X
+# accounts and Sponsor) every day and after every release, onto the readme-assets branch the README loads them from: one commit,
 # replaced each time. A Mac, so the type matches the download buttons.
 on:
   schedule: [{ cron: '17 3 * * *' }]

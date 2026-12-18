@@ -1,6 +1,6 @@
 // The README's download buttons and the badges under them, drawn in headless Chrome on a Mac (the system's type) in a
 // light and a dark version each: the buttons with each store's own logo in colour (assets/readme/logos), the badges with
-// the version and the downloads from the GitHub API, the licence and the X accounts. The Readme badges workflow runs it
+// the version and the downloads from the GitHub API, the licence, the X accounts and Sponsor. The Readme badges workflow runs it
 // daily and after every release and keeps the images on the readme-assets branch, where the README loads them from.
 //
 //   node scripts/readme-badges.mjs <out dir>        GH_TOKEN optional (higher API limits)
@@ -36,6 +36,7 @@ const GITHUB = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6
 const X = 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z';
 const ARROW = 'M12 3v12m0 0-5-5m5 5 5-5M4 20h16';
 const SCALES = 'M12 4v16M7 20h10M5 7h14M5 7 2.5 14a2.7 2.7 0 0 0 5 0zM19 7l-2.5 7a2.7 2.7 0 0 0 5 0z';
+const HEART = 'M12 20.5s-8-4.6-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 6-8 10.6-8 10.6z';
 
 // [id, logo, small line, big line]; the Apple logo takes the button's text colour, the others keep their own
 const BUTTONS = [
@@ -52,6 +53,7 @@ const BADGES = [
   ['license', { stroke: SCALES }, ['#8250df', '#a371f7'], 'Licence', 'Apache 2.0'],
   ['x-appubot', { fill: X }, null, '', '@appudotbot'],
   ['x-sarthakguptadev', { fill: X }, null, '', '@sarthakguptadev'],
+  ['sponsor', { stroke: HEART }, ['#bf3989', '#db61a2'], '', 'Sponsor'],
 ];
 // the README's own page colours: dark buttons on the light page, light ones on the dark page
 const THEMES = {

@@ -42,6 +42,7 @@ works on your own computer or around the clock in AppuBot Cloud, and answers you
 <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/license-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/license-light.png" alt="Licence: Apache 2.0" height="30"></picture></a>
 <a href="https://x.com/appudotbot"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-appubot-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-appubot-light.png" alt="@appudotbot on X" height="30"></picture></a>
 <a href="https://x.com/sarthakguptadev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-sarthakguptadev-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/x-sarthakguptadev-light.png" alt="@sarthakguptadev, the maker, on X" height="30"></picture></a>
+<a href="https://github.com/sponsors/sarthakguptadev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/sponsor-dark.png"><img src="https://raw.githubusercontent.com/sarthakguptadev/AppuBot/readme-assets/sponsor-light.png" alt="Sponsor AppuBot on GitHub" height="30"></picture></a>
 </p>
 
 <p>
