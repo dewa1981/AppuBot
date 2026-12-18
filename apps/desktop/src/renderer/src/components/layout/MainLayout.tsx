@@ -149,6 +149,24 @@ const MarketplaceView = lazyComponent(() => import('../../features/marketplace/M
 const UsagePage = lazyComponent(() => import('../../features/usage/UsagePage').then((m) => m.UsagePage));
 const SettingsModal = lazyComponent(() => import('../../features/settings/SettingsView').then((m) => m.SettingsModal));
 
+/**
+ * The rail's pages, loaded one by one in quiet moments after launch: a lazy page draws nothing until its code is in,
+ * so opening Workflows or Marketplace the first time showed a blank page for a beat. Each waits for the next idle
+ * moment so launch and typing never pay for them.
+ */
+const PAGES = [WorkflowsView, MarketplaceView, LibraryView, UsagePage, DashboardView, PlanningView];
+function preloadPages(): () => void {
+  let id = 0;
+  let i = 0;
+  const next = () => {
+    const page = PAGES[i++];
+    if (!page) return;
+    void page.preload().finally(() => { id = requestIdleCallback(next, { timeout: 3000 }); });
+  };
+  id = requestIdleCallback(next, { timeout: 3000 });
+  return () => cancelIdleCallback(id);
+}
+
 function SettingsHost() {
   const open = useStore((s) => s.settingsSection !== null);
   const [wanted, setWanted] = useState(open);
@@ -182,6 +200,7 @@ export function MainLayout() {
     const id = requestIdleCallback(() => { if (appearanceNow().math) void loadMath(); preloadDialogs(); }, { timeout: 8000 });
     return () => cancelIdleCallback(id);
   }, []);
+  useEffect(() => preloadPages(), []);
   // the cloud computer's connection follows what the user looks at (plan §5.8): open while on screen, closed when not
   useEffect(() => watchCloudVisibility(), []);
   // its saved copy kept as it changes (shown at once on the next switch there)

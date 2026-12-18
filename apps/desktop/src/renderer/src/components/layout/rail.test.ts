@@ -355,7 +355,7 @@ describe('rail', async () => {
     }
   });
 
-  it('dresses Chat with us and the account as the Dashboard but round, with its 20px icons, filled as the picked tab while open', async () => {
+  it('dresses Chat with us and the account as the Dashboard but round, with its 20px icons (the signed-in picture fills the 36px circle), filled as the picked tab while open', async () => {
     const classOf = (b: string) => new Set(/class="([^"]*)"/.exec(b)![1]!.split(' '));
     /** a tab's classes as the rail's foot wears them: a circle, not a rounded square */
     const rounded = (c: Set<string>) => new Set([...c].filter((x) => x !== 'squircle' && x !== 'rounded-control').concat('rounded-full'));
@@ -367,10 +367,9 @@ describe('rail', async () => {
       const dash = at.find((b) => b.includes('aria-label="Dashboard"'))!;
       const chat = at.find((b) => b.includes('aria-label="Chat with us"'))!;
       const account = at.find((b) => /aria-label="[^"]*Settings"/.test(b))!;
-      for (const b of [chat, account]) {
-        expect(classOf(tag(b))).toEqual(rounded(classOf(tag(dash))));
-        expect(b).toMatch(/width(="|:)20(px)?/);
-      }
+      for (const b of [chat, account]) expect(classOf(tag(b))).toEqual(rounded(classOf(tag(dash))));
+      expect(chat).toMatch(/width(="|:)20(px)?/);
+      expect(account).toMatch(state === 'running' ? /width(="|:)36(px)?/ : /width(="|:)20(px)?/);
       expect(tag(chat)).toContain('aria-expanded="false"');
     }
     const bots = (html: string) => /<button[^>]*aria-label="Bots"[^>]*>/.exec(html)![0];
