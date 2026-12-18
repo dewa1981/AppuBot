@@ -256,17 +256,20 @@ export const BOT_WORK_MOTION: Readonly<Record<BotWork, { body: readonly BotTrack
 };
 
 /** The parts a body can move on its own (botAvatar.ts BOT_PARTS, drawn in scripts/bot-shapes.mjs). */
-export type BotPartName = 'ear-l' | 'ear-r' | 'antenna' | 'petals' | 'points';
+export type BotPartName = 'ear-l' | 'ear-r' | 'antenna' | 'petals' | 'points' | 'leaves' | 'tips';
 
 /**
  * How each part moves, on a loop of its own, each round its own pivot: an ear twitches now and then (the two apart),
- * the antenna sways, the petals turn a little one way and back, the star's points twinkle.
+ * the antenna sways, the petals turn a little one way and back, the star's points twinkle, a sprout's leaves rock in a breeze, a crown's
+ * tips rise a little and settle.
  */
 export const BOT_PART_LOOPS: Readonly<Record<BotPartName, readonly BotTrack[]>> = {
   'ear-l': [{ layer: 'part', prop: 'rotate', ms: 5200, keys: [[0, 0], [3600, 0], [3690, -14, 'out'], [3800, 2], [3920, -8, 'out'], [4150, 0], [5200, 0]] }],
   'ear-r': [{ layer: 'part', prop: 'rotate', ms: 7100, keys: [[0, 0], [2300, 0], [2390, 14, 'out'], [2500, -2], [2720, 0], [7100, 0]] }],
   antenna: [{ layer: 'part', prop: 'rotate', ms: 3000, keys: [[0, -8], [1500, 8], [3000, -8]] }],
   petals: [{ layer: 'part', prop: 'rotate', ms: 9000, keys: [[0, -7], [4500, 7], [9000, -7]] }],
+  leaves: [{ layer: 'part', prop: 'rotate', ms: 4400, keys: [[0, -6], [2200, 6], [4400, -6]] }],
+  tips: [{ layer: 'part', prop: 'scale', ms: 5600, keys: [[0, ONE], [2800, [1.04, 1.04]], [5600, ONE]] }],
   points: [
     { layer: 'part', prop: 'rotate', ms: 6400, keys: [[0, -4], [3200, 4], [6400, -4]] },
     { layer: 'part', prop: 'scale', ms: 3200, keys: [[0, ONE], [1600, [1.035, 1.035]], [3200, ONE]] },

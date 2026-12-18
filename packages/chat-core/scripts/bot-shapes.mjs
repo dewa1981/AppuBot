@@ -32,6 +32,8 @@ const poly = (pts, r) => (x, y) => {
   }
   return s * Math.sqrt(d) - r;
 };
+/** an ellipse turned deg clockwise */
+const oval = (cx, cy, rx, ry, deg) => { const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); return (x, y) => ellipse(0, 0, rx, ry)((x - cx) * c + (y - cy) * s, (y - cy) * c - (x - cx) * s); };
 const union = (k, ...fs) => (x, y) => fs.reduce((d, f) => smin(d, f(x, y), k), Infinity);
 /** f without the part where g is negative */
 const cut = (f, g, k = 0) => (x, y) => -smin(-f(x, y), g(x, y), k);
@@ -43,6 +45,13 @@ const robotBox = union(2, poly([[30, 46], [70, 46], [70, 76], [30, 76]], 14), ci
 const robotAntenna = union(1.5, cone(50, 36, 2.8, 50, 19, 2.8), circle(50, 14, 6.5));
 const starBody = union(8, circle(50, 54, 24), ...Array.from({ length: 5 }, (_, i) => { const t = ((-90 + 72 * i) * Math.PI) / 180; return cone(50, 54, 20, 50 + 35 * Math.cos(t), 54 + 35 * Math.sin(t), 10.5); }));
 const flowerBody = union(4, circle(50, 50, 24), ...ring(6, 50, 50, 27, 16, -90));
+const bunnyHead = ellipse(50, 66, 35, 28);
+const bunnyEar = (k) => cone(50 - k * 13, 46, 9.5, 50 - k * 17, 14, 8.5);
+const sproutBody = circle(50, 64, 30);
+const sproutLeaves = union(3, cone(50, 37, 3.6, 50, 27, 3.2), oval(36, 20, 15, 8.5, 28), oval(64, 20, 15, 8.5, -28));
+const crownBody = union(3, poly([[21, 30], [35, 50], [50, 24], [65, 50], [79, 30], [77, 80], [23, 80]], 7), circle(19, 24, 7), circle(50, 17, 7.5), circle(81, 24, 7));
+const crownBand = cut(crownBody, (x, y) => y - 47, 3);
+const crownTips = cut(crownBody, (x, y) => 56 - y, 2);
 
 /**
  * Every shape as designed, in roughly the 100 box (each is fitted afterwards). face: where the eyes sit and how big
@@ -79,6 +88,9 @@ const DESIGNS = {
   cat: { f: union(5, catHead, catEar(1), catEar(-1)), face: { x: 50, y: 62, s: 0.94 }, hull: catHead, parts: [{ name: 'ear-l', f: catEar(1), x: 31, y: 40 }, { name: 'ear-r', f: catEar(-1), x: 69, y: 40 }] },
   star: { f: starBody, face: { x: 50, y: 56, s: 0.8 }, parts: [{ name: 'points', f: starBody, x: 50, y: 54 }] },
   robot: { f: union(2, robotBox, robotAntenna), face: { x: 50, y: 61, s: 0.9 }, hull: robotBox, parts: [{ name: 'antenna', f: robotAntenna, x: 50, y: 36 }] },
+  bunny: { f: union(5, bunnyHead, bunnyEar(1), bunnyEar(-1)), face: { x: 50, y: 68, s: 0.92 }, hull: bunnyHead, parts: [{ name: 'ear-l', f: bunnyEar(1), x: 37, y: 44 }, { name: 'ear-r', f: bunnyEar(-1), x: 63, y: 44 }] },
+  sprout: { f: union(3, sproutBody, sproutLeaves), face: { x: 50, y: 64, s: 0.94 }, hull: sproutBody, parts: [{ name: 'leaves', f: sproutLeaves, x: 50, y: 37 }] },
+  crown: { f: crownBody, face: { x: 50, y: 64, s: 0.92 }, hull: crownBand, parts: [{ name: 'tips', f: crownTips, x: 50, y: 54 }] },
 };
 
 /* tracing: the field on a grid, its zero line by marching squares, the longest loop of it */

@@ -29,7 +29,7 @@ describe('bot avatar motion CSS', () => {
 
   it('runs every loop of its own (a tool step, a moving part) only on screen, and plays acts once', () => {
     for (const w of ['read', 'write', 'browse', 'run']) expect(rule(`.ab-bot[data-seen][data-mood='tool'][data-work='${w}'] .ab-bot-body`)).toContain('infinite');
-    for (const p of ['ear-l', 'ear-r', 'antenna', 'petals', 'points']) expect(rule(`.ab-bot[data-seen] .ab-bot-part-${p}`)).toContain('--ab-beat');
+    for (const p of ['ear-l', 'ear-r', 'antenna', 'petals', 'points', 'leaves', 'tips']) expect(rule(`.ab-bot[data-seen] .ab-bot-part-${p}`)).toContain('--ab-beat');
     for (const a of ['appear', 'hop', 'sad', 'yawn']) {
       const r = rule(`.ab-bot[data-act='${a}'] .ab-bot-act`);
       expect(r).toContain('linear both');

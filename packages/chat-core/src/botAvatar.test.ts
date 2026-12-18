@@ -90,7 +90,7 @@ describe('orbTones', () => {
 
 describe('bodies with moving parts', () => {
   it('draws each as its hull and parts, each a plain closed path, turning round a pivot inside the box', () => {
-    for (const s of ['cat', 'robot', 'star', 'flower'] as const) {
+    for (const s of ['cat', 'robot', 'star', 'flower', 'bunny', 'sprout', 'crown'] as const) {
       const p = BOT_PARTS[s]!;
       expect(p.hull === '' || /^M[\d\s.LQCAHVZ-]+Z$/.test(p.hull), s).toBe(true);
       expect(p.parts.length, s).toBeGreaterThan(0);
