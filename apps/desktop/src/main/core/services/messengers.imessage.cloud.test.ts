@@ -2,8 +2,7 @@
  * iMessage on an AppuBot Cloud computer, which sleeps when idle and wakes only on a request to its public address:
  * its event stream is a connection the computer makes, so a message to a sleeping computer's line used to wait until
  * something else woke it. The account sets a doorbell (a Photon webhook to the public port, signed per destination);
- * a delivery wakes the computer and a stream that isn't up opens again from its cursor, bringing the message. And the
- * accounts nothing can wake the computer for (Slack, Discord, WhatsApp) are the ones that hold it awake.
+ * a delivery wakes the computer and a stream that isn't up opens again from its cursor, bringing the message.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -16,7 +15,6 @@ import type { CoreDeps } from '../context';
 import { FakeRuntime } from '../testing/fakeRuntime';
 import { PhotonFake } from '../testing/photonFake';
 import { silentLogger } from '../util';
-import type { MessengerTransport } from './messengers';
 import { verifyWebhook } from './photon';
 
 let core: Core;
@@ -90,16 +88,12 @@ describe('iMessage on a cloud computer', () => {
     id = core.services.messengers.add({ kind: 'imessage', botId: bot.id }).id;
     const { url } = await core.services.messengers.signIn({ id, redirectUri: IMESSAGE_SIGNED_IN_LINK });
     expect((await core.services.messengers.finishSignIn(photon.approve(url!))).ok).toBe(true);
-    // before the line is set, it doesn't count: nothing listens yet
-    expect(core.services.messengers.holding()).toEqual([]);
     await core.services.messengers.configure({ id, handle: '+1 415 555 0123' });
     await until(() => status() === 'connected' && live().length === 1);
     expect(live()[0]).toMatchObject({ url: `${cloud.publicUrl}/photon/${id}`, enabledEvents: ['message.received'], apiVersion: '2026-07-01', status: 'enabled' });
     await until(() => !!tokens().hookSecret);
     expect(tokens()).toMatchObject({ hook: live()[0]!.destinationId, hookUrl: live()[0]!.url, hookSecret: live()[0]!.secret });
     expect(JSON.stringify(core.services.messengers.list())).not.toContain('whsec_');
-    // the doorbell wakes it, so it needn't hold the computer awake
-    expect(core.services.messengers.holding()).toEqual([]);
   });
 
   it('answers only Photon’s own deliveries at the gateway', async () => {
@@ -154,28 +148,5 @@ describe('iMessage on a cloud computer', () => {
     expect((await ring(rang.headers, rang.body)).status).toBe(410);
     await core.services.messengers.remove(id);
     expect(live()).toEqual([]);
-  });
-});
-
-describe('what holds a cloud computer awake', () => {
-  it('a Slack, Discord or WhatsApp account that is on and signed in, while it connects or reconnects too; not one switched off', async () => {
-    const fake = (connected: boolean) => (_tokens: Record<string, string>, deps: { events: { status(s: 'connecting' | 'connected'): void } }): MessengerTransport => ({
-      uploadMax: 1, start: async () => { deps.events.status(connected ? 'connected' : 'connecting'); return {}; }, stop: async () => undefined,
-      sendText: async () => undefined, sendFile: async () => undefined, sendButtons: async () => undefined, finishButtons: async () => undefined, working: () => undefined, openDm: async () => '',
-    });
-    const m = core.services.messengers;
-    m.transports.slack = fake(true);
-    m.transports.discord = fake(false);
-    const slack = m.add({ kind: 'slack', botId: bot.id }).id;
-    const discord = m.add({ kind: 'discord', botId: bot.id }).id;
-    expect(m.holding()).toEqual([]);
-    await m.configure({ id: slack, tokens: { bot: 'xoxb-1', app: 'xapp-1' } });
-    await m.configure({ id: discord, tokens: { bot: 'discord-token' } });
-    expect(m.holding().sort()).toEqual([slack, discord].sort());
-    await m.configure({ id: discord, enabled: false });
-    expect(m.holding()).toEqual([slack]);
-    await m.remove(slack);
-    await m.remove(discord);
-    expect(m.holding()).toEqual([]);
   });
 });

@@ -329,16 +329,6 @@ export class MessengersService {
   /** the accounts that are connected now */
   listening(): string[] { return this.all().filter((m) => m.status === 'connected' && this.live.has(m.id)).map((m) => m.id); }
 
-  /**
-   * The accounts that hear nothing while a cloud computer sleeps, so they keep it awake: Slack's Socket Mode, Discord's
-   * gateway and WhatsApp's linked device are connections the computer makes itself, and nothing they carry can wake
-   * it. iMessage counts only until its doorbell is set (`doorbellUp`); Telegram's webhooks wake it by themselves. An
-   * account that is on and signed in counts while it reconnects too: asleep, it would not.
-   */
-  holding(): string[] {
-    return this.all().filter((m) => m.enabled && m.status !== 'needs-sign-in' && m.status !== 'stopped' && this.signedIn(m) && !(m.kind === 'imessage' && this.imessage.hasDoorbell(m))).map((m) => m.id);
-  }
-
   /** iMessage connected on a cloud computer: its doorbell is made or checked (`ImessageSetup.ensureDoorbell`) */
   private doorbellUp(id: string): void {
     const publicUrl = hosted(this.ctx.deps)?.publicUrl;

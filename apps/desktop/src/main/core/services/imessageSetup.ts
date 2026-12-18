@@ -253,7 +253,6 @@ export class ImessageSetup {
     return !!secret && verifyWebhook(secret, headers, body);
   }
 
-  hasDoorbell(m: StoredMessenger): boolean { return !!(m.tokens?.hook && m.tokens.hookSecret); }
 
   /** Disconnecting: the line goes back (one of the plan's 25 free again) and the sign-in ends. The project stays. */
   async remove(id: string): Promise<void> {

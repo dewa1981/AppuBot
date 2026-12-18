@@ -912,11 +912,6 @@ export const CloudHeartbeatSchema = z.object({
   /** connected clients (desktop, phones) */
   clients: z.number().int().nonnegative(),
   takeover: z.boolean(),
-  /**
-   * the bots' chat accounts that hear nothing while it sleeps (Slack, Discord, WhatsApp: connections the computer makes,
-   * which can't wake it): the backend keeps it awake for them, as for a client, without calling it busy
-   */
-  listening: z.number().int().nonnegative().optional(),
   /** running agent sessions (V2's cap) */
   liveSessions: z.number().int().nonnegative().optional(),
   /** devices watching the screen (a phone's live view, the apps' viewer on the screen port): part of `busy` */
@@ -1071,8 +1066,6 @@ export const ControlAppsFinishRequestSchema = ControlAppsRequestSchema.extend({ 
 export const ControlStatusResponseSchema = z.object({
   busy: z.boolean(), nextWakeAt: Ms.nullable(), liveSessions: z.number().int().nonnegative(), clients: z.number().int().nonnegative(), takeover: z.boolean(),
   viewers: z.number().int().nonnegative().optional(),
-  /** the chat accounts that hold it awake (the heartbeat's `listening`) */
-  held: z.number().int().nonnegative().optional(),
   version: z.string(), revision: z.number().int().optional(), uptimeMs: Ms,
 });
 
