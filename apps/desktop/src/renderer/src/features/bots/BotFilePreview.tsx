@@ -1,5 +1,5 @@
 /**
- * What a bot from a file does, before Add (New bot, from a file, a link or Browse): its look, name, author and what
+ * What a bot from a file does, before Add (a Marketplace bot's sheet, BotSheet): its look, name, author and what
  * it does, then the rows of a bot's side panel: the model it will run on (the person's own, the file's suggestion only
  * where they have it), Ask for permissions whatever the file says, computer use, the apps it works with, and its
  * routines (paused until turned on) and skills.

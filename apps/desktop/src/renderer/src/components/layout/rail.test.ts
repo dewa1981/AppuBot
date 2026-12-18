@@ -204,7 +204,7 @@ describe('rail', async () => {
     expect(/class="([^"]*)"/.exec(tag)![1]).toBe(/class="([^"]*)"/.exec(search)![1]);
     expect(tag).toContain('aria-haspopup="menu"');
     expect(top.indexOf('data-computer-filter')).toBeLessThan(top.indexOf('aria-label="Search"'));
-    expect(top.indexOf('aria-label="Search"')).toBeLessThan(top.indexOf('aria-label="New"'));
+    expect(top.indexOf('aria-label="Search"')).toBeLessThan(top.indexOf('aria-label="New bot"'));
     expect(top).not.toContain('role="toolbar"');
   });
 
@@ -324,11 +324,12 @@ describe('rail', async () => {
     expect(button(sidebar())![2]).toBeNull();
   });
 
-  it('opens + as a menu, with every computer shown or one (newMenuItems: what is in it)', async () => {
+  it('makes a bot on a click of +, with every computer shown or one; its menu is a right-click (newMenuItems: what is in it)', async () => {
     show(await mockCloudView('personal-team'), { computer: 'local' });
-    expect(/<button[^>]*aria-label="New"[^>]*>/.exec(sidebar())![0]).toContain('aria-haspopup="menu"');
+    expect(/<button[^>]*aria-label="New bot"[^>]*>/.exec(sidebar())![0]).not.toContain('aria-haspopup');
+    expect(sidebar()).not.toContain('aria-label="New"');
     cloudState.supported = false;
-    expect(/<button[^>]*aria-label="New"[^>]*>/.exec(sidebar())![0]).toContain('aria-haspopup="menu"');
+    expect(/<button[^>]*aria-label="New bot"[^>]*>/.exec(sidebar())![0]).not.toContain('aria-haspopup');
   });
 
   it('shows the signed-in person, with no words of its own', async () => {

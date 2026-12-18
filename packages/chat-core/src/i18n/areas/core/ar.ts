@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': 'دائرية',
   'appearance.shape.squircle': 'مربعة مستديرة',
   'sidebar.newBot': 'روبوت جديد',
-  'sidebar.new': 'جديد',
   'sidebar.newGroup': 'مجموعة جديدة',
   'sidebar.newFolder': 'مجلد جديد',
   'folders.moveTo': 'نقل إلى مجلد',

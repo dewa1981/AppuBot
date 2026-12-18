@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': 'กลม',
   'appearance.shape.squircle': 'สควอร์เคิล',
   'sidebar.newBot': 'บอทใหม่',
-  'sidebar.new': 'สร้างใหม่',
   'sidebar.newGroup': 'กลุ่มใหม่',
   'sidebar.newFolder': 'โฟลเดอร์ใหม่',
   'folders.moveTo': 'ย้ายไปที่โฟลเดอร์',

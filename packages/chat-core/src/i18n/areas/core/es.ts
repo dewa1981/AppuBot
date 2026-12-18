@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': 'Redondos',
   'appearance.shape.squircle': 'Squircle',
   'sidebar.newBot': 'Nuevo bot',
-  'sidebar.new': 'Nuevo',
   'sidebar.newGroup': 'Nuevo grupo',
   'sidebar.newFolder': 'Nueva carpeta',
   'folders.moveTo': 'Mover a carpeta',

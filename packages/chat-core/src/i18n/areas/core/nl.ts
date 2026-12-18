@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': 'Rond',
   'appearance.shape.squircle': 'Squircle',
   'sidebar.newBot': 'Nieuwe bot',
-  'sidebar.new': 'Nieuw',
   'sidebar.newGroup': 'Nieuwe groep',
   'sidebar.newFolder': 'Nieuwe map',
   'folders.moveTo': 'Naar map verplaatsen',

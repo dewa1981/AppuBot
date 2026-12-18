@@ -246,7 +246,6 @@ export const en = {
 
   // the sidebar
   'sidebar.newBot': 'New bot',
-  'sidebar.new': 'New',
   'sidebar.newGroup': 'New group',
   'sidebar.newFolder': 'New folder',
   'folders.moveTo': 'Move to folder',

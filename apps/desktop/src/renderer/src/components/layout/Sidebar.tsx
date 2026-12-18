@@ -603,9 +603,10 @@ export const RAISED = 'ab-edge bg-surface-2 hover:bg-[color-mix(in_srgb,var(--ab
 export const RAISED_ON = 'bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
 
 /**
- * + : a menu of what it makes: a bot, on the computer the filter picks (put on screen first, as picking it did; with
- * every computer shown and two or more of them, a submenu of the computers asks which), a group on the computer on
- * screen, once it has bots and keeps groups, and a folder where folders are kept.
+ * + : a click makes a bot (owner, 18 Dec: "by default new bot"), on the computer the filter picks (put on screen
+ * first, as picking it did; with every computer shown and two or more of them, the dialog's own computer). A right
+ * click opens the menu of everything it makes: a bot (with a submenu of the computers when there are several), a group
+ * on the computer on screen, once it has bots and keeps groups, and a folder where folders are kept.
  */
 function NewMenu() {
   const t = useT();
@@ -615,29 +616,23 @@ function NewMenu() {
   const foldersHere = useStore((s) => !!s.system?.rosterFolders);
   const open = computers.filter((c) => !c.pending);
   const one = filter ? computers.find((c) => c.key === filter) : open.length > 1 ? null : open[0];
+  const newBot = () => (one ? void newBotOn(one) : ui.openModal({ kind: 'new-bot' }));
   const items = newMenuItems({
     computers: one || !open.length ? undefined : open.map((c) => ({ label: c.name, leading: <span className="grid size-4 place-items-center text-fg-2"><ComputerIcon c={c} size={15} /></span>, onSelect: () => void newBotOn(c) })),
     groups: groupsHere,
     folders: foldersHere,
     on: {
-      bot: () => (one ? void newBotOn(one) : ui.openModal({ kind: 'new-bot' })),
+      bot: newBot,
       group: () => ui.openModal({ kind: 'group' }),
       folder: () => ui.openModal({ kind: 'folder', onSave: (name) => newFolder(name) }),
     },
   });
   return (
-    <Menu
-      anchorClassName="flex shrink-0"
-      className="min-w-[200px]"
-      items={items}
-      trigger={(p) => (
-        <Tooltip label={t('sidebar.new')}>
-          <button {...p} type="button" aria-label={t('sidebar.new')} onContextMenu={contextMenu(items)} className={cn(STRIP_BUTTON, RAISED, p['aria-expanded'] && RAISED_ON)}>
-            <Icon icon={Plus} size={16} />
-          </button>
-        </Tooltip>
-      )}
-    />
+    <Tooltip label={t('sidebar.newBot')}>
+      <button type="button" aria-label={t('sidebar.newBot')} onClick={newBot} onContextMenu={contextMenu(items)} className={cn('flex shrink-0', STRIP_BUTTON, RAISED)}>
+        <Icon icon={Plus} size={16} />
+      </button>
+    </Tooltip>
   );
 }
 

@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': 'Tròn',
   'appearance.shape.squircle': 'Squircle',
   'sidebar.newBot': 'Bot mới',
-  'sidebar.new': 'Mới',
   'sidebar.newGroup': 'Nhóm mới',
   'sidebar.newFolder': 'Thư mục mới',
   'folders.moveTo': 'Chuyển vào thư mục',

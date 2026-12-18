@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': '둥글게',
   'appearance.shape.squircle': '스퀴클',
   'sidebar.newBot': '새 봇',
-  'sidebar.new': '새로 만들기',
   'sidebar.newGroup': '새 그룹',
   'sidebar.newFolder': '새 폴더',
   'folders.moveTo': '폴더로 이동',

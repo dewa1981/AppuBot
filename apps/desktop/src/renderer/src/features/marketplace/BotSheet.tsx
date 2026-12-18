@@ -1,4 +1,4 @@
-// A Marketplace bot before Add: its file from appu.bot, shown as New bot shows one (BotFilePreview: the person's own
+// A Marketplace bot before Add: its file from appu.bot, shown with BotFilePreview (the person's own
 // agent and model, Ask, its apps, routines paused). Add makes it and opens its chat (botFileActions.ts). Once a bot was
 // added from it, the sheet opens that bot's chat instead of making a second one.
 import { useEffect, useState, type ReactNode } from 'react';
