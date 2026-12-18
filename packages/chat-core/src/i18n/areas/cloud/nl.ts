@@ -855,6 +855,8 @@ export default {
   'whatsNew.dateVersion': '{date} · versie {version}',
   'whatsNew.allBody': 'Elke release, de nieuwste eerst.',
   'whatsNew.gotIt': 'Begrepen',
+  'whatsNew.soundOn': 'Geluid aan',
+  'whatsNew.soundOff': 'Dempen',
   'whatsNew.none': 'Nog geen release-opmerkingen.',
   'whatsNew.previous': 'Vorige versie',
   'whatsNew.next': 'Volgende',

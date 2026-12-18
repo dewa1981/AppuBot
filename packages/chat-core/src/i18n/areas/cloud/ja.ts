@@ -830,6 +830,8 @@ export default {
   'whatsNew.dateVersion': '{date} · バージョン{version}',
   'whatsNew.allBody': 'すべてのリリース（新しい順）。',
   'whatsNew.gotIt': '了解',
+  'whatsNew.soundOn': '音声をオン',
+  'whatsNew.soundOff': 'ミュート',
   'whatsNew.none': 'リリースノートはまだありません。',
   'whatsNew.previous': '前のバージョン',
   'whatsNew.next': '次へ',

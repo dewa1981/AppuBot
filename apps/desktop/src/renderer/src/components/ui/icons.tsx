@@ -5,6 +5,7 @@
  */
 import { createElement, forwardRef, useId, type ForwardRefExoticComponent, type RefAttributes, type SVGProps } from 'react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { VolumeHighIcon, VolumeOffIcon } from '@hugeicons/core-free-icons';
 import { mergeIconParts, type IconPart } from './iconParts';
 import { File02Icon, FileChartColumnIcon, FileCodeIcon, FileImageIcon, FileMusicIcon, FileSpreadsheetIcon, FileTypeIcon, FileVideoIcon, FileZipIcon, Pdf02Icon } from '@hugeicons/core-free-icons';
 import { Calendar03Icon, Files01Icon, CallEnd01Icon, ClipboardCopyIcon, ClipboardPasteIcon, DashboardSquare02Icon, DiceFaces03Icon, Link01Icon, MessagesSquareIcon, QuoteDownIcon, ServerStack01Icon } from '@hugeicons/core-free-icons';
@@ -168,6 +169,8 @@ export const PhoneOff = createIcon(CallEnd01Icon, 'PhoneOff');
 export const AudioLines = createIcon(AudioLinesIcon, 'AudioLines');
 export const Play = createIcon(PlayIcon, 'Play');
 export const Pause = createIcon(PauseIcon, 'Pause');
+export const VolumeHigh = createIcon(VolumeHighIcon, 'VolumeHigh');
+export const VolumeOff = createIcon(VolumeOffIcon, 'VolumeOff');
 export const Square = createIcon(SquareIcon, 'Square');
 export const Stop = createIcon(StopIcon, 'Stop');
 export const Pin = createIcon(Pin02Icon, 'Pin');

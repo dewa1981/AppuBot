@@ -830,6 +830,8 @@ export default {
   'whatsNew.dateVersion': '{date} · 버전 {version}',
   'whatsNew.allBody': '모든 릴리스, 최신 순.',
   'whatsNew.gotIt': '확인',
+  'whatsNew.soundOn': '소리 켜기',
+  'whatsNew.soundOff': '음소거',
   'whatsNew.none': '아직 릴리스 노트가 없습니다.',
   'whatsNew.previous': '이전 버전',
   'whatsNew.next': '다음',

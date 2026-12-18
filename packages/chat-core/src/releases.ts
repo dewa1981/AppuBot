@@ -12,6 +12,40 @@ import type { ReleaseNotes } from './whatsNew';
  */
 export const RELEASES: readonly ReleaseNotes[] = [
   {
+    version: '2026.1218.2',
+    headline: 'AppuBot\'s new look on film, quicker pages and three new bot shapes',
+    features: [
+      {
+        id: 'new-look-film',
+        icon: 'sparkles',
+        title: 'AppuBot\'s new look, on film',
+        summary: 'A short film of the new AppuBot: Appu, the new bot faces and the things a bot can wear.',
+        description: 'A short film shows AppuBot\'s new look: Appu, the orange app icon, the new bot faces and the things a bot can wear, and appu.bot. In the app it plays at the top of this release\'s notes, muted until you turn the sound on.',
+      },
+      {
+        id: 'quicker-pages',
+        icon: 'bolt',
+        title: 'Quicker pages',
+        summary: 'Chats and pages switch quicker, a page you go back to shows as you left it, and none opens blank.',
+        description: 'Switching between your chats, Workflows, the Marketplace, the Library and Usage is quicker, and a page you go back to shows right away, as you left it. Workflows, the Marketplace and the other pages open without a blank flash the first time.',
+      },
+      {
+        id: 'new-bot',
+        icon: 'bot',
+        title: 'Three new shapes and a simpler New bot',
+        summary: 'Bots come as a bunny, a sprout or a crown, and a new bot starts with something to wear.',
+        description: 'Bots come in three new shapes: bunny, sprout and crown. New bot is simpler, with no title field or File or link tab, and a new bot starts with something to wear, picked at random like its shape and colour, which you can change in the row under the shapes. The + at the top of the sidebar makes a new bot; right-click it for groups and folders.',
+      },
+      {
+        id: 'billing-picture',
+        icon: 'settings',
+        title: 'Billing and your picture',
+        summary: 'Billing shows under Account in Settings, signed in or not, and your picture fills its button.',
+        description: 'Settings shows Billing right under Account wherever the cloud is offered, signed in or not. Your profile picture fills its button at the foot of the sidebar.',
+      },
+    ],
+  },
+  {
     version: '2026.1218.1',
     headline: 'A new look, the Caramel-2 voice and a simpler Settings',
     features: [

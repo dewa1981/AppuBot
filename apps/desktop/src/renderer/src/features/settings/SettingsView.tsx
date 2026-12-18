@@ -73,8 +73,8 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
   const computerNeeded = useComputerPermissionsNeeded();
   const notificationsNeeded = useNotificationsMissing();
   const shown = useSettingsShown();
-  // Billing (its popup) right under Account, while signed in where the cloud is offered, as the account menu has it
-  const billing = useCloud((s) => s.supported !== false && !!s.view?.signedIn);
+  // Billing (its popup) right under Account wherever the cloud is offered, signed in or out, as the Account page's card has it
+  const billing = useCloud((s) => s.supported !== false);
   const searching = query.trim().length > 0;
 
   return (

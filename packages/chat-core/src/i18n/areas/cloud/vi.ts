@@ -830,6 +830,8 @@ export default {
   'whatsNew.dateVersion': '{date} · phiên bản {version}',
   'whatsNew.allBody': 'Mọi bản phát hành, mới nhất trước.',
   'whatsNew.gotIt': 'Đã hiểu',
+  'whatsNew.soundOn': 'Bật âm thanh',
+  'whatsNew.soundOff': 'Tắt tiếng',
   'whatsNew.none': 'Chưa có ghi chú phát hành.',
   'whatsNew.previous': 'Phiên bản trước',
   'whatsNew.next': 'Tiếp',

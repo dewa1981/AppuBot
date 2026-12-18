@@ -830,6 +830,8 @@ export default {
   'whatsNew.dateVersion': '{date} · เวอร์ชัน {version}',
   'whatsNew.allBody': 'ทุกรุ่น เรียงจากใหม่สุด',
   'whatsNew.gotIt': 'เข้าใจแล้ว',
+  'whatsNew.soundOn': 'เปิดเสียง',
+  'whatsNew.soundOff': 'ปิดเสียง',
   'whatsNew.none': 'ยังไม่มีบันทึกประจำรุ่น',
   'whatsNew.previous': 'รุ่นก่อนหน้า',
   'whatsNew.next': 'ถัดไป',

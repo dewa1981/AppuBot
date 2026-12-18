@@ -955,6 +955,8 @@ export default {
   'whatsNew.dateVersion': '{date} · الإصدار {version}',
   'whatsNew.allBody': 'كل الإصدارات، الأحدث أولًا.',
   'whatsNew.gotIt': 'فهمت',
+  'whatsNew.soundOn': 'تشغيل الصوت',
+  'whatsNew.soundOff': 'كتم الصوت',
   'whatsNew.none': 'لا توجد ملاحظات إصدار بعد.',
   'whatsNew.previous': 'الإصدار السابق',
   'whatsNew.next': 'التالي',

@@ -1009,6 +1009,8 @@ export const en = {
   'whatsNew.dateVersion': '{date} · version {version}',
   'whatsNew.allBody': 'Every release, newest first.',
   'whatsNew.gotIt': 'Got it',
+  'whatsNew.soundOn': 'Turn sound on',
+  'whatsNew.soundOff': 'Mute',
   'whatsNew.none': 'No release notes yet.',
   'whatsNew.previous': 'Previous version',
   'whatsNew.next': 'Next',

@@ -12,14 +12,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { create } from 'zustand';
 import {
-  DIALOG_FEATURES, WHATS_NEW_OPEN_DELAY_MS, notesFor, releaseDate, releaseHeadline, releaseNeighbours, releasesNewestFirst, whatsNewOpensNow, whatsNewToShow,
+  DIALOG_FEATURES, WHATS_NEW_OPEN_DELAY_MS, compareVersions, notesFor, releaseDate, releaseHeadline, releaseNeighbours, releasesNewestFirst, whatsNewOpensNow, whatsNewToShow,
   type ReleaseIcon, type ReleaseNotes, type ReleaseStat,
 } from '@appubot/chat-core';
 import { siteUrl } from '@appubot/protocol';
 import {
   AppsAdd, ArrowRight, ArrowUpRight, AudioLines, BarChart3, Bell, Bot, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CreditCard,
   Eraser, FileText, FolderOpen, Globe, House, ImageIcon, KeyRound, Laptop, MessageCircle, Search, Settings, ShieldCheck, Smartphone, Sparkles,
-  Terminal, Users, Wrench, X, Zap, type IconComponent,
+  Terminal, Users, VolumeHigh, VolumeOff, Wrench, X, Zap, type IconComponent,
 } from '../../components/ui/icons';
 import { Button, Dialog, Icon, Logo, cn, useDialogOpen, contextMenu } from '../../components/ui';
 import { macSystemOf, useStore } from '../../lib/store';
@@ -31,6 +31,7 @@ import { useApprovalsOnScreen } from '../chat/approvalsOnScreen';
 import { HEADER_GROUND, HEADER_H, HEADER_INK, HEADER_W, drawFallbackHeader, headerPicture } from './headerArt';
 import { RELEASES } from './releases';
 import { tn, useT } from '../../lib/i18n';
+import rebrandFilm from './media/rebrand.mp4';
 
 const SEEN_KEY = 'appubot.whatsNewSeen';
 export const ALL_RELEASES_URL = siteUrl('/releases');
@@ -184,6 +185,44 @@ const ICONS: Record<ReleaseIcon, IconComponent> = {
   eraser: Eraser, chart: BarChart3, routine: CalendarClock,
 };
 
+/**
+ * A release's film, shown in the update dialog's header in place of its picture: it starts muted and loops, and the
+ * button in its corner (or a click on the film) turns the sound on. Keyed by version, like the header pictures, and
+ * shown only once that version is installed: notes are written ahead of their release, and an app before it shows
+ * that release's stand-in (dev builds and the mocks show it).
+ */
+const FILMS: Readonly<Record<string, string>> = { '2026.1218.2': rebrandFilm };
+export const releaseFilm = (version: string): string | undefined => {
+  const film = FILMS[version];
+  return film && (PREVIEW || import.meta.env.DEV || compareVersions(installed(), version) >= 0) ? film : undefined;
+};
+
+function ReleaseFilm({ src }: { src: string }) {
+  const t = useT();
+  const video = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const toggle = () => {
+    const v = video.current;
+    if (!v) return;
+    v.muted = !muted;
+    setMuted(!muted);
+    if (v.paused) void v.play().catch(() => {});
+  };
+  return (
+    <div className="relative isolate overflow-hidden rounded-[10px] bg-black shadow-[inset_0_0_0_1px_var(--ab-hairline)]" style={{ aspectRatio: '16 / 9' }}>
+      <video ref={video} src={src} autoPlay muted loop playsInline preload="auto" onClick={toggle} className="absolute inset-0 -z-10 size-full cursor-pointer object-cover" />
+      <button
+        type="button"
+        aria-label={muted ? t('whatsNew.soundOn') : t('whatsNew.soundOff')}
+        onClick={toggle}
+        className="absolute end-2.5 bottom-2.5 flex size-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md hover:bg-black/75"
+      >
+        <Icon icon={muted ? VolumeOff : VolumeHigh} size={16} />
+      </button>
+    </div>
+  );
+}
+
 /** The release's header picture, or the drawn stand-in with its version; a stats card over either when it has stats. */
 export function ReleaseArt({ notes, className }: { notes: ReleaseNotes; className?: string }) {
   const dark = useIsDark();
@@ -316,7 +355,7 @@ export function WhatsNewDialog() {
             className="flex min-h-0 flex-1 flex-col"
           >
             <div className="shrink-0 p-3 pb-0">
-              <ReleaseArt notes={release} />
+              {releaseFilm(release.version) ? <ReleaseFilm src={releaseFilm(release.version)!} /> : <ReleaseArt notes={release} />}
             </div>
             <div className="shrink-0 px-6 pt-4 pb-3">
               <div className="flex items-baseline gap-2">

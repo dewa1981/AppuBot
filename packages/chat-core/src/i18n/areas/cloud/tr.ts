@@ -855,6 +855,8 @@ export default {
   'whatsNew.dateVersion': '{date} · sürüm {version}',
   'whatsNew.allBody': 'Tüm sürümler, en yenisi önce.',
   'whatsNew.gotIt': 'Anladım',
+  'whatsNew.soundOn': 'Sesi aç',
+  'whatsNew.soundOff': 'Sesi kapat',
   'whatsNew.none': 'Henüz sürüm notu yok.',
   'whatsNew.previous': 'Önceki sürüm',
   'whatsNew.next': 'Sonraki',

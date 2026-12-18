@@ -855,6 +855,8 @@ export default {
   'whatsNew.dateVersion': '{date} · ভার্সন {version}',
   'whatsNew.allBody': 'প্রতিটি রিলিজ, নতুনটি আগে।',
   'whatsNew.gotIt': 'বুঝেছি',
+  'whatsNew.soundOn': 'শব্দ চালু করুন',
+  'whatsNew.soundOff': 'নিঃশব্দ',
   'whatsNew.none': 'এখনো কোনো রিলিজ নোট নেই।',
   'whatsNew.previous': 'আগের সংস্করণ',
   'whatsNew.next': 'পরের',

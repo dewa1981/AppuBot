@@ -855,6 +855,8 @@ export default {
   'whatsNew.dateVersion': '{date} · versione {version}',
   'whatsNew.allBody': 'Tutte le versioni, dalla più recente.',
   'whatsNew.gotIt': 'Ho capito',
+  'whatsNew.soundOn': 'Attiva l’audio',
+  'whatsNew.soundOff': 'Disattiva l’audio',
   'whatsNew.none': 'Ancora nessuna nota di rilascio.',
   'whatsNew.previous': 'Versione precedente',
   'whatsNew.next': 'Successiva',

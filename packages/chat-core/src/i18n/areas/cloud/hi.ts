@@ -855,6 +855,8 @@ export default {
   'whatsNew.dateVersion': '{date} · संस्करण {version}',
   'whatsNew.allBody': 'हर रिलीज़, सबसे नई पहले।',
   'whatsNew.gotIt': 'समझ गया',
+  'whatsNew.soundOn': 'आवाज़ चालू करें',
+  'whatsNew.soundOff': 'म्यूट करें',
   'whatsNew.none': 'अभी कोई रिलीज़ नोट नहीं।',
   'whatsNew.previous': 'पिछला संस्करण',
   'whatsNew.next': 'अगला',

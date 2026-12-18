@@ -830,6 +830,8 @@ export default {
   'whatsNew.dateVersion': '{date} · versi {version}',
   'whatsNew.allBody': 'Semua rilis, yang terbaru lebih dulu.',
   'whatsNew.gotIt': 'Mengerti',
+  'whatsNew.soundOn': 'Nyalakan suara',
+  'whatsNew.soundOff': 'Bisukan',
   'whatsNew.none': 'Belum ada catatan rilis.',
   'whatsNew.previous': 'Versi sebelumnya',
   'whatsNew.next': 'Berikutnya',

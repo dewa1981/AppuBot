@@ -905,6 +905,8 @@ export default {
   'whatsNew.dateVersion': '{date} · версия {version}',
   'whatsNew.allBody': 'Все выпуски, сначала новые.',
   'whatsNew.gotIt': 'Понятно',
+  'whatsNew.soundOn': 'Включить звук',
+  'whatsNew.soundOff': 'Без звука',
   'whatsNew.none': 'Пока нет заметок о выпуске.',
   'whatsNew.previous': 'Предыдущая версия',
   'whatsNew.next': 'Далее',
