@@ -4,6 +4,7 @@
  */
 import type { UsageSummary, UsageTotals } from '@appubot/protocol';
 import { providerBase } from '@appubot/protocol';
+import { numberFormat } from '../../lib/intlFormat';
 
 export type UsageMetric = 'cost' | 'tokens';
 /** the periods the page offers, newest day included */
@@ -23,14 +24,14 @@ export function hitRate(t: Pick<Counts, 'input' | 'cacheRead' | 'cacheWrite'>): 
 
 /** "42.3%": a 0..1 share with one decimal */
 export const percent1 = (x: number, locale?: string): string =>
-  new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
+  numberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
 
 /**
  * "$1,234.56", "$0.42", "$0.00059": two decimals, or under a cent enough decimals for two significant digits (at most
  * 12); anything above zero below that is "<$0.000000000001".
  */
 export function formatCost(n: number, locale?: string): string {
-  const usd = (v: number, digits: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+  const usd = (v: number, digits: number) => numberFormat(locale, { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
   if (!Number.isFinite(n) || n <= 0) return usd(0, 2);
   if (n >= 0.01) return usd(n, 2);
   if (n < 1e-12) return `<${usd(1e-12, 12)}`;
@@ -43,10 +44,10 @@ export const nothingPriced = (data: Pick<UsageSummary, 'models'>): boolean => da
 
 /** "1.15M", "28.22K", "950": compact with at most two decimals */
 export const compact = (n: number, locale?: string): string =>
-  new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(Math.max(0, n));
+  numberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(Math.max(0, n));
 
 /** the full number, "1,154,320" */
-export const whole = (n: number, locale?: string): string => new Intl.NumberFormat(locale).format(Math.round(n));
+export const whole = (n: number, locale?: string): string => numberFormat(locale).format(Math.round(n));
 
 /** a row's amount for the metric */
 export const metricOf = (metric: UsageMetric, r: { tokens: number; costUsd: number; cacheRead?: number }): number => (metric === 'cost' ? r.costUsd : shownTokens(r));

@@ -24,6 +24,7 @@ import { NextRun, ReplayButton } from './steps/StepExtras';
 import { MessageWatch, SendRows, ServiceMark, type MessageKind } from './steps/Messaging';
 import { StepModel } from './steps/StepModel';
 import { LiveStep } from './steps/LiveStep';
+import { dateFormat } from '../../lib/intlFormat';
 
 export const KIND_ICON: Record<WorkflowNode['kind'], IconComponent> = {
   trigger: Zap, prompt: MessageSquareText, agent: BotIcon, approval: UserCheck, output: Send, wait: Hourglass, condition: Split, llm: Sparkles, asset: ImageIcon, unknown: StepUnknown,
@@ -387,10 +388,10 @@ type Often = 'hourly' | 'daily' | 'monthly' | 'custom';
 const oftenOf = (s: SchedState): Often => (s.freq === 'weekdays' || s.freq === 'days' ? 'daily' : s.freq);
 /** Monday first, as cron numbers them (Sunday 0) */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const dayName = (d: number) => new Date(2026, 0, 4 + d).toLocaleDateString(document.documentElement.lang || [], { weekday: 'short' });
+const dayName = (d: number) => dateFormat(document.documentElement.lang || [], { weekday: 'short' }).format(new Date(2026, 0, 4 + d));
 const timeName = (v: string) => {
   const [h, m] = v.split(':').map(Number);
-  return new Date(2026, 0, 1, h ?? 0, m ?? 0).toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' });
+  return dateFormat(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }).format(new Date(2026, 0, 1, h ?? 0, m ?? 0));
 };
 
 /** the chips' state once the saved schedule is `saved`: as they are when they already say it, else read from it */

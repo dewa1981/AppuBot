@@ -14,6 +14,7 @@ import type { MockGateway } from './MockGateway';
 import type { Handlers } from './mockHandlers';
 import { DAY, HOUR, IDS, MIN, ago } from './mockIds';
 import { mockPicture } from './mockLibrary';
+import { heavyCopies, mockHeavy } from './mockStress';
 
 type WorkflowHandlers = Pick<Handlers, 'workflows.list' | 'workflows.create' | 'workflows.update' | 'workflows.delete' | 'workflows.folders' | 'workflows.folder' | 'workflows.versions' | 'workflows.version' | 'workflows.restore' | 'workflows.run' | 'workflows.runs' | 'workflows.stop' | 'workflows.retry' | 'workflows.answer' | 'workflows.places' | 'workflows.roles'>;
 
@@ -135,6 +136,7 @@ function pastRuns(w: Workflow): WorkflowRun[] {
 export function createWorkflowHandlers(g: MockGateway): WorkflowHandlers {
   const mode = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('workflows') : null;
   let workflows: Workflow[] = mode === 'empty' ? [] : samples();
+  if (mockHeavy()) workflows = [...workflows, ...heavyCopies(workflows, 20, (w, i) => ({ ...w, id: `${w.id}_${i + 2}`, name: `${w.name} ${i + 2}` }))];
   const sorted = typeof location !== 'undefined' && new URLSearchParams(location.search).get('workflowFolders') === '1' && mode !== 'empty';
   // saved versions: the invoices board as it was before its approval step, and before its last run
   let versions: WorkflowVersion[] = workflows.flatMap((w) => (w.id !== 'wfl_invoices' ? [] : [

@@ -8,6 +8,7 @@ import type { DashboardChartSchema } from '@appubot/protocol';
 import type { z } from 'zod';
 import { cn } from '../ui';
 import { useT } from '../../lib/i18n';
+import { numberFormat } from '../../lib/intlFormat';
 import { Candles, Gantt, Sankey } from './chartsMore';
 import { BOUNCY, SOFT, useHeld, useMorph, useSpring, type Spring } from './motion';
 import './charts.css';
@@ -38,7 +39,7 @@ export type Fmt = (v: number, compact?: boolean) => string;
 
 const plain = (v: number, compact: boolean): string => {
   const short = compact && Math.abs(v) >= 10_000;
-  return new Intl.NumberFormat(undefined, { notation: short ? 'compact' : 'standard', maximumFractionDigits: short ? 1 : Number.isInteger(v) ? 0 : 2 }).format(v);
+  return numberFormat(undefined, { notation: short ? 'compact' : 'standard', maximumFractionDigits: short ? 1 : Number.isInteger(v) ? 0 : 2 }).format(v);
 };
 
 /**
@@ -50,11 +51,11 @@ export function unitFormat(unit?: string): Fmt {
   const u = unit?.trim() ?? '';
   if (/^[A-Z]{3}$/.test(u)) {
     try {
-      new Intl.NumberFormat(undefined, { style: 'currency', currency: u }).format(1);
+      numberFormat(undefined, { style: 'currency', currency: u }).format(1);
       return (v, compact = false) => {
         const short = compact && Math.abs(v) >= 10_000;
         const digits = short ? { maximumFractionDigits: 1 } : Number.isInteger(v) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-        return new Intl.NumberFormat(undefined, { style: 'currency', currency: u, notation: short ? 'compact' : 'standard', ...digits }).format(v);
+        return numberFormat(undefined, { style: 'currency', currency: u, notation: short ? 'compact' : 'standard', ...digits }).format(v);
       };
     } catch { /* a code this runtime doesn't know as a currency: a word after the number */ }
   }

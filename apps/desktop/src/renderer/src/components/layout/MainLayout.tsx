@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { lazyComponent } from '../../lib/lazyComponent';
 import { PREFETCH_DELAY_MS, loadConversation, prefetchChats } from '../../lib/actions';
 import { isDialogOpen } from '../ui';
@@ -20,7 +20,7 @@ import { preloadDialogs } from './ModalHost';
 import { RightPanel } from './RightPanel';
 import { Rail } from './Rail';
 import { Sidebar } from './Sidebar';
-import { isRailPage } from './railPages';
+import { isRailPage, type RailPage } from './railPages';
 import { toggleSidebar, useSidebarFold } from './sidebarFold';
 import { useUpdateToast } from '../../features/update/updateToast';
 import { chatStepKey, goHistory, historyButton, historyKey, stepChat, watchChatHistory } from './chatNav';
@@ -225,31 +225,45 @@ export function MainLayout() {
     return () => clearTimeout(t);
   }, [conn, hydrated, computer]);
 
+  // A page once opened stays mounted while another is on screen, hidden (`Activity`: out of the layout, its effects
+  // stopped, its updates left for idle time), so going back shows it as it was in a frame instead of building it again:
+  // a long chat with the sidebar, the workflow board, the Marketplace's cards. Another computer starts the hidden ones
+  // afresh, as they were when every visit built them.
+  const [kept, setKept] = useState<{ screen: string; pages: readonly RailPage[] }>({ screen, pages: [] });
+  const pages = kept.screen === screen ? kept.pages : kept.pages.filter((p) => p === mainPage);
+  if (kept.screen !== screen || (isRailPage(mainPage) && !pages.includes(mainPage))) setKept({ screen, pages: isRailPage(mainPage) && !pages.includes(mainPage) ? [...pages, mainPage] : pages });
+  const shown = (on: boolean) => (on && !cloudWaiting ? 'visible' : 'hidden');
+
   return (
     <div className="app-shell flex h-full" data-lead={isRailPage(mainPage) ? 'rail' : sidebarFolded ? 'folded' : undefined}>
       <Rail />
       {/* a rail page fills the window from the rail to its edge: the chat list steps aside */}
-      {isRailPage(mainPage) ? null : <Sidebar />}
+      <Activity mode={isRailPage(mainPage) ? 'hidden' : 'visible'}>
+        <Sidebar />
+      </Activity>
       <main className="app-main flex min-w-0 flex-1 py-[3px] pr-[3px]">
         <section className="content-card flex min-w-0 flex-1 flex-col overflow-hidden" data-page={mainPage && !cloudWaiting ? mainPage : undefined}>
           <ReconnectBanner />
           <CloudSyncStrip />
           <TeachBanner />
-          {cloudWaiting ? (
-            <CloudPane />
-          ) : mainPage ? (
+          {cloudWaiting ? <CloudPane /> : null}
+          {pages.map((page) => (
+            <Activity key={page} mode={shown(mainPage === page)}>
+              <div className="flex min-h-0 flex-1">
+                {page === 'dashboard' ? <DashboardView /> : page === 'library' ? <LibraryView key={screen} /> : page === 'planning' ? <PlanningView key={screen} /> : page === 'workflows' ? <WorkflowsView /> : page === 'marketplace' ? <MarketplaceView /> : <UsagePage />}
+              </div>
+            </Activity>
+          ))}
+          {mainPage === 'search' && !cloudWaiting ? (
             <div className="flex min-h-0 flex-1">
-              {mainPage === 'dashboard' ? <DashboardView /> : mainPage === 'library' ? <LibraryView key={screen} /> : mainPage === 'planning' ? <PlanningView key={screen} /> : mainPage === 'workflows' ? <WorkflowsView /> : mainPage === 'marketplace' ? <MarketplaceView /> : mainPage === 'usage' ? <UsagePage /> : <SearchView />}
+              <SearchView />
             </div>
-          ) : groupOpen ? (
+          ) : null}
+          <Activity mode={shown(!mainPage)}>
             <div className="flex min-h-0 flex-1">
-              <GroupView />
+              {groupOpen ? <GroupView /> : <ThreadView />}
             </div>
-          ) : (
-            <div className="flex min-h-0 flex-1">
-              <ThreadView />
-            </div>
-          )}
+          </Activity>
         </section>
         <RightPanel />
       </main>

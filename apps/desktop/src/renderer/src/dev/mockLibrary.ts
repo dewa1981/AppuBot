@@ -9,6 +9,7 @@ import { libraryType } from '@appubot/chat-core';
 import type { Handlers } from './mockHandlers';
 import { DAY, HOUR, IDS, MIN, T0 } from './mockIds';
 import { GatewayError } from '../lib/gateway';
+import { heavyCopies, mockHeavy } from './mockStress';
 
 type LibraryHandlers = Pick<Handlers, 'files.library' | 'files.libraryPlaces' | 'files.picture' | 'files.delete' | 'files.saveToDownloads' | 'files.folders' | 'files.folderChange'>;
 
@@ -73,6 +74,13 @@ function seed(): LibraryItem[] {
   add(9 * DAY, 'you', IDS.appu, IDS.appuDaily, 'image', { file: pic('beach', 'IMG_2041.jpg') });
   add(9 * DAY + HOUR, 'you', IDS.appu, IDS.appuDaily, 'image', { file: pic('hills', 'IMG_2044.jpg') });
   add(9 * DAY + 2 * HOUR, 'bot', IDS.appu, IDS.appuDaily, 'file', { file: file('f_lib_contract', 'Lease renewal 2027.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 64_200) });
+  if (mockHeavy()) {
+    out.push(...heavyCopies(out, 19, (x, i) => {
+      const key = `${x.messageId}_${i + 2}:0`;
+      if (KEPT[x.key]) KEPT[key] = KEPT[x.key]!;
+      return { ...x, key, messageId: `${x.messageId}_${i + 2}`, createdAt: x.createdAt - (i + 1) * 12 * DAY };
+    }));
+  }
   return out.sort((a, b) => b.createdAt - a.createdAt);
 }
 
