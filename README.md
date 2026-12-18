@@ -508,6 +508,7 @@ The companies that build and back AppuBot.
 <a href="https://loops.so/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/loops-dark.png"><img src="assets/readme/partners/loops-light.png" alt="Email by Loops" height="64"></picture></a>
 <a href="https://www.rareui.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/rareui-dark.png"><img src="assets/readme/partners/rareui-light.png" alt="Components by Rare UI" height="64"></picture></a>
 <a href="https://serveros.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/serveros-dark.png"><img src="assets/readme/partners/serveros-light.png" alt="Servers by ServerOS" height="64"></picture></a>
+<a href="https://hoody.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/hoody-dark.png"><img src="assets/readme/partners/hoody-light.png" alt="Computers by Hoody" height="64"></picture></a>
 <a href="https://www.databuddy.cc/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/databuddy-dark.png"><img src="assets/readme/partners/databuddy-light.png" alt="Analytics by Databuddy" height="64"></picture></a>
 <a href="https://www.chatwoot.com/?ref=appubot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/partners/chatwoot-dark.png"><img src="assets/readme/partners/chatwoot-light.png" alt="Customer support by Chatwoot" height="64"></picture></a>
 </p>
@@ -518,6 +519,7 @@ The companies that build and back AppuBot.
 | [Loops](https://loops.so/?ref=appubot) | Sponsors AppuBot: the email platform for software companies. |
 | [Rare UI](https://www.rareui.com/?ref=appubot) | Animated React components used in the app, by Swami Malode. |
 | [ServerOS](https://serveros.com/?ref=appubot) | Sponsors AppuBot with servers. Runs every server from one place: connect any Linux server, then patch, back up and monitor it. |
+| [Hoody](https://hoody.com/?ref=appubot) | Sponsors AppuBot with servers: full Linux computers for your AI, each reachable at a link, with Hoody AI built in. |
 | [Databuddy](https://www.databuddy.cc/?ref=appubot) | Analytics partner: cookieless analytics for visitors, events, funnels and retention, with error tracking and alerts. |
 | [Chatwoot](https://www.chatwoot.com/?ref=appubot) | Runs AppuBot's customer support: the open-source customer support platform with a shared inbox, live chat and a help center. |
 
