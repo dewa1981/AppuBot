@@ -11,7 +11,6 @@ html.dark .app-panel > .page-panel { background: #0f0f0f; }
 .panel-box-section { margin: 0 0 7px; padding-inline: 12px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--panel-box-label); }
 .panel-box { border-radius: 14px; background: var(--panel-box-bg); border: 1px solid var(--panel-box-edge); overflow: hidden; }
 .panel-box-head { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 10px 10px 13px; text-align: start; border-radius: inherit; }
-.panel-box-head:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--ab-fg) 22%, transparent); outline-offset: -1.5px; }
 .panel-box-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; line-height: 20px; color: var(--ab-fg, currentColor); }
 .panel-box-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--ab-muted, currentColor); }
 .panel-box-end { display: grid; place-items: center; width: 56px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--panel-box-tile); color: color-mix(in srgb, var(--ab-fg) 70%, transparent); transition: scale 150ms var(--ease-out-quint); }

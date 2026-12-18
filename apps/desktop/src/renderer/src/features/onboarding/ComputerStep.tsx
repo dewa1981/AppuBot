@@ -15,7 +15,7 @@ function Choice({ icon, title, tag, price, line, onClick, delay }: {
     <motion.button
       {...rise(delay, 10)}
       type="button" onClick={onClick}
-      className="ab-press squircle group flex w-full items-center gap-4 rounded-[20px] bg-surface p-5 text-start shadow-[0_0_0_1px_var(--ab-border-subtle)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]"
+      className="ab-press squircle group flex w-full items-center gap-4 rounded-[20px] bg-surface p-5 text-start shadow-[0_0_0_1px_var(--ab-border-subtle)] hover:bg-surface-2 focus-visible:outline-none"
     >
       <span className="squircle flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-surface-2 text-fg group-hover:bg-surface-3"><Icon icon={icon} size={23} /></span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">

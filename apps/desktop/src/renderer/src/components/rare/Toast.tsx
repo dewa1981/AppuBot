@@ -106,7 +106,7 @@ export function ToastClose({ className, ...props }: ComponentProps<'button'>) {
       data-slot="toast-close"
       {...props}
       className={cn(
-        'absolute -start-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-surface text-muted opacity-0 shadow-[0_0_0_.5px_var(--ab-pop-edge),0_1px_3px_rgba(0,0,0,.12)] outline-none transition-[opacity,color] hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)] group-hover/toast:opacity-100 motion-reduce:transition-none',
+        'absolute -start-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-surface text-muted opacity-0 shadow-[0_0_0_.5px_var(--ab-pop-edge),0_1px_3px_rgba(0,0,0,.12)] outline-none transition-[opacity,color] hover:text-fg focus-visible:opacity-100 group-hover/toast:opacity-100 motion-reduce:transition-none',
         className,
       )}
     >

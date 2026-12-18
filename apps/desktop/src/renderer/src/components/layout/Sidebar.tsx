@@ -59,7 +59,7 @@ const AVATAR = 36;
 const PINNED_AVATAR = 56;
 /** a pinned tile: no fill at rest, the avatar and name on the sidebar itself; under the pointer and when open, a row's wash */
 const TILE = 'squircle relative h-full min-w-0 rounded-[12px]';
-const TILE_BUTTON = 'ab-press squircle no-drag relative flex h-full min-h-[92px] w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-[12px] px-1 py-1.5 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
+const TILE_BUTTON = 'ab-press squircle no-drag relative flex h-full min-h-[92px] w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-[12px] px-1 py-1.5 outline-none';
 const TILE_NAME = 'min-w-0 truncate text-[13px] leading-[17px] font-medium text-fg';
 /** the computer's icon after a tile's name, and after a row's: the name's size */
 const TILE_MARK = 13;
@@ -69,7 +69,7 @@ const TILE_UNREAD = 'ab-dot absolute -end-px -bottom-px size-[13px] rounded-full
 const ROW_ON = 'bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_4%,transparent)]';
 /** under the pointer or holding keyboard focus: a lighter wash than the chosen row's, faded in over 120ms */
 const ROW_HOVER = 'transition-[background-color] duration-[120ms] ease-[var(--ease-t3)] motion-reduce:transition-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] ab-within data-focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]';
-const ROW_BUTTON = 'ab-press squircle no-drag relative flex min-w-0 flex-1 items-center gap-2.5 rounded-row px-2 py-[11px] text-start outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
+const ROW_BUTTON = 'ab-press squircle no-drag relative flex min-w-0 flex-1 items-center gap-2.5 rounded-row px-2 py-[11px] text-start outline-none';
 const ROW_NAME = 'min-w-0 truncate text-lead leading-[18px] font-semibold tracking-ui text-fg';
 const ROW_PREVIEW = 'truncate text-ui leading-[17px]';
 const PREVIEW_INK = 'text-[color-mix(in_srgb,var(--ab-fg)_66%,transparent)]';
@@ -79,8 +79,8 @@ const PREVIEW_INK = 'text-[color-mix(in_srgb,var(--ab-fg)_66%,transparent)]';
  * holds keyboard focus; it fades, so the name never moves. No fill behind it: hovered it only darkens, and keyboard
  * focus draws a ring.
  */
-const CHEVRON = 'ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-data-focus-visible/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
-export const STRIP_BUTTON = 'ab-press ab-pill squircle no-drag relative grid size-[35px] shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const CHEVRON = 'ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-data-focus-visible/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg';
+export const STRIP_BUTTON = 'ab-press ab-pill squircle no-drag relative grid size-[35px] shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg focus-visible:outline-none';
 
 /** a row being dragged: lifted off the list, solid in the chosen row's tone, following the pointer; held, it doesn't shrink */
 const LIFTED = 'squircle relative z-10 cursor-grabbing rounded-row bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,var(--ab-coat-solid,var(--ab-bg)))] shadow-[0_8px_24px_rgba(0,0,0,.14),0_1px_3px_rgba(0,0,0,.08),inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_6%,transparent)] dark:bg-[color-mix(in_srgb,var(--ab-fg)_11%,var(--ab-coat-solid,var(--ab-bg)))] dark:shadow-[0_10px_28px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.4),inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_10%,transparent)] [&_.ab-press]:![transform:none]';
@@ -558,7 +558,7 @@ function FolderList({ names, render }: { names: readonly string[]; render: (name
 }
 
 /** a folder's header: a one-line row, its name a step quieter than a bot's */
-const FOLDER_HEAD = 'ab-press squircle no-drag flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-row px-2.5 text-start outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
+const FOLDER_HEAD = 'ab-press squircle no-drag flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-row px-2.5 text-start outline-none';
 
 /**
  * A list of bot rows that drag up or down among themselves (or ⌥↑ ⌥↓), each taking its new place on its own computer:
@@ -658,7 +658,7 @@ function UnfoldButton() {
  * The strip's buttons: an avatar on a rounded square like the rail's, quiet at rest, the light fill under the pointer,
  * the darker one while pressed and for the one on screen.
  */
-const STRIP_BOT = 'ab-press squircle no-drag relative grid size-11 shrink-0 place-items-center rounded-[12px] outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const STRIP_BOT = 'ab-press squircle no-drag relative grid size-11 shrink-0 place-items-center rounded-[12px] outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
 const STRIP_ON = 'ab-edge bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
 /** a reply not seen yet: the blue dot where the presence dot sits */
 const STRIP_UNREAD = 'absolute end-[3px] bottom-[3px] size-2.5 rounded-full bg-unread ring-2 ring-[var(--ab-coat-solid,var(--ab-bg))]';
@@ -750,7 +750,7 @@ function ConnectApps() {
         type="button"
         onClick={() => openMarketApps()}
         className={cn(
-          'ab-press ab-pill squircle no-drag flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-control px-3 text-ui font-semibold tracking-ui text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]',
+          'ab-press ab-pill squircle no-drag flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-control px-3 text-ui font-semibold tracking-ui text-fg focus-visible:outline-none',
           RAISED,
         )}
       >

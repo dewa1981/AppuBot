@@ -320,7 +320,7 @@ function Tick({ on, disabled, onChange, label }: { on: boolean; disabled?: boole
   return (
     <span className="relative flex size-5 shrink-0">
       <input type="checkbox" className="peer absolute inset-0 cursor-[inherit] opacity-0" checked={on} disabled={disabled} onChange={() => onChange(!on)} aria-label={label} />
-      <span className={cn('ab-pill flex size-5 items-center justify-center rounded-[7px] border transition-colors peer-focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', on ? 'border-accent bg-accent text-white' : 'border-[var(--ab-hairline)] bg-transparent text-transparent', disabled && 'opacity-60')}>
+      <span className={cn('ab-pill flex size-5 items-center justify-center rounded-[7px] border transition-colors', on ? 'border-accent bg-accent text-white' : 'border-[var(--ab-hairline)] bg-transparent text-transparent', disabled && 'opacity-60')}>
         <Check size={13} strokeWidth={2.4} />
       </span>
     </span>
@@ -333,7 +333,7 @@ function Chip({ on, disabled, onChange, children }: { on: boolean; disabled?: bo
     <button
       type="button" role="checkbox" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}
       className={cn(
-        'ab-pill squircle flex h-[30px] items-center gap-1.5 rounded-control-sm border pe-2.5 ps-1.5 text-ui focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)] disabled:cursor-default',
+        'ab-pill squircle flex h-[30px] items-center gap-1.5 rounded-control-sm border pe-2.5 ps-1.5 text-ui focus-visible:outline-none disabled:cursor-default',
         on ? 'border-[color-mix(in_srgb,var(--ab-accent)_45%,transparent)] bg-accent-soft text-fg' : 'border-[var(--ab-hairline)] text-muted hover:text-fg',
       )}
     >

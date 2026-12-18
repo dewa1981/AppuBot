@@ -428,7 +428,7 @@ function TabButton({ on, onClick, label, count }: { on: boolean; onClick: () => 
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={cn('ab-pill squircle h-7 rounded-md px-2.5 text-copy outline-none focus-visible:ring-2 focus-visible:ring-[var(--ab-ring)]', on ? 'bg-surface-3 text-fg' : 'text-muted hover:text-fg')}
+      className={cn('ab-pill squircle h-7 rounded-md px-2.5 text-copy outline-none', on ? 'bg-surface-3 text-fg' : 'text-muted hover:text-fg')}
     >
       {label}<span className="ms-1.5 text-muted tabular-nums">{count}</span>
     </button>
@@ -576,7 +576,7 @@ export function InviteDialog({ view, t: entry, open, onClose }: { view: CloudAcc
     >
       <div className="flex flex-col gap-4">
         <div
-          className="flex min-h-16 cursor-text flex-wrap content-start items-center gap-1.5 squircle rounded-control-lg bg-surface-2 p-2 transition-shadow focus-within:shadow-[0_0_0_2px_var(--ab-ring)]"
+          className="flex min-h-16 cursor-text flex-wrap content-start items-center gap-1.5 squircle rounded-control-lg bg-surface-2 p-2 transition-shadow"
           onClick={() => input.current?.focus()}
         >
           {emails.map((e) => <Chip key={e} label={e} onRemove={() => setEmails((m) => m.filter((x) => x !== e))} />)}
@@ -675,7 +675,7 @@ export function LoginsGroup({ t: entry }: { t: CloudTeamView }) {
               disabled={!admin || busy}
               onClick={() => { if (!on) void setTeamLogins(team.id, o.id); }}
               className={cn(
-                'ab-press squircle relative flex flex-col items-start gap-2.5 rounded-card p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-[var(--ab-ring)]',
+                'ab-press squircle relative flex flex-col items-start gap-2.5 rounded-card p-4 text-start outline-none',
                 on ? 'bg-[color-mix(in_srgb,var(--ab-accent)_8%,var(--ab-surface))] shadow-[inset_0_0_0_2px_var(--ab-accent)]'
                   : 'bg-surface shadow-raised',
                 admin && !on && 'hover:shadow-raised-hover',

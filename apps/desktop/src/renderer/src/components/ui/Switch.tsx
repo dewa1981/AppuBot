@@ -15,7 +15,7 @@ export function Switch({ checked, onChange, disabled, label, className }: {
       onClick={() => onChange(!checked)}
       className={cn(
         'group/sw no-drag relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-[background-color] duration-200 ease-rare disabled:opacity-40',
-        'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]',
+        'focus-visible:outline-none',
         checked
           ? 'bg-primary'
           : 'bg-[color-mix(in_srgb,var(--ab-fg)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_21%,transparent)]',

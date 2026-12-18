@@ -129,7 +129,7 @@ function Allowed({ people, placeholder, anchor, onChange, toId = (s) => s.trim()
               <button
                 type="button"
                 aria-label={t('prefs.channels.removeUser', { user: label(u) })}
-                className="ab-pill squircle flex size-5 items-center justify-center rounded-[5px] text-muted outline-none hover:bg-[var(--st-hover)] hover:text-fg focus-visible:ring-2 focus-visible:ring-[var(--ab-ring)]"
+                className="ab-pill squircle flex size-5 items-center justify-center rounded-[5px] text-muted outline-none hover:bg-[var(--st-hover)] hover:text-fg"
                 onClick={() => void onChange(people.filter((x) => x.id !== u.id))}
               >
                 <Icon icon={X} size={12} />
@@ -156,7 +156,7 @@ function ChannelHeader({ kind, sub, error, live, badge, waiting, open, onToggle,
     <div id={anchor} className={cn(SETTINGS_ROW, 'flex scroll-mt-24 items-center gap-3')}>
       <button
         type="button" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] text-start outline-none focus-visible:ring-2 focus-visible:ring-[var(--ab-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--st-card)]"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] text-start outline-none"
       >
         <span className="relative shrink-0">
           <Mark kind={kind} />

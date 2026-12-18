@@ -147,7 +147,7 @@ function AgentCard({ provider: p, selected, onPick }: { provider: Provider; sele
         'glass-raised squircle flex min-h-[72px] items-center gap-3.5 rounded-[16px] px-4 py-3 text-start transition-[background-color,box-shadow] duration-150',
         ok && 'cursor-pointer hover:bg-surface-2',
         selected && '!border-transparent !bg-[color-mix(in_srgb,var(--ab-accent)_7%,var(--ab-surface))] shadow-[0_0_0_1.5px_var(--ab-accent)]',
-        'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]',
+        'focus-visible:outline-none',
       )}
     >
       <ProviderMark provider={p} size={38} />

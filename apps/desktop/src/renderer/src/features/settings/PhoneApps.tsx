@@ -88,7 +88,7 @@ export function PhoneAppDialog({ open, onClose }: { open: boolean; onClose: () =
             <a
               key={s.key} href={s.url} aria-label={t(s.label)} title={t(s.label)}
               onClick={(e) => { e.preventDefault(); void native().openExternal(s.url); }}
-              className="flex rounded-[8px] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)] focus-visible:outline-none"
+              className="flex rounded-[8px] focus-visible:outline-none"
             >
               <img src={s.src} alt={t(s.label)} draggable={false} style={{ height: s.height, margin: s.margin }} />
             </a>

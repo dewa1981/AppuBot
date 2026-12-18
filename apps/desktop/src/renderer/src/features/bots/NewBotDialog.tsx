@@ -203,7 +203,7 @@ export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => 
               type="button"
               onClick={reroll}
               aria-label={t('bots.new.anotherName')}
-              className="ab-pill ab-press squircle absolute top-1/2 end-1 grid size-7 -translate-y-1/2 place-items-center rounded-control-sm text-muted outline-none hover:bg-surface-2 hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+              className="ab-pill ab-press squircle absolute top-1/2 end-1 grid size-7 -translate-y-1/2 place-items-center rounded-control-sm text-muted outline-none hover:bg-surface-2 hover:text-fg"
             >
               <Icon icon={Dice} size={16} />
             </button>
@@ -251,7 +251,7 @@ export function NewBotDialog({ open, onClose }: { open: boolean; onClose: () => 
                   aria-checked={on}
                   aria-label={t('bots.look.colourValue', { color: c })}
                   onClick={() => picked({ color: c })}
-                  className="flex size-8 items-center justify-center rounded-full outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+                  className="flex size-8 items-center justify-center rounded-full outline-none"
                 >
                   <span
                     style={{ backgroundColor: c }}

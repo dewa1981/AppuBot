@@ -6,7 +6,6 @@
 /* the header: previous and next, the Day, Week and Month tabs, then the time zone and Today at the end (the frame's
    own controls, with a ring for the keyboard) */
 .planning-page :is(.page-top-btn, .page-top-icon) { outline: none; }
-.planning-page :is(.page-top-btn, .page-top-icon):focus-visible, .plan-set .page-top-btn:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 .plan-top-sep { width: 1px; height: 20px; margin: 0 2px; background: var(--page-line); }
 .plan-zone { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--page-text-sm); color: var(--page-muted); }
 .plan-tabs { position: relative; z-index: 1; align-self: stretch; display: flex; align-items: flex-end; gap: 4px; flex: none; }
@@ -15,7 +14,6 @@
 .plan-tab:not([aria-selected='true']):hover { background: var(--page-hover); color: var(--page-fg); }
 .plan-tab:not([aria-selected='true']):active { background: var(--page-pressed); }
 .plan-tab[aria-selected='true'] { color: var(--page-fg); }
-.plan-tab:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 .plan-tab-shape { --plan-curve: 10px; --plan-shape-line: var(--page-edge); position: absolute; z-index: -1; display: block; border: 1px solid var(--plan-shape-line); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--page-canvas); pointer-events: none; transition: left var(--page-slow) var(--page-ease) var(--plan-shape-start-delay, 0ms), right var(--page-slow) var(--page-ease) var(--plan-shape-end-delay, 0ms); }
 .plan-tab-shape:is([data-hidden], [data-instant]) { transition: none; }
 .plan-tab-shape[data-hidden] { visibility: hidden; }
@@ -50,14 +48,13 @@
 .plan-day-add { position: absolute; top: var(--page-s-4); inset-inline-end: var(--page-s-4); display: grid; place-items: center; width: 28px; height: var(--page-h-sm); border-radius: 9999px; color: var(--page-muted); opacity: 0; outline: none; transition: opacity var(--page-fast) var(--page-ease); }
 .plan-day-add:hover { background: var(--page-hover); color: var(--page-fg); }
 .plan-day-add:active { background: var(--page-pressed); }
-.plan-day-add:focus-visible { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
+.plan-day-add:focus-visible { opacity: 1; }
 .plan-more { display: flex; align-items: center; height: var(--page-h-xs); flex-shrink: 0; padding: 0 8px; border-radius: 8px; text-align: start; font-size: var(--page-text-sm); font-weight: 500; color: var(--page-muted); font-variant-numeric: tabular-nums; }
 
 /* a run in a day: a chip on the card, its name under its state, time and bot (one line in a month) */
 .plan-run { display: flex; width: 100%; min-width: 0; min-height: var(--page-h-sm); flex-shrink: 0; padding: 5px 6px; border-radius: 8px; background: var(--page-panel); text-align: start; font-size: var(--page-text-sm); color: var(--page-fg); outline: none; transition: background-color var(--page-fast) var(--page-ease); }
 .plan-run:hover { background: color-mix(in srgb, var(--page-fg) 6%, var(--page-panel)); }
 .plan-run:active { background: color-mix(in srgb, var(--page-fg) 10%, var(--page-panel)); }
-.plan-run:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 .plan-run[data-status='completed'] .plan-run-name { color: var(--page-muted); }
 .plan-run[data-status='failed'] { background: color-mix(in srgb, var(--page-danger) 12%, var(--page-card)); }
 .plan-run[data-status='failed']:hover { background: color-mix(in srgb, var(--page-danger) 18%, var(--page-card)); }
@@ -76,11 +73,9 @@
 .plan-bot { display: grid; place-items: center; width: var(--page-h-md); height: var(--page-h-md); flex-shrink: 0; border-radius: 9999px; outline: none; }
 .plan-bot:hover { background: var(--page-hover); }
 .plan-bot:active { background: var(--page-pressed); }
-.plan-bot:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 .plan-add { display: inline-flex; align-items: center; gap: 6px; width: fit-content; height: var(--page-h-md); margin: 4px 0 0; padding: 0 10px; border-radius: 8px; font-size: var(--page-text-md); font-weight: 500; color: var(--page-fg-2); outline: none; }
 .plan-add:hover { background: var(--page-hover); color: var(--page-fg); }
 .plan-add:active { background: var(--page-pressed); }
-.plan-add:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 
 /* the band when the clocks change, the line when the routines can't be read, and the grey cards while they're read */
 .plan-band { padding: 8px 12px; border-radius: var(--page-r-row); background: var(--page-orange-bg); font-size: var(--page-text-sm); color: var(--page-orange); }
@@ -97,7 +92,6 @@
 .plan-field { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--page-h-lg); padding: 0 10px; border-radius: var(--page-r-row); background: var(--page-panel); text-align: start; font-size: var(--page-text-md); color: var(--page-fg); outline: none; transition: background-color var(--page-fast) var(--page-ease); }
 .plan-field:hover { background: color-mix(in srgb, var(--page-fg) 6%, var(--page-panel)); }
 .plan-field[aria-expanded='true'], .plan-field:active { background: color-mix(in srgb, var(--page-fg) 10%, var(--page-panel)); }
-.plan-field:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 
 /* the first-run screen: its title, its board's cells and the button that makes the first routine */
 .plan-hero-title { font-size: var(--page-text-display); font-weight: 500; line-height: 1.2; letter-spacing: var(--page-tight); color: var(--page-fg); text-wrap: balance; }
@@ -105,7 +99,6 @@
 .plan-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; background: var(--page-cta); color: var(--page-cta-fg); font-weight: 500; white-space: nowrap; outline: none; transition: background-color var(--page-fast) var(--page-ease); }
 .plan-cta:hover { background: var(--page-cta-hover); }
 .plan-cta:active { background: color-mix(in srgb, var(--page-cta) 88%, var(--page-canvas)); }
-.plan-cta:focus-visible { box-shadow: 0 0 0 2px var(--page-canvas), 0 0 0 3.5px var(--ab-ring); }
 .plan-cta:disabled { opacity: 0.4; pointer-events: none; }
 .plan-set .page-top-btn { height: var(--page-h-md); padding: 0 12px; }
 

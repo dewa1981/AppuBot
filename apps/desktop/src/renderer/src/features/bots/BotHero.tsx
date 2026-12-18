@@ -115,7 +115,7 @@ function InlineField({ value, placeholder, label, max, required, onSave, classNa
       type="button"
       onClick={start}
       aria-label={t('bots.field.change', { label, value: value || placeholder || '' })}
-      className={cn('bot-hero-field no-drag max-w-full text-center outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', className)}
+      className={cn('bot-hero-field no-drag max-w-full text-center outline-none', className)}
     >
       {value ? shown ? shown(value) : <span className="line-clamp-2 [overflow-wrap:anywhere]">{value}</span> : <span className="text-muted/70">{placeholder}</span>}
     </button>

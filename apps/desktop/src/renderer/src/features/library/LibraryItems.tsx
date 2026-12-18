@@ -40,7 +40,7 @@ const ASPECT_MAX = 2.6;
 
 /** a tile's box: the Files tab's corner and fill */
 const BOX = 'relative block overflow-hidden rounded-[var(--page-r-card)] bg-[var(--page-card)]';
-const FOCUS = 'outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const FOCUS = 'outline-none';
 /** over a picture: the clip's play mark, the ⋯ */
 const OVER = 'bg-[var(--page-glass)] text-fg [-webkit-backdrop-filter:var(--page-blur-clear)] [backdrop-filter:var(--page-blur-clear)]';
 
@@ -252,7 +252,7 @@ function ItemMenu({ item, over, always, className }: { item: LibraryItem; over?:
             type="button"
             aria-label={t('library.moreFor', { name: itemName(item) })}
             className={cn(
-              'grid size-7 place-items-center rounded-[7px] outline-none focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_30%,transparent)]',
+              'grid size-7 place-items-center rounded-[7px] outline-none',
               always ? 'text-muted' : 'opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 aria-expanded:opacity-100',
               over
                 ? cn(OVER, 'hover:bg-[var(--page-card)] aria-expanded:bg-[var(--page-card)]')

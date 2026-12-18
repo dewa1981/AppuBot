@@ -30,7 +30,7 @@ export function LowUsageBadge({ provider }: { provider: Provider }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-        className="shrink-0 cursor-pointer rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ab-ring)]"
+        className="shrink-0 cursor-pointer rounded-[6px] outline-none"
       >
         <Badge tone={lowest.left < RING_OUT_LEFT ? 'danger' : 'warning'} className="font-medium">{label}</Badge>
       </button>

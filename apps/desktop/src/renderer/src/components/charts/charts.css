@@ -30,7 +30,6 @@
 .dash-area { opacity: 0.2; }
 .dark .dash-area { opacity: 0.28; mix-blend-mode: screen; }
 .dash-legend-item:hover, .dash-legend-item:focus-visible { background: var(--dash-hover); }
-.dash-plot:focus-visible { outline: 1px solid var(--ab-muted); outline-offset: 4px; border-radius: 4px; }
 .dash-tip {
   min-width: 140px;
   max-width: 260px;
@@ -89,13 +88,11 @@
 .dash-gantt-month { position: absolute; top: 8px; padding-inline-start: 8px; font-size: 13px; line-height: 18px; color: var(--ab-muted); white-space: nowrap; pointer-events: none; }
 .dash-gantt-today { position: absolute; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 4px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ab-fg) 18%, transparent); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; cursor: pointer; outline: none;
   background: color-mix(in srgb, var(--ab-fg) calc(var(--open) * 100%), var(--dash-card)); color: color-mix(in srgb, var(--dash-card) calc(var(--open) * 100%), var(--ab-fg)); }
-.dash-gantt-today:focus-visible { outline: 1px solid var(--ab-muted); outline-offset: 2px; }
 .dash-gantt-chevron { display: grid; place-items: center; transition: rotate 200ms ease-out; }
 .dash-gantt-today-date { overflow: hidden; max-width: calc((1 - var(--open)) * 64px); font-weight: 400; opacity: calc((1 - var(--open)) * 0.7); }
 .dash-gantt-labels { grid-area: 2 / 1; border-inline-end: 1px solid var(--gantt-edge); }
 .dash-gantt-label { display: flex; align-items: center; height: 44px; padding: 0 12px; font-size: 13px; line-height: 18px; color: var(--ab-fg); transition: opacity 200ms ease-in-out; }
 .dash-gantt-body { grid-area: 2 / 2; position: relative; overflow: hidden; outline: none; cursor: grab; touch-action: pan-y; user-select: none; }
-.dash-gantt-body:focus-visible { outline: 1px solid var(--ab-muted); outline-offset: -1px; }
 .dash-gantt-panning .dash-gantt-body { cursor: grabbing; }
 .dash-gantt-band { position: absolute; inset-inline: 0; top: 0; height: 44px; background: var(--dash-hover); opacity: 0; transition: opacity 200ms ease-out; pointer-events: none; }
 .dash-gantt-weekend { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ab-fg) 4%, transparent); pointer-events: none; }

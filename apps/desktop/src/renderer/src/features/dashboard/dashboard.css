@@ -63,7 +63,6 @@ html:not([data-theme="messages"]):not(:has(#ab-palette)) .dash-board {
 .dash-grip:active, .dash-menu:active, .dash-menu[aria-expanded="true"] { background: var(--page-pressed); color: var(--page-fg); }
 .dash-grip { cursor: grab; touch-action: none; }
 .dash-moving .dash-grip { cursor: grabbing; }
-.dash-control:focus-visible, .dash-corner:focus-visible { box-shadow: 0 0 0 1px var(--ab-muted); }
 
 /* the corner's handle: an L of the border's colour, darker under the pointer, with focus, and while it moves */
 .dash-corner {

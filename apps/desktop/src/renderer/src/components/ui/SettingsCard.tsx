@@ -17,7 +17,7 @@ import { SEGMENT, SEGMENT_SIZE, SEGMENT_TRACK, SegmentChip } from './Tabs';
  * border); rows stack with dividers. Focus outlines sit inside it (the card clips anything outside, which left a
  * stray line under a focused row).
  */
-export const SETTINGS_CARD = 'settings-card [&_:focus-visible]:outline-offset-[-2px] squircle overflow-hidden rounded-card bg-surface shadow-raised';
+export const SETTINGS_CARD = 'settings-card squircle overflow-hidden rounded-card bg-surface shadow-raised';
 /**
  * Hairlines between stacked rows of a card or inset list. The last row carries the hairline's colour too: a row that
  * stops being last (a folded group opening) would otherwise fade its new border in from the text colour, a white flash.

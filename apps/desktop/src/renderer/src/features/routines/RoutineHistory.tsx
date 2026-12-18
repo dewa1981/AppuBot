@@ -81,7 +81,7 @@ export function RoutineHistory({ routineId, onOpen }: { routineId: string; onOpe
                     type="button"
                     onClick={() => open(r)}
                     aria-label={t('routines.history.open', { run: label })}
-                    className="squircle flex min-h-9 w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-start text-copy text-fg outline-none hover:bg-surface-2 active:bg-surface-3 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+                    className="squircle flex min-h-9 w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-start text-copy text-fg outline-none hover:bg-surface-2 active:bg-surface-3"
                   >
                     {body}
                   </button>

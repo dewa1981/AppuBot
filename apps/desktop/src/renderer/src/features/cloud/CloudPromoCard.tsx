@@ -130,7 +130,7 @@ export function CloudPromoCard() {
               onClick={() => ui.openPlans()}
               onMouseEnter={() => setCheer((n) => n + 1)}
               aria-label={t('cloud.card.aria', { title: promo.title, cta })}
-              className="no-drag squircle flex w-full flex-col overflow-hidden rounded-[14px] bg-surface-2 text-start hover:bg-surface-3 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]"
+              className="no-drag squircle flex w-full flex-col overflow-hidden rounded-[14px] bg-surface-2 text-start hover:bg-surface-3 focus-visible:outline-none"
             >
               <Scene cheer={cheer} />
               <span className="flex flex-col px-3 pt-1.5 pb-3">
@@ -154,7 +154,7 @@ export function CloudPromoCard() {
               onClick={snooze}
               aria-label={t('cloud.card.hide')}
               title={t('cloud.card.hide')}
-              className="no-drag ab-pill absolute top-2 end-2 grid size-6 place-items-center rounded-full bg-[color-mix(in_srgb,var(--ab-fg)_14%,var(--ab-tone-side))] text-[color-mix(in_srgb,var(--ab-fg)_62%,transparent)] opacity-0 outline-none group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+              className="no-drag ab-pill absolute top-2 end-2 grid size-6 place-items-center rounded-full bg-[color-mix(in_srgb,var(--ab-fg)_14%,var(--ab-tone-side))] text-[color-mix(in_srgb,var(--ab-fg)_62%,transparent)] opacity-0 outline-none group-hover:opacity-100 hover:text-fg focus-visible:opacity-100"
             >
               <Icon icon={X} size={12} strokeWidth={2.2} />
             </button>

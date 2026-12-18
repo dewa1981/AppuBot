@@ -95,7 +95,7 @@ export function SkillSheet({ slug, onClose }: { slug: string | null; onClose: ()
                     ...(b.id === botId ? { checked: true } : {}),
                   }))}
                   trigger={(p) => (
-                    <button {...p} type="button" className="ab-pill squircle flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2 text-ui text-fg outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)] focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_30%,transparent)]">
+                    <button {...p} type="button" className="ab-pill squircle flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2 text-ui text-fg outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)]">
                       {bot ? <BotAvatar bot={bot} size={18} still /> : null}
                       <span className="truncate">{bot?.name ?? ''}</span>
                       <Icon icon={ChevronDown} size={14} className="shrink-0 text-muted" />

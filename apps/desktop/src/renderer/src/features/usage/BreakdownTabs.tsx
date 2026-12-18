@@ -57,7 +57,7 @@ export function BreakdownTabs<T extends string>({ value, onChange, options, labe
             aria-checked={on}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={cn('squircle relative h-[26px] flex-1 rounded-[6px] px-3 text-[14px] font-medium whitespace-nowrap outline-none focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--page-fg)_45%,transparent)] disabled:opacity-[.42] sm:flex-none', on ? 'text-[var(--page-fg)]' : 'text-[var(--page-muted)] hover:text-[var(--page-fg)]')}
+            className={cn('squircle relative h-[26px] flex-1 rounded-[6px] px-3 text-[14px] font-medium whitespace-nowrap outline-none disabled:opacity-[.42] sm:flex-none', on ? 'text-[var(--page-fg)]' : 'text-[var(--page-muted)] hover:text-[var(--page-fg)]')}
           >
             {o.label}
           </button>

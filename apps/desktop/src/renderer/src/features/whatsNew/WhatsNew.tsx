@@ -156,7 +156,7 @@ export function WhatsNewCard() {
               type="button"
               onClick={() => useWhatsNew.setState({ view: card.version })}
               aria-label={t('whatsNew.cardAria', { title: lead.title })}
-              className="no-drag flex w-full flex-col rounded-[14px] bg-[color-mix(in_srgb,var(--ab-fg)_3.5%,transparent)] px-3 pt-2.5 pb-3 pe-9 text-start shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_7%,transparent)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]"
+              className="no-drag flex w-full flex-col rounded-[14px] bg-[color-mix(in_srgb,var(--ab-fg)_3.5%,transparent)] px-3 pt-2.5 pb-3 pe-9 text-start shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_7%,transparent)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] focus-visible:outline-none"
             >
               <span className="flex items-center gap-1.5 text-note leading-[18px] font-semibold text-[color-mix(in_srgb,var(--ab-fg)_46%,transparent)]">
                 <Logo size={14} />
@@ -343,7 +343,7 @@ function ReleaseRow({ notes, defaultOpen, divider }: { notes: ReleaseNotes; defa
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2.5 rounded-control py-2.5 text-start focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+        className="flex w-full items-center gap-2.5 rounded-control py-2.5 text-start focus-visible:outline-none"
       >
         <Icon icon={ChevronRight} size={14} className={cn('shrink-0 text-muted transition-transform duration-200', open && 'rotate-90')} />
         <span className="text-copy font-medium text-fg">{releaseDate(notes.version)}</span>
@@ -375,7 +375,7 @@ export function WhatsNewSection() {
         type="button"
         onClick={() => openWhatsNew(current.version)}
         aria-label={t('whatsNew.cardAria', { title: releaseHeadline(current) })}
-        className="group flex flex-col gap-3 rounded-card bg-[var(--ab-content)] p-2 pb-3 text-start shadow-[0_0_0_1px_var(--ab-hairline)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]"
+        className="group flex flex-col gap-3 rounded-card bg-[var(--ab-content)] p-2 pb-3 text-start shadow-[0_0_0_1px_var(--ab-hairline)] hover:bg-surface-2 focus-visible:outline-none"
       >
         <ReleaseArt notes={current} className="rounded-[10px]" />
         <span className="flex items-center gap-2 px-2">
@@ -393,7 +393,7 @@ export function WhatsNewSection() {
                 type="button"
                 aria-expanded={false}
                 onClick={() => setAll(true)}
-                className="flex w-full items-center gap-2.5 rounded-control py-2.5 text-start text-copy text-muted hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+                className="flex w-full items-center gap-2.5 rounded-control py-2.5 text-start text-copy text-muted hover:text-fg focus-visible:outline-none"
               >
                 <Icon icon={ChevronDown} size={14} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{t('whatsNew.all')}</span>

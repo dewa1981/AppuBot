@@ -16,7 +16,6 @@
 }
 .ha-stop:hover { background: var(--g-press); }
 .ha-stop:active { background: rgb(245 245 245 / 0.24); }
-.ha-stop:focus-visible { box-shadow: 0 0 0 1.5px rgb(245 245 245 / 0.55); }
 .ha-mic { display: grid; place-items: center; color: var(--ab-unread); animation: ha-breathe 1.6s ease-in-out infinite; }
 @keyframes ha-breathe { 50% { opacity: 0.55; transform: scale(0.9); } }
 
@@ -131,7 +130,6 @@ html:not([data-shape='squircle']) .ha-answer { border-radius: 18px; }
 }
 .ha-talk:hover { background: var(--g-raised); color: var(--g-ink); }
 .ha-talk:active { background: var(--g-hover); }
-.ha-talk:focus-visible { box-shadow: 0 0 0 1.5px rgb(245 245 245 / 0.55); }
 .ha-modes { display: flex; width: 100%; background: var(--g-raised); --color-surface: rgb(245 245 245 / 0.14); --ab-surface: rgb(245 245 245 / 0.14); }
 /* the chosen segment's chip: the island's light fill in every theme, with no lift on the black */
 .ha-modes [role='radio'] > [aria-hidden] { background: var(--g-press); box-shadow: none; }

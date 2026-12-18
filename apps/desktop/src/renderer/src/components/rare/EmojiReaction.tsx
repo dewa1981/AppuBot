@@ -197,7 +197,7 @@ export function EmojiBar({ emojis, active, size = 'md', onPick, side = 'top', ta
             onFocus={() => setActiveIndex(i)}
             onClick={(event) => onPick(emoji, event.currentTarget.getBoundingClientRect())}
             className={cn(
-              'relative z-10 rounded-full p-1 outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
+              'relative z-10 rounded-full p-1 outline-none',
               emoji === active && 'bg-black/10 dark:bg-white/15',
             )}
             initial={reduced ? false : { scale: 0.4, opacity: 0 }}

@@ -6,7 +6,7 @@ const SRC = join(__dirname, '../..');
 const read = (p: string): string => readFileSync(join(SRC, p), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the hairline edge', () => {
-  it('is a 1px inset a step off the fill, in the components layer so a focus ring still wins', () => {
+  it('is a 1px inset a step off the fill, in the components layer', () => {
     const css = read('index.css');
     expect(css).toMatch(/:root \{ --ab-edge: color-mix\(in srgb, var\(--ab-fg\) 7%, transparent\); \}/);
     const layer = css.slice(css.indexOf('@layer components {\n  .ab-edge'));

@@ -116,7 +116,7 @@ function PictureCell({ picture, single, wide }: { picture: Picture; single?: boo
           <span className="text-note leading-tight">{t('chat.media.unavailable')}</span>
         </span>
       ) : src ? (
-        <button type="button" aria-label={t('chat.media.openImage')} {...galleryProps(src, file?.name)} onClick={openGalleryAt} className="block size-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+        <button type="button" aria-label={t('chat.media.openImage')} {...galleryProps(src, file?.name)} onClick={openGalleryAt} className="block size-full cursor-zoom-in focus-visible:outline-none">
           <RevealImg src={src} alt={file?.name ?? ''} onError={() => setBroken(src)} />
         </button>
       ) : null}

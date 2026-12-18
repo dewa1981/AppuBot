@@ -33,7 +33,7 @@ import { t, useT } from '../../lib/i18n';
  * the whole row (a page, or a picture or clip alone), so it is a short card, never a poster */
 const TILE_BOX = 'chat-page relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-agent-bubble';
 const WIDE_BOX = 'chat-page relative block aspect-[2/1] w-full overflow-hidden rounded-[14px] bg-agent-bubble';
-const TILE = 'group/tile flex w-full min-w-0 flex-col gap-1.5 rounded-[14px] text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const TILE = 'group/tile flex w-full min-w-0 flex-col gap-1.5 rounded-[14px] text-start outline-none';
 const TILE_NAME = 'block truncate px-0.5 text-ui font-medium text-fg';
 
 /** Where the file is kept, from a tile's corner (under the pointer): Finder, or a download from a remote computer. */
@@ -51,7 +51,7 @@ function TileActions({ f }: { f: FileAttachment }) {
           aria-label={t('files.actionOn', { action: label, name: fileTitle(f) })}
           onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (remote) void downloadRemoteFile(f); else if (f.path) void native().showInFolder(f.path); }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); if (remote) void downloadRemoteFile(f); else if (f.path) void native().showInFolder(f.path); } }}
-          className="ab-pill grid size-7 place-items-center rounded-control bg-[color-mix(in_srgb,var(--ab-content)_78%,transparent)] text-fg-2 backdrop-blur-sm outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+          className="ab-pill grid size-7 place-items-center rounded-control bg-[color-mix(in_srgb,var(--ab-content)_78%,transparent)] text-fg-2 backdrop-blur-sm outline-none hover:text-fg"
         >
           <Icon icon={remote ? Download : FolderSearch} size={14} />
         </span>
@@ -177,7 +177,7 @@ export function AudioRow({ f, actions }: { f: FileAttachment; actions?: ReactNod
   return (
     <div className={cn('group rounded-row px-2 py-1.5', !open && ROW_HOVER)}>
       <div className="flex items-center gap-2">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]" title={f.name}>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] text-start outline-none" title={f.name}>
           <span className={cn('ab-pill flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2', open ? 'text-fg' : 'text-fg-2')}>
             <Icon icon={Music} size={16} />
           </span>
@@ -237,7 +237,7 @@ export function FileRow({ f, chat, actions }: { f: FileAttachment; chat?: ChatRe
   const pdf = f.mimeType === 'application/pdf' || f.mimeType.startsWith('text/');
   return (
     <div className={cn('group flex items-center gap-2 rounded-row px-2 py-1.5', ROW_HOVER)}>
-      <button type="button" onClick={open} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]" title={f.name}>
+      <button type="button" onClick={open} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] text-start outline-none" title={f.name}>
         <span className="ab-pill flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2 text-fg-2">
           <Icon icon={pdf ? FileText : File} size={16} />
         </span>
@@ -304,7 +304,7 @@ function Section({ sec, count, children }: { sec: (typeof SECTIONS)[number]; cou
         type="button"
         aria-expanded={open}
         onClick={toggle}
-        className={cn('flex w-full items-center gap-2.5 rounded-row px-2 py-1.5 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', ROW_HOVER)}
+        className={cn('flex w-full items-center gap-2.5 rounded-row px-2 py-1.5 text-start outline-none', ROW_HOVER)}
       >
         <span className="ab-pill flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2 text-fg-2"><Icon icon={sec.icon} size={16} /></span>
         <span className="min-w-0 flex-1 truncate text-copy font-medium text-fg">{t(sec.label)}</span>

@@ -31,7 +31,7 @@ export function LookTile({ figure, color, accessory, selected, size = 36, label,
       {...rest}
       style={{ width: tile, height: tile }}
       className={cn(
-        'ab-press relative inline-flex shrink-0 items-center justify-center rounded-[14px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]',
+        'ab-press relative inline-flex shrink-0 items-center justify-center rounded-[14px] outline-none',
         selected ? 'bg-[color-mix(in_srgb,var(--ab-fg)_9%,transparent)]' : 'hover:bg-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)]',
         className,
       )}

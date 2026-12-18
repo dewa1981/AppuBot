@@ -13,7 +13,7 @@ import { Menu } from './Menu';
 export const FIELD_CLASS =
   'squircle w-full border-0 bg-surface-2 text-fg text-copy placeholder:text-muted outline-none ' +
   'transition-[box-shadow,background-color] duration-150 ease-rare hover:bg-surface-3 ' +
-  'focus:bg-surface-2 focus:shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_26%,transparent)] ' +
+  'focus:bg-surface-2 ' +
   'disabled:opacity-50 aria-[invalid=true]:shadow-[0_0_0_2px_color-mix(in_srgb,var(--ab-danger)_70%,transparent)]';
 export const FIELD_SHAPE = 'ab-pill h-9 rounded-control px-3';
 

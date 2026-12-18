@@ -19,7 +19,7 @@ const COLUMNS = 'grid grid-cols-1 gap-x-8 @min-[560px]:grid-cols-2';
 /** the way back to every app, and the way to the connected ones: a quiet link-sized button */
 const LINK =
   'no-drag ab-pill squircle inline-flex h-7 shrink-0 items-center gap-1 rounded-control-sm text-ui text-muted hover:bg-[var(--page-hover)] hover:text-fg ' +
-  'focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_35%,transparent)]';
+  'focus-visible:outline-none';
 
 /** Connections grouped by toolkit slug (a toolkit can have an active and an expired one). */
 export function useConnectionsBySlug(): Map<string, AppConnection[]> {
@@ -114,7 +114,7 @@ function Accounts({ toolkit: t, conns }: { toolkit: AppToolkit; conns: AppConnec
           aria-label={tr('apps.view.addAccountOf', { name: t.name })}
           disabled={busy}
           onClick={() => void startConnect(t)}
-          className="no-drag -ms-1 inline-flex h-6 items-center gap-1.5 rounded-control-sm px-1 text-copy text-muted hover:text-fg disabled:opacity-60 focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_35%,transparent)]"
+          className="no-drag -ms-1 inline-flex h-6 items-center gap-1.5 rounded-control-sm px-1 text-copy text-muted hover:text-fg disabled:opacity-60 focus-visible:outline-none"
         >
           {busy ? <Spinner size={13} /> : <Icon icon={Plus} size={14} />}{tr('apps.row.addAccount')}
         </button>

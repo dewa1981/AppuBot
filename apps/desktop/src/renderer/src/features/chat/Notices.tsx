@@ -41,7 +41,7 @@ export function PlanChecklist({ part, live }: { part: P<'plan'>; live: boolean }
         aria-expanded={open}
         aria-label={t('chat.plan.progress', { done, total })}
         onClick={() => { setOpen((o) => !o); setReopened(!open); }}
-        className="flex w-full items-center gap-2 rounded-[inherit] px-3 py-2 text-start outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_4%,transparent)] focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]"
+        className="flex w-full items-center gap-2 rounded-[inherit] px-3 py-2 text-start outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_4%,transparent)]"
       >
         <PlanDonut done={done} total={total} />
         <span className="min-w-0 flex-1 truncate text-copy leading-5 font-medium text-fg">{t('chat.plan.title')}</span>

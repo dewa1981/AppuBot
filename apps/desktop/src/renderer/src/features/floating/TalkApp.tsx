@@ -104,7 +104,7 @@ function BotTrigger({ bot, mood, menu, onRoom }: {
       disabled={!bot}
       onClick={onClick}
       className={cn(
-        'ab-press ab-pill squircle flex min-w-0 items-center gap-2 rounded-control py-1 pe-2 ps-1 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]',
+        'ab-press ab-pill squircle flex min-w-0 items-center gap-2 rounded-control py-1 pe-2 ps-1 outline-none',
         open ? ROW_ON : cn(ROW_HOVER, ROW_PRESS),
       )}
     >
@@ -118,7 +118,7 @@ function BotTrigger({ bot, mood, menu, onRoom }: {
 /** The composer's round button (send, the mic, stop), in the bot's colour: Composer.tsx's SEND at its size-7. */
 export const ROUND = cn(
   'ab-press ab-pill squircle flex size-7 shrink-0 items-center justify-center rounded-control bg-fg text-[color:var(--ab-inverse)] transition-[filter] duration-100 hover:brightness-90',
-  'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-composer),0_0_0_4px_var(--ab-ring)] disabled:opacity-20',
+  'focus-visible:outline-none disabled:opacity-20',
 );
 /** The composer's pill inside a floating card: 6px in from the card's edge, so its 16px corners follow the card's 22. */
 export const COMPOSER = 'chat-composer-surface squircle flex items-end gap-2 rounded-card p-[6.5px]';

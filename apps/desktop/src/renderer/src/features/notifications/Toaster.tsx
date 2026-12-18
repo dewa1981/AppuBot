@@ -133,7 +133,7 @@ function ToastCard({ t, index, y, expanded, frontHeight, paused, onHeight }: Car
       onKeyDown={(e) => { if (clickable && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(); } }}
       style={{ zIndex: 50 - index, height: behind ? frontHeight : undefined, transformOrigin: 'top center' }}
       className={cn(
-        'group/toast no-drag absolute inset-x-0 top-0 select-none rounded-menu outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
+        'group/toast no-drag absolute inset-x-0 top-0 select-none rounded-menu outline-none',
         clickable && 'cursor-pointer',
         behind ? 'pointer-events-none' : 'pointer-events-auto',
       )}

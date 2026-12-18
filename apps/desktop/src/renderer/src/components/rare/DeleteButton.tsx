@@ -41,7 +41,7 @@ const INSTANT = { duration: 0 } as const;
 const SURFACE = 'bg-surface-2';
 const RECESS = 'bg-surface-3';
 const GLYPH = 'text-muted';
-const FOCUS = 'outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const FOCUS = 'outline-none';
 const ACCENT = 'var(--ab-danger)';
 
 const ICON = { viewBox: '0 0 24 24', fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;

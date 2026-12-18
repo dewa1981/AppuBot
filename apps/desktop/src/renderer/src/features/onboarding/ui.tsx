@@ -38,7 +38,7 @@ export function TopBar({ onBack, center, right }: { onBack?: () => void; center?
       {onBack ? (
         <button
           type="button" onClick={onBack} aria-label={t('common.back')}
-          className={cn('ab-press no-drag absolute top-3 flex size-10 items-center justify-center rounded-full bg-surface-2 text-fg hover:bg-surface-3 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', LEFT)}
+          className={cn('ab-press no-drag absolute top-3 flex size-10 items-center justify-center rounded-full bg-surface-2 text-fg hover:bg-surface-3 focus-visible:outline-none', LEFT)}
         >
           <Icon icon={ArrowLeft} size={18} />
         </button>
@@ -84,7 +84,7 @@ export function Cta({ title, onClick, icon, mark, loading, disabled, variant = '
       type="button" onClick={onClick} disabled={off} autoFocus={autoFocus} aria-busy={loading || undefined}
       className={cn(
         'ab-press ab-pill squircle no-drag flex h-12 w-[340px] max-w-full items-center justify-center gap-2.5 rounded-[16px] px-6 text-[16px] font-semibold tracking-ui transition-colors',
-        'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]',
+        'focus-visible:outline-none',
         disabled && !loading ? 'bg-surface-2 text-muted'
           : variant === 'ink' ? 'bg-fg text-bg hover:bg-[color-mix(in_srgb,var(--ab-fg)_86%,var(--ab-bg))]'
             : 'bg-accent text-on-accent hover:bg-[color-mix(in_srgb,var(--ab-accent)_88%,black)] active:bg-accent-strong',
@@ -101,7 +101,7 @@ export function QuietButton({ title, onClick, icon, disabled }: { title: string;
   return (
     <button
       type="button" onClick={onClick} disabled={disabled}
-      className="ab-press ab-pill squircle no-drag flex h-10 items-center justify-center gap-2 rounded-[12px] px-4 text-[15px] font-medium text-fg-2 hover:bg-surface-2 hover:text-fg disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+      className="ab-press ab-pill squircle no-drag flex h-10 items-center justify-center gap-2 rounded-[12px] px-4 text-[15px] font-medium text-fg-2 hover:bg-surface-2 hover:text-fg disabled:opacity-50 focus-visible:outline-none"
     >
       {icon ? <Icon icon={icon} size={17} /> : null}
       {title}

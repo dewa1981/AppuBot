@@ -26,7 +26,7 @@ export function UsagePicker<V extends string>({ label, value, options, onChange,
           type="button"
           aria-label={label}
           className={header ? 'usage-top-btn pe-1.5 text-start' : cn(
-            'flex h-8 w-full min-w-0 items-center gap-2 rounded-[8px] border border-border-subtle ps-3 pe-2 text-start text-ui text-fg outline-none focus-visible:ring-2 focus-visible:ring-[var(--ab-ring)]',
+            'flex h-8 w-full min-w-0 items-center gap-2 rounded-[8px] border border-border-subtle ps-3 pe-2 text-start text-ui text-fg outline-none',
             ROW_HOVER, ROW_PRESS, p['aria-expanded'] && ROW_ON,
           )}
         >

@@ -66,7 +66,7 @@ function StripItem({ row, open, onClick }: { row: RosterRow; open: boolean; onCl
         onClick={onClick}
         style={{ borderRadius: STRIP_RADIUS - STRIP_INSET }}
         className={cn(
-          'ab-press squircle grid size-11 place-items-center outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]',
+          'ab-press squircle grid size-11 place-items-center outline-none',
           open ? TILE_ON : TILE_HOVER,
         )}
       >

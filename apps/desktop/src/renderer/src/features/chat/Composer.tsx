@@ -203,7 +203,7 @@ export const SEND = cn(
   // Rare UI's send button: a circle (the bot's colour, set by the composer; ink where there is no bot) that gives under
   // the pointer and springs back, faint while there is nothing to send
   'chat-send ab-press ab-pill squircle flex shrink-0 items-center justify-center rounded-control bg-fg text-[color:var(--ab-inverse)]',
-  'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)] disabled:opacity-20',
+  'focus-visible:outline-none disabled:opacity-20',
 );
 
 /** The browser engine's file dialog: it hands the files' bytes, which a remote computer needs. */
@@ -215,7 +215,7 @@ function pickBrowserFiles(onFiles: (files: globalThis.File[]) => void): void {
   input.click();
 }
 
-const ADD = 'chat-round ab-edge ab-press ab-pill squircle flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg/80 hover:bg-surface-3 hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)] aria-expanded:bg-surface-3 aria-expanded:text-fg';
+const ADD = 'chat-round ab-edge ab-press ab-pill squircle flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg/80 hover:bg-surface-3 hover:text-fg focus-visible:outline-none aria-expanded:bg-surface-3 aria-expanded:text-fg';
 
 /**
  * The pill's +: it attaches files and nothing else, so a press opens the file dialog at once. Voice mode and dictation
@@ -609,7 +609,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
                 {quotes.map((q) => (
                   <div key={q} className="group/quote flex items-start gap-1.5 rounded-control-lg bg-surface-2 py-1.5 ps-3 pe-1.5">
                     <p className="line-clamp-2 min-w-0 flex-1 py-px text-ui leading-snug text-muted">{q}</p>
-                    <button type="button" aria-label={t('chat.composer.removeQuote')} onClick={() => setQuotes((c) => c.filter((x) => x !== q))} className="-my-px flex size-5 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fg/8 hover:text-fg active:bg-fg/12 focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]">
+                    <button type="button" aria-label={t('chat.composer.removeQuote')} onClick={() => setQuotes((c) => c.filter((x) => x !== q))} className="-my-px flex size-5 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fg/8 hover:text-fg active:bg-fg/12 focus-visible:outline-none">
                       <Icon icon={X} size={11} />
                     </button>
                   </div>

@@ -23,7 +23,7 @@ const STILL: Transition = { duration: 0 };
  * the 10px gap) so the titles line up with it. Rows hover quieter than the bot row's own fill; the open one has the
  * darker fill.
  */
-const ROW = 'no-drag flex h-[30px] w-full min-w-0 items-center gap-2 squircle rounded-row pe-2 ps-2.5 text-start text-ui leading-normal outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]';
+const ROW = 'no-drag flex h-[30px] w-full min-w-0 items-center gap-2 squircle rounded-row pe-2 ps-2.5 text-start text-ui leading-normal outline-none';
 const ROW_ON = 'bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)]';
 
 type RowState = { onScreen: boolean; unread: boolean; waiting: boolean; working: boolean };

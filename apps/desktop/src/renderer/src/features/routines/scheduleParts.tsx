@@ -9,7 +9,7 @@ import { tn, useT } from '../../lib/i18n';
 import { DEFAULT_WINDOW, HOUR_STEPS, WEEKDAYS, dateValue, runsPerDay, type HoursWindow } from './scheduleSentence';
 
 /** a part of the sentence: its value, opening its choices */
-export const CHIP = 'sched-chip squircle inline-flex h-7 min-w-0 max-w-full shrink-0 items-center gap-1.5 rounded-[4px] bg-surface-2 px-3 text-lead whitespace-nowrap text-fg outline-none hover:bg-surface-3 hover:shadow-[inset_0_0_0_1px_var(--ab-hairline)] aria-expanded:bg-surface-3 aria-expanded:shadow-[inset_0_0_0_1px_var(--ab-hairline)] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)] disabled:opacity-50';
+export const CHIP = 'sched-chip squircle inline-flex h-7 min-w-0 max-w-full shrink-0 items-center gap-1.5 rounded-[4px] bg-surface-2 px-3 text-lead whitespace-nowrap text-fg outline-none hover:bg-surface-3 hover:shadow-[inset_0_0_0_1px_var(--ab-hairline)] aria-expanded:bg-surface-3 aria-expanded:shadow-[inset_0_0_0_1px_var(--ab-hairline)] disabled:opacity-50';
 /** the days in the strip: Sunday first */
 const STRIP = [0, 1, 2, 3, 4, 5, 6];
 
@@ -163,7 +163,7 @@ function ClockInput({ label, value, onChange }: { label: string; value: string; 
                 aria-checked={on}
                 tabIndex={on ? 0 : -1}
                 onClick={() => half(i === 1)}
-                className={cn('h-8 min-w-11 rounded-[6px] px-2 text-copy font-medium outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]', on ? 'bg-fg text-bg' : 'text-muted hover:text-fg')}
+                className={cn('h-8 min-w-11 rounded-[6px] px-2 text-copy font-medium outline-none', on ? 'bg-fg text-bg' : 'text-muted hover:text-fg')}
               >
                 {name}
               </button>
@@ -175,7 +175,7 @@ function ClockInput({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-const DAY = 'grid size-8 place-items-center rounded-full text-copy font-medium outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const DAY = 'grid size-8 place-items-center rounded-full text-copy font-medium outline-none';
 const dayLook = (on: boolean) => (on ? 'bg-fg text-bg' : 'bg-surface-2 text-fg-2 hover:bg-surface-3 hover:text-fg');
 
 /** several days: a strip of seven to turn on and off (the last one stays on) */
@@ -271,7 +271,7 @@ export function HoursChip({ label, window, every, minute, onWindow, onEvery }: {
         aria-checked={on}
         tabIndex={on ? 0 : -1}
         onClick={() => pick(between)}
-        className={cn('squircle flex min-h-9 w-full items-center gap-2 rounded-[8px] px-3 py-2 text-start text-lead text-fg outline-none hover:bg-surface-2 focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]', on && 'bg-surface-2')}
+        className={cn('squircle flex min-h-9 w-full items-center gap-2 rounded-[8px] px-3 py-2 text-start text-lead text-fg outline-none hover:bg-surface-2', on && 'bg-surface-2')}
       >
         <span className="min-w-0 flex-1">{name}</span>
         {on ? <Icon icon={Check} size={16} className="shrink-0 text-fg" /> : null}

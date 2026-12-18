@@ -39,7 +39,6 @@ export function Slider({ value, min, max, step = 1, onChange, onCommit, label, d
         '[&::-webkit-slider-thumb]:transition-[scale,box-shadow] [&::-webkit-slider-thumb]:duration-150 [&::-webkit-slider-thumb]:ease-out',
         'hover:[&::-webkit-slider-thumb]:scale-110 active:[&::-webkit-slider-thumb]:scale-125',
         'active:[&::-webkit-slider-thumb]:shadow-[0_0_0_0.5px_rgba(0,0,0,0.18),0_2px_6px_rgba(0,0,0,0.28)]',
-        'focus-visible:[&::-webkit-slider-thumb]:shadow-[0_0_0_0.5px_rgba(0,0,0,0.18),0_0_0_3px_var(--ab-ring)]',
         className,
       )}
     />

@@ -14,7 +14,7 @@ export function Checkbox({ checked, disabled, className, size = 18, ...rest }: O
   return (
     <span className={cn('relative inline-flex shrink-0 align-middle', disabled && 'opacity-50', className)} style={{ width: size, height: size }}>
       <input type="checkbox" checked={checked} disabled={disabled} className="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0 disabled:cursor-default" {...rest} />
-      <TaskCheck checked={checked} size={size} className="pointer-events-none rounded-full peer-focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]" />
+      <TaskCheck checked={checked} size={size} className="pointer-events-none rounded-full" />
     </span>
   );
 }

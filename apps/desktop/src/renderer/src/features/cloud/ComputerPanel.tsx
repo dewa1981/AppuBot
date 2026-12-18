@@ -101,7 +101,7 @@ export function ComputerPanel() {
               onClick={() => expand()}
               aria-label={bot ? t('cloud.panel.openBotFull', { bot: bot.name }) : t('cloud.panel.openFull', { name: title })}
               title={t('cloud.panel.openFullTitle', { note: cloudText('watchingKeepsAwake') })}
-              className="absolute inset-0 cursor-zoom-in rounded-card outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]"
+              className="absolute inset-0 cursor-zoom-in rounded-card outline-none"
             />
           ) : null}
           {card.kind === 'live' || card.kind === 'reconnecting' ? (

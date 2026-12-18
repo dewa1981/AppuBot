@@ -738,7 +738,7 @@ export function movedHighlight(at: number, to: 'next' | 'previous' | 'first' | '
 }
 
 /** a small text action inside the list (try again, refresh models) */
-const NOTE_BUTTON = 'ab-pill rounded-md px-2 py-0.5 text-note text-accent outline-none hover:bg-surface-2 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]';
+const NOTE_BUTTON = 'ab-pill rounded-md px-2 py-0.5 text-note text-accent outline-none hover:bg-surface-2';
 
 /** The chrome trigger (the composer's footer, beside send): 28px with 12px labels that brighten on hover. */
 export const CHROME_TRIGGER = cn(
@@ -1440,7 +1440,7 @@ export function ModelPicker({
                         aria-pressed={fav}
                         onClick={(e) => { e.stopPropagation(); toggleFavorite(r.model.instanceId, r.model.slug); }}
                         className={cn(
-                          'ab-pill flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
+                          'ab-pill flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:text-fg',
                           // a favourite's star stays (filled), others show on the row's hover or under the keyboard's focus; in Favourites every star is hover-only
                           fav ? 'text-attention' : 'text-muted',
                           (!fav || r.favoriteStarOnHover) && (i === activeRow ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'),

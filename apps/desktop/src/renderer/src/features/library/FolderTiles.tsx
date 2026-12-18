@@ -85,7 +85,7 @@ function FolderTile({ folder, owner, onOpen }: { folder: FolderInfo; owner: bool
       data-spring={`folder:${folder.botId}:${folder.id}`}
       className={cn('group/folder relative h-[164px] transition-opacity duration-[120ms]', lifted && 'opacity-40')}
     >
-      <button type="button" onClick={() => onOpen()} onPointerDown={(e) => { if (!naming) drag?.pressFolder(e, folder); }} onDragStart={(e) => e.preventDefault()} disabled={!!naming} aria-labelledby={`${id}-name ${id}-detail`} className="absolute inset-0 rounded-[var(--page-r-card)] text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]">
+      <button type="button" onClick={() => onOpen()} onPointerDown={(e) => { if (!naming) drag?.pressFolder(e, folder); }} onDragStart={(e) => e.preventDefault()} disabled={!!naming} aria-labelledby={`${id}-name ${id}-detail`} className="absolute inset-0 rounded-[var(--page-r-card)] text-start outline-none">
         <span aria-hidden className="absolute inset-0 [filter:drop-shadow(0_0_0.5px_var(--page-ring-strong))]">
           <span className="absolute start-0 top-0 h-[22px] w-[42%] rounded-t-[var(--page-r-card)] bg-[var(--ab-surface)] group-data-[drop-on]/folder:bg-[color-mix(in_srgb,var(--color-accent)_14%,var(--ab-surface))]" />
           <span className="absolute inset-x-0 top-[14px] bottom-0 rounded-[var(--page-r-card)] rounded-ss-none bg-[var(--ab-surface)] group-data-[drop-on]/folder:bg-[color-mix(in_srgb,var(--color-accent)_14%,var(--ab-surface))]" />
@@ -109,7 +109,7 @@ function FolderTile({ folder, owner, onOpen }: { folder: FolderInfo; owner: bool
               {...p}
               type="button"
               aria-label={t('library.moreFor', { name: folder.name })}
-              className="absolute inset-0 grid place-items-center rounded-full text-muted opacity-0 outline-none group-focus-within/folder:opacity-100 group-hover/folder:opacity-100 hover:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_30%,transparent)] aria-expanded:opacity-100 aria-expanded:bg-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)]"
+              className="absolute inset-0 grid place-items-center rounded-full text-muted opacity-0 outline-none group-focus-within/folder:opacity-100 group-hover/folder:opacity-100 hover:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] hover:text-fg aria-expanded:opacity-100 aria-expanded:bg-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)]"
             >
               <Icon icon={MoreHorizontal} size={16} />
             </button>

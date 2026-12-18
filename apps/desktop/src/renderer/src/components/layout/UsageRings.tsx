@@ -122,7 +122,7 @@ function RingButton({ entry }: { entry: RingEntry }) {
       onPointerLeave={cardOut}
       onFocus={(e) => cardIn(entry.key, e.currentTarget)}
       onBlur={cardOut}
-      className="ab-press no-drag relative grid size-9 shrink-0 place-items-center rounded-full text-fg outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+      className="ab-press no-drag relative grid size-9 shrink-0 place-items-center rounded-full text-fg outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]"
       data-provider={entry.key}
     >
       <Gauge2 ring={entry.ring} pace={pace} />
@@ -143,7 +143,7 @@ function MoreButton({ hidden }: { hidden: RingEntry[] }) {
       onPointerLeave={cardOut}
       onFocus={(e) => cardIn('+more', e.currentTarget)}
       onBlur={cardOut}
-      className="ab-press no-drag relative grid size-9 shrink-0 place-items-center rounded-full outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+      className="ab-press no-drag relative grid size-9 shrink-0 place-items-center rounded-full outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)]"
     >
       <svg aria-hidden width={SIZE} height={SIZE} className="pointer-events-none absolute inset-px">
         <circle cx={SIZE / 2} cy={SIZE / 2} r={SIZE / 2 - STROKE / 2} fill="none" strokeWidth={STROKE} stroke="currentColor" className="text-fg opacity-15" />
@@ -168,7 +168,7 @@ function AgentTextButton({ p }: { p: Provider }) {
       onPointerLeave={cardOut}
       onFocus={(e) => cardIn(`text:${p.id}`, e.currentTarget)}
       onBlur={cardOut}
-      className="ab-press no-drag grid size-9 shrink-0 place-items-center rounded-full text-fg outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+      className="ab-press no-drag grid size-9 shrink-0 place-items-center rounded-full text-fg outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]"
       data-provider={p.id}
     >
       <Icon icon={SquareTerminal} size={16} />
@@ -256,7 +256,7 @@ export function AccountBlock({ provider, limits }: { provider: Provider; limits:
               aria-label={t(pace ? 'prefs.usage.rail.paceHide' : 'prefs.usage.rail.paceShow')}
               aria-pressed={pace}
               onClick={() => togglePace(provider.id)}
-              className="grid size-4 place-items-center rounded-full text-muted opacity-0 outline-none transition-opacity duration-[120ms] group-hover/acct:opacity-100 hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+              className="grid size-4 place-items-center rounded-full text-muted opacity-0 outline-none transition-opacity duration-[120ms] group-hover/acct:opacity-100 hover:text-fg focus-visible:opacity-100"
             >
               <Icon icon={pace ? EyeOff : Eye} size={12} />
             </button>

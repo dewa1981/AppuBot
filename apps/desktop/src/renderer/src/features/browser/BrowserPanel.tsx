@@ -93,7 +93,7 @@ function BotBrowser({ bot }: { bot: Bot }) {
               type="button"
               onClick={() => openBrowserViewer(bot.id, cardRef.current?.getBoundingClientRect())}
               aria-label={t('browser.pageAria', { bot: bot.name })}
-              className="absolute inset-0 cursor-zoom-in rounded-card outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]"
+              className="absolute inset-0 cursor-zoom-in rounded-card outline-none"
             />
           ) : null}
           {live ? (

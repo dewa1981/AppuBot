@@ -40,7 +40,7 @@ export function BackupModels({ bot, onBack }: { bot: Bot; onBack: () => void }) 
         <button
           type="button"
           onClick={onBack}
-          className="ab-pill squircle -ms-1.5 inline-flex h-8 items-center gap-1 rounded-control-sm pe-3 ps-1.5 text-copy text-fg outline-none hover:bg-fg/5 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+          className="ab-pill squircle -ms-1.5 inline-flex h-8 items-center gap-1 rounded-control-sm pe-3 ps-1.5 text-copy text-fg outline-none hover:bg-fg/5"
         >
           <Icon icon={ChevronLeft} size={15} className="shrink-0 text-muted" />
           {t('bots.panel.backups')}

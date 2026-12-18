@@ -54,7 +54,7 @@ const tileFrame = (on: boolean): string => cn(
   on
     ? 'border-[var(--ab-accent)] shadow-[0_0_0_1px_var(--ab-accent)]'
     : 'border-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)] group-hover:border-[color-mix(in_srgb,var(--ab-fg)_22%,transparent)]',
-  'group-focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
+  '',
 );
 
 /** A removed theme back where it was among the ones designed here (unless it is there again already). */
@@ -112,7 +112,7 @@ function ThemeTiles({ value, custom, dark }: { value: string; custom: readonly P
                 type="button"
                 aria-label={t('appearance.theme.remove', { name })}
                 onClick={() => remove(p)}
-                className="ab-pill absolute top-1 end-1 flex size-5 items-center justify-center rounded-md bg-[color:var(--ab-popover)] text-muted shadow-sm outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+                className="ab-pill absolute top-1 end-1 flex size-5 items-center justify-center rounded-md bg-[color:var(--ab-popover)] text-muted shadow-sm outline-none hover:text-fg"
               >
                 <Icon icon={X} size={11} />
               </button>
@@ -182,7 +182,7 @@ function BackgroundTiles({ value, dark }: { value: ChatBackground; dark: boolean
             type="button"
             aria-label={t('appearance.chatBackground.remove')}
             onClick={() => void clearChatPicture()}
-            className="ab-pill absolute top-1 end-1 flex size-5 items-center justify-center rounded-md bg-[color:var(--ab-popover)] text-muted shadow-sm outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]"
+            className="ab-pill absolute top-1 end-1 flex size-5 items-center justify-center rounded-md bg-[color:var(--ab-popover)] text-muted shadow-sm outline-none hover:text-fg"
           >
             <Icon icon={X} size={11} />
           </button>,

@@ -85,7 +85,7 @@ export function ClipPlayer({ src, shapeKey, autoPlay, className }: { src: string
           onPointerDown={seek}
           onPointerMove={seek}
           onKeyDown={step}
-          className="relative flex h-6 min-w-0 flex-1 cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="relative flex h-6 min-w-0 flex-1 cursor-pointer items-center outline-none"
         >
           <span className="h-1 w-full overflow-hidden rounded-full bg-white/30">
             <span className="block h-full rounded-full bg-white" style={{ width: `${length ? (at / length) * 100 : 0}%` }} />

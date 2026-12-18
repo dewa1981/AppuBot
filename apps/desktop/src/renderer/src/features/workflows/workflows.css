@@ -133,7 +133,6 @@
 .wf-tab:not([aria-selected='true'], [data-renaming]) { height: var(--wf-h-sm); margin-bottom: 4px; border-radius: 8px; }
 .wf-tab:not([aria-selected='true'], [data-renaming]):is(:hover, [data-menu-open]) { background: var(--wf-hover); color: var(--wf-fg); }
 .wf-tab[aria-selected='true'] { color: var(--wf-fg); }
-.wf-tab:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ab-ring); }
 .wf-tabs[data-dragging] .wf-tab { transition: none; }
 .wf-tabs[data-dragging] .wf-tab:not([data-dragged]) { transition: transform var(--wf-slow) var(--wf-ease); }
 .wf-tab[data-dragged] { z-index: 2; }
@@ -209,7 +208,6 @@
 .wf-strip-item:hover { scale: 1.06; }
 .wf-strip-item:active { scale: 0.96; }
 .wf-strip-item[aria-pressed='true'] { --wf-strip-size: 34px; --wf-strip-ring: color-mix(in srgb, var(--wf-strip-tone) 75%, transparent); }
-.wf-strip-item:focus-visible { outline: 2px solid color-mix(in srgb, var(--wf-fg) 40%, transparent); outline-offset: 1px; }
 .wf-strip-item[data-failed] { color: var(--wf-danger); }
 .wf-strip-making { border-color: transparent; background: var(--wf-glass); }
 .wf-strip-ring { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); rotate: -90deg; pointer-events: none; animation: wf-strip-spin 1.4s linear infinite; }
@@ -476,7 +474,6 @@ g[data-removing] > .wf-edge { stroke: var(--wf-danger); }
 .wf-start-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 8px; border-radius: var(--wf-r-card); background: var(--wf-card); box-shadow: 0 0 0 1px var(--wf-card-ring); text-align: start; color: var(--wf-fg); outline: none; user-select: none; transition: background-color var(--wf-fast) var(--wf-ease), box-shadow var(--wf-fast) var(--wf-ease); }
 .wf-start-card:hover { background: color-mix(in srgb, var(--wf-fg) 3%, var(--wf-card)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wf-fg) 18%, transparent); }
 .wf-start-card:active { background: color-mix(in srgb, var(--wf-fg) 6%, var(--wf-card)); }
-.wf-start-card:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--wf-fg) 45%, transparent); }
 .wf-start-thumb { display: grid; place-items: center; aspect-ratio: 240 / 100; border-radius: 8px; background-color: var(--wf-canvas); background-image: radial-gradient(color-mix(in srgb, var(--wf-fg) 12%, transparent) 1px, transparent 1px); background-size: 10px 10px; }
 .wf-start-svg { display: block; width: 100%; height: 100%; }
 .wf-start-step { --wf-kind: var(--wf-fg-2); fill: color-mix(in srgb, var(--wf-kind) 28%, var(--wf-canvas)); stroke: color-mix(in srgb, var(--wf-kind) 70%, transparent); stroke-width: 1; }
@@ -506,6 +503,5 @@ g[data-removing] > .wf-edge { stroke: var(--wf-danger); }
 .wf-start-open { justify-self: center; display: inline-flex; max-width: 352px; height: var(--wf-h-md); align-items: center; padding: 0 12px; border-radius: 8px; font-size: var(--wf-text-md); color: var(--wf-muted); outline: none; }
 .wf-start-open:hover { background: var(--wf-hover); color: var(--wf-fg); }
 .wf-start-open:active { background: color-mix(in srgb, var(--wf-fg) 10%, transparent); }
-.wf-start-open:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--wf-fg) 45%, transparent); }
 .wf-start[data-cover] { background: var(--wf-canvas); pointer-events: auto; }
 .wf-start[data-cover]::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.62; pointer-events: none; background-image: radial-gradient(circle, color-mix(in srgb, var(--wf-fg) 15%, transparent) 1px, transparent 1.3px); background-size: 24px 24px; background-position: center; -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 30%, transparent 100%); mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 30%, transparent 100%); }

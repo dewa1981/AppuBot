@@ -446,7 +446,7 @@ function VoiceNote({
         whileTap={shouldReduceMotion || blocked ? undefined : { scale: 0.9 }}
         transition={shouldReduceMotion ? INSTANT : TAP}
         style={{ width: control, height: control }}
-        className="z-10 flex shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-white text-black outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#868593] disabled:cursor-default disabled:opacity-40 dark:bg-[#0E0E0E] dark:text-white"
+        className="z-10 flex shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-white text-black outline-none disabled:cursor-default disabled:opacity-40 dark:bg-[#0E0E0E] dark:text-white"
       >
         <TransportIcon
           playing={isPlaying}
@@ -465,7 +465,7 @@ function VoiceNote({
         onPointerCancel={() => (scrubbing.current = false)}
         onKeyDown={handleKeyDown}
         className={cn(
-          "relative h-full flex-1 touch-none rounded-sm outline-none transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#868593]",
+          "relative h-full flex-1 touch-none rounded-sm outline-none transition-opacity",
           seekable && !blocked && "cursor-pointer",
           blocked && "opacity-40",
         )}
@@ -735,7 +735,7 @@ function TimeLabel({
       aria-label={t("ui.voice.speed", { speed })}
       className={cn(
         className,
-        "cursor-pointer rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#868593]",
+        "cursor-pointer rounded-full outline-none",
       )}
     >
       {children}

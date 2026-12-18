@@ -103,7 +103,7 @@ export function CharacterPicker({ value, onChange, providerId, modelId, botId, o
               aria-label={t('bots.look.colourValue', { color: c })}
               onClick={() => onChange({ color: c })}
               className={cn(
-                'size-[22px] rounded-full outline-none transition-shadow duration-150 focus-visible:shadow-[0_0_0_2px_var(--ab-popover),0_0_0_4px_var(--ab-ring)]',
+                'size-[22px] rounded-full outline-none transition-shadow duration-150',
                 on && 'shadow-[0_0_0_2px_var(--ab-popover),0_0_0_3.5px_var(--ab-fg)]',
               )}
               style={{ background: c }}
@@ -331,7 +331,7 @@ export function GenerateTab({ color, providerId, modelId, botId, open, onPicked 
               ))
               : state.candidates.map((d, i) => (
                 <button key={i} type="button" role="radio" aria-checked={saving === i} disabled={saving !== null} onClick={() => void pick(d, i)} title={d.name}
-                  className={cn(TILE, 'ab-press outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ab-ring)]', saving === i ? 'bg-[color-mix(in_srgb,var(--ab-fg)_9%,transparent)]' : 'hover:bg-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)]')}>
+                  className={cn(TILE, 'ab-press outline-none', saving === i ? 'bg-[color-mix(in_srgb,var(--ab-fg)_9%,transparent)]' : 'hover:bg-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)]')}>
                   <BotAvatar figure={d} color={color} size={44} still={saving !== i} mood={saving === i ? 'working' : 'rest'} />
                   <span className="max-w-full truncate text-note text-fg-2">{d.name}</span>
                 </button>
@@ -464,7 +464,7 @@ function PhotoCrop({ photo, busy, onCancel, onUse }: { photo: Opened; busy: bool
         onPointerCancel={() => { drag.current = null; }}
         onWheel={onWheel}
         onKeyDown={onKey}
-        className="squircle relative shrink-0 cursor-grab touch-none overflow-hidden rounded-card bg-surface-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)] active:cursor-grabbing"
+        className="squircle relative shrink-0 cursor-grab touch-none overflow-hidden rounded-card bg-surface-2 outline-none active:cursor-grabbing"
         style={{ width: CROP, height: CROP }}
       >
         <Framed photo={photo} view={view} d={CROP} />
@@ -548,7 +548,7 @@ export function ImageTab({ onPicked }: { onPicked: (id: string) => void }) {
         onDrop={onDrop}
         disabled={opening}
         className={cn(
-          'squircle flex min-h-[148px] w-full flex-col items-center justify-center gap-2 rounded-card px-4 py-5 text-center outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]',
+          'squircle flex min-h-[148px] w-full flex-col items-center justify-center gap-2 rounded-card px-4 py-5 text-center outline-none',
           over ? 'bg-[color-mix(in_srgb,var(--ab-fg)_9%,transparent)]' : 'bg-[color-mix(in_srgb,var(--ab-fg)_4%,transparent)] hover:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]',
         )}
       >

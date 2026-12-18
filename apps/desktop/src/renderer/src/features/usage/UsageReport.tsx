@@ -357,7 +357,7 @@ function Footer({ data, updatedAt }: { data: UsageSummary; updatedAt: number }) 
         <span>{t('prefs.usage.updated', { time: time(updatedAt) })}</span>
       </div>
       <details className="group">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-[6px] outline-none select-none hover:text-[var(--page-fg)] focus-visible:shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--page-fg)_45%,transparent)] [&::-webkit-details-marker]:hidden">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-[6px] outline-none select-none hover:text-[var(--page-fg)] [&::-webkit-details-marker]:hidden">
           {t('prefs.usage.how')}
           <Icon icon={ChevronDown} size={14} className="transition-transform duration-150 group-open:rotate-180" />
         </summary>

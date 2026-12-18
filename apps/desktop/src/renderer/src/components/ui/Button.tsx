@@ -59,7 +59,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       className={cn(
         'group/btn ab-press ab-pill squircle no-drag inline-flex shrink-0 items-center justify-center font-semibold leading-none tracking-ui whitespace-nowrap select-none',
-        'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]',
+        'focus-visible:outline-none',
         'disabled:pointer-events-none disabled:opacity-40',
         variants[variant], sizes[size], className,
       )}

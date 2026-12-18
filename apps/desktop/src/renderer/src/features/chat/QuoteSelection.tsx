@@ -169,7 +169,7 @@ export function QuoteSelection({ threadId, onAsk }: { threadId: string; onAsk: (
         />
       )}
       {draft.trim() ? (
-        <button type="button" onMouseDown={keep} onClick={() => void ask(draft)} aria-label={t('composer.send')} className="ab-round-in grid size-7 shrink-0 place-items-center rounded-full bg-fg text-bg outline-none hover:opacity-90 focus-visible:shadow-[0_0_0_2px_var(--ab-ring)]">
+        <button type="button" onMouseDown={keep} onClick={() => void ask(draft)} aria-label={t('composer.send')} className="ab-round-in grid size-7 shrink-0 place-items-center rounded-full bg-fg text-bg outline-none hover:opacity-90">
           <Icon icon={ArrowUp} size={15} />
         </button>
       ) : null}

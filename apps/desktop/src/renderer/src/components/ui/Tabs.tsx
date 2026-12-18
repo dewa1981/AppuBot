@@ -10,7 +10,7 @@ export const SEGMENT_TRACK_RECT = 'squircle no-drag inline-flex items-center gap
 const SEGMENT_BODY =
   'squircle relative inline-flex items-center justify-center gap-1.5 font-semibold tracking-ui whitespace-nowrap ' +
   // keyboard focus: a quiet ring inside the segment instead of the global offset outline
-  'focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_35%,transparent)]';
+  'focus-visible:outline-none';
 export const SEGMENT = `ab-pill rounded-control-sm ${SEGMENT_BODY}`;
 export const SEGMENT_RECT = `rounded-[7px] ${SEGMENT_BODY}`;
 export const SEGMENT_SIZE = { sm: 'h-6 px-2.5 text-note', md: 'h-7 px-3 text-ui' } as const;

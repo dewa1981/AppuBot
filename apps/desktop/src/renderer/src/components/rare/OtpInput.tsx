@@ -24,7 +24,7 @@ const PATTERNS = {
 
 // success draws its own ring in svg, so no css ring here
 const RING = {
-  idle: "focus-visible:ring-2 focus-visible:ring-[#868593]/50",
+  idle: "",
   success: "",
   error: "ring-2 ring-[#FF3B30]/70 delay-150",
 } as const;

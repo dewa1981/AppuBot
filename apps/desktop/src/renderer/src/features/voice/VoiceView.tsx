@@ -39,7 +39,7 @@ function Round({ label, onClick, disabled, className, children }: {
         onClick={onClick}
         className={cn(
           'no-drag flex size-14 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-95',
-          'focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)] disabled:pointer-events-none disabled:opacity-40',
+          'focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40',
           className,
         )}
       >
@@ -80,7 +80,7 @@ export function VoiceView({ bot, approvals }: { bot: Bot; approvals: PermissionR
             aria-hidden={!speaking || undefined}
             tabIndex={speaking ? 0 : -1}
             onClick={() => { if (speaking) v.interrupt(); }}
-            className={cn('no-drag relative size-[var(--orb)] shrink-0 overflow-hidden rounded-full focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ab-bg),0_0_0_4px_var(--ab-ring)]', speaking ? 'cursor-pointer' : 'cursor-default')}
+            className={cn('no-drag relative size-[var(--orb)] shrink-0 overflow-hidden rounded-full focus-visible:outline-none', speaking ? 'cursor-pointer' : 'cursor-default')}
           >
             <VoiceOrb color={bot.color} phase={v.phase} />
           </button>

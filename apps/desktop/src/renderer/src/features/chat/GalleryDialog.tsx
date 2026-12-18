@@ -26,8 +26,8 @@ const editable = (el: EventTarget | null) => el instanceof HTMLElement && (el.is
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** a 36px circle on the viewer's wash: its controls */
-const ROUND = 'no-drag grid size-9 shrink-0 place-items-center rounded-full text-fg-2 outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] hover:text-fg active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] focus-visible:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_35%,transparent)]';
-const SIDE = 'no-drag absolute top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-[color-mix(in_srgb,var(--ab-content)_80%,transparent)] text-fg shadow-[0_0_0_1px_var(--ab-hairline)] outline-none hover:bg-[var(--ab-content)] focus-visible:shadow-[0_0_0_1px_var(--ab-hairline),inset_0_0_0_1.5px_color-mix(in_srgb,var(--ab-fg)_35%,transparent)]';
+const ROUND = 'no-drag grid size-9 shrink-0 place-items-center rounded-full text-fg-2 outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] hover:text-fg active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
+const SIDE = 'no-drag absolute top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-[color-mix(in_srgb,var(--ab-content)_80%,transparent)] text-fg shadow-[0_0_0_1px_var(--ab-hairline)] outline-none hover:bg-[var(--ab-content)]';
 
 const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'image/heic': 'heic' };
 const saveName = (title: string | undefined, type: string): string => {
@@ -282,7 +282,7 @@ function Viewer({ gallery }: { gallery: Gallery }) {
                 aria-label={t('chat.gallery.picture', { n: i + 1, total: count })}
                 aria-current={i === index ? 'true' : undefined}
                 onClick={() => goGallery(i)}
-                className={cn('squircle relative size-12 shrink-0 overflow-hidden rounded-[8px] outline-none first:ms-auto last:me-auto focus-visible:shadow-[0_0_0_2px_var(--ab-fg)]', i === index ? 'shadow-[0_0_0_2px_var(--ab-fg)]' : 'opacity-55 hover:opacity-100')}
+                className={cn('squircle relative size-12 shrink-0 overflow-hidden rounded-[8px] outline-none first:ms-auto last:me-auto', i === index ? 'shadow-[0_0_0_2px_var(--ab-fg)]' : 'opacity-55 hover:opacity-100')}
               >
                 <img src={im.src} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
               </button>

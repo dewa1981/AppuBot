@@ -150,7 +150,6 @@ html:not([data-shape='squircle']) .glance-box { border-radius: 22px; }
 }
 .glance-page:hover { background: color-mix(in srgb, var(--ab-fg) 8%, transparent); }
 .glance-page:active { background: color-mix(in srgb, var(--ab-fg) 14%, transparent); }
-.glance-page:focus-visible { box-shadow: 0 0 0 2px var(--ab-ring); }
 /* the asks behind it: the edges of a deck */
 .glance-deck {
   position: relative;
@@ -178,7 +177,6 @@ html:not([data-shape='squircle']) .glance-box { border-radius: 22px; }
 }
 .glance-work-row:hover { background: var(--g-raised); }
 .glance-work-row:active { background: var(--g-hover); }
-.glance-work-row:focus-visible { box-shadow: inset 0 0 0 1.5px rgb(245 245 245 / 0.55); }
 .glance-work-in { display: flex; height: 32px; align-items: center; gap: 8px; padding: 0 10px 0 8px; white-space: nowrap; }
 .glance-work-in > :nth-child(2) { max-width: 45%; }
 .glance-asks + .glance-work { margin-top: 4px; }
@@ -210,7 +208,6 @@ html:not([data-shape='squircle']) .glance-box { border-radius: 22px; }
 }
 .glance-cell:hover { background: var(--g-raised); }
 .glance-cell:active { background: var(--g-hover); }
-.glance-cell:focus-visible { box-shadow: 0 0 0 1.5px rgb(245 245 245 / 0.55); }
 .glance-mascot {
   position: relative;
   display: grid;

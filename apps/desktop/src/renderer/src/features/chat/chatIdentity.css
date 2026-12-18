@@ -24,7 +24,6 @@ html:is([data-platform='win32'], [data-platform='linux']) .chat-frame-edge > .ch
 [dir='rtl'] .chat-identity-side { left: auto; right: var(--identity-right); }
 [dir='rtl'] .chat-identity-side.end { right: auto; left: 12px; }
 .chat-identity-btn { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0; border: 0; background: none; cursor: pointer; outline: none; }
-.chat-identity-btn:focus-visible .chat-identity-orb { outline: 1.5px solid var(--float-edge, var(--ab-hairline)); outline-offset: 2px; }
 .chat-identity-orb, .chat-identity-name, .chat-identity-mini {
   background: var(--float-tint, var(--ab-tone-raised));
   -webkit-backdrop-filter: var(--float-blur, blur(24px) saturate(180%)); backdrop-filter: var(--float-blur, blur(24px) saturate(180%));
