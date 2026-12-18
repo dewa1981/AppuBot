@@ -2,18 +2,20 @@
  * The one list of usage analytics every AppuBot app sends to Databuddy (the site, the web app, desktop, the phone,
  * cloud computers and the backend), so the same name means the same thing everywhere and no app can send anything
  * else. Each event names the properties it may carry and what kind of value each is; `cleanEvent` drops anything
- * outside that, so a message, a name, an email, a file name or a URL a bot visits can never ride along.
+ * outside that, so a message, a name, an email, a file name or a URL a bot visits can never ride along. The one
+ * exception is the backend's `email` trait on a signed-up account's profile (`SERVER_PROFILE_TRAITS`); no app sends it.
  *
  * Kinds: a fixed list of words, `bool`, `count` (a whole number from 0), `seconds`, `usd`, `version` (1.2.3 or a
  * date version), `slug` (a short lower-case id from our own catalogues: an app, a plan), `model` (an AI model's id),
- * `domain` (a referrer's site, host only), `path` (a public page path on the site) and `tag` (a short UTM value).
+ * `domain` (a referrer's site, host only), `path` (a public page path on the site), `tag` (a short UTM value) and
+ * `email` (an email address: the backend's profile `email` trait only, never an event's property).
  *
  * Who sends what, so nothing is counted twice: the site its own visitors' clicks; the apps what the person does and
  * what their bots do on that device (with the daily rollups `usage_daily` and `feature_used`); the backend alone
  * everything about money (`provider` on each), from the payment providers' signed webhooks.
  */
 
-export type PropKind = 'bool' | 'count' | 'seconds' | 'usd' | 'version' | 'slug' | 'model' | 'domain' | 'path' | 'tag' | readonly string[];
+export type PropKind = 'bool' | 'count' | 'seconds' | 'usd' | 'version' | 'slug' | 'model' | 'domain' | 'path' | 'tag' | 'email' | readonly string[];
 
 /** where an event comes from (Databuddy's `source` on every event) */
 export const ANALYTICS_APPS = ['desktop', 'phone', 'site', 'web', 'backend', 'cloud'] as const;
@@ -107,9 +109,9 @@ type ValueOf<K> = K extends 'bool' ? boolean
 export type EventProps<E extends AnalyticsEvent> = { -readonly [P in keyof (typeof ANALYTICS_EVENTS)[E]]?: ValueOf<(typeof ANALYTICS_EVENTS)[E][P]> };
 
 /**
- * What a profile (one person: their account id) keeps, never a name or an email: where they first came from, set
- * once by the backend from the checkout's or sign-in's first touch, and the onboarding's "Where did you hear about
- * AppuBot?".
+ * What a profile (one person: their account id) keeps from the apps, never a name or an email: where they first came
+ * from, set once by the backend from the checkout's or sign-in's first touch, and the onboarding's "Where did you hear
+ * about AppuBot?". The apps clean their traits with `cleanProfileTraits`, so an `email` from an app is dropped.
  */
 export const PROFILE_TRAITS = {
   heard_from: HEARD_FROM,
@@ -120,6 +122,13 @@ export const PROFILE_TRAITS = {
   first_landing_path: 'path',
 } as const satisfies Record<string, PropKind>;
 export type ProfileTraits = { -readonly [P in keyof typeof PROFILE_TRAITS]?: ValueOf<(typeof PROFILE_TRAITS)[P]> };
+
+/**
+ * The profile's traits as the backend sends them, with its API key: the app traits plus the signed-up account's
+ * `email` (Databuddy shows it under the profile's name), which only the backend knows and sets.
+ */
+export const SERVER_PROFILE_TRAITS = { ...PROFILE_TRAITS, email: 'email' } as const satisfies Record<string, PropKind>;
+export type ServerProfileTraits = { -readonly [P in keyof typeof SERVER_PROFILE_TRAITS]?: ValueOf<(typeof SERVER_PROFILE_TRAITS)[P]> };
 
 /**
  * What the account group (type `account`, key: the paying account's id) carries. Only the backend sets these, with
@@ -145,6 +154,7 @@ const DOMAIN = /^(?=.{1,100}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const PATH = /^\/[a-z0-9/_.-]{0,100}$/;
 const TAG = /^[\w .:+-]{1,60}$/;
 const EMAIL = /@/;
+const EMAIL_ADDRESS = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
 
 /** `value` as `kind` allows it, else undefined */
 export function cleanValue(kind: PropKind, value: unknown): string | number | boolean | undefined {
@@ -173,6 +183,11 @@ export function cleanValue(kind: PropKind, value: unknown): string | number | bo
       return PATH.test(path) ? path : undefined;
     }
     case 'tag': return typeof value === 'string' && TAG.test(value) && !EMAIL.test(value) ? value : undefined;
+    case 'email': {
+      if (typeof value !== 'string') return undefined;
+      const email = value.trim().toLowerCase();
+      return email.length <= 254 && EMAIL_ADDRESS.test(email) ? email : undefined;
+    }
   }
   return undefined;
 }
@@ -196,6 +211,9 @@ export function cleanEvent(event: string, props?: Record<string, unknown>): Reco
 }
 
 export const cleanProfileTraits = (traits?: Record<string, unknown>) => cleanWith(PROFILE_TRAITS, traits);
+
+/** the profile's traits as the backend sends them (`SERVER_PROFILE_TRAITS`): never call it from an app */
+export const cleanServerProfileTraits = (traits?: Record<string, unknown>) => cleanWith(SERVER_PROFILE_TRAITS, traits);
 
 /** account traits as the backend sends them; `null` clears one */
 export function cleanAccountTraits(traits?: Record<string, unknown>): Record<string, string | number | boolean | null> {

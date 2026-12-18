@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACCOUNT_TRAITS, ANALYTICS_EVENTS, AnalyticsClient, MONEY_EVENTS, type AnalyticsKey, type AnalyticsStorage, type TrackItem,
-  analyticsAgent, cleanAccountTraits, cleanEvent, errorReport, firstTouch, firstTouchFromMetadata, firstTouchMetadata,
-  scrubFilename, scrubMessage, visitIdsFromMetadata, visitIdsMetadata,
+  ACCOUNT_TRAITS, ANALYTICS_EVENTS, AnalyticsClient, MONEY_EVENTS, PROFILE_TRAITS, SERVER_PROFILE_TRAITS, type AnalyticsKey,
+  type AnalyticsStorage, type TrackItem, analyticsAgent, cleanAccountTraits, cleanEvent, cleanProfileTraits, cleanServerProfileTraits,
+  cleanValue, errorReport, firstTouch, firstTouchFromMetadata, firstTouchMetadata, scrubFilename, scrubMessage, visitIdsFromMetadata,
+  visitIdsMetadata,
 } from './index';
 
 const memory = (): AnalyticsStorage & { data: Map<AnalyticsKey, string> } => {
@@ -96,6 +97,23 @@ describe('the event catalog', () => {
       .toEqual({ billing_plan: 'pro', billing_status: 'active', billing_mrr: 17, billing_currency: 'USD' });
     expect(cleanAccountTraits({ billing_mrr: null })).toEqual({ billing_mrr: null });
     expect(Object.keys(ACCOUNT_TRAITS).every((k) => k.startsWith('billing_'))).toBe(true);
+  });
+
+  it('lets only the backend\'s profile traits carry an email, and only as an email', () => {
+    const kinds = (shape: Record<string, unknown>) => Object.entries(shape).filter(([, kind]) => kind === 'email').map(([key]) => key);
+    for (const [event, props] of Object.entries(ANALYTICS_EVENTS)) expect(kinds(props), event).toEqual([]);
+    expect(kinds(PROFILE_TRAITS)).toEqual([]);
+    expect(kinds(ACCOUNT_TRAITS)).toEqual([]);
+    expect(kinds(SERVER_PROFILE_TRAITS)).toEqual(['email']);
+    expect(cleanProfileTraits({ heard_from: 'friend', email: 'ann@example.com' })).toEqual({ heard_from: 'friend' });
+    expect(cleanServerProfileTraits({ heard_from: 'friend', email: '  Ann.Lee+bots@Example.co.UK ', name: 'Ann' }))
+      .toEqual({ heard_from: 'friend', email: 'ann.lee+bots@example.co.uk' });
+    const tooLong = ['a'.repeat(65) + '@example.com', 'ann@' + 'd'.repeat(250) + '.com'];
+    for (const bad of ['ann', 'ann@', '@example.com', 'ann@localhost', 'ann lee@example.com', 'a@b@example.com', 'ann@example..com', ...tooLong, 42, null]) {
+      expect(cleanServerProfileTraits({ email: bad }), String(bad)).toEqual({});
+    }
+    expect(cleanServerProfileTraits({ first_utm_source: 'ann@example.com', first_ref_domain: 'ann@example.com' })).toEqual({});
+    expect(cleanValue('tag', 'ann@example.com')).toBeUndefined();
   });
 
   it('names agents by their built-in, profiles included, else other', () => {
@@ -320,6 +338,7 @@ describe('no personal data', () => {
     for (const event of Object.keys(ANALYTICS_EVENTS)) client.track(event as never, sneaky as never);
     client.identify('acc_1', { traits: sneaky as never });
     client.setTraits({ heard_from: 'friend', ...sneaky } as never);
+    client.identify('acc_1', { traits: { email: 'sarthak@appubot.com' } as never });
     client.countUsage({ model: 'sarthak@appubot.com', agent: 'codex', messages: 1 });
     client.captureException(new Error('failed to read /Users/sarthak/Documents/taxes.pdf for sarthak@appubot.com: "please send the invoice to my boss"'));
     await client.flush();
