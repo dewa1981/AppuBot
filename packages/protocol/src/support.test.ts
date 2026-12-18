@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHATWOOT, CHATWOOT_PREFIX, chatwootChatUrl, chatwootMessage, chatwootSetup, chatwootToken, chatwootUserAgent, isChatwootClose,
-  isChatwootPage, isChatwootReply, readChatwootMessage,
+  isChatwootPage, isChatwootReply, readChatwootMessage, signedSupportUser,
 } from './util';
 
 const parse = (m: string) => JSON.parse(m.slice(CHATWOOT_PREFIX.length)) as Record<string, unknown>;
@@ -40,6 +40,24 @@ describe('support chat (Chatwoot)', () => {
     expect(parse(user!)).toEqual({ event: 'set-user', identifier: 'acc_1', user: { email: 'sam+a@example.com', name: 'Sam Lee' } });
     expect(parse(attrs!)).toEqual({ event: 'set-custom-attributes', customAttributes: { app: 'desktop', plan: 'pro' } });
     expect(parse(chatwootSetup({ email: 'sam@example.com' })[0]!)).toMatchObject({ identifier: 'sam@example.com', user: { email: 'sam@example.com' } });
+  });
+
+  it('passes on the backend’s signature of the account’s id, and never one for an email', () => {
+    const hash = 'a'.repeat(64);
+    expect(parse(chatwootSetup({ id: 'acc_1', identifierHash: hash, email: 'sam@example.com' })[0]!))
+      .toEqual({ event: 'set-user', identifier: 'acc_1', user: { email: 'sam@example.com', identifier_hash: hash } });
+    expect(parse(chatwootSetup({ identifierHash: hash, email: 'sam@example.com' })[0]!)).toEqual({ event: 'set-user', identifier: 'sam@example.com', user: { email: 'sam@example.com' } });
+    expect(parse(chatwootSetup({ id: 'acc_1', identifierHash: 'not-a-hash' })[0]!)).toEqual({ event: 'set-user', identifier: 'acc_1', user: {} });
+  });
+
+  it('takes the identifier and signature the backend gave for the account', () => {
+    const hash = 'b'.repeat(64);
+    const sam = { id: 'acc_1', email: 'sam@example.com', name: 'Sam' };
+    expect(signedSupportUser(sam, { identifier: 'acc_1', identifier_hash: hash })).toEqual({ ...sam, identifierHash: hash });
+    expect(signedSupportUser(sam, { identifier: 'acc_2', identifier_hash: hash })).toEqual({ ...sam, id: 'acc_2', identifierHash: hash });
+    expect(signedSupportUser({ ...sam, identifierHash: hash }, { identifier: 'acc_1' })).toEqual(sam);
+    expect(signedSupportUser(sam, null)).toBe(sam);
+    expect(signedSupportUser({ email: 'sam@example.com' }, { identifier: 'acc_1', identifier_hash: hash })).toEqual({ email: 'sam@example.com' });
   });
 
   it('sets no user without an id or a real email, and skips empty attributes', () => {

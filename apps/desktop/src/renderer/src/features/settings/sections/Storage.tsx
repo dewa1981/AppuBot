@@ -1,12 +1,13 @@
 // Settings › Storage: how much room AppuBot takes on this computer (one figure, a bar split into its
 // parts and a row a part: `SpaceHead`, `PartRow`), and how long it keeps chat
 // files and its own logs (`settings.storage`; core `StorageService` deletes what's older, `storage.clean` at once).
+// A row opens what its part holds in place (`StorageList`), to pick and delete there.
 // The levels past which the computer's processor, memory or disk raise a notification are on Notifications.
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import { bytes, timeAgo } from '@appubot/chat-core';
 import type { Settings, StorageItem, StorageSummary } from '@appubot/protocol';
 import { Button, Icon, Select, Tooltip, cn } from '../../../components/ui';
-import { Bot, Cloud, Eraser, FolderOpen, Mic, Paperclip, ScrollText, type IconComponent } from '../../../components/ui/icons';
+import { Bot, ChevronRight, Cloud, Eraser, FolderOpen, Mic, Paperclip, ScrollText, type IconComponent } from '../../../components/ui/icons';
 import { RollingText } from '../../../components/rare/AnimatedCounter';
 import { call, confirm } from '../../../lib/actions';
 import { remember, useRemembered } from '../../../lib/remembered';
@@ -16,6 +17,7 @@ import { useStore } from '../../../lib/store';
 import { native } from '../../../lib/native';
 import { KEEP_FILES_TITLE, KEEP_LOGS_TITLE, STORAGE_TITLE } from '../nav';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsError, SettingsGroup, showInFolderLabel, updateSettings } from './shared';
+import { StorageList } from './StorageList';
 
 /** a part of what AppuBot keeps: the computer's own items, and what this Mac keeps of AppuBot computers */
 type PartId = StorageItem['id'] | 'cloud';
@@ -103,18 +105,20 @@ function SpaceHead({ parts, total, where, cleanedAt, freedBytes, hot, onHot }: {
   );
 }
 
-/** One part: its colour and icon, what it is, how much, its share, and where it is on this computer. */
-function PartRow({ part, total, hot, onHot }: { part: Part; total: number; hot: PartId | null; onHot: (id: PartId | null) => void }) {
+/**
+ * One part: its colour and icon, what it is, how much, its share, and where it is on this computer. A part with things
+ * to pick (all but the AppuBot computers' copies) opens them under it.
+ */
+function PartRow({ part, total, hot, onHot, open, listId, onToggle }: {
+  part: Part; total: number; hot: PartId | null; onHot: (id: PartId | null) => void; open: boolean; listId: string; onToggle?: () => void;
+}) {
   // a remote computer's folders can't be shown in this Mac's Finder
   const { remote } = useThisComputer();
   const t = useT();
   const { title, description, icon, fill } = PARTS[part.id];
   const second = [countText(part), shareText(part.bytes, total)].filter(Boolean).join(' · ');
-  return (
-    <div
-      onMouseEnter={() => onHot(part.id)} onMouseLeave={() => onHot(null)}
-      className={cn(SETTINGS_ROW, 'flex items-center gap-3.5 transition-opacity duration-200', hot && hot !== part.id && 'opacity-45')}
-    >
+  const body = (
+    <>
       {/* the part's colour as a tile behind its icon: the same colour as its stretch of the bar */}
       <span className={cn('ab-pill squircle grid size-8 shrink-0 place-items-center rounded-control text-white', fill)}>
         <Icon icon={icon} size={16} />
@@ -127,9 +131,24 @@ function PartRow({ part, total, hot, onHot }: { part: Part; total: number; hot: 
         <span className="text-copy font-medium text-fg tabular-nums">{bytes(part.bytes) || '0 B'}</span>
         {second ? <span className="text-note text-muted tabular-nums">{second}</span> : null}
       </div>
+      {onToggle ? <Icon icon={ChevronRight} size={14} className={cn('shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-90')} /> : null}
+    </>
+  );
+  return (
+    <div
+      onMouseEnter={() => onHot(part.id)} onMouseLeave={() => onHot(null)}
+      onClick={onToggle}
+      className={cn(
+        SETTINGS_ROW, 'flex items-center gap-3.5 transition-opacity duration-200', hot && hot !== part.id && 'opacity-45',
+        onToggle && 'cursor-pointer hover:bg-[color-mix(in_srgb,var(--ab-fg)_3%,transparent)] ab-within data-focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_3%,transparent)]',
+      )}
+    >
+      {onToggle ? (
+        <button type="button" aria-expanded={open} aria-controls={open ? listId : undefined} className="flex min-w-0 flex-1 items-center gap-3.5 text-start outline-none">{body}</button>
+      ) : body}
       {remote || !part.path || part.id === 'cloud' ? null : (
         <Tooltip label={showInFolderLabel()}>
-          <Button size="icon-sm" variant="secondary" icon={FolderOpen} aria-label={`${showInFolderLabel()}: ${t(title)}`} onClick={() => void native().showInFolder(part.path!)} />
+          <Button size="icon-sm" variant="secondary" icon={FolderOpen} aria-label={`${showInFolderLabel()}: ${t(title)}`} onClick={(e) => { e.stopPropagation(); void native().showInFolder(part.path!); }} />
         </Tooltip>
       )}
     </div>
@@ -142,6 +161,9 @@ export function StorageSection() {
   const [cleaning, setCleaning] = useState(false);
   // the part pointed at, in the bar or its row: the others dim
   const [hot, setHot] = useState<PartId | null>(null);
+  // the part whose things are open under its row
+  const [open, setOpen] = useState<PartId | null>(null);
+  const listId = useId();
   // the last measure shows at once (lib/remembered.ts, per computer), measured again behind it
   const { data: summary, failed, reload: load } = useRemembered<StorageSummary>('storage', () =>
     call('storage.summary', {}, { errorTitle: t('prefs.storage.measureFailed'), timeoutMs: 60_000 }));
@@ -183,7 +205,15 @@ export function StorageSection() {
         action={<Button size="xs" variant="secondary" icon={Eraser} loading={cleaning} onClick={() => void clean()}>{t('prefs.storage.cleanNow')}</Button>}
       >
         <SpaceHead parts={parts} total={total} where={computer.name} cleanedAt={summary.cleanedAt} freedBytes={summary.freedBytes} hot={hot} onHot={setHot} />
-        {parts.map((part) => <PartRow key={part.id} part={part} total={total} hot={hot} onHot={setHot} />)}
+        {parts.map((part) => (
+          <Fragment key={part.id}>
+            <PartRow
+              part={part} total={total} hot={hot} onHot={setHot} open={open === part.id} listId={`${listId}-${part.id}`}
+              onToggle={part.id === 'cloud' ? undefined : () => setOpen((o) => (o === part.id ? null : part.id))}
+            />
+            {open === part.id && part.id !== 'cloud' ? <StorageList part={part.id} id={`${listId}-${part.id}`} /> : null}
+          </Fragment>
+        ))}
       </SettingsGroup>
       <SettingsGroup title={t('prefs.storage.keep')}>
         <SettingRow

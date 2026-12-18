@@ -770,6 +770,8 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'usage.summary': (p) => s.usage.summary(p.range, p.scope, undefined, p.bot),
     'storage.summary': () => s.storage.summary(),
     'storage.clean': () => s.storage.clean(),
+    'storage.list': async (p, cx) => ({ entries: await s.storage.list(p.part, cx) }),
+    'storage.remove': (p, cx) => s.storage.remove(p.part, p.ids, cx),
 
     'backup.status': () => s.backup.status(),
     'backup.configure': (p) => s.backup.configure(p),

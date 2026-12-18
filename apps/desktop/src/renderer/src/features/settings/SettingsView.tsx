@@ -1,6 +1,7 @@
 import { useT } from '../../lib/i18n';
-import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from 'react';
-import { Search, X } from '../../components/ui/icons';
+import { Fragment, useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from 'react';
+import { CreditCard, Search, X } from '../../components/ui/icons';
+import { useCloud } from '../cloud/cloudAccount';
 import './settings.css';
 import { Button, FIELD_SHAPE, Icon, Kbd, MODAL_BACKDROP, MODAL_SURFACE, cn, isDialogOpen } from '../../components/ui';
 import { useHotkey } from '../../lib/hooks';
@@ -72,6 +73,8 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
   const computerNeeded = useComputerPermissionsNeeded();
   const notificationsNeeded = useNotificationsMissing();
   const shown = useSettingsShown();
+  // Billing (its popup) right under Account, while signed in where the cloud is offered, as the account menu has it
+  const billing = useCloud((s) => s.supported !== false && !!s.view?.signedIn);
   const searching = query.trim().length > 0;
 
   return (
@@ -112,7 +115,8 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
             const on = !searching && p.id === active;
             const dot = (p.id === 'computer' && computerNeeded) || (p.id === 'notifications' && notificationsNeeded);
             return (
-              <li key={p.id}>
+              <Fragment key={p.id}>
+              <li>
                 <button
                   type="button"
                   aria-current={on ? 'page' : undefined}
@@ -124,6 +128,15 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
                   {dot ? <span aria-label={t('settings.needsAttention')} className="ms-auto size-1.5 shrink-0 rounded-full bg-attention" /> : null}
                 </button>
               </li>
+              {p.id === 'account' && billing ? (
+                <li>
+                  <button type="button" className={cn(NAV_ROW, NAV_ROW_IDLE)} onClick={() => { setQuery(''); ui.openBilling(); }}>
+                    <Icon icon={CreditCard} size={16} className="shrink-0" />
+                    <span className="truncate">{t('cloud.paywall.billing')}</span>
+                  </button>
+                </li>
+              ) : null}
+              </Fragment>
             );
           })}
         </ul>

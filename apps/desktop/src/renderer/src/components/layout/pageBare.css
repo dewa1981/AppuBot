@@ -19,6 +19,9 @@ html[data-glass="on"] .page-frame-bare { background: transparent; }
 html[data-glass="on"] .page-frame-bare > .page-panel { background: transparent; box-shadow: none; }
 html[data-glass="on"] .page-frame-bare .dash-box { background: transparent; }
 html[data-glass="on"] .page-frame-bare.lib-root { --page-canvas: transparent; --ab-content: transparent; }
+/* a file opened from the Library keeps the top bar: like Workflows, the bar (and the frame round the file) shows the
+   window's glass and the file's panel stays as it is. */
+html[data-glass="on"] .content-card[data-page='library'] .page-frame:not(.page-frame-bare) { background: transparent; }
 /* Planning the same, with its top bar kept: the bar and the page behind its calendar show the window's glass. */
 html[data-glass="on"] .content-card[data-page='planning'] { background: transparent; }
 html[data-glass="on"] .content-card[data-page='planning']::before { display: none; }

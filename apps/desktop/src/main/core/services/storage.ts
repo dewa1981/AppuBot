@@ -4,13 +4,17 @@
  * than `settings.storage.filesDays` is deleted with its record (0 keeps them), and so is a folder no record names any
  * more (the registry keeps the newest 5000, so the gateway can't serve an older one anyway). AppuBot's own daily log
  * files (`appubot-YYYY-MM-DD.log`) go after `logsDays`. Runs a few minutes after launch, twice a day, and when the
- * settings change; voice models and downloaded agents are only measured (Settings › Voice and Agents remove them).
+ * settings change. `storage.list` / `storage.remove` show what a part holds and delete what's picked there: files
+ * and downloaded agents through their own services (the Library's delete, Agents' remove), voice models through
+ * Voice's, and log files as they are.
  */
 import { readdir, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
-import type { Settings, StorageItem, StorageSummary } from '@appubot/protocol';
+import { basename, join } from 'node:path';
+import { DEFAULT_VOICE_TTS_MODEL, isCloudHearer, isCloudReader, providerBase, type MethodResult, type Settings, type StorageEntry, type StorageItem, type StoragePartId, type StorageSummary, type VoiceModelId } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
-import { errMsg } from '../util';
+import { checked, seesThread, type Caller } from '../memberAccess';
+import { NATIVE_AGENTS } from './nativeInstall';
+import { errMsg, RpcError } from '../util';
 import { CLOUD_FILES_DIR, cloudFilesSize, copyBytes, sweepCloudFiles } from './cloudFiles';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -85,6 +89,137 @@ export class StorageService {
     return { items, ...(cloud.count ? { cloudCopies: { ...cloud, path: cloudRoot } } : {}), cleanedAt: this.cleanedAt, freedBytes: this.freedBytes };
   }
 
+  /** What one part holds, each with its size: files and logs newest first, voice models and agents biggest first. */
+  async list(part: StoragePartId, caller: Caller = { role: 'owner' }): Promise<StorageEntry[]> {
+    const out = part === 'files' ? this.fileEntries(caller)
+      : part === 'voice' ? this.voiceEntries()
+        : part === 'agents' ? await this.agentEntries()
+          : await this.logEntries();
+    return part === 'files' || part === 'logs' ? out.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)) : out.sort((a, b) => b.bytes - a.bytes);
+  }
+
+  /**
+   * Deletes the picked entries of a part, one by one, the way their own pages do; what went and what didn't. On a
+   * team's computer a person deletes only files of chats they see, and nothing else unless they are an admin.
+   */
+  async remove(part: StoragePartId, ids: string[], caller: Caller = { role: 'owner' }): Promise<MethodResult<'storage.remove'>> {
+    const team = checked(caller);
+    if (team && part !== 'files' && caller.role !== 'owner') throw new RpcError('forbidden', 'Only an admin can delete that on this computer.');
+    const removed: string[] = [];
+    const failed: string[] = [];
+    let error: string | undefined;
+    const fail = (id: string, e?: unknown) => { failed.push(id); if (e !== undefined) error ??= errMsg(e); };
+    if (part === 'files') {
+      const mine = ids.filter((id) => !team || seesThread(this.ctx, this.ctx.store.files.get().find((r) => r.id === id)?.threadId, caller));
+      for (const id of ids) if (!mine.includes(id)) fail(id);
+      if (mine.length) {
+        const r = await this.ctx.s.files.remove(mine);
+        removed.push(...r.deleted);
+        failed.push(...r.failed);
+      }
+    } else if (part === 'voice') {
+      const known = new Set(this.ctx.s.voice.status().models.map((m) => m.id as string));
+      for (const id of ids) {
+        if (!known.has(id)) { fail(id); continue; }
+        try { await this.ctx.s.voice.remove(id as VoiceModelId); removed.push(id); } catch (e) { fail(id, e); }
+      }
+      this.ctx.bus.emit('voice.status', this.ctx.s.voice.status());
+    } else if (part === 'agents') {
+      const root = join(this.ctx.paths.dataDir, 'agents');
+      for (const id of ids) {
+        if (!plainName(id)) { fail(id); continue; }
+        try {
+          const added = this.addedAgent(id);
+          if (added) await this.ctx.s.providers.delete(added.id);
+          else if ((NATIVE_AGENTS as readonly string[]).includes(id)) await this.ctx.s.providers.removeDownload(id);
+          else await rm(join(root, id), { recursive: true, force: true });
+          removed.push(id);
+        } catch (e) { fail(id, e); }
+      }
+    } else {
+      const dir = this.ctx.paths.logsDir;
+      for (const id of ids) {
+        if (!plainName(id)) { fail(id); continue; }
+        try { await rm(join(dir, id), { recursive: true, force: true }); removed.push(id); } catch (e) { fail(id, e); }
+      }
+    }
+    if (removed.length) this.ctx.log.info(`storage: removed ${removed.length} of ${part}`);
+    return { removed, failed, ...(error ? { error } : {}), summary: await this.summary() };
+  }
+
+  /** the chats' files a caller sees, with their chat */
+  private fileEntries(caller: Caller): StorageEntry[] {
+    const out: StorageEntry[] = [];
+    for (const r of this.ctx.store.files.get()) {
+      const t = r.threadId ? this.ctx.s.threads.get(r.threadId) : undefined;
+      if (checked(caller) && !seesThread(this.ctx, r.threadId, caller)) continue;
+      out.push({
+        id: r.id, name: r.name, bytes: r.size, at: r.createdAt,
+        ...(t ? { threadId: t.id, botId: t.botId, ...(t.title ? { chat: t.title } : {}) } : {}),
+      });
+    }
+    return out;
+  }
+
+  /** the voice models downloaded here; the ones voice hears or reads with now are in use */
+  private voiceEntries(): StorageEntry[] {
+    const st = this.ctx.s.voice.status();
+    const v = this.ctx.s.settings.get().voice;
+    const used = new Set<string>([
+      ...(st.supported && !isCloudHearer(v.hearWith) ? [v.sttModel] : []),
+      ...(!isCloudReader(v.readWith) ? [v.ttsModel ?? DEFAULT_VOICE_TTS_MODEL] : []),
+    ]);
+    return st.models.filter((m) => m.phase === 'ready').map((m) => ({ id: m.id, name: m.name, bytes: m.bytes, ...(used.has(m.id) ? { inUse: true } : {}) }));
+  }
+
+  /** an agent added from the registry whose download is `<dataDir>/agents/<name>` */
+  private addedAgent(name: string) {
+    const dir = join(this.ctx.paths.dataDir, 'agents', name);
+    return this.ctx.store.providers.get().find((p) => p.registry?.id === name && p.command.startsWith(dir));
+  }
+
+  /** each folder under `<dataDir>/agents`: an added agent's, a built-in's own download, or one left behind; the bots on it */
+  private async agentEntries(): Promise<StorageEntry[]> {
+    const root = join(this.ctx.paths.dataDir, 'agents');
+    let names: string[];
+    try { names = await readdir(root); } catch { return []; }
+    const bots = this.ctx.s.bots.list();
+    const specs = this.ctx.runtime.getProviders();
+    const out: StorageEntry[] = [];
+    for (const name of names) {
+      const p = join(root, name);
+      let st;
+      try { st = await stat(p); } catch { continue; }
+      if (!st.isDirectory()) continue;
+      const added = this.addedAgent(name);
+      const providerId = added?.id ?? ((NATIVE_AGENTS as readonly string[]).includes(name) ? name : undefined);
+      const on = providerId ? bots.filter((b) => providerBase(b.providerId) === providerId).map((b) => b.name) : [];
+      const { bytes } = await folderSize(p);
+      out.push({
+        id: name, name: added?.name ?? specs.find((x) => x.id === providerId)?.name ?? name, bytes, at: st.mtimeMs,
+        ...(on.length ? { inUse: true, bots: on } : {}),
+      });
+    }
+    return out;
+  }
+
+  /** what is in the logs folder, each file (or folder) on its own */
+  private async logEntries(): Promise<StorageEntry[]> {
+    const dir = this.ctx.paths.logsDir;
+    let names: string[];
+    try { names = await readdir(dir); } catch { return []; }
+    const out: StorageEntry[] = [];
+    for (const name of names) {
+      const p = join(dir, name);
+      try {
+        const st = await stat(p);
+        const bytes = st.isDirectory() ? (await folderSize(p)).bytes : st.size;
+        out.push({ id: name, name, bytes, at: st.mtimeMs });
+      } catch { /* gone meanwhile */ }
+    }
+    return out;
+  }
+
   /** One clean-up at a time; a call while one runs gets its result. */
   clean(): Promise<StorageSummary> {
     this.running ??= this.sweep().finally(() => { this.running = undefined; });
@@ -148,3 +283,6 @@ export class StorageService {
     return freed;
   }
 }
+
+/** a name inside a folder, never a path out of it */
+const plainName = (name: string): boolean => name === basename(name) && name !== '.' && name !== '..' && !name.includes('\\');

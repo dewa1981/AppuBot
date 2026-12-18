@@ -24,6 +24,7 @@ import { resumeAfterPermission, simulateReply } from './mockChat';
 import { createAppsHandlers } from './mockApps';
 import { createConnectorHandlers } from './mockConnectors';
 import { createVoiceHandlers } from './mockVoice';
+import { createStorageHandlers } from './mockStorage';
 import { createBrowserHandlers } from './mockBrowser';
 import { createHeyAppuHandlers } from './mockHeyAppu';
 import { createHeyAppuRecordHandlers } from './mockHeyAppuRecords';
@@ -65,14 +66,6 @@ let mockVault: MockVaultItem[] = typeof location !== 'undefined' && new URLSearc
 let mockEndpoints: ModelEndpoint[] = typeof location !== 'undefined' && new URLSearchParams(location.search).has('endpoints')
   ? [{ id: 'ep_ollama', kind: 'ollama', name: 'Ollama', baseUrl: 'http://127.0.0.1:11434/v1', models: ['gemma3:12b', 'qwen3-coder:30b'], keySaved: false, providerKey: 'ollama', createdAt: Date.now() }]
   : [];
-const MOCK_STORAGE = {
-  items: [
-    { id: 'files' as const, bytes: 486_000_000, count: 312, path: '/Users/you/Library/Application Support/AppuBot/files' },
-    { id: 'logs' as const, bytes: 12_400_000, count: 14, path: '/Users/you/Library/Logs/AppuBot' },
-    { id: 'voice' as const, bytes: 1_020_000_000, path: '/Users/you/Library/Application Support/AppuBot/voice-models' },
-    { id: 'agents' as const, bytes: 214_000_000, path: '/Users/you/Library/Application Support/AppuBot/agents' },
-  ],
-};
 const notFound = (what: string): GatewayError => new GatewayError('not_found', `${what} not found`);
 
 /** teach mode records everywhere but a browser preview of Linux (`?platform=linux`), which shows the Wayland fallback */
@@ -983,8 +976,7 @@ export function createHandlers(g: MockGateway): Handlers {
     'usage.summary': (p) => mockUsageSummary(p),
     'providers.limits': async (p = {}) => { if (p.refresh) await new Promise((r) => setTimeout(r, 600)); const limits = g.opts.limits === 'none' ? [] : mockLimits(g.opts.limits, g.db.providers); if (g.opts.limits !== 'none') g.db.limits = limits; return { limits: p.ids ? limits.filter((l) => p.ids!.includes(l.providerId)) : limits }; },
     'providers.limitsHistory': (p = {}) => ({ samples: mockLimitHistory(g.opts.limits === 'none' ? [] : mockLimits(g.opts.limits, g.db.providers), p.since).filter((x) => !p.ids || p.ids.includes(x.providerId)) }),
-    'storage.summary': () => MOCK_STORAGE,
-    'storage.clean': () => ({ ...MOCK_STORAGE, cleanedAt: Date.now(), freedBytes: 0 }),
+    ...createStorageHandlers(),
 
     /* ---------- devices & pairing ---------- */
     'devices.list': () => g.db.devices,

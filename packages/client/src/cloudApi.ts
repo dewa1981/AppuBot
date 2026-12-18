@@ -12,6 +12,7 @@ import {
   type CloudCreditSettings, type CloudPromo, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudAccessLog, type CloudAccount, type CloudAuthTokenResponse, type CloudCatalog, type CloudCheckoutRequest, type CloudCheckoutResponse, type CloudComputer, type CloudDesktopLink, type CloudDevice, type CloudErrorCode, type CloudPairedDevices, type CloudNotices, type CloudOverview, type CloudPairResponse, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudPortalResponse, type CloudSession, type CloudWorkspace,
 } from '@appubot/protocol';
 import { HeyAppuCloudTokenSchema, type HeyAppuCloudToken } from '@appubot/protocol';
+import { CloudSupportIdentitySchema, type CloudSupportIdentity } from '@appubot/protocol';
 import { CloudServerClaimSchema, CloudServerClaimStatusSchema, CloudServerGrantSchema, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerGrant } from '@appubot/protocol';
 
 /** how long `pair` may take: the backend wakes the computer and waits for its gateway before it asks for the code */
@@ -172,6 +173,10 @@ export class CloudApi {
   backups(team?: CloudScope): Promise<CloudBackupList> { return this.call('GET', `${computerPath(team)}/backups`, CloudBackupListSchema); }
   /** Update, Recover or Reset; it runs on the backend and its progress rides `computer().repair` (a retry with the same `requestId` is the same repair) */
   repair(req: CloudRepairRequest, team?: CloudScope): Promise<CloudRepairResponse> { return this.call('POST', `${computerPath(team)}/repair`, CloudRepairResponseSchema, req, { timeoutMs: 40_000 }); }
+
+  // --- the support chat ---
+  /** the account's identifier for the support chat and the backend's signature of it (none until the backend holds the inbox's key; a backend from before answers 404) */
+  supportIdentity(): Promise<CloudSupportIdentity> { return this.call('GET', '/support/identity', CloudSupportIdentitySchema); }
 
   // --- the free Claude day ---
   /** whether a free Claude day is on (public: a signed-out app asks too) */

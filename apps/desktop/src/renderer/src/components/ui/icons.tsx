@@ -7,7 +7,7 @@ import { createElement, forwardRef, useId, type ForwardRefExoticComponent, type 
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { mergeIconParts, type IconPart } from './iconParts';
 import { File02Icon, FileChartColumnIcon, FileCodeIcon, FileImageIcon, FileMusicIcon, FileSpreadsheetIcon, FileTypeIcon, FileVideoIcon, FileZipIcon, Pdf02Icon } from '@hugeicons/core-free-icons';
-import { Album02Icon, Calendar03Icon, CallEnd01Icon, ClipboardCopyIcon, ClipboardPasteIcon, DashboardSquare02Icon, DiceFaces03Icon, Link01Icon, MessagesSquareIcon, QuoteDownIcon, ServerStack01Icon } from '@hugeicons/core-free-icons';
+import { Calendar03Icon, Files01Icon, CallEnd01Icon, ClipboardCopyIcon, ClipboardPasteIcon, DashboardSquare02Icon, DiceFaces03Icon, Link01Icon, MessagesSquareIcon, QuoteDownIcon, ServerStack01Icon } from '@hugeicons/core-free-icons';
 import { Folder01Icon, FolderAddIcon, FolderRemoveIcon, FolderTransferIcon, InboxIcon, UnavailableIcon } from '@hugeicons/core-free-icons';
 import { BrowserIcon } from '@hugeicons/core-free-icons';
 import { CopyPlusIcon } from '@hugeicons/core-free-icons';
@@ -222,8 +222,8 @@ export const AppsAdd = createIcon(DashboardSquareAddIcon, 'AppsAdd');
 export const SidebarLeft = createIcon(SidebarLeftIcon, 'SidebarLeft');
 export const SidebarRight = createIcon(SidebarRightIcon, 'SidebarRight');
 export const LayoutDashboard = createIcon(DashboardSquare02Icon, 'LayoutDashboard');
-// the Library page: pictures stacked on one another
-export const Library = createIcon(Album02Icon, 'Library');
+// the Library page: files stacked on one another (it lists the files shared in chats)
+export const Library = createIcon(Files01Icon, 'Library');
 // the Library's views: tiles each as tall as its picture, even tiles (LayoutGrid), rows
 export const LayoutMasonry = createIcon(LayoutDashboardIcon, 'LayoutMasonry');
 export const LayoutList = createIcon(LayoutListIcon, 'LayoutList');

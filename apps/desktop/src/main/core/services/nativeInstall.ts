@@ -279,6 +279,23 @@ function link(bin: string, at: string, dir: string, platform: NodeJS.Platform): 
 }
 
 /**
+ * Removes `agent`'s download (`dir`) and its link in `~/.local/bin`, only when that link is ours (into `dir`): the
+ * person's own agent there stays.
+ */
+export function removeNativeAgent(agent: NativeAgent, dir: string, home: string, platform: NodeJS.Platform = process.platform): void {
+  const build = agentBuild(agent, platform);
+  if (build) {
+    const at = linkFor(home, build.command, platform);
+    try {
+      const st = lstatSync(at);
+      const ours = platform === 'win32' ? st.isFile() && readFileSync(at, 'utf8').includes(dir) : st.isSymbolicLink() && readlinkSync(at).startsWith(dir);
+      if (ours) rmSync(at, { force: true });
+    } catch { /* no link */ }
+  }
+  rmSync(dir, { recursive: true, force: true });
+}
+
+/**
  * How a person's own computer gets an agent installed from its row's Install:
  * - `download`: AppuBot downloads its maker's native program itself (`installNativeAgent`): Codex, Copilot and
  *   OpenCode, on every platform their makers build for;
