@@ -1,3 +1,5 @@
+import { heavyCopies, mockHeavy } from './mockStress';
+
 /**
  * The bot directory in the browser preview: an index in the shape appu.bot/directory/index.json has, and the bot
  * files it points at.
@@ -72,3 +74,8 @@ export const MOCK_SKILLS_INDEX = {
     skill('brainstorming', 'Brainstorming', 'Turn a rough idea into a plan through questions, one at a time.', 'planning', '#16A34A', 'Jesse Vincent', 'skills/brainstorming'),
   ],
 };
+
+if (mockHeavy()) {
+  MOCK_DIRECTORY_INDEX.bots.push(...heavyCopies(MOCK_DIRECTORY_INDEX.bots, 9, (b, i) => ({ ...b, slug: `${b.slug}-${i + 2}`, name: `${b.name} ${i + 2}` })));
+  MOCK_SKILLS_INDEX.skills.push(...heavyCopies(MOCK_SKILLS_INDEX.skills, 9, (k, i) => ({ ...k, slug: `${k.slug}-${i + 2}`, folder: `${k.folder}-${i + 2}`, name: `${k.name} ${i + 2}` })));
+}

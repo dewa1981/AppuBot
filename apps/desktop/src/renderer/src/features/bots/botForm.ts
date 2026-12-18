@@ -44,6 +44,7 @@ export const shapeLabel = (shape: BotShape): string => ({
   octagon: t('bots.shape.octagon'), heart: t('bots.shape.heart'), diamond: t('bots.shape.diamond'), bell: t('bots.shape.bell'),
   mushroom: t('bots.shape.mushroom'), bear: t('bots.shape.bear'),
   cat: t('bots.shape.cat'), star: t('bots.shape.star'), robot: t('bots.shape.robot'),
+  bunny: t('bots.shape.bunny'), sprout: t('bots.shape.sprout'), crown: t('bots.shape.crown'),
 } satisfies Record<BotShape, string>)[shape];
 
 /** What an accessory is called ('' wearing nothing). */

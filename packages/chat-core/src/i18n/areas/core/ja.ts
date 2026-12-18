@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': '丸',
   'appearance.shape.squircle': 'スクワークル',
   'sidebar.newBot': '新しいボット',
-  'sidebar.new': '新規',
   'sidebar.newGroup': '新しいグループ',
   'sidebar.newFolder': '新しいフォルダ',
   'folders.moveTo': 'フォルダへ移動',

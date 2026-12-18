@@ -7,6 +7,17 @@
  */
 import type { Snapshot } from '@appubot/protocol';
 
+/**
+ * `?heavy=1`: a long-used install for the page-switch bench (apps/desktop/bench/switch.mjs): 60 more workflows, the
+ * Marketplace's bots and skills ten times over, and the Library twenty times over. Pair it with `roster=many` and
+ * `long=600` for a crowded sidebar and a long chat.
+ */
+export const mockHeavy = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('heavy') === '1';
+
+/** `n` copies of `list`, each copy's ids made its own by `copy` */
+export const heavyCopies = <T>(list: readonly T[], n: number, copy: (x: T, i: number) => T): T[] =>
+  Array.from({ length: n }, (_, i) => list.map((x) => copy(x, i))).flat();
+
 const LONG = 'Extraordinarily Long Bot Name That Keeps Going Well Past Any Sensible Width';
 
 export function stressSnapshot(s: Snapshot): Snapshot {

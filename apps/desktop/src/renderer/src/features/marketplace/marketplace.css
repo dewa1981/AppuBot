@@ -10,6 +10,9 @@
 .mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 16px; padding-top: 6px; margin: 0; }
 
 .mk-card { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--page-r-card); background: var(--page-card); box-shadow: 0 0 0 1px var(--page-card-ring); color: var(--page-fg); transition: background-color var(--page-fast) var(--page-ease), box-shadow var(--page-fast) var(--page-ease); }
+/* a card off screen skips its layout and paint until it scrolls near (its picture's blur and grain are the page's
+   heaviest drawing), holding the height it last had, or a card's usual height before it has drawn */
+.mk-card { content-visibility: auto; contain-intrinsic-size: auto 232px; }
 .mk-card:hover { background: color-mix(in srgb, var(--page-fg) 2%, var(--page-card)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--page-fg) 18%, transparent); }
 .mk-card:has(.mk-open:active) { background: color-mix(in srgb, var(--page-fg) 5%, var(--page-card)); }
 .mk-ghost { height: 232px; background: color-mix(in srgb, var(--page-fg) 5%, transparent); box-shadow: none; }

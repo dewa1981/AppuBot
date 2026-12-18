@@ -63,7 +63,8 @@ describe('the account row', () => {
     expect(row()).not.toMatch(/truncate text-copy/);
   });
 
-  it('draws the picture at the rail icons\' size', () => {
-    expect(row()).toContain('size={RAIL_ICON.size}');
+  it('draws the picture filling the button\'s circle, the signed-out person at the rail icons\' size', () => {
+    expect(row()).toContain('size={RAIL_AVATAR}');
+    expect(row()).toContain('<Icon icon={User} {...RAIL_ICON} />');
   });
 });

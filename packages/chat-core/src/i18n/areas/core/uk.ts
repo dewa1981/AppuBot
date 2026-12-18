@@ -221,7 +221,6 @@ export default {
   'appearance.shape.round': 'Круглі',
   'appearance.shape.squircle': 'Сквіркл',
   'sidebar.newBot': 'Новий бот',
-  'sidebar.new': 'Створити',
   'sidebar.newGroup': 'Нова група',
   'sidebar.newFolder': 'Нова папка',
   'folders.moveTo': 'Перемістити в папку',

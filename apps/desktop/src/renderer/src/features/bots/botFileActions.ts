@@ -1,8 +1,7 @@
 /**
- * A bot as a file and back (protocol `botFile.ts`): Export in a bot's menu saves its `.appubot` file, and New bot's
- * preview adds one (chat-core `addBotFile`: the person's own agent and model, Ask, routines paused).
+ * A bot as a file and back (protocol `botFile.ts`): Export in a bot's menu saves its `.appubot` file, and a bot's
+ * sheet in the Marketplace adds one (chat-core `addBotFile`: the person's own agent and model, Ask, routines paused).
  */
-import { create } from 'zustand';
 import { BOT_FILE_EXTENSION, botFileName, botShapesOf, botFileText, type Bot, type BotFile } from '@appubot/protocol';
 import { addBotFile, exportBotFile, type BotFileAgent, type BotFileRpc } from '@appubot/chat-core';
 import { openBot } from '../../lib/actions';
@@ -35,10 +34,7 @@ export async function exportBot(bot: Bot): Promise<void> {
   }
 }
 
-/**
- * The bot file New bot shows before Add: from a file, a pasted link, Browse, or an `appubot://directory/add` link
- * (main hands it over with `onBotFile`, the slug first while it loads).
- */
+/** The bot file shown before Add (BotFilePreview): a directory bot's, the slug first while it loads. */
 export interface BotFilePreviewState {
   file?: BotFile;
   /** a directory bot's slug (its add is counted) */
@@ -46,7 +42,6 @@ export interface BotFilePreviewState {
   loading?: boolean;
   error?: string;
 }
-export const useBotFilePreview = create<{ preview: BotFilePreviewState | null }>()(() => ({ preview: null }));
 
 /** Adds the bot, opens its chat and counts a directory add; false when the computer refused it. */
 export async function addFromBotFile(file: BotFile, agent: BotFileAgent, slug?: string): Promise<boolean> {

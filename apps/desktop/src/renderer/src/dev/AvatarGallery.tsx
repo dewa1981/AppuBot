@@ -48,7 +48,7 @@ export default function AvatarGallery() {
           ))}
         </section>
         {moods ? <section className="flex flex-col gap-3">
-          {(['cat', 'robot', 'star', 'circle'] as const).map((s, r) => (
+          {(['cat', 'robot', 'star', 'bunny', 'sprout', 'circle'] as const).map((s, r) => (
             <div key={s} className="grid grid-cols-[repeat(10,minmax(0,1fr))] gap-3">
               {MOODS.map((m) => (
                 <div key={m.label} className={cn('flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4')} data-mood-cell={m.label}>

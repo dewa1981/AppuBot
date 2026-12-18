@@ -204,7 +204,7 @@ describe('rail', async () => {
     expect(/class="([^"]*)"/.exec(tag)![1]).toBe(/class="([^"]*)"/.exec(search)![1]);
     expect(tag).toContain('aria-haspopup="menu"');
     expect(top.indexOf('data-computer-filter')).toBeLessThan(top.indexOf('aria-label="Search"'));
-    expect(top.indexOf('aria-label="Search"')).toBeLessThan(top.indexOf('aria-label="New"'));
+    expect(top.indexOf('aria-label="Search"')).toBeLessThan(top.indexOf('aria-label="New bot"'));
     expect(top).not.toContain('role="toolbar"');
   });
 
@@ -324,11 +324,12 @@ describe('rail', async () => {
     expect(button(sidebar())![2]).toBeNull();
   });
 
-  it('opens + as a menu, with every computer shown or one (newMenuItems: what is in it)', async () => {
+  it('makes a bot on a click of +, with every computer shown or one; its menu is a right-click (newMenuItems: what is in it)', async () => {
     show(await mockCloudView('personal-team'), { computer: 'local' });
-    expect(/<button[^>]*aria-label="New"[^>]*>/.exec(sidebar())![0]).toContain('aria-haspopup="menu"');
+    expect(/<button[^>]*aria-label="New bot"[^>]*>/.exec(sidebar())![0]).not.toContain('aria-haspopup');
+    expect(sidebar()).not.toContain('aria-label="New"');
     cloudState.supported = false;
-    expect(/<button[^>]*aria-label="New"[^>]*>/.exec(sidebar())![0]).toContain('aria-haspopup="menu"');
+    expect(/<button[^>]*aria-label="New bot"[^>]*>/.exec(sidebar())![0]).not.toContain('aria-haspopup');
   });
 
   it('shows the signed-in person, with no words of its own', async () => {
@@ -355,7 +356,7 @@ describe('rail', async () => {
     }
   });
 
-  it('dresses Chat with us and the account as the Dashboard but round, with its 20px icons, filled as the picked tab while open', async () => {
+  it('dresses Chat with us and the account as the Dashboard but round, with its 20px icons (the signed-in picture fills the 36px circle), filled as the picked tab while open', async () => {
     const classOf = (b: string) => new Set(/class="([^"]*)"/.exec(b)![1]!.split(' '));
     /** a tab's classes as the rail's foot wears them: a circle, not a rounded square */
     const rounded = (c: Set<string>) => new Set([...c].filter((x) => x !== 'squircle' && x !== 'rounded-control').concat('rounded-full'));
@@ -367,10 +368,9 @@ describe('rail', async () => {
       const dash = at.find((b) => b.includes('aria-label="Dashboard"'))!;
       const chat = at.find((b) => b.includes('aria-label="Chat with us"'))!;
       const account = at.find((b) => /aria-label="[^"]*Settings"/.test(b))!;
-      for (const b of [chat, account]) {
-        expect(classOf(tag(b))).toEqual(rounded(classOf(tag(dash))));
-        expect(b).toMatch(/width(="|:)20(px)?/);
-      }
+      for (const b of [chat, account]) expect(classOf(tag(b))).toEqual(rounded(classOf(tag(dash))));
+      expect(chat).toMatch(/width(="|:)20(px)?/);
+      expect(account).toMatch(state === 'running' ? /width(="|:)36(px)?/ : /width(="|:)20(px)?/);
       expect(tag(chat)).toContain('aria-expanded="false"');
     }
     const bots = (html: string) => /<button[^>]*aria-label="Bots"[^>]*>/.exec(html)![0];

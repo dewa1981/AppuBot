@@ -35,6 +35,8 @@ const RAIL_ON = 'ab-edge bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] te
 const RAIL_ROUND = RAIL_BUTTON.replace('squircle ', '').replace('rounded-control', 'rounded-full');
 /** the rail's icons: 20px, with a 1.67px line */
 const RAIL_ICON = { size: 20, strokeWidth: 2 } as const;
+/** the signed-in picture at the rail's foot: the button's whole circle (RAIL_ROUND is 36px) */
+const RAIL_AVATAR = 36;
 /** a dot on a button's bottom-right corner, ringed in the window's colour like an avatar's presence dot */
 const RAIL_DOT = 'ab-dot pointer-events-none absolute -end-px -bottom-px size-2.5 rounded-full ring-2 ring-[var(--ab-coat-solid,var(--ab-bg))]';
 
@@ -161,7 +163,7 @@ function SupportButton() {
 }
 
 /**
- * Who is using AppuBot, at the rail's foot: their picture (or initials) at the icons' size, signed in; else a person. Its
+ * Who is using AppuBot, at the rail's foot: their picture (or initials) filling the button's circle, signed in; else a person. Its
  * name is in the tooltip; filled while its menu, Settings or Billing is open. A click or a right-click opens the account menu (accountMenu.ts `accountMenuItems`): Sign in
  * and Create account while signed out; signed in, the plan's Upgrade and Invite where they apply, the account and
  * Billing, and Log out last. How much is used lives in Settings › Usage.
@@ -209,7 +211,8 @@ function AccountButton() {
       trigger={(p) => (
         <RailButton {...p} round label={label} tip={name ?? t('common.settings')} on={p['aria-expanded'] || shown}>
           {email
-            ? <PersonAvatar email={email} name={view?.account?.name} size={RAIL_ICON.size} photoUrl={view?.account?.photoUrl} />
+            // signed in, the picture fills the button: the same circle as its hover fill (owner, 18 Dec)
+            ? <PersonAvatar email={email} name={view?.account?.name} size={RAIL_AVATAR} photoUrl={view?.account?.photoUrl} />
             : <Icon icon={User} {...RAIL_ICON} />}
         </RailButton>
       )}

@@ -83,11 +83,12 @@ export function UsagePage() {
   // the sidebar on All, no bot picked: every computer's last answer added up (this one's live)
   const elsewhere = useElsewhere(`usage:${period}`, period, !dir);
   const added = useMemo(() => (own && elsewhere.answers.length ? addUpUsage([own, ...elsewhere.answers.map((a) => a.value)]) : own), [own, elsewhere.answers]);
-  // while a new filter's numbers come, the last report stays (faded)
+  // while a new filter's numbers come, the last report stays (faded); the numbers kept for this one show as they are
+  // while they are read again (the page opening)
   const last = useRef<UsageSummary | null>(null);
   if (added) last.current = added;
   const data = added ?? (loading ? last.current : null);
-  const stale = loading && !!data;
+  const stale = loading && !added && !!data;
   // the bot filter offers Workflows once a report has shown workflow steps' use
   const [workflows, setWorkflows] = useState(false);
   useEffect(() => { if (data?.bots?.some((b) => b.dir === USAGE_WORKFLOWS_DIR && b.tokens > 0)) setWorkflows(true); }, [data]);

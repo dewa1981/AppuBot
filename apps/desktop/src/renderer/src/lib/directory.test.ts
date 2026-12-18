@@ -38,4 +38,11 @@ describe('the Marketplace with the network blocked', () => {
     await refreshSkills();
     expect(useSkillsIndex.getState().index?.updatedAt).toBe('2999-01-01');
   });
+
+  it('keeps the list it has when a read changes nothing, so the page doesn’t draw every card again', async () => {
+    const shown = useSkillsIndex.getState().index;
+    await refreshSkills();
+    expect(useSkillsIndex.getState().index).toBe(shown);
+    expect(useSkillsIndex.getState()).toMatchObject({ loading: false, failed: false, read: true });
+  });
 });

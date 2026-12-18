@@ -28,8 +28,10 @@ interface ListState<T> {
  * one shipped with the app, so the page has that one before, or without, the site.
  */
 function list<T>(key: string, parse: (raw: unknown) => T, ask: () => Promise<T | null>, over: (read: T | null) => T | null = (read) => read) {
+  /** the list as kept, to tell a read that changed nothing (the page draws its cards again only for a new list) */
+  let kept: string | null = null;
   const cached = (): T | null => {
-    try { const raw = localStorage.getItem(key); return raw ? parse(JSON.parse(raw)) : null; } catch { return null; }
+    try { kept = localStorage.getItem(key); return kept ? parse(JSON.parse(kept)) : null; } catch { return null; }
   };
   const store = create<ListState<T>>()(() => ({ index: over(cached()), loading: false, failed: false, read: false }));
   const refresh = async (): Promise<void> => {
@@ -38,8 +40,11 @@ function list<T>(key: string, parse: (raw: unknown) => T, ask: () => Promise<T |
     try {
       const index = await ask();
       if (!index) throw new Error('no Marketplace here');
+      const raw = JSON.stringify({ version: 1, ...index });
+      if (raw === kept && store.getState().index) { store.setState({ loading: false, read: true }); return; }
       store.setState({ index: over(index), loading: false, read: true });
-      try { localStorage.setItem(key, JSON.stringify({ version: 1, ...index })); } catch { /* full or off */ }
+      kept = raw;
+      try { localStorage.setItem(key, raw); } catch { /* full or off */ }
     } catch {
       store.setState({ loading: false, failed: true, read: true });
     }
