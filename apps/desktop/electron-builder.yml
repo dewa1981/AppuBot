@@ -60,6 +60,9 @@ asarUnpack:
   # host, which runs as an Electron-as-Node child from out/main/voiceHost.js, read from a real file too
   - "**/node_modules/sherpa-onnx-*/**"
   - "out/main/voiceHost.js"
+  # opusscript, which the voice host requires for Caramel-2's mastering: a child run from app.asar.unpacked finds
+  # packages only in app.asar.unpacked/node_modules, never inside app.asar
+  - "**/node_modules/opusscript/**"
   # memory search: its worker thread and the onnxruntime-web wasm file it reads (core/services/memoryEmbedder.ts)
   - "out/main/memoryWorker.js"
   - "out/main/ort-wasm-simd-threaded.wasm"
